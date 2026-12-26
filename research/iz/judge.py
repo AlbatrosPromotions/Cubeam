@@ -381,6 +381,7 @@ class Judge:
             g.places={u["r"].rsplit("/",1)[0] for u in g.units}
             g.target=[l for u in g.units for l in u.get("leadsTo",[]) if l.startswith("/") and l not in u.get("lost",[])]
             live=[x for x in g.scores if x[1].kind in("app","elsewhere")]
+            g.wasapp=bool(g.said) or any(j.always(u) for u in g.units)
             # Something with settings, windows and a store of its own was an app itself, not a part of its neighbour.
             whole={os.path.basename(os.path.dirname(u["path"])) for u in g.units if u["c"] in g.ids()}
             g.isapp=len(whole&{"Preferences","Saved Application State","HTTPStorages","WebKit","Application Support","Caches","C"})>=2 and not helperlike(g.id.split(".")[-1]) or any(p.endswith("/Containers") for p in g.places)
@@ -396,7 +397,8 @@ class Judge:
             else:
                 strength=len({x for x in g.places})+(1 if g.said else 0)+(0 if any(norm(u["name"]) in g.names for u in j.units if u["depth"]==0 and not u.get("ghost") and not u["temp"]) else 0)
                 own=[p for p in same if p.kind in("app","elsewhere")]
-                if strength<2 or own and strength<3 and not any(x["isFolder"] and not x["temp"] for x in g.units): g.kind="weak"
+                # A program of the terminal was never among the apps: that it is not there says nothing. macOS itself left no trace of an app.
+                if not g.wasapp or strength<2 or own and strength<3 and not any(x["isFolder"] and not x["temp"] for x in g.units): g.kind="weak"
             j._k=None
             if hasattr(j,"_k"): del j._k
         # A maker with one more program that is not clearly here or gone: what does not carry the living one's own name may be the other's.
@@ -406,7 +408,7 @@ class Judge:
         for g in j.ghosts.values():
             if g.kind!="weak" or g.into: continue
             o=[x for x in j.ghosts.values() if x is not g and x.maker==g.maker and g.maker not in HOSTS and x.kind in("ghost","weak") and g.id.startswith(x.id) and len(x.id)>len(x.maker)+4]
-            if o: o[0].places|=g.places; o[0].kind="ghost" if len(o[0].places)>=2 else o[0].kind; g.into=o[0]; g.kind="ghostpart"
+            if o: o[0].places|=g.places; o[0].wasapp|=g.wasapp; o[0].kind="ghost" if len(o[0].places)>=2 and o[0].wasapp else o[0].kind; g.into=o[0]; g.kind="ghostpart"
         # a gone program's own kit parts: a ghost whose traces all point to another ghost
         for g in j.ghosts.values():
             if g.kind not in("ghost","weak"): continue

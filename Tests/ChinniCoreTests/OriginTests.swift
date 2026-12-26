@@ -202,6 +202,13 @@ struct Town {
         let t = Town([paint, Town.app("com.fakemaker.paint", "Fakepaint", path: "/Applications/Old/Fakepaint.app")], Town.usual(paint.id, "m1"))
         for f in Town.usualPlaces { t.check("Library/\(f)/com.fakemaker.paint", "app:com.fakemaker.paint", "shared", "kept") }
     }
+    /// A tool started by hand never was among the apps, so nothing says that it is gone: its folder may hold the person's key to a service.
+    @Test func aTerminalToolIsNotGone() {
+        let tool = [Town.unit("Library/Application Support/com.fakemaker.cli", [0, 30], "m1"), Town.unit("Library/Caches/com.fakemaker.cli", [0, 30], "m1")]
+        Town([], tool).check("Library/Application Support/com.fakemaker.cli", "kept", "unknown"); Town([], tool).check("Library/Caches/com.fakemaker.cli", "kept", "unknown")
+        // Settings and a store that macOS makes for apps alone tell that it was one.
+        Town([], tool + [Town.unit("Library/HTTPStorages/com.fakemaker.cli", [0], "m1")]).check("Library/Application Support/com.fakemaker.cli", "leftover")
+    }
     /// Its own uninstaller took the program and most of its things; what is left has little to tell.
     @Test func goneByItsOwnUninstaller() {
         let entry = "/Library/LaunchDaemons/com.fakemaker.scan.daemon.plist"

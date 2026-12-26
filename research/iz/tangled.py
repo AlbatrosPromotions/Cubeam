@@ -173,6 +173,10 @@ def yangi_nomli_dastur(H):
     """An app renamed itself: the old name's things belong to the living one or stay, never to nobody."""
     a=prog("com.fakemaker.paint2","Fakepaint 2",names=["fakepaint"]); u=home(H,a["id"],"m1",(200,230,290))+home(H,"com.fakemaker.paint","m1")
     return [a],u,{f"Library/{f}/com.fakemaker.paint":{"app:com.fakemaker.paint2","shared","kept","unknown"} for f in("Caches","HTTPStorages","Application Support")}
+@case
+def terminal_vositasi_ketgan_emas(H):
+    """A tool started by hand never was among the apps: nothing says that it is gone."""
+    return [],[unit(H,"Library/Application Support/com.fakemaker.cli",(0,30),"m1"),unit(H,"Library/Caches/com.fakemaker.cli",(0,30),"m1")],{"Library/Application Support/com.fakemaker.cli":{"kept","unknown"},"Library/Caches/com.fakemaker.cli":{"kept","unknown"}}
 def one(n):
     f=json.load(open("facts.json")); H=f["home"]; ps,us,want=globals()["c_"+n](H); f["programs"]+=ps; f["units"]+=us
     if n=="terminal_vositasi_bir_nomda": f["tools"]["fakectl"]="/opt/homebrew/bin/fakectl"

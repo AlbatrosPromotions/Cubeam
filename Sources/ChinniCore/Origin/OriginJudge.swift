@@ -56,7 +56,7 @@ public final class OriginJudge {
         var standing: Standing, own: Set<String>, borrowed: Set<String>, groups: Set<String>, declared: Set<String>, names: Set<String>, spoken: Set<String>, words: Set<String>, runs: Set<String>
         let packages: Set<String>
         // Of a program known only by its traces.
-        var units: [Node] = [], said: Set<String> = [], into: Owner?, scores: [(bits: Double, who: Owner, isHard: Bool)] = [], places: Set<String> = [], isWhole = false, last: Double?
+        var units: [Node] = [], said: Set<String> = [], into: Owner?, scores: [(bits: Double, who: Owner, isHard: Bool)] = [], places: Set<String> = [], isWhole = false, wasApp = false, last: Double?
 
         init(_ id: String, _ name: String, _ standing: Standing, path: String? = nil, from d: OriginFacts.Program? = nil, ids more: [String] = []) {
             self.id = id; self.name = name; self.standing = standing; self.path = path ?? d?.path; team = d?.team
@@ -94,6 +94,8 @@ public final class OriginJudge {
         var path: String { unit.path }
         var folder: String { (unit.path as NSString).deletingLastPathComponent }
         var folderName: String { (folder as NSString).lastPathComponent }
+        /// macOS makes these by itself for every app, and for a program of the terminal hardly ever.
+        var isMadeForApps: Bool { isTemporary && folder.hasSuffix("/C") || ["HTTPStorages", "WebKit", "Containers", "Application Scripts", "Saved Application State", "Preferences", "Cookies"].contains(folderName) }
         var isPlist: Bool { name.hasSuffix(".plist") || name.hasSuffix(".savedState") }
         /// Programs that brought it, except for macOS itself.
         var agents: [String] { unit.agents.keys.filter { !$0.lowercased().hasPrefix("com.apple") } }
@@ -211,9 +213,8 @@ public final class OriginJudge {
     // MARK: Programs that are only known by what they left
 
     private func findGhosts() {
-        func always(_ u: Node) -> Bool { u.isTemporary && u.folder.hasSuffix("/C") || ["HTTPStorages", "WebKit", "Containers", "Application Scripts", "Saved Application State", "Preferences", "Cookies"].contains(u.folderName) }
         var seen: [String: Set<String>] = [:]
-        for u in units where u.depth == 0 && always(u) { seen[u.core, default: []].insert(u.folder) }
+        for u in units where u.depth == 0 && u.isMadeForApps { seen[u.core, default: []].insert(u.folder) }
         let flat = seen
         for c in flat.keys {
             // Every longer name also speaks for the shorter one.
@@ -222,7 +223,7 @@ public final class OriginJudge {
         }
         var byID: [String: Owner] = [:]
         for u in units where u.depth == 0 && !isApple(u) {
-            let c = u.core, first = String(c.prefix { $0 != "." }), isAlways = always(u), isInner = InnerName.isInner(c)
+            let c = u.core, first = String(c.prefix { $0 != "." }), isAlways = u.isMadeForApps, isInner = InnerName.isInner(c)
             if isAlways && InnerName.isLoose(c) && seen[c]!.count >= 2 || isAlways && isInner && InnerName.tops.contains(first) {} else if !isInner || InnerName.isFile(c) || !InnerName.tops.contains(first) { continue }
             if ofSystem.contains(c) || systemMakers.contains(InnerName.maker(c)) || byBorrowed[c] != nil { continue }
             if let w = named(c).first, w.bits >= Weight.part { continue }
@@ -486,7 +487,7 @@ public final class OriginJudge {
         // Two names of one gone program: one goes on where the other ends.
         for g in ghosts where g.standing == .weak && g.into == nil && !InnerName.hosts.contains(g.maker) {
             guard let o = ghosts.first(where: { $0 !== g && $0.maker == g.maker && [.ghost, .weak].contains($0.standing) && g.id.hasPrefix($0.id) && $0.id.count > $0.maker.count + 4 }) else { continue }
-            o.places.formUnion(g.places); if o.places.count >= 2 { o.standing = .ghost }
+            o.places.formUnion(g.places); o.wasApp = o.wasApp || g.wasApp; if o.places.count >= 2, o.wasApp { o.standing = .ghost }
             g.into = o; g.standing = .ghostpart
         }
         // The kit parts of a gone program: a ghost whose traces all point to another ghost.
@@ -532,6 +533,7 @@ public final class OriginJudge {
         g.scores = sum.map { ($1, $0, hard.contains($0)) }.sorted { ((-$0.bits * 1e6).rounded(), $0.who.id) < ((-$1.bits * 1e6).rounded(), $1.who.id) }
         g.into = nil; g.last = g.units.compactMap(\.changed).max()
         g.places = Set(g.units.map { u in u.place.range(of: "/", options: .backwards).map { String(u.place[..<$0.lowerBound]) } ?? u.place })
+        g.wasApp = !g.said.isEmpty || g.units.contains(where: \.isMadeForApps)
         // Something with settings, windows and a store of its own was an app itself, not a part of its neighbour.
         let whole = Set(g.units.filter { $0.core == g.id || g.own.contains($0.core) }.map(\.folderName)).intersection(["Preferences", "Saved Application State", "HTTPStorages", "WebKit", "Application Support", "Caches", "C"])
         g.isWhole = whole.count >= 2 && !InnerName.isHelper(String(g.id.split(separator: ".").last ?? "")) || g.places.contains { $0.hasSuffix("/Containers") }
@@ -547,7 +549,8 @@ public final class OriginJudge {
         else if let last = g.last, now - last < 3 * 86_400 { g.standing = .fresh }
         else {
             let strength = g.places.count + (g.said.isEmpty ? 0 : 1)
-            if strength < 2 || same.contains(where: \.isHere) && strength < 3 && !g.units.contains(where: { $0.unit.isFolder && !$0.isTemporary }) { g.standing = .weak }
+            // A program of the terminal was never among the apps: that it is not there says nothing.
+            if !g.wasApp || strength < 2 || same.contains(where: \.isHere) && strength < 3 && !g.units.contains(where: { $0.unit.isFolder && !$0.isTemporary }) { g.standing = .weak }
         }
     }
 
