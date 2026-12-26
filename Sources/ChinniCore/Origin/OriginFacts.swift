@@ -64,6 +64,8 @@ public struct OriginFacts: Codable, Sendable {
         public var signers: Set<String> = []
         /// Apps named by their place, and inner names, inside its small files.
         public var speaksOf: Set<String> = []
+        /// Places in the home folder its small files lead to, from the home folder on.
+        public var pointsAt: Set<String> = []
         /// Programs that have something in it open now.
         public var openBy: Set<String> = []
         /// Packages that put it here, and who may command the helper that it is.

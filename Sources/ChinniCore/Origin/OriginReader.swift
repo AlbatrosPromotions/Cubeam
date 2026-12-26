@@ -17,12 +17,12 @@ public struct OriginReader: Sendable {
     /// Reads everything, or, when there is a memory of an earlier reading, only what changed since then.
     public func read(after old: OriginMemory?) async throws -> OriginMemory {
         var new = OriginMemory(), facts = OriginFacts()
-        let roots = [workspace.home.path, "/Library", "/Users/Shared", "/private/var/folders"]
-        new.event = isLive ? FileEvents.now : 0; new.disk = isLive ? FileEvents.disk(of: workspace.home.path) : ""
+        let roots = [workspace.home.path] + (isLive ? ["/Library", "/Users/Shared", "/private/var/folders"] : [])
+        new.event = FileEvents.now; new.disk = FileEvents.disk(of: workspace.home.path)
         facts.home = workspace.home.path
         facts.system = ProcessInfo.processInfo.operatingSystemVersionString
         // A new macOS brings new marks and new names of its own, so it is a new beginning.
-        var before = old.flatMap { isLive && $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home ? $0 : nil }
+        var before = old.flatMap { $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home ? $0 : nil }
         var changed: Set<String> = []
         if let b = before { if let c = FileEvents.folders(under: roots, since: b.event) { changed = c } else { before = nil } }
         new.work.isWhole = before == nil; new.work.changes = changed.count; new.whole = before?.whole ?? .now
@@ -168,8 +168,8 @@ public struct OriginReader: Sendable {
                 }
                 if small < 16, level < 3, st.st_size < 200_000, ["plist", "json", "ini", "conf", "xml", "toml", "yml", "yaml", ""].contains(ending) {
                     small += 1
-                    let said = SmallFile.read(path, bundles: bundles)
-                    u.speaksOf.formUnion(said.names); u.gone.formUnion(said.gone)
+                    let said = SmallFile.read(path, bundles: bundles, home: workspace.home.path)
+                    u.speaksOf.formUnion(said.names); u.gone.formUnion(said.gone); u.pointsAt.formUnion(said.places.prefix(max(0, 40 - u.pointsAt.count)))
                     if level == 0 { u.leadsTo.formUnion(said.programs) }
                 }
             default: break
@@ -294,11 +294,11 @@ struct Signature {
 
 /// What small files say: places of apps, and what a launch entry starts.
 enum SmallFile {
-    static func read(_ path: String, bundles: [String]) -> (names: Set<String>, programs: Set<String>, gone: Set<String>) {
-        guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return ([], [], []) }
-        var names: Set<String> = [], programs: Set<String> = [], gone: Set<String> = []
+    static func read(_ path: String, bundles: [String], home: String) -> (names: Set<String>, programs: Set<String>, gone: Set<String>, places: [String]) {
+        guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return ([], [], [], []) }
+        var names: Set<String> = [], programs: Set<String> = [], gone: Set<String> = [], places: Set<String> = []
         if data.starts(with: Data("bplist".utf8)) || path.hasSuffix(".plist") {
-            guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) else { return ([], [], []) }
+            guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) else { return ([], [], [], []) }
             if let d = plist as? [String: Any], d["Label"] != nil {
                 if let p = d["Program"] as? String { programs.insert(p) }
                 if let p = (d["ProgramArguments"] as? [String])?.first { programs.insert(p) }
@@ -313,11 +313,20 @@ enum SmallFile {
             walk(plist)
         } else if let text = String(data: data, encoding: .utf8) { note(text) }
         func note(_ s: String) {
+            if places.count < 40 {
+                for lead in [home + "/", "~/"] {
+                    for part in s.components(separatedBy: lead).dropFirst().prefix(40) where part.hasPrefix("Library/") || part.first == "." && part.dropFirst().first?.isLetter == true {
+                        let place = part.removingPercentEncoding ?? part, end = place.firstIndex { "\"'<>\n\r\t\\:;,|*?`$)".contains($0) } ?? place.endIndex
+                        // The unit and a little below it are enough.
+                        places.insert(place[..<end].split(separator: "/").prefix(4).joined(separator: "/").trimmingCharacters(in: .whitespaces))
+                    }
+                }
+            }
             guard s.contains(".app") else { return }
             for b in bundles where s.contains(b + "/") || s.hasSuffix(b) { names.insert(b) }
             for m in s.matches(of: /\/Applications\/([^\/"<>\n:]{2,60}\/)?[^\/"<>\n:]{2,60}\.app/).prefix(20) where !FileManager.default.fileExists(atPath: String(m.0)) { gone.insert(String(m.0)) }
         }
-        return (names, programs, gone)
+        return (names, programs, gone, places.sorted())
     }
 }
 

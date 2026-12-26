@@ -1,0 +1,219 @@
+import Foundation
+import Testing
+@testable import ChinniCore
+
+/// A Mac that does not exist: twenty programs with places of their own, and among them the tangle a test is about.
+struct Town {
+    static let home = "/Users/ali", start = 1_775_000_000
+    typealias Program = OriginFacts.Program
+    typealias Unit = OriginFacts.Unit
+    var facts = OriginFacts()
+
+    static func app(_ id: String, _ name: String, team: String = "AAAAAAAAAA", path: String? = nil, ids: [String] = [], names: [String] = [], groups: Set<String> = [], packages: Set<String> = [], spoken: Set<String> = [], words: Set<String> = []) -> Program {
+        Program(id: id, name: name, path: path ?? "/Applications/\(name).app", team: team, ids: Set([id] + ids), groups: groups, names: Set([name.lowercased()] + names), spoken: spoken, words: words, packages: packages)
+    }
+    static func other(_ id: String, _ name: String, path: String? = nil, ids: [String] = [], names: [String] = []) -> Program { app(id, name, team: "BBBBBBBBBB", path: path, ids: ids, names: names) }
+
+    /// `at`: the hours in which something in it came to be, counted from one common beginning.
+    static func unit(_ place: String, _ at: [Int] = [0], _ mark: String? = nil, file: Bool = false, _ more: (inout Unit) -> Void = { _ in }) -> Unit {
+        let t = at.map { start + $0 * 3600 }, minutes = Set(t.map { $0 / 60 })
+        var u = Unit(path: place.hasPrefix("/") ? place : home + "/" + place, isFolder: !file, born: Date(timeIntervalSince1970: Double(t[0] / 60 * 60)), changed: Date(timeIntervalSince1970: Double(t.last! / 60 * 60)), looked: 5, births: minutes, changes: minutes)
+        if let mark { u.marks = [mark: 5] }
+        more(&u)
+        return u
+    }
+    static func parts(_ all: (String, [Int], String?)...) -> (inout Unit) -> Void { { u in u.parts = all.map { unit(u.path + "/" + $0.0, $0.1, $0.2) } } }
+    /// What nearly every program leaves in the home folder.
+    static func usual(_ id: String, _ mark: String, _ at: [Int] = [0, 30, 90]) -> [Unit] {
+        [unit("Library/Caches/\(id)", at, mark), unit("Library/HTTPStorages/\(id)", [at[0]], mark), unit("Library/Preferences/\(id).plist", [at.last!], file: true), unit("Library/Application Support/\(id)", at, mark)]
+    }
+    static let usualPlaces = ["Caches", "HTTPStorages", "Application Support"]
+
+    init(_ programs: [Program], _ units: [Unit], _ more: (inout OriginFacts) -> Void = { _ in }) {
+        facts.home = Self.home; facts.at = Date(timeIntervalSince1970: Double(Self.start + 400 * 3600))
+        for n in 0..<20 {
+            let id = "net.maker\(n).tool\(n)x", hour = 7 * n + 200
+            facts.programs.append(Self.app(id, "Neighbour\(n)x", team: String(format: "NEIGHBOR%02d", n)))
+            facts.units += Self.usual(id, "n\(n)", [-900 - 11 * n, hour, hour + 13 + n])
+        }
+        facts.programs += programs; facts.units += units; more(&facts)
+    }
+
+    /// The answers a place may get: a verdict, or "app:" with the one program it may go with.
+    func check(_ place: String, _ allowed: String..., at line: SourceLocation = #_sourceLocation) {
+        let path = place.hasPrefix("/") ? place : Self.home + "/" + place
+        guard let r = OriginJudge(facts).everything().first(where: { $0.path == path }) else { Issue.record("no such place", sourceLocation: line); return }
+        let said = r.verdict == .app ? "app:\(r.owner?.id ?? "")" : r.verdict.rawValue
+        #expect(allowed.contains(said), "\(place): \(said) for \(r.owner?.id ?? "-") with \(r.score) by \(r.traces.map { "\($0.reason) \(Int($0.bits))" })", sourceLocation: line)
+    }
+}
+
+/// Whose is it? Every case here is a way to go wrong that was met on a real Mac or thought up beforehand; each of them once cost, or would cost, a living program its files.
+@Suite struct OriginTests {
+    private let paint = Town.app("com.fakemaker.paint", "Fakepaint"), draw = Town.app("com.fakemaker.draw", "Fakedraw")
+    private var both: [OriginFacts.Unit] { Town.usual("com.fakemaker.paint", "m1") + Town.usual("com.fakemaker.draw", "m2", [5, 41, 77]) }
+
+    // MARK: One maker, several programs
+
+    @Test func aSharedContainerGoesWithNeither() {
+        let place = "Library/Group Containers/group.com.fakemaker.common"
+        let a = Town.app("com.fakemaker.paint", "Fakepaint", groups: ["group.com.fakemaker.common"]), b = Town.app("com.fakemaker.draw", "Fakedraw", groups: ["group.com.fakemaker.common"])
+        let t = Town([a, b], both + [Town.unit(place, [0, 5], "m1")])
+        t.check(place, "shared"); t.check("Library/Caches/com.fakemaker.paint", "app:com.fakemaker.paint"); t.check("Library/Caches/com.fakemaker.draw", "app:com.fakemaker.draw")
+    }
+    @Test func aMakersFolderIsTakenApart() {
+        Town([paint, draw], both + [Town.unit("Library/Application Support/Fakemaker", [0, 5], "m1", Town.parts(("Paint", [0, 30], "m1"), ("Draw", [5, 41], "m2")))]).check("Library/Application Support/Fakemaker", "mixed", "shared", "unknown", "kept")
+    }
+    @Test func aGoneProgramsRelativeLives() {
+        let t = Town([draw], both + [Town.unit("Library/Application Support/Fakemaker", [5, 41], "m2")])
+        t.check("Library/Application Support/Fakemaker", "app:com.fakemaker.draw", "shared", "unknown", "kept"); t.check("Library/Caches/com.fakemaker.draw", "app:com.fakemaker.draw")
+        t.check("Library/Caches/com.fakemaker.paint", "leftover", "kept", "shared")
+    }
+    @Test func aBetaBesideTheProgram() {
+        let t = Town([paint], Town.usual("com.fakemaker.paint", "m1") + Town.usual("com.fakemaker.paint.beta", "m2", [5, 41, 77]))
+        for f in Town.usualPlaces { t.check("Library/\(f)/com.fakemaker.paint.beta", "leftover", "kept", "shared", "unknown") }
+    }
+    /// The hour says one of them, the mark the other.
+    @Test func twinsOfOneMaker() {
+        let a = Town.app("com.fakemaker.edit", "Fakeedit"), b = Town.app("com.fakemaker.edit-next", "Fakeedit Next")
+        Town([a, b], Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [Town.unit("Library/Application Support/Zzpacks", [0, 30], "m2")]).check("Library/Application Support/Zzpacks", "shared", "unknown", "kept")
+    }
+    @Test func anUpdaterThatServesTwo() {
+        let a = Town.app("com.fakemaker.web", "Fakeweb", ids: ["com.fakemaker.updater"]), b = Town.app("com.fakemaker.drive", "Fakedrive"), place = "Library/Application Support/Fakemaker/Updater"
+        let updater = Town.unit(place, [0, 30, 90], "m1") { $0.agents = ["Fakeweb": 5]; $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.updater"] }
+        Town([a, b], Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [updater]).check(place, "shared", "unknown", "kept")
+    }
+    @Test func anUpdaterThatServesOne() {
+        let a = Town.app("com.fakemaker.web", "Fakeweb", ids: ["com.fakemaker.updater"]), place = "Library/Application Support/Fakemaker Updater"
+        let updater = Town.unit(place, [0, 30, 90], "m1") { $0.agents = ["Fakeweb": 5]; $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.updater"] }
+        Town([a], Town.usual(a.id, "m1") + [updater]).check(place, "app:com.fakemaker.web")
+    }
+    /// A small program carries the signed part of a terminal tool of the same maker: the tool's own home is not its.
+    @Test func theHomeOfATerminalTool() {
+        let a = Town.app("com.fakemaker.desk", "Fakedesk"), b = Town.app("com.fakemaker.link-handler", "Fake Link Handler", ids: ["com.fakemaker.fakecode"], names: ["fakecode"])
+        let tool = Town.unit(".local/share/fakecode", [5, 41], "m2") { $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.fakecode"] }
+        Town([a, b], Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [tool]) { $0.lostTools["fakecode"] = Town.home + "/.local/share/fakecode/versions/1/x" }.check(".local/share/fakecode", "shared", "tool", "unknown", "kept")
+    }
+    @Test func aPlugInOfALivingMaker() {
+        let place = "/Library/Audio/Plug-Ins/Components/Zzverb.component"
+        let plugIn = Town.unit(place, [500]) { $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.zzverb"]; $0.packages = ["com.fakemaker.pkg.zzverb"] }
+        Town([paint], Town.usual(paint.id, "m1") + [plugIn]).check(place, "shared", "unknown", "kept")
+    }
+    /// A folder brought by several packages goes with none of the programs alone.
+    @Test func aFolderOfSeveralPackages() {
+        let a = Town.app("com.fakemaker.lite", "Fakelite", packages: ["com.fakemaker.pkg.lite"]), place = "/Library/Application Support/Fakemaker Zz"
+        let folder = Town.unit(place) { $0.packages = ["com.fakemaker.pkg.lite", "com.fakemaker.pkg.big"]; $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.big.daemon"] }
+        Town([a], Town.usual(a.id, "m1") + [folder]).check(place, "shared", "unknown", "kept", "mixed")
+    }
+
+    // MARK: Names that mislead
+
+    @Test func twoProgramsOfOneName() {
+        let a = Town.app("com.fakeone.journal", "Fakejournal"), b = Town.other("org.faketwo.journal", "Fakejournal", path: "/Applications/Utilities/Fakejournal.app"), place = "Library/Application Support/Fakejournal"
+        let usual = Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77])
+        Town([a, b], usual + [Town.unit(place, [200])]).check(place, "shared", "unknown", "kept")
+        // With traces of one of them it is told.
+        Town([a, b], usual + [Town.unit(place, [5, 41, 77], "m2")]).check(place, "app:org.faketwo.journal")
+    }
+    @Test func aToolOfTheSameName() {
+        let a = Town.app("com.fakemaker.fakectl", "Fakectl")
+        Town([a], Town.usual(a.id, "m1") + [Town.unit(".fakectl", [0, 30], "m1")]) { $0.tools["fakectl"] = "/opt/homebrew/bin/fakectl" }.check(".fakectl", "shared", "tool", "unknown", "kept")
+    }
+    /// A launch entry with one program's name starts another one's helper.
+    @Test func launchEntriesThatDoNotAgree() {
+        let b = Town.other("com.fakeother.tool", "Faketool"), place = "Library/LaunchAgents/com.fakeother.tool.plist"
+        Town([paint, b], Town.usual(paint.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [Town.unit(place, [5], "m2", file: true) { $0.leadsTo = ["/Applications/Fakepaint.app/Contents/MacOS/x"] }]).check(place, "shared", "app:com.fakeother.tool", "unknown", "kept")
+        let c = Town.other("com.fakeother.sync", "Fakesync"), gone = "Library/LaunchAgents/com.fakemaker.gonesync.plist"
+        Town([c], Town.usual(c.id, "m2", [5, 41, 77]) + [Town.unit(gone, [5], file: true) { $0.leadsTo = ["/Applications/Fakesync.app/Contents/Helpers/h"] }]).check(gone, "app:com.fakeother.sync", "shared", "kept", "unknown")
+    }
+    /// A program that knows many places by name, such as a cleaner, does not own them.
+    @Test func speakingOfAPlaceIsNotOwningIt() {
+        let a = Town.app("com.fakemaker.cleaner", "Fakecleaner", spoken: ["Library/Application Support/Zzfolder", "Library/Logs/Zzlogs"], words: ["Zzfolder", "Zzlogs"])
+        let t = Town([a], Town.usual(a.id, "m1") + [Town.unit("Library/Application Support/Zzfolder"), Town.unit("Library/Logs/Zzlogs", [0, 30], "m9")])
+        t.check("Library/Application Support/Zzfolder", "unknown", "shared", "kept"); t.check("Library/Logs/Zzlogs", "unknown", "shared", "kept")
+    }
+    @Test func aProgramThatChangedItsName() {
+        let gone = Town.usual("com.fakemaker.windy", "m1") + [Town.unit("Library/Application Support/Zephyrus", [30, 60, 90], "m1"), Town.unit("Library/Caches/com.fakemaker.windy.helper", [30, 60], "m1")]
+        Town([], gone).check("Library/Application Support/Zephyrus", "leftover")
+        let b = Town.other("org.faketwo.zephyrus", "Zephyrus")
+        Town([b], gone + Town.usual(b.id, "m2", [5, 41, 77])).check("Library/Application Support/Zephyrus", "shared", "unknown", "kept", "app:org.faketwo.zephyrus")
+        let new = Town.app("com.fakemaker.paint2", "Fakepaint 2", names: ["fakepaint"]), t = Town([new], Town.usual(new.id, "m1", [200, 230, 290]) + Town.usual("com.fakemaker.paint", "m1"))
+        for f in Town.usualPlaces { t.check("Library/\(f)/com.fakemaker.paint", "app:com.fakemaker.paint2", "shared", "kept", "unknown") }
+    }
+
+    // MARK: One folder, many hands
+
+    @Test func aGuestInAnotherOnesFolder() {
+        let a = Town.app("com.fakemaker.browser1", "Fakebrowser"), b = Town.other("com.fakepass.vault", "Fakevault"), place = "Library/Application Support/Fakebrowser"
+        var hosts = Town.unit(place + "/NativeMessagingHosts", [5], "m2"); hosts.parts = [Town.unit(place + "/NativeMessagingHosts/com.fakepass.vault.json", [5], "m2", file: true) { $0.speaksOf = ["/Applications/Fakevault.app"] }]
+        let t = Town([a, b], Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [Town.unit(place, [0, 30], "m1") { $0.parts = [Town.unit(place + "/Default", [0, 30], "m1"), hosts] }])
+        t.check(place + "/NativeMessagingHosts/com.fakepass.vault.json", "app:com.fakepass.vault"); t.check(place + "/Default", "app:com.fakemaker.browser1")
+    }
+    /// The browser was never here; a password keeper made the folder for it.
+    @Test func aFolderNamedAfterAProgramThatNeverWas() {
+        let b = Town.other("com.fakepass.vault", "Fakevault"), place = "Library/Application Support/Fakebrowser"
+        Town([b], Town.usual(b.id, "m2", [5, 41, 77]) + [Town.unit(place, [5], "m2") { $0.speaksOf = ["/Applications/Fakevault.app"]; $0.parts = [Town.unit(place + "/NativeMessagingHosts", [5], "m2")] }]).check(place, "app:com.fakepass.vault")
+    }
+    @Test func aGuestIsNotToldByItsMarkAlone() {
+        let a = Town.app("com.fakemaker.pilot", "Fakepilot"), b = Town.other("com.fakeother.code", "Fakecode")
+        let folder = Town.unit(".fakepilot", [0, 5, 30, 41]) { $0.marks = ["m1": 4, "m2": 4]; $0.parts = [Town.unit(".fakepilot/chats", [0, 30], "m1"), Town.unit(".fakepilot/data.db", [0, 30, 90], "m1", file: true), Town.unit(".fakepilot/logs", [5, 41, 77], "m2")] }
+        let t = Town([a, b], Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [folder])
+        t.check(".fakepilot/logs", "shared", "unknown", "kept"); t.check(".fakepilot", "mixed", "shared", "unknown", "kept")
+    }
+    @Test func aStoreManyWorkIn() {
+        let a = Town.app("com.fakeone.aa", "Fakeaa"), b = Town.other("com.faketwo.bb", "Fakebb"), usual = Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77])
+        let store = Town.unit("Library/Caches/some-sdk-store", [0, 5, 30, 41]) { $0.marks = ["m1": 3, "m2": 3]; $0.parts = [Town.unit("Library/Caches/some-sdk-store/a1", [0, 30], "m1"), Town.unit("Library/Caches/some-sdk-store/b1", [5, 41], "m2")] }
+        Town([a, b], usual + [store]).check("Library/Caches/some-sdk-store", "mixed", "shared", "unknown", "kept")
+        Town([a, b], usual + [Town.unit("Library/Zzsdk", [0, 30]) { $0.marks = ["m1": 3, "m2": 5, "m7": 4] }]).check("Library/Zzsdk", "shared", "unknown", "kept", "mixed")
+    }
+    @Test func aFolderOfAGoneAndALivingProgram() {
+        let b = Town.other("com.fakeother.hrd", "Hrda"), place = "Library/Caches/ZzCrash"
+        let folder = Town.unit(place, [0, 30, 90], "m1", Town.parts(("Windy", [0, 30], "m1"), ("Windy Helper", [30, 90], "m1"), ("Hrda", [-700], nil)))
+        let t = Town([b], Town.usual("com.fakemaker.windy", "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [folder])
+        t.check(place, "mixed", "shared", "unknown", "kept"); t.check(place + "/Hrda", "app:com.fakeother.hrd", "shared", "unknown", "kept"); t.check(place + "/Windy", "leftover")
+    }
+
+    // MARK: The person's own
+
+    @Test func workMadeWithAProgramIsThePersons() {
+        let a = Town.app("com.fakemaker.editor", "Fakeeditor")
+        Town([a], Town.usual(a.id, "m1") + [Town.unit("my-shop", [0, 30, 90], "m1")]).check("my-shop", "person", "unknown", "kept", "shared")
+    }
+    /// The databases a person keeps in a program's folder stay when the program goes, and when it is long gone.
+    @Test func databasesNeverGo() {
+        let a = Town.app("com.fakemaker.dbapp", "Fakedbapp"), place = "Library/Application Support/Fakedbapp"
+        let t = Town([a], Town.usual(a.id, "m1") + [Town.unit(place, [0, 30, 90], "m1", Town.parts(("Cache", [0, 30], "m1"), ("var", [0, 90], "m1")))]) { $0.treasure[Town.home + "/" + place] = ["var/mysql": "MySQL"] }
+        t.check(place, "mixed"); t.check(place + "/var", "person"); t.check(place + "/Cache", "app:com.fakemaker.dbapp")
+        let gone = "Library/Application Support/com.fakemaker.gonedb", g = Town([], Town.usual("com.fakemaker.gonedb", "m1")) { $0.treasure[Town.home + "/" + gone] = ["data": "MySQL"] }
+        g.check(gone, "person", "kept", "unknown", "mixed"); g.check("Library/Caches/com.fakemaker.gonedb", "leftover")
+    }
+    @Test func whatCouldNotBeReadSpeaksForNobody() {
+        let shut = Town.unit("Library/Application Support/Zzlocked") { $0.looked = 0; $0.births = []; $0.changes = []; $0.born = nil; $0.changed = nil }
+        Town([paint], Town.usual(paint.id, "m1") + [shut]).check("Library/Application Support/Zzlocked", "unknown", "kept")
+    }
+
+    // MARK: Coming and going
+
+    @Test func installedAnewItKeepsItsOldFiles() {
+        let t = Town([paint], Town.usual(paint.id, "m1", [-9000, -8000, 90]))
+        for f in Town.usualPlaces { t.check("Library/\(f)/com.fakemaker.paint", "app:com.fakemaker.paint") }
+    }
+    @Test func twoCopiesOfOneProgram() {
+        let t = Town([paint, Town.app("com.fakemaker.paint", "Fakepaint", path: "/Applications/Old/Fakepaint.app")], Town.usual(paint.id, "m1"))
+        for f in Town.usualPlaces { t.check("Library/\(f)/com.fakemaker.paint", "app:com.fakemaker.paint", "shared", "kept") }
+    }
+    /// Its own uninstaller took the program and most of its things; what is left has little to tell.
+    @Test func goneByItsOwnUninstaller() {
+        let entry = "/Library/LaunchDaemons/com.fakemaker.scan.daemon.plist"
+        let t = Town([], [Town.unit(entry, file: true) { $0.leadsTo = ["/Library/Application Support/Fakescan/scand"]; $0.gone = ["/Applications/Fakescan.app"] }, Town.unit("/Library/Application Support/Fakescan"),
+                          Town.unit("Library/Preferences/com.fakemaker.scan.plist", [0, 90], file: true), Town.unit("Library/Saved Application State/com.fakemaker.scan.savedState", [0, 90], "m1")])
+        for p in [entry, "/Library/Application Support/Fakescan", "Library/Preferences/com.fakemaker.scan.plist"] { t.check(p, "leftover", "unknown", "kept") }
+    }
+    /// The same facts always give the same answer, in whatever order they were read.
+    @Test func theOrderDoesNotMatter() {
+        var f = Town([paint, draw], both + [Town.unit("Library/Application Support/Fakemaker", [0, 5], "m1"), Town.unit("Library/Application Support/Zzpacks", [0, 30], "m2")]).facts
+        func answers() -> [String] { OriginJudge(f).everything().map { "\($0.path) \($0.verdict) \($0.owner?.id ?? "") \(($0.score * 100).rounded())" }.sorted() }
+        let first = answers(); f.programs.reverse(); f.units.reverse()
+        #expect(answers() == first)
+    }
+}
