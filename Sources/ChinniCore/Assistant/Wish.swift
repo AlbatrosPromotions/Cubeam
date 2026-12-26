@@ -71,6 +71,13 @@ public enum Wish: Sendable, Equatable {
         return nil
     }
 
+    /// "What is X, does anything break without it?" Cubeam can weigh X, but only somebody who knows the world can explain it.
+    public static func wantsWords(_ sentence: String) -> Bool {
+        let e = Ear(sentence)
+        guard case .may(let name)? = of(sentence), !name.isEmpty else { return false }
+        return e.isWhat || e.has(["nima"]) || e.says("chto", "takoe") || e.says("what", "is") || e.starts(Ear.breaking)
+    }
+
     /// Lists that have to be read before there is an answer.
     public func lists(free: Int64?) -> [MacFacts.Topic] {
         switch self {
@@ -154,9 +161,10 @@ private struct Ear {
             guard w.contains(where: \.isLetter), w.count > 1 else { return false }
             // "50gb", "20gigabayt"
             if w.first!.isNumber, SmartQuery.sizes.keys.contains(where: { w.drop { $0.isNumber }.hasPrefix($0) }) { return false }
-            return !Self.plain.contains(w) && !Self.beginnings.contains { w.hasPrefix($0) } && !SmartQuery.forms(w).contains(where: Self.common.contains)
+            return !Self.plain.contains(w) && !(Self.beginnings + Self.breaking).contains { w.hasPrefix($0) } && !SmartQuery.forms(w).contains(where: Self.common.contains)
         }.map(\.0).joined(separator: " ")
     }
+    static let breaking = ["buzil", "slom", "break", "broke"]
     static let kinds = ["video", "kino", "film", "rasm", "surat", "foto", "photo", "movie", "hujjat", "dokument", "document", "musiqa", "muzik", "music"]
     var namesOnlyKinds: Bool { name.split(separator: " ").allSatisfy { n in let f = SmartQuery.fold(n); return Self.kinds.contains { f.hasPrefix($0) } } }
     private static let common: Set<String> = SmartQuery.filler.union(SmartQuery.removal).union(SmartQuery.room).union(SmartQuery.folderWords).union(SmartQuery.sizes.keys)
@@ -165,7 +173,7 @@ private struct Ear {
         "nega", "nimaga", "nechun", "pochemu", "why", "when", "where", "how", "much", "big", "large", "largest", "biggest", "most", "ni", "ning", "ga", "da", "mi", "chi", "ku", "iltimos", "pojaluysta", "edi", "bor", "yoq", "net", "no", "eto", "etot", "etu", "takoe",
         "bugun", "kecha", "hozir", "seychas", "segodnya", "vchera", "today", "yesterday", "now", "degan", "degani", "kim", "kto", "who", "bir", "xil", "eski", "yangi", "old", "new", "this", "that", "these", "its", "whats", "take", "takes", "uses", "use", "own", "our", "ozi", "ozing",
         "uni", "buni", "shuni", "bularni", "shularni", "shundan", "buncha", "shuncha", "muncha", "left", "full", "filled", "free", "make", "made", "will", "go", "went", "gone", "be", "keeps", "still", "just", "work", "works", "running", "nada", "nado", "kak", "mak", "makbuk", "macbook", "komp", "internet", "internetim", "internetni", "wifi", "wi", "fi", "vayfay", "inet", "network", "app", "apps", "lar", "bosh", "did", "does", "done", "dont", "my", "noutbuk", "laptop",
-        "pc", "computer", "game", "igri", "igra", "oyin", "uchun", "for", "zarar", "xavfli", "xavflimi", "zararli", "zararlimi", "safe", "ok", "okay", "am", "im", "there", "about", "out", "too", "very", "ochen", "tez", "tezda", "fast", "quickly", "kelib", "borib", "xolos", "faqat", "yana", "still", "enough", "fit", "ega",
+        "pc", "computer", "bez", "nee", "neyo", "neye", "without", "anything", "narsani", "game", "igri", "igra", "oyin", "uchun", "for", "zarar", "xavfli", "xavflimi", "zararli", "zararlimi", "safe", "ok", "okay", "am", "im", "there", "about", "out", "too", "very", "ochen", "tez", "tezda", "fast", "quickly", "kelib", "borib", "xolos", "faqat", "yana", "still", "enough", "fit", "ega",
     ]
     private static let beginnings = [
         "qil", "bol", "ochir", "ochib", "ochma", "ochil", "tozala", "bosha", "kerak", "keraksiz", "nujn", "nuje", "nenuj", "need", "udal", "delet", "remov", "eras", "uninstal", "ochist", "clean", "bezopas", "safe", "mojno", "mumkin", "yetma", "yetadi", "yetar", "siga", "xvat", "osvobo",

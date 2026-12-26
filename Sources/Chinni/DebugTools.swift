@@ -95,7 +95,7 @@ import SwiftUI
     private static func ask(_ questions: [String], into folder: URL) -> Never {
         TreeWalker.forbidCloudDownloads()
         Task.detached {
-            let w = Workspace.live, running = AppModel.runningApps(), began = Date()
+            let w = Workspace.live, running = AppModel.runningApps(), began = Date(), env = ProcessInfo.processInfo.environment
             func say(_ s: String) { print("\(Int(Date().timeIntervalSince(began))) s  \(s)") }
             var s = MacFacts.Source(home: w.home)
             s.disk = DiskSpace.current(at: w.home)
@@ -104,17 +104,18 @@ import SwiftUI
             if let disk = s.disk { s.forecast = BarStore().history.forecast(total: disk.total) }
             // Only what the questions need, as in the app.
             if questions.contains(where: { q in Wish.of(q).map { !$0.lists(free: s.disk?.free).isEmpty } ?? MacFacts.scope(of: q).space }) {
-                s.agents = (try? await AgentScanner(w, runningApps: running).scan { _ in }) ?? []
+                async let agents = AgentScanner(w, runningApps: running).scan { _ in }
+                async let developer = DeveloperScanner(w, runningApps: running).scan { _ in }
+                async let junk = JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
+                async let large = LargeFileScanner(w).scan { _ in }
+                async let apps = AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
                 if let git = Git.locate() {
                     let scanner = WorktreeScanner(w, git: git)
-                    if let all = try? await scanner.repositories(progress: { _ in }) { s.agents += (try? await scanner.scan(all) { _ in }) ?? [] }
+                    if let all = try? await scanner.repositories(progress: { _ in }) { s.agents = (try? await scanner.scan(all) { _ in }) ?? [] }
                 }
-                say("agents \(s.agents.count)")
-                s.developer = (try? await DeveloperScanner(w, runningApps: running).scan { _ in }) ?? []
-                s.junk = (try? await JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }) ?? []
-                say("developer \(s.developer.count), junk \(s.junk.count)")
-                s.large = (try? await LargeFileScanner(w).scan { _ in }) ?? []
-                s.apps = (try? await AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }) ?? []
+                s.agents += (try? await agents) ?? []
+                (s.developer, s.junk, s.large, s.apps) = ((try? await developer) ?? [], (try? await junk) ?? [], (try? await large) ?? [], (try? await apps) ?? [])
+                say("agents \(s.agents.count), developer \(s.developer.count), junk \(s.junk.count)")
                 say("large \(s.large.count), apps \(s.apps.count)")
             }
             let monitor = Monitor()
@@ -128,6 +129,10 @@ import SwiftUI
                     (known.disk, known.diary, known.forecast, known.vitals) = (s.disk, s.diary, s.forecast, wish.isAboutNow ? vitals : nil)
                     (known.items, known.apps) = (s.agents + s.developer + s.junk + s.large, s.apps)
                     let source = known, p = await MainActor.run { Finding.of(wish, source).plan() }
+                    if env["CHINNI_PARTS"] != nil {
+                        let index = SearchIndex(items: known.items, apps: known.apps, home: w.home), query = index.query(q)
+                        print(wish, query.parts.map(\.label), index.ignored(query).map(\.label), index.search(query).prefix(5).map { "\($0.item.name) \($0.isNamed) \($0.item.verdict)" })
+                    }
                     print("\n\(q)\n   \(p.answer)\n   \(p.detail)")
                     for b in p.bars { print("   · \(b.name) \(b.figure)") }
                     for s in p.steps { print("   → \(s.title): \(s.items.isEmpty ? "" : "\(s.items.count) ta, ")\(s.why)") }
@@ -525,6 +530,7 @@ import SwiftUI
     private static func driveAssistant(_ model: AppModel, step: String, _ env: [String: String]) async {
         let a = model.assistant, section = model[.assistant]
         func wait(_ stage: AssistantModel.Stage) async { for _ in 0..<600 where a.stage != stage { try? await Task.sleep(for: .milliseconds(50)) } }
+        if env["CHINNI_DIARY"] != nil { driveHistory(model, step: "demo") }
         if step == "connect" { a.addKey(); a.pasted = env["CHINNI_PASTE"] ?? ""; if env["CHINNI_PRESS"] != nil { a.connect() }; return }
         guard step != "ask" else { return }
         if let times = env["CHINNI_TIMES"].flatMap(Double.init), env["CHINNI_SANDBOX"] != nil {

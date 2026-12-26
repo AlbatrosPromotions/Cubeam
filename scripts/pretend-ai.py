@@ -34,9 +34,9 @@ WORDS = {
 
 
 def plan(message):
-    """The message is plain lines: "Answer in …", the facts as "id: what, figures", and the question in quotes at the end."""
+    """The message is plain lines: the facts as "id: what, figures", the question in quotes, and "Answer in …" at the end."""
     lines = message.split("\n")
-    w = WORDS[lines[0].removeprefix("Answer in ")[0]]
+    w = WORDS[lines[-1].removeprefix("Answer in ")[0]]
     rows = {i: rest for i, _, rest in (l.partition(": ") for l in lines[lines.index("Facts:") + 1:]) if rest and i != "Question"}
     ids = lambda start, word: [i for i, r in rows.items() if i[0] == start and i[1:2] in "_0123456789" and word in r]
     step = lambda kind, words, what: dict(kind=kind, title=words[0], why=words[1], ids=what)
@@ -46,7 +46,7 @@ def plan(message):
     else:
         steps = [step("clean", w["cache"], ids("j", "safe") + ids("d", "safe") + ids("w", "safe")), step("clean", w["big"], ids("f", "look")[:2]), step("clean", w["apps"], ids("a", "app")[:2])]
         answer = w["disk"]
-    if "begona" in lines[-1].lower():
+    if "begona" in lines[-2].lower():
         steps[0]["ids"] += ["j99", "/Users", "disk"]
     return dict(answer=answer, steps=[s for s in steps if s["ids"]])
 

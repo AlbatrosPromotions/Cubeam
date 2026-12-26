@@ -289,7 +289,7 @@ private struct SourceLine: View {
         let a = app.assistant, isOwn = a.plan?.isOwn ?? true
         HStack(spacing: 8) {
             Text(isOwn ? tr("Cubeam özi javob berdi, tekin") : tr("\(a.model.name) javobi, \(Format.money(a.paid ?? 0))")).foregroundStyle(.soft)
-            if isOwn, a.canAskAI { Button(a.provider == nil ? tr("AI ulaş") : tr("AIʼdan söraş")) { a.askAI() }.buttonStyle(.words).fontWeight(.medium) }
+            if isOwn, a.canAskAI { Button(a.askLabel) { a.askAI() }.buttonStyle(.words).fontWeight(.medium) }
         }
         .font(.ui(.note, digits: true)).lineLimit(1)
     }
@@ -304,6 +304,7 @@ struct AnswerView: View {
     var body: some View {
         let a = app.assistant
         if let plan = a.plan {
+            let asks = plan.isUnsure && plan.steps.isEmpty && a.canAskAI
             VStack(alignment: .leading, spacing: 0) {
                 Spacer(minLength: 20)
                 Text(a.asked).font(.ui(.strong)).foregroundStyle(.soft).lineLimit(2)
@@ -316,6 +317,7 @@ struct AnswerView: View {
                 if !plan.bars.isEmpty { Bars(title: plan.barsTitle, bars: plan.bars).padding(.top, 22) }
                 if plan.isOwn {
                     if let step = plan.steps.first { MainAct(step: step).padding(.top, 24) }
+                    else if asks { Button(a.askLabel) { a.askAI() }.buttonStyle(CubeButtonStyle()).padding(.top, 24) }
                 } else if !plan.steps.isEmpty {
                     VStack(spacing: 0) { ForEach(plan.steps) { StepRow(model: model, step: $0) } }.padding(.horizontal, -20).padding(.top, 14)
                 }
@@ -323,7 +325,8 @@ struct AnswerView: View {
                     VStack(alignment: .leading, spacing: 0) { ForEach(plan.followups, id: \.self) { q in ArrowRow(text: q) { a.start(q) } } }.padding(.top, 16)
                 }
                 FollowUp(hasIdeas: false).padding(.top, 14)
-                SourceLine().padding(.top, 12)
+                // Where nobody has answered yet, the button above asks.
+                if !asks { SourceLine().padding(.top, 12) }
                 Spacer(minLength: 20)
             }
             .id(a.asked + plan.answer)
@@ -418,11 +421,10 @@ private struct FollowUp: View {
                 }
                 .frame(minWidth: 200)
                 // Beside the field while it is empty; the field takes their room once something is written.
-                if a.question.isEmpty, hasIdeas {
-                    ForEach((a.plan?.followups ?? []).prefix(2), id: \.self) { idea in
-                        Button { a.start(idea) } label: { Text(idea).lineLimit(1) }.buttonStyle(QuietButtonStyle()).help(idea)
-                    }
-                    .transition(.opacity)
+                if a.question.isEmpty, hasIdeas, let ideas = a.plan?.followups, !ideas.isEmpty {
+                    // Whole questions only: a cut one says nothing.
+                    ViewThatFits(in: .horizontal) { chips(ideas.prefix(2)); chips(ideas.prefix(1)); Color.clear.frame(width: 0, height: 0) }
+                        .layoutPriority(1).transition(.opacity)
                 }
                 Button { a.start() } label: {
                     Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(CubeInk.mark).frame(width: 30, height: 30)
@@ -435,5 +437,10 @@ private struct FollowUp: View {
         }
         .animation(.easeOut(duration: 0.2), value: a.question.isEmpty)
         .onChange(of: a.focus) { focused = true }
+    }
+    private func chips(_ ideas: ArraySlice<String>) -> some View {
+        HStack(spacing: 10) {
+            ForEach(ideas, id: \.self) { idea in Button { app.assistant.start(idea) } label: { Text(idea).lineLimit(1).fixedSize() }.buttonStyle(QuietButtonStyle()) }
+        }
     }
 }

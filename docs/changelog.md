@@ -1,6 +1,9 @@
 # Tarix
 
 ## Keyingi versiya
+- Yordamchi koʻp savolga endi oʻzi javob beradi: kalitsiz, tekin, bir zumda va shu Macʼning haqiqiy raqamlari bilan. "Mac nega sekin?", "Joy qayerga ketdi?", "50 GB joy kerak", "Buni oʻchirsam boʻladimi?", batareya, qizish, ilovalar, bir xil fayllar. Javob yonida bosiladigan bitta tugma. Oldin har savol uchun kalit va AI kerak edi.
+- Aniq bilmasa, "Aniq ayta olmayman" yoki "Buni özim bilmayman" deydi va AIʼdan soʻrashni taklif qiladi.
+- AIʼga savolga tegishli qisqa maʼlumot ketadi, odatdagi model Sonnet 5.6 (tanlagichdan almashtirsa boʻladi). Bir savol taxminan 1 sent, oldin 3–5 sent edi. Javoblari ham qisqa: avval javob, keyin sababi.
 - Cubeam oʻrnatish oynasining oʻzidan ochilsa, uni Applicationsʼga koʻchirish kerakligini aytadi va oʻsha oynani ochib beradi. Allaqachon oʻrnatilgan boʻlsa, oʻrnatilganini ochadi. Oldin tepadagi belgi chiqmasdi va sababi aytilmasdi.
 - Fikr boti ham endi Cubeam: Telegramdagi nomi, rasmi, tavsifi va yozuvlari uch tilda. Manzili oʻsha, eski versiyalardan yozilgan fikrlar ham keladi.
 - macOS papkaga ruxsat soʻraganda sababi oddiy tilda: "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi." Oldin "worktree" soʻzi bor edi.

@@ -17,15 +17,21 @@ import Foundation
     private func write(_ p: inout Plan, _ isTraced: Bool) {
         switch kind {
         case .slow(let d, let restart):
-            p.answer = d.cause == .fine ? tr("Hozir Mac yaxşi işlayapti") : BarText.title(d, vitals?.memory)
-            p.detail = d.cause == .fine ? tr("Yana sekinlaşsa, öşa payt sörang: sababini ölçab aytaman.") : BarText.line(d, vitals)
+            p.answer = d.cause == .fine ? tr("Hozir sekinlatadigan sabab körmadim") : BarText.title(d, vitals?.memory)
+            p.detail = d.cause == .fine ? tr("Sekinlaşgan payti sörang: öşanda ölçab, sababini aytaman.") : BarText.line(d, vitals)
             // The line names the heaviest one, and so do the bars.
             if case .memory = d.cause { p.detail = tr("Mac siğmaganini diskka köçirib işlayapti, şuning uçun sekin.") }
+            if case .processor = d.cause, d.culprit != nil {
+                if case .look(let b) = d.step { p.detail = tr("Şundan \(BarText.percent(b.cpu / cores)) «\(BarText.name(b))» içida. ") + tr("Tugaşini kuting yoki öşa işni töxtating.") }
+                else if act != nil { p.detail = tr("Eng köp işlayotganini yopsangiz, yengillaşadi.") }
+                else { p.detail = tr("Tugaşini kuting yoki öşa işni töxtating.") }
+            }
             if let restart { p.detail += (p.detail.isEmpty ? "" : " ") + tr("\(restart) kundan beri öçirilmagan: qayta yoqsangiz, band xotira böşaydi.") }
             p.barsTitle = weighsMemory ? tr("Eng köp xotira olgani") : tr("Eng köp işlayotgani")
         case .heat(let d, let chip):
-            p.answer = d.cause == .heat ? tr("Ha, Mac qizib ketgan") : tr("Mac issiqdan sekinlaşmayapti")
-            p.detail = [chip.map { tr("Çip harorati \(BarText.degrees($0)).") }, d.cause == .heat ? tr("Sovigunça macOS uni özi sekinlatib turadi.") : nil].compactMap(\.self).joined(separator: " ")
+            let t = chip.map(BarText.degrees)
+            p.answer = d.cause == .heat ? tr("Ha, Mac qizib ketgan") : chip.map { $0 < 80 } ?? false ? tr("Hozir qizib ketmagan: çip \(t ?? "")") : tr("Mac issiqdan sekinlaşmayapti")
+            p.detail = [d.cause == .heat || (chip ?? 0) >= 80 ? t.map { tr("Çip harorati \($0).") } : nil, d.cause == .heat ? tr("Sovigunça macOS uni özi sekinlatib turadi.") : nil].compactMap(\.self).joined(separator: " ")
             p.barsTitle = tr("Eng köp işlayotgani")
         case .battery(let b?):
             p.answer = "\(b.charge)%, \(BarText.battery(b).lowercasedFirst)"
@@ -42,15 +48,15 @@ import Foundation
         case .grew(let a):
             p.answer = HistoryText.headline(a, isTraced: isTraced)
             p.barsTitle = bars.isEmpty ? "" : { if case .slowly(_, _, let d) = a { tr("Oxirgi \(d) kunda qöşilgani") } else { tr("Oxirgi \(7) kunda qöşilgani") } }()
-        case .holders:
+        case .holders(let system):
             p.answer = bars.first.map { tr("Eng köpi: \(name($0.label)), \(figure($0.amount))") } ?? ""
-            p.barsTitle = tr("Disk kimda")
+            if system > 0 { p.detail = tr("macOSʼning özi va oçilmaydigan papkalar yana \(Format.size(system)).") }
         case .much(let who, let size, let grown):
             p.answer = "\(name(who)): \(Format.size(size))"
             p.detail = grown >= 200_000_000 ? tr("Oxirgi 7 kunda \(Format.size(grown)) qöşildi.") : grown <= -200_000_000 ? tr("Oxirgi 7 kunda \(Format.size(-grown)) kamaydi.") : ""
-        case .enough(let goal, let free):
+        case .enough(let goal, let free, let isTight):
             p.answer = tr("Joy yetadi: \(Format.size(free)) böş")
-            p.detail = tr("\(Format.size(goal)) işlatsangiz, yana \(Format.size(free - goal)) qoladi. Heç narsa öçiriş şart emas.")
+            p.detail = isTight ? tr("Lekin keyin atigi \(Format.size(free - goal)) qoladi, bu Macʼga kam. Oldin bir oz tozalab olgan maʼqul.") : tr("\(Format.size(goal)) işlatsangiz, yana \(Format.size(free - goal)) qoladi. Heç narsa öçiriş şart emas.")
         case .frees(let goal, let free, let safe, let look): room(&p, goal, free, safe, look)
         case .may(let j, let called, let size): judge(&p, j, called, size)
         case .trash(let size):
@@ -109,6 +115,9 @@ import Foundation
         case .careful(let r):
             p.answer = tr("Böladi, lekin avval qarang: \(much)")
             p.detail = r.why.text + "."
+        case .noted(let note):
+            p.answer = tr("Böladi, lekin avval qarang: \(much)")
+            p.detail = note.text + "."
         case .app(let opened):
             p.answer = tr("Işlatmasangiz, böladi: \(much)")
             p.detail = Format.ago(opened).map { tr("Oxirgi marta \($0) oçilgan.") } ?? tr("Qaçon oçilganini macOS bilmaydi.")
@@ -129,8 +138,9 @@ import Foundation
             p.detail = tr("Masalan: «Telegramni öçirsam böladimi?»")
         }
         // Its own name stands on the row, so the step does not say it again.
-        if !safe.isEmpty { p.steps = [clean(0, called, "", safe)] }
-        if !look.isEmpty { p.steps = [clean(0, called, "", look)] }
+        let all = safe + look, title = all.count == 1 || all.contains { if case .application = $0.kind { true } else { false } } ? called : all.first.flatMap { Reason.of($0) }?.title.text ?? called
+        if !safe.isEmpty { p.steps = [clean(0, title, "", safe)] }
+        if !look.isEmpty { p.steps = [clean(0, title, "", look)] }
     }
 
     // MARK: Pieces
@@ -163,13 +173,14 @@ import Foundation
     }
     private var kindShowsOne: Bool { switch kind { case .grew, .slow, .heat, .battery: true; default: false } }
     private func name(_ l: Bar.Label) -> String { switch l { case .owner(let o): HistoryText.name(o); case .program(let p): BarText.name(p); case .name(let n): n } }
+    private var cores: Double { Double(max(1, vitals?.load.cores.count ?? 1)) }
     private func figure(_ a: Bar.Amount) -> String {
         switch a {
         case .size(let b): Format.size(b)
         case .grown(let b): HistoryText.added(b)
         case .memory(let b): Format.memory(b)
-        // Of one core: "120%" is how Activity Monitor says it too.
-        case .cores(let c): BarText.percent(c)
+        // Of the whole processor, as in the panel: nobody knows what 410% means.
+        case .cores(let c): BarText.percent(c / cores)
         case .watts(let w): BarText.watts(w)
         }
     }

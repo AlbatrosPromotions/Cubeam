@@ -7,11 +7,13 @@ public struct Finding: Sendable {
         /// `restart`: awake for so many days, with much of the memory moved to the disk.
         case slow(Diagnosis, restart: Int?)
         case heat(Diagnosis, chip: Double?), battery(BatteryState?), internet
-        case room(DiskSpace, DiskHistory.Forecast), grew(DiskAnswer), holders
+        case room(DiskSpace, DiskHistory.Forecast), grew(DiskAnswer)
+        /// Beside what macOS and folders nobody can open hold together.
+        case holders(system: Int64)
         /// `grown` in the last seven days.
         case much(Bar.Label, Int64, grown: Int64)
-        /// There is that much free already.
-        case enough(goal: Int64, free: Int64)
+        /// There is that much free already. `isTight`: so little would be left that the Mac itself would run short.
+        case enough(goal: Int64, free: Int64, isTight: Bool)
         /// `safe` may go without a thought, `look` only after the person has looked at it.
         case frees(goal: Int64?, free: Int64, safe: Int64, look: Int64)
         case may(Judgement, name: String, size: Int64)
@@ -29,6 +31,8 @@ public struct Finding: Sendable {
         case yes(Reason)
         /// Nothing breaks, but this is what they should know first.
         case careful(Reason)
+        /// The same, in the words that stand on its row.
+        case noted(Phrase)
         /// An app with everything it keeps. The day it was opened last, when macOS knows it.
         case app(Date?)
         /// In use, or not Cubeam's to touch. Why, in its own words.
@@ -196,8 +200,9 @@ public struct Finding: Sendable {
     }
     private static func holders(_ s: Source) -> Finding {
         guard !s.diary.isEmpty else { var f = Finding(.unread); f.act = .open(MacFacts.Topic.map.rawValue); return f }
-        var f = Finding(.holders)
-        f.bars = s.diary.owners.filter { $0.owner != .small && $0.owner != .shared && $0.size > 0 }.prefix(5).map { Bar(.owner($0.owner), .size($0.size)) }
+        // What nobody can do anything about is told apart, and never as the first.
+        var f = Finding(.holders(system: s.diary.owners.reduce(0) { $1.owner == .system ? $0 + $1.size : $0 }))
+        f.bars = s.diary.owners.filter { ![.small, .shared, .system].contains($0.owner) && $0.size > 0 }.prefix(5).map { Bar(.owner($0.owner), .size($0.size)) }
         f.act = .open(MacFacts.Topic.map.rawValue)
         return f
     }
@@ -252,7 +257,12 @@ public struct Finding: Sendable {
 
     private static func need(_ goal: Int64?, _ s: Source, _ now: Date) -> Finding {
         guard let free = s.disk?.free else { return Finding(.unread) }
-        if let goal, free >= goal { return Finding(.enough(goal: goal, free: free)) }
+        if let goal, free >= goal {
+            let isTight = free - goal < max(15_000_000_000, (s.disk?.total ?? 0) / 40)
+            var f = Finding(.enough(goal: goal, free: free, isTight: isTight))
+            if isTight { f.act = .open(MacFacts.Topic.junk.rawValue) }
+            return f
+        }
         let safe = s.items.filter { $0.verdict == .safe && $0.size > 0 }, ready = sum(safe)
         let apps = s.apps.filter { Reason.of($0, now: now) != nil }
         var unsure = s.items.filter { $0.verdict == .review && $0.size >= 50_000_000 && Reason.of($0) != nil }.map { ($0.size, [$0]) }
@@ -262,7 +272,7 @@ public struct Finding: Sendable {
         var look: [CleanItem] = [], more: Int64 = 0
         let gap = goal.map { $0 - free - ready }
         for (n, (size, items)) in unsure.enumerated() {
-            if let gap { if more >= gap + gap / 4 || gap <= 0 { break } } else if n >= 6 { break }
+            if let gap { if more >= gap + gap / 4 || gap <= 0 || n >= 24 { break } } else if n >= 6 { break }
             look += items
             more += size
         }
@@ -296,6 +306,22 @@ public struct Finding: Sendable {
         if isSystem(name) { return said(.system) }
         let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), query = index.query(name)
         let hits = index.ignored(query).isEmpty ? index.search(query) : []
+        // "Xcode keşi" has another name on the disk. What Xcode keeps for itself is meant, wherever it lies.
+        if !hits.contains(where: \.isNamed), let kind = query.parts.first(where: { if case .topic = $0.rule { true } else { false } }), query.parts.contains(where: { if case .text = $0.rule { true } else { false } }) {
+            let own = index.search(index.query(query.text(without: kind))).filter { $0.app == nil && $0.item.verdict != .blocked && $0.item.kind.isMadeByTools }.map(\.item)
+            let anew = own.filter { $0.verdict == .safe }
+            if let r = anew.first.flatMap({ Reason.of($0) }) {
+                var f = said(.yes(r), sum(anew), anew.count == 1 ? anew[0].fullName : name)
+                f.safe = anew
+                return f
+            }
+            if let lead = own.max(by: { $0.size < $1.size }), !lead.note.text.isEmpty {
+                let alike = own.filter { $0.note == lead.note }
+                var f = said(.noted(lead.note), sum(alike), alike.count == 1 ? lead.fullName : name)
+                f.look = alike
+                return f
+            }
+        }
         // Only what bears the name. What merely lies in such a folder, or is spelled much the same, would be a guess.
         guard let first = hits.first(where: \.isNamed) else {
             if let (owner, size) = owner(name, s.diary) {
@@ -324,11 +350,18 @@ public struct Finding: Sendable {
         switch (lead.verdict, Reason.of(lead)) {
         case (.safe, let r?): f = said(.yes(r), sum(alike), called); f.safe = alike
         case (_, let r?): f = said(.careful(r), sum(alike), called); f.look = alike
+        // Cubeam knows what it is and says so, but not whether it is still wanted.
+        case (_, nil) where lead.kind.isMadeByTools && !lead.note.text.isEmpty: f = said(.noted(lead.note), sum(alike), called); f.look = alike.count <= 12 ? alike : [lead]
         default: f = said(.yours(alike.compactMap(\.lastUsed).max()), sum(alike), called); f.look = alike.count <= 12 ? alike : []
         }
         if alike.count > 1 { f.bars = top(alike) }
         return f
     }
+}
+
+private extension CleanItem.Kind {
+    /// Not a file the person made, and its row says what it is.
+    var isMadeByTools: Bool { switch self { case .junk, .developer, .tool, .simulator, .agent, .pieces, .buildCache, .worktree: true; default: false } }
 }
 
 private extension Program {

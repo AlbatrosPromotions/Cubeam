@@ -4475,9 +4475,13 @@ Hozir %@ böş, yana %@ kerak.
 Сейчас свободно %1, нужно ещё %2.
 %1 is free now, %2 more is needed.
 
-Hozir Mac yaxşi işlayapti
-Сейчас Mac работает хорошо
-The Mac is running well now
+Hozir qizib ketmagan: çip %@
+Сейчас не перегрет: чип %1
+It is not hot now: the chip is at %1
+
+Hozir sekinlatadigan sabab körmadim
+Сейчас я не вижу, что могло бы его замедлять
+I see nothing slowing it down right now
 
 Hozir quvvatni köp olayotgani
 Кто сейчас расходует больше
@@ -4531,6 +4535,26 @@ Lekin avval içiga qarang: Savatdan öçgani qaytmaydi.
 Но сначала загляните в неё: удалённое из Корзины не вернуть.
 But look inside first: what is erased from the Trash does not come back.
 
+Lekin keyin atigi %@ qoladi, bu Macʼga kam. Oldin bir oz tozalab olgan maʼqul.
+Но потом останется всего %1, для Mac это мало. Лучше сначала немного очистить.
+But then only %1 is left, which is little for a Mac. Better clean up a bit first.
+
+macOSʼning özi va oçilmaydigan papkalar yana %@.
+Сама macOS и закрытые папки занимают ещё %1.
+macOS itself and folders that cannot be opened take %1 more.
+
+Şundan %@ «%@» içida. 
+Из них %1 — в «%2». 
+%1 of it is in “%2”. 
+
+Tugaşini kuting yoki öşa işni töxtating.
+Подождите, пока закончит, или остановите эту работу.
+Wait for it to finish, or stop that work.
+
+Eng köp işlayotganini yopsangiz, yengillaşadi.
+Закройте самое нагруженное, и станет легче.
+Quit the busiest one and it will ease off.
+
 Loyihalarni köriş
 Посмотреть проекты
 See the projects
@@ -4569,7 +4593,7 @@ For harder questions
 
 Nimani bilmoqçisiz?
 Что хотите узнать?
-What would you like to know?
+What’s your question?
 
 Nimani tozalasa böladi?
 Что можно очистить?
@@ -4687,9 +4711,9 @@ Yana %@ bor, uni özingiz körib çiqasiz.
 Есть ещё %1, это посмотрите сами.
 There is %1 more for you to look through.
 
-Yana sekinlaşsa, öşa payt sörang: sababini ölçab aytaman.
-Если снова станет медленно, спросите в тот момент: измерю и скажу причину.
-If it slows down again, ask right then: I will measure and tell you why.
+Sekinlaşgan payti sörang: öşanda ölçab, sababini aytaman.
+Спросите, когда станет медленно: тогда измерю и скажу причину.
+Ask while it is slow: I will measure it then and tell you why.
 
 Yöq, tegmang
 Нет, не трогайте

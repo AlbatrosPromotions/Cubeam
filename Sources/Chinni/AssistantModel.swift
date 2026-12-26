@@ -150,7 +150,8 @@ final class AssistantModel {
         asked = q
         question = q
         trouble = nil
-        if let wish = Wish.of(q) { answer(wish) } else if provider != nil { askAI(q) } else { paid = nil; show(.unknown()) }
+        // What a thing is Cubeam can only weigh, so where there is an AI it is asked to explain.
+        if let wish = Wish.of(q), provider == nil || !Wish.wantsWords(q) { answer(wish) } else if provider != nil { askAI(q) } else { paid = nil; show(.unknown()) }
     }
     /// Also for what Cubeam has answered already, when the person wants to hear more.
     func askAI(_ sentence: String? = nil) {
@@ -186,6 +187,8 @@ final class AssistantModel {
             // Thousands of names may have to be gone through.
             let source = s, found = await Task.detached(priority: .userInitiated) { Finding.of(wish, source) }.value
             guard !Task.isCancelled else { return }
+            // Not on any list of Cubeam's: the AI may still know what it is.
+            if case .notFound = found.kind, provider != nil { askAI(); return }
             paid = nil
             show(found.plan(isTraced: app.history.isTraced))
         }
@@ -297,6 +300,7 @@ final class AssistantModel {
     }
 
     /// The AI may know more. A greeting is no question for it.
+    var askLabel: String { provider == nil ? tr("AI ulaş") : tr("AIʼdan söraş") }
     var canAskAI: Bool { switch Wish.of(asked) { case .hello, .thanks, .abilities, .internet: false; default: true } }
 
     /// There is something in the answer that can be ticked. It stays so when all of it has gone.

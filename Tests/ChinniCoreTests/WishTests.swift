@@ -32,7 +32,7 @@ struct FindingTests {
 
     /// What Cubeam itself proposes to ask must never cost anything, in any language.
     @Test func proposedQuestionsAreAnsweredHere() throws {
-        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders, .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .notFound(""), .apps(0, 0), .copies(0, 0), .trash(0), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
+        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders(system: 0), .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .notFound(""), .apps(0, 0), .copies(0, 0), .trash(0), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
         for q in Finding.examples + kinds.flatMap({ Finding($0).next }) { for l in Language.allCases {
             #expect(Wish.of(q.text(in: l)) != nil, "\(l): \(q.text(in: l))")
             #expect(l == .uz || q.text(in: l) != q.text(in: .uz), "\(q)")
@@ -40,7 +40,9 @@ struct FindingTests {
     }
     @Test func enoughRoomIsSaidAtOnce() throws {
         let f = try Self.answer("Videoga 30 GB joy kerak")
-        #expect(f.kind == .enough(goal: 30 * Self.gb, free: 40 * Self.gb))
+        // Ten gigabytes would be left, and a Mac needs more than that for itself.
+        #expect(f.kind == .enough(goal: 30 * Self.gb, free: 40 * Self.gb, isTight: true) && f.act == .open("junk"))
+        #expect(try Self.answer("Videoga 20 GB joy kerak").kind == .enough(goal: 20 * Self.gb, free: 40 * Self.gb, isTight: false))
         #expect(f.safe.isEmpty && f.look.isEmpty)
         // And no list has to be read for it.
         #expect(Wish.need(30 * Self.gb).lists(free: 40 * Self.gb).isEmpty && !Wish.need(50 * Self.gb).lists(free: 40 * Self.gb).isEmpty)
@@ -57,6 +59,10 @@ struct FindingTests {
         let far = try Self.answer("200 gb kerak")
         #expect(far.act == .open("map"))
     }
+    @Test func whoHoldsTheDisk() throws {
+        let f = try Self.answer("Eng köp joyni nima egallagan?")
+        #expect(f.bars.map(\.label) == [.owner(.place("~/Movies")), .owner(.program("Telegram")), .owner(.place("~/Projects"))] && f.kind == .holders(system: 60 * Self.gb))
+    }
     @Test func theDiaryTellsWhereRoomWent() throws {
         let f = try Self.answer("Joy qayerga ketdi?")
         #expect(f.kind == .grew(.day(DiskHistory.day(), .place("~/Movies"), 30 * Self.gb)))
@@ -71,6 +77,20 @@ struct FindingTests {
         let f = try Self.answer("Spotify keşini öçirsam böladimi?")
         guard case .may(.yes(.caches), _, let size) = f.kind else { Issue.record("\(f.kind)"); return }
         #expect(size == 1_200_000_000 && f.safe.map(\.name) == ["com.spotify.client"] && f.look.isEmpty)
+    }
+    /// The cache of Xcode is called DerivedData.
+    @Test func aKindOfThingIsFoundUnderAnotherName() throws {
+        var s = Self.source()
+        s.items.append(CleanItem(url: SearchPhrases.home.appending(path: "Library/Developer/Xcode/DerivedData/Dokon-abc"), kind: .developer, name: "Dokon", group: DeveloperScanner.xcode, note: "", size: 5 * Self.gb, lastUsed: .now, verdict: .safe, preselected: true))
+        for q in ["Xcode keshini o'chirsam bo'ladimi?", "можно удалить кэш Xcode?"] {
+            let f = Finding.of(try #require(Wish.of(q)), s)
+            guard case .may(.yes(.builds), _, 5_000_000_000) = f.kind else { Issue.record("\(q): \(f.kind)"); continue }
+            #expect(f.safe.map(\.name) == ["Dokon"])
+        }
+    }
+    @Test func whatIsItIsForSomebodyWhoKnows() {
+        for q in ["node_modules nima, o'chirsam loyiham buziladimi?", "Что такое DerivedData и можно ли без неё?", "What is node_modules?", "DerivedData nima?"] { #expect(Wish.wantsWords(q), "\(q)") }
+        for q in ["Nimani tozalasa böladi?", "Xcode keşini öçirsam böladimi?", "Mac nega sekin?", "Can I delete Telegram?"] { #expect(!Wish.wantsWords(q), "\(q)") }
     }
     /// Their own files are theirs to judge, and nothing of it starts ticked.
     @Test(arguments: ["shartnomani o'chirsam bo'ladimi", "можно удалить договор?", "can I delete sayohat-2024.mov", "Diplom ishini o'chirsa bo'ladimi"])
