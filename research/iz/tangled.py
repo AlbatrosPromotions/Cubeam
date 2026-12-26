@@ -93,9 +93,92 @@ def ketgan_dastur_tirigi_bilan_bir_papkada(H):
     b=prog("com.fakeother.hrd","Hrda","BBBBBBBBBB")
     u=home(H,"com.fakemaker.windy","m1",(0,30,90))+home(H,b["id"],"m2",(5,41,77))+[unit(H,"Library/Caches/ZzCrash",(0,30,90),"m1",parts=[("Windy",dict(at=(0,30),mark="m1")),("Windy Helper",dict(at=(30,90),mark="m1")),("Hrda",dict(at=(-700,),mark=None))])]
     return [b],u,{"Library/Caches/ZzCrash":{"mixed","shared","unknown","kept"},"Library/Caches/ZzCrash/Hrda":{"app:com.fakeother.hrd","shared","unknown","kept"},"Library/Caches/ZzCrash/Windy":{"leftover"}}
+@case
+def terminal_dasturi_uyi(H):
+    """A small app of the same maker carries the signed program of a terminal tool: the tool's own home is not the app's."""
+    a=prog("com.fakemaker.desk","Fakedesk"); b=prog("com.fakemaker.link-handler","Fake Link Handler",ids=["com.fakemaker.fakecode"],names=["fakecode"])
+    return [a,b],home(H,a["id"],"m1")+home(H,b["id"],"m2",(5,41,77))+[unit(H,".local/share/fakecode",(5,41),"m2",signers=["AAAAAAAAAA","AAAAAAAAAA/com.fakemaker.fakecode"])],{".local/share/fakecode":{"shared","tool","unknown","kept"}}
+@case
+def kopchilik_ishlatadigan_sdk(H):
+    a=prog("com.fakemaker.studio","Fakestudio"); b=prog("com.fakeother.term","Faketerm","BBBBBBBBBB")
+    u=home(H,a["id"],"m1")+home(H,b["id"],"m2",(5,41,77))+[unit(H,"Library/Zzsdk",(0,30),None)]; u[-1]["marks"]={"m1":3,"m2":5,"m7":4}
+    return [a,b],u,{"Library/Zzsdk":{"shared","unknown","kept","mixed"}}
+@case
+def egizak_dasturlar(H):
+    """Two programs of one maker: the hour says one, the mark says the other."""
+    a=prog("com.fakemaker.edit","Fakeedit"); b=prog("com.fakemaker.edit-next","Fakeedit Next")
+    u=home(H,a["id"],"m1")+home(H,b["id"],"m2",(5,41,77))+[unit(H,"Library/Application Support/Zzpacks",(0,30),"m2")]
+    return [a,b],u,{"Library/Application Support/Zzpacks":{"shared","unknown","kept"}}
+@case
+def begona_papkadagi_mehmon(H):
+    a=prog("com.fakemaker.pilot","Fakepilot"); b=prog("com.fakeother.code","Fakecode","BBBBBBBBBB")
+    u=home(H,a["id"],"m1")+home(H,b["id"],"m2",(5,41,77))+[unit(H,".fakepilot",(0,5,30,41),None,parts=[("chats",dict(at=(0,30),mark="m1")),("data.db",dict(at=(0,30,90),mark="m1",folder=False)),("logs",dict(at=(5,41,77),mark="m2"))])]
+    u[-1]["marks"]={"m1":4,"m2":4}
+    return [a,b],u,{".fakepilot/logs":{"shared","unknown","kept"},".fakepilot":{"mixed","shared","unknown","kept"}}
+@case
+def bir_necha_paket_papkasi(H):
+    a=prog("com.fakemaker.lite","Fakelite",packages=["com.fakemaker.pkg.lite"])
+    return [a],home(H,a["id"],"m1")+[unit(H,"/Library/Application Support/Fakemaker Zz",(0,),None,packages=["com.fakemaker.pkg.lite","com.fakemaker.pkg.big"],signers=["AAAAAAAAAA","AAAAAAAAAA/com.fakemaker.big.daemon"])],{"/Library/Application Support/Fakemaker Zz":{"shared","unknown","kept","mixed"}}
+@case
+def umumiy_yangilovchi(H):
+    a=prog("com.fakemaker.web","Fakeweb",ids=["com.fakemaker.updater"]); b=prog("com.fakemaker.drive","Fakedrive")
+    r="Library/Application Support/Fakemaker/Updater"
+    u=home(H,a["id"],"m1")+home(H,b["id"],"m2",(5,41,77))+[unit(H,r,(0,30,90),"m1",agent="Fakeweb",signers=["AAAAAAAAAA","AAAAAAAAAA/com.fakemaker.updater"])]
+    return [a,b],u,{r:{"shared","unknown","kept"}}
+@case
+def yolgiz_dasturning_yangilovchisi(H):
+    a=prog("com.fakemaker.web","Fakeweb",ids=["com.fakemaker.updater"])
+    return [a],home(H,a["id"],"m1")+[unit(H,"Library/Application Support/Fakemaker Updater",(0,30,90),"m1",agent="Fakeweb",signers=["AAAAAAAAAA","AAAAAAAAAA/com.fakemaker.updater"])],{"Library/Application Support/Fakemaker Updater":"com.fakemaker.web"}
+@case
+def bir_dasturning_ikki_nusxasi(H):
+    """Two copies of one app: nothing may be called left behind, whichever copy goes."""
+    a=prog("com.fakemaker.paint","Fakepaint"); b=dict(a,path="/Applications/Old/Fakepaint.app")
+    return [a,b],home(H,a["id"],"m1"),{f"Library/{f}/com.fakemaker.paint":{"app","shared","kept"} for f in("Caches","HTTPStorages","Application Support")}
+@case
+def bazasi_bor_dastur(H):
+    """The databases a person keeps in an app's folder stay when the app goes."""
+    a=prog("com.fakemaker.dbapp","Fakedbapp"); r="Library/Application Support/Fakedbapp"
+    u=home(H,a["id"],"m1")+[unit(H,r,(0,30,90),"m1",parts=[("Cache",dict(at=(0,30),mark="m1")),("var",dict(at=(0,90),mark="m1"))])]
+    return [a],u,{r:{"mixed"},r+"/var":{"person"},r+"/Cache":"com.fakemaker.dbapp"}
+@case
+def ketgan_dasturning_bazasi(H):
+    r="Library/Application Support/com.fakemaker.gonedb"
+    u=home(H,"com.fakemaker.gonedb","m1")
+    return [],u,{r:{"person","kept","unknown","mixed"},"Library/Caches/com.fakemaker.gonedb":{"leftover"}}
+@case
+def oz_ochirgichi_bilan_ketgan(H):
+    """Its own uninstaller took the app and most of its things; a service file and an empty folder of the maker are left."""
+    u=[unit(H,"/Library/LaunchDaemons/com.fakemaker.scan.daemon.plist",(0,),None,folder=False,leadsTo=["/Library/Application Support/Fakescan/scand"],gone=["/Applications/Fakescan.app"]),unit(H,"/Library/Application Support/Fakescan",(0,),None),unit(H,"Library/Preferences/com.fakemaker.scan.plist",(0,90),folder=False),unit(H,"Library/Saved Application State/com.fakemaker.scan.savedState",(0,90),"m1")]
+    return [],u,{"Library/Preferences/com.fakemaker.scan.plist":{"leftover","unknown","kept"},"/Library/Application Support/Fakescan":{"leftover","unknown","kept"},"/Library/LaunchDaemons/com.fakemaker.scan.daemon.plist":{"leftover","unknown","kept"}}
+@case
+def ketgan_dastur_xizmati_tirigiga_ishlaydi(H):
+    """A service with a gone app's name still starts a living app's helper."""
+    b=prog("com.fakeother.sync","Fakesync","BBBBBBBBBB")
+    u=home(H,b["id"],"m2",(5,41,77))+[unit(H,"Library/LaunchAgents/com.fakemaker.gonesync.plist",(5,),None,folder=False,leadsTo=["/Applications/Fakesync.app/Contents/Helpers/h"])]
+    return [b],u,{"Library/LaunchAgents/com.fakemaker.gonesync.plist":{"app:com.fakeother.sync","shared","kept","unknown"}}
+@case
+def ovoz_qoshimchasi(H):
+    """A plug-in in a shared folder, of a maker whose other program lives."""
+    a=prog("com.fakemaker.paint","Fakepaint")
+    u=home(H,a["id"],"m1")+[unit(H,"/Library/Audio/Plug-Ins/Components/Zzverb.component",(500,),None,signers=["AAAAAAAAAA","AAAAAAAAAA/com.fakemaker.zzverb"],packages=["com.fakemaker.pkg.zzverb"])]
+    return [a],u,{"/Library/Audio/Plug-Ins/Components/Zzverb.component":{"shared","unknown","kept"}}
+@case
+def oqib_bolmagan_joy(H):
+    """A place that could not be read speaks for nobody."""
+    a=prog("com.fakemaker.paint","Fakepaint"); u=home(H,a["id"],"m1")+[unit(H,"Library/Application Support/Zzlocked",(0,),None)]
+    u[-1].update(looked=0,births=[],changes=[],born=None,changed=None)
+    return [a],u,{"Library/Application Support/Zzlocked":{"unknown","kept"}}
+@case
+def yangi_nomli_dastur(H):
+    """An app renamed itself: the old name's things belong to the living one or stay, never to nobody."""
+    a=prog("com.fakemaker.paint2","Fakepaint 2",names=["fakepaint"]); u=home(H,a["id"],"m1",(200,230,290))+home(H,"com.fakemaker.paint","m1")
+    return [a],u,{f"Library/{f}/com.fakemaker.paint":{"app:com.fakemaker.paint2","shared","kept","unknown"} for f in("Caches","HTTPStorages","Application Support")}
 def one(n):
     f=json.load(open("facts.json")); H=f["home"]; ps,us,want=globals()["c_"+n](H); f["programs"]+=ps; f["units"]+=us
     if n=="terminal_vositasi_bir_nomda": f["tools"]["fakectl"]="/opt/homebrew/bin/fakectl"
+    if n=="terminal_dasturi_uyi": f["lostTools"]["fakecode"]=H+"/.local/share/fakecode/versions/1/x"
+    if n=="bazasi_bor_dastur": f.setdefault("treasure",{})[H+"/Library/Application Support/Fakedbapp"]={"var/mysql":"MySQL"}
+    if n=="ketgan_dasturning_bazasi": f.setdefault("treasure",{})[H+"/Library/Application Support/com.fakemaker.gonedb"]={"data":"MySQL"}
     j=Judge(f); r=[]
     for path,w in want.items():
         u=next(u for u in j.units if u["r"]==path); v,s=j.verdict(u); who=s[0][1].id if s else None

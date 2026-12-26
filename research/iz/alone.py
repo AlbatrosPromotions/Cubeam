@@ -6,7 +6,7 @@ def one(a):
     i,paths=a; g=json.loads(json.dumps(f)); g["programs"]=[p for p in g["programs"] if p["id"]!=i]; j=Judge(g); r=[]
     for u in j.units:
         if u["path"] in paths and u["depth"]==0:
-            v,s=j.verdict(u); w=v=="app" and s[0][1].kind=="app"
+            v,s=j.verdict(u); w=v=="app" and s[0][1].kind=="app" and not {re.sub(r"^group\.","",u["name"].lower()),u["name"].lower()}&s[0][1].groups
             r.append((v if not w else "wrong",i,u["r"],repr(s[0][1]) if s else "",[x[1] for x in s[0][2].values()] if s else ""))
     return r
 if __name__=="__main__":

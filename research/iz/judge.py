@@ -58,6 +58,10 @@ class Judge:
             for i in p.own: j.byown[i].append(p)
             for i in p.borrowed: j.byborrow[i].append(p)
             j.bymaker[p.maker].append(p)
+        j.byteam=collections.defaultdict(set)
+        for p in j.apps:
+            if p.team: j.byteam[p.team].add(p.id)
+        j.homes=[x for x in list(j.f["tools"].values())+list(j.f.get("lostTools",{}).values()) if x.startswith("/")]
         j.df=collections.Counter(w for p in j.apps for w in p.words); j.dfs=collections.Counter(w for p in j.apps for w in p.spoken)
     def join(j):
         """An app outside the folders for apps is a part of one that is there when that one made the folder it lies in."""
@@ -164,8 +168,10 @@ class Judge:
             for l in u.get("leadsTo",[]):
                 if l.startswith("id:") and l[3:].lower() in p.own or p.path and l.startswith(p.path+"/"): add(p,W["launch"],"uni ishga tushiradi")
             if {m.lower() for m in u.get("masters",[])}&p.own: add(p,W["master"],"faqat unga xizmat qiladi")
-            if p.packages and set(u.get("packages",[]))&p.packages: add(p,W["package"],"bitta oʻrnatishda kelgan")
-            if p.team and any(s.startswith(p.team+"/") and s.split("/",1)[1].lower() in p.own for s in u.get("signers",[])): add(p,W["signer_id"],"ichida uning imzoli qismi")
+            if p.packages and u.get("packages") and set(u["packages"])<=p.packages: add(p,W["package"],"bitta oʻrnatishda kelgan")
+            if p.team:
+                si={s.split("/",1)[1].lower() for s in u.get("signers",[]) if s.startswith(p.team+"/")}&p.own
+                if any(i==p.id or i.startswith(p.id+".") for i in si) or si and len(j.byteam.get(p.team,()))<2: add(p,W["signer_id"],"ichida uning imzoli qismi")
         u["proofs"]=[(p,w,y) for p,(w,y) in out.items()]; return u["proofs"]
     # what a mark, an agent and a moment mean on this Mac: learned from what is certain
     def learn(j):
@@ -315,7 +321,7 @@ class Judge:
             for p in j.apps:
                 if u["name"] in p.words: add(p,"code",min(W["word"],math.log2(N/k)-1),"kodida shu nom bor")
         for t in {s for s in u.get("signers",[]) if "/" not in s}:
-            same=[p for p in j.apps if p.team==t]
+            same=[p for p in j.apps if p.team==t and not(u.get("packages") and not set(u["packages"])<=p.packages)]
             for p in same: add(p,"inside",W["team"]-math.log2(len(same)),"ichida shu muallif imzosi")
         so=u.get("speaksOf",[])
         for b in so:
@@ -394,6 +400,9 @@ class Judge:
                 if strength<2 or own and strength<3 and not any(x["isFolder"] and not x["temp"] for x in g.units): g.kind="weak"
             j._k=None
             if hasattr(j,"_k"): del j._k
+        # A maker with one more program that is not clearly here or gone: what does not carry the living one's own name may be the other's.
+        for g in j.ghosts.values():
+            if g.kind=="part" and g.into and not any(g.id.startswith(i+".") for i in g.into.own) and any(x is not g and x.maker==g.maker and g.maker not in HOSTS and x.isapp and x.kind in("unsure","ghost") for x in j.ghosts.values()): g.kind="unsure"; g.into=None
         # two names of one gone program: one goes on where the other ends
         for g in j.ghosts.values():
             if g.kind!="weak" or g.into: continue
@@ -417,7 +426,9 @@ class Judge:
         if j.apple(u) and u["depth"]==0: res=("macOS",s)
         else:
             if up is not None:
-                pv,ps=j.verdict(up); strong=[x for x in s if "proof" in x[2] and x[2]["proof"][0]>=W["declared"]]
+                pv,ps=j.verdict(up)
+                if id(u) in j.memo: return j.memo[id(u)]
+                strong=[x for x in s if "proof" in x[2] and x[2]["proof"][0]>=W["declared"]]
                 if pv in("app","shared","leftover") and ps and not strong:
                     top=ps[0]; inherit="proof" in top[2] and top[2]["proof"][0]>=W["declared"]
                     if inherit or not s or s[0][0]<5: s=[(top[0],top[1],{"up":(W["inherit"],"uning papkasida")})]+[x for x in s if x[1] is not top[1] and False]
@@ -429,6 +440,7 @@ class Judge:
                 g=[x for x in top if x[1].kind=="ghost"]; q=[x for x in top if x[1].kind in("unsure","alive","fresh","weak")]
                 holders=j.byborrow.get(u["c"],[])
                 kind=lambda x: "proof" in x[2] and x[2]["proof"][0]>=W["part"] or "up" in x[2]
+                certain=lambda x: "proof" in x[2] and x[2]["proof"][0]>=W["package"]
                 base=re.sub(r"\.(plist|log|db)$","",u["name"]).lower()
                 # A second one close behind: contested, so it stays.
                 rival=len(s)>1 and not kind(s[0]) and s[1][0]>0 and s[0][0]-s[1][0]<5
@@ -437,7 +449,11 @@ class Judge:
                 elif top[0][1].kind=="ghost" and any(norm(base).strip("_") in p.names for p in j.apps) and u["depth"]==0: res=("shared",s)
                 elif not kind(top[0]) and u["depth"]==0 and (base in j.ofsys or norm(base) in j.ofsys) and "name" not in top[0][2]: res=("macOS",s)
                 elif rival: res=("shared",s)
-                elif any(x==u["r"] or x.startswith(u["r"]+"/") for x in j.f.get("shell",[])): res=("shared",s)
+                elif u["depth"]==0 and not certain(top[0]) and any(x.startswith(u["path"]+"/") for x in j.homes): res=("tool",s)
+                elif not kind(top[0]) and "name" not in top[0][2] and not j.covers(u,top[0][1]): res=("shared",s)
+                elif not kind(top[0]) and j.twin(s): res=("shared",s)
+                elif not certain(top[0]) and top[0][2].get("name",(0,))[0]<8 and j.serves(u,top[0][1]): res=("shared",s)
+                elif not certain(top[0]) and not(top[0][2].get("name",(0,))[0]>=8 and any(top[0][2].get(k,(0,))[0]>=4 for k in("trace","inside","code"))) and any(x==u["r"] or x.startswith(u["r"]+"/") for x in j.f.get("shell",[])): res=("shared",s)
                 elif len(holders)>1 and not any("proof" in x[2] and x[2]["proof"][0]>=W["part"] for x in top[:1]): res=("shared",s)
                 elif a and not ("proof" in top[0][2] and top[0][2]["proof"][0]>=W["part"]) and j.tool(u): res=("shared",s)
                 elif a: res=("app" if len({x[1].id for x in a})==1 and not g else "shared",s)
@@ -445,6 +461,14 @@ class Judge:
             else:
                 b=re.sub(r"\.plist$","",u["name"]).lower()
                 res=("macOS" if b in j.ofsys or u["c"] in j.ofsys or j.apple(u) else "tool" if b.lstrip(".") in j.tools else "unknown",s)
+        # A person's own databases and disks never go with a program: only what lies beside them does.
+        if res[0] in("app","leftover") and j.holds(u):
+            if u.get("parts") and u["depth"]<2 and any(j.holds(c) for c in u["parts"]) and not all(j.holds(c) for c in u["parts"]):
+                j.memo[id(u)]=res
+                for c in u["parts"]:
+                    if not j.holds(c): j.verdict(c)
+                res=("mixed",res[1])
+            else: res=("person",res[1])
         j.memo[id(u)]=res
         sure=res[1] and "proof" in res[1][0][2] and res[1][0][2]["proof"][0]>=W["part"] and res[1][0][1].kind in("app","elsewhere","ghost")
         if res[0] in("app","leftover","unknown","shared") and u.get("parts") and not sure:
@@ -463,7 +487,40 @@ class Judge:
             if other:
                 for c in u["parts"]: j.forget(c)
                 res=("mixed",res[1]); j.memo[id(u)]=res
+                j.guests(u)
         return res
+    def holds(j,u):
+        t=j.f.get("treasure",{}); top=u
+        while top["up"] is not None: top=top["up"]
+        for rel in t.get(top["path"],()):
+            x=os.path.normpath(os.path.join(top["path"],rel))
+            if x==u["path"] or x.startswith(u["path"]+"/") or u["path"].startswith(x+"/"): return True
+        return False
+    def covers(j,u,p):
+        """Most of what lies there has to carry its marks, or it is a place many work in."""
+        tot=sum(u.get("marks",{}).values())
+        return tot<3 or not any(j.mark.get(m) for m in u["marks"]) or sum(c for m,c in u["marks"].items() if any((getattr(q,"into",None) or q) is p and j.share(j.mark,m,q)*j.N>1 for q in j.mark.get(m,{})))>=.5*tot
+    def serves(j,u,p):
+        """A signed program of its own, from a maker with several programs here: an updater or a driver may serve them all."""
+        for x in u.get("signers",[]):
+            if "/" not in x: continue
+            t,i=x.split("/",1); i=i.lower()
+            if t==p.team and i!=p.id and not i.startswith(p.id+".") and len(j.byteam.get(t,()))>1: return True
+        return False
+    def twin(j,s):
+        """Another program of the same maker whose mark fits as well or better: which of the two is not told by the hour alone."""
+        t=s[0]; mine=t[2].get("trace",(0,))[0]
+        return t[1].maker not in HOSTS and "name" not in t[2] and any(x[1].maker==t[1].maker and x[1] is not t[1] and x[2].get("trace",(0,))[0]>=max(mine,2) for x in s[1:])
+    def guests(j,u):
+        """In somebody else's folder a mark and an hour are not enough: a guest has to be named."""
+        own=collections.Counter(); vs=[]
+        for c in u["parts"]:
+            v,s=j.verdict(c)
+            if v in("app","leftover"): own[s[0][1]]+=1; vs.append((c,v,s))
+        n=norm(u["name"]); named=[p for p in j.apps+list(j.ghosts.values()) if n in p.names and len(n)>4]
+        top=own.most_common(2); lead=named or ([top[0][0]] if top and top[0][1]>=2 and (len(top)<2 or top[0][1]>=2*top[1][1]) else [])
+        for c,v,s in vs:
+            if lead and s[0][1] not in lead and not any(k in s[0][2] and s[0][2][k][0]>=4 and not s[0][2][k][1].startswith("bitta oʻrnatish") for k in("proof","inside","name")): j.forget(c); j.memo[id(c)]=("shared",s)
     def persons(j,u):
         """Where a person keeps their own work no mark of a program makes it the program's."""
         t=u["r"].split("/")[0]
