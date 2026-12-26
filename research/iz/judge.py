@@ -38,11 +38,11 @@ class Judge:
         j.apps=list(apps.values())
         # apps macOS knows of in other places; parts of one bundle belong together, and a bundle inside an app's folder is that app's
         outer={}
-        for i,p in sorted(f["elsewhere"].items(),key=lambda x:len(x[1])):
+        for i,p in sorted(f["elsewhere"].items(),key=lambda x:(len(x[1]),x[1],x[0])):
             if i.startswith("com.apple."): continue
             top=p.split(".app/")[0]+(".app" if ".app/" in p else ""); outer.setdefault(top,[]).append(i)
-        for top,ids in outer.items(): j.apps.append(E(min(ids,key=len),os.path.basename(top)[:-4],"elsewhere",{"ids":ids,"names":[]},top))
-        j.ofsys={x.lower() for x in f["ofSystem"]}|{x.lower() for d in("/sbin","/bin") for x in os.listdir(d)}; j.sysmakers={maker(x) for x in j.ofsys if x.count(".")>1 and not x.startswith("com.apple")}; j.toolat=f["tools"]; j.tools=set(f["tools"])
+        for top,ids in outer.items(): j.apps.append(E(min(ids,key=lambda i:(len(i),i)),os.path.basename(top)[:-4],"elsewhere",{"ids":ids,"names":[]},top))
+        j.ofsys={x.lower() for x in f["ofSystem"]}; j.sysmakers={maker(x) for x in j.ofsys if x.count(".")>1 and not x.startswith("com.apple")}; j.toolat=f["tools"]; j.tools=set(f["tools"])
         j.units=[]
         def flat(u,up,depth):
             u["up"]=up; u["depth"]=depth; u["name"]=os.path.basename(u["path"]); u["r"]=u["path"][len(j.H)+1:] if u["path"].startswith(j.H+"/") else u["path"]; u["c"]=core(u["name"]); j.units.append(u)
@@ -118,14 +118,13 @@ class Judge:
             if c in j.byborrow or c in j.ofsys: continue
             p=c.split(".")
             while len(p)>3 and helperlike(p[-1]): p.pop()
-            while len(p)==3 and p[-1] in HELP and any(True for g in j.ghosts if g.startswith(".".join(p[:2])+".")): break
             k=".".join(p[:3]) if ".".join(p[:2]) not in HOSTS else ".".join(p[:4])
             if len(p)>2 and ".".join(p[:2]) in j.seen and p[0] not in TLD: k=".".join(p[:2])
             g=j.ghosts.get(k)
             if not g: g=j.ghosts[k]=E(k,p[-1] if p[-1] not in("app","desktop","mac","client","browser","macos","electron") and len(p[-1])>2 else p[1],"ghost"); g.units=[]; g.names={norm(x) for i,x in enumerate(p) if i>0 and len(x)>2 and x not in COMMON and not(i==1 and (".".join(p[:2]) in HOSTS or len(p)>2 and j.bymaker.get(".".join(p[:2]))))}; g.said=set()
             u["ghost"]=g; g.units.append(u)
         j.gid={u["c"]:g for g in j.ghosts.values() for u in g.units}
-        living={n for p in j.apps for n in p.names}; j.gone=set(); sysn={os.path.basename(x)[:-4].lower() for x in __import__("glob").glob("/System/Applications/*.app")+__import__("glob").glob("/System/Applications/Utilities/*.app")}
+        living={n for p in j.apps for n in p.names}; j.gone=set(); sysn=j.ofsys
         def each(u):
             yield u
             for c in u.get("parts",[]): yield from each(c)
@@ -143,7 +142,7 @@ class Judge:
                     if x in j.gone and norm(os.path.basename(x)[:-4]) not in living: g.names.add(norm(os.path.basename(x)[:-4])); g.said.add(os.path.basename(x)[:-4])
             for x in j.gone:
                 if norm(os.path.basename(x)[:-4]) in g.names: g.said.add(os.path.basename(x)[:-4])
-            if g.said: g.shown=sorted(g.said,key=len)[0]
+            if g.said: g.shown=sorted(g.said,key=lambda x:(len(x),x))[0]
         j.kit={g.id for g in j.ghosts.values() if g.id.startswith("unity.")}
     def sure(j,u):
         """The one program that certainly made it, by its own inner name or by what macOS keeps in writing."""
@@ -336,7 +335,7 @@ class Judge:
             same=j.bymaker.get(maker(u["c"]),[])
             for p in same: add(p,"maker",W["maker"]-math.log2(len(same)),"bitta ishlab chiqaruvchi")
         prior=-math.log2(N)-1
-        return sorted(((prior+sum(x[0] for x in e.values()),p,e) for p,e in ev.items()),key=lambda x:-x[0])
+        return sorted(((prior+sum(x[0] for x in e.values()),p,e) for p,e in ev.items()),key=lambda x:(-round(x[0],6),x[1].id))
     # an inner name nobody here goes by: a program that is gone, or a part of one that is not?
     def resolve(j):
         for g in list(j.ghosts.values()):
@@ -377,10 +376,10 @@ class Judge:
                     if len(ps)<=3:
                         for p in ps: moments[p].add(int(u["b"]//600))
             for p,t in moments.items(): add(p,min(6,3*len(t)),"vaqt")
-            g.scores=sorted(((b,p,why[p]) for p,b in S.items()),key=lambda x:-x[0]); g.into=None
+            g.scores=sorted(((b,p,why[p]) for p,b in S.items()),key=lambda x:(-round(x[0],6),x[1].id)); g.into=None
             g.first=min((u["b"] for u in g.units if u["b"]),default=None); g.last=max((u["m"] for u in g.units if u["m"]),default=None)
             g.places={u["r"].rsplit("/",1)[0] for u in g.units}
-            g.target=[l for u in g.units for l in u.get("leadsTo",[]) if l.startswith("/")]
+            g.target=[l for u in g.units for l in u.get("leadsTo",[]) if l.startswith("/") and l not in u.get("lost",[])]
             live=[x for x in g.scores if x[1].kind in("app","elsewhere")]
             # Something with settings, windows and a store of its own was an app itself, not a part of its neighbour.
             whole={os.path.basename(os.path.dirname(u["path"])) for u in g.units if u["c"] in g.ids()}
@@ -392,7 +391,7 @@ class Judge:
             elif live and live[0][0]>=10 and (len(live)==1 or live[0][0]-live[1][0]>=3): g.into=live[0][1]; g.kind="part"
             elif live and live[0][0]>=8: g.kind="unsure"
             elif g.id.startswith("unity.") or ".defaultcompany." in g.id: g.kind="alive"
-            elif g.target and any(os.path.exists(t) for t in g.target): g.kind="alive"
+            elif g.target: g.kind="alive"
             elif g.last and j.now-g.last<3*DAY: g.kind="fresh"
             else:
                 strength=len({x for x in g.places})+(1 if g.said else 0)+(0 if any(norm(u["name"]) in g.names for u in j.units if u["depth"]==0 and not u.get("ghost") and not u["temp"]) else 0)

@@ -12,6 +12,10 @@ public struct OriginFacts: Codable, Sendable {
     public var lostTools: [String: String] = [:]
     /// Inner names of apps that macOS knows of outside the folders for apps, with their places.
     public var elsewhere: [String: String] = [:]
+    /// Places the person's own settings for the terminal speak of, from the home folder on.
+    public var shell: [String] = []
+    /// Databases and disks of virtual machines, by the unit they lie in: a person's own data, whoever wrote it.
+    public var treasure: [String: [String: String]] = [:]
 
     /// Something that writes files: an app that is here, or one that is only known by its traces.
     public struct Program: Codable, Sendable {
