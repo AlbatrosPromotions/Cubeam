@@ -10,6 +10,8 @@ public struct OriginMemory: Codable, Sendable {
     public var stamps: [String: String] = [:]
     /// What the packages brought, as long as nothing was installed since.
     var packages = Packages()
+    /// Who was seen having things open in a place: now, at an earlier reading, or when they were born.
+    public var seenOpen: OriginBirths.Seen = [:]
     /// Names that came up since the code of the apps was last searched for names.
     public var waiting: Set<String> = []
     /// When everything was read from the beginning.

@@ -37,6 +37,15 @@ case "defend" where arguments.count > 2:
         print([r.verdict.rawValue, r.path, o.id, String(format: "%.1f", no?.bits ?? 0), no?.who?.id ?? "-", no?.reasons.map(\.rawValue).joined(separator: ",") ?? "-"].joined(separator: "\t"))
     }
     FileHandle.standardError.write(Data("\(count) places, \(Date().timeIntervalSince(began)) s\n".utf8))
+case "births" where arguments.count > 3:
+    // Watches for so many seconds who makes what in places nobody is known for.
+    let facts = try JSONDecoder().decode(OriginFacts.self, from: Data(contentsOf: URL(filePath: arguments[2]))), seconds = Double(arguments[3]) ?? 60
+    let judge = OriginJudge(facts), sure = Set(judge.rulings().filter { $0.verdict == .app && $0.traces.contains { $0.kind == .proof } || $0.verdict == .macOS }.map(\.path))
+    func cost() -> Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
+    let watch = OriginBirths(.live, isLive: true, known: sure), before = cost(); watch.start()
+    try await Task.sleep(for: .seconds(seconds))
+    print("\(watch.births) births, \(watch.looks) looks, processor \(cost() - before) s in \(seconds) s")
+    for (place, who) in watch.take().sorted(by: { $0.key < $1.key }) { print(place, who) }
 case "old":
     let apps = try await AppScanner(.live, runningApps: []).scan { _ in }
     let rows = apps.map { ["app": [$0.app.url.path], "left": $0.leftovers.map(\.url.path)] }

@@ -15,7 +15,8 @@ public struct OriginReader: Sendable {
     public func read() async throws -> OriginFacts { try await read(after: nil).facts }
 
     /// Reads everything, or, when there is a memory of an earlier reading, only what changed since then.
-    public func read(after old: OriginMemory?) async throws -> OriginMemory {
+    /// `births`: who was seen making new things since.
+    public func read(after old: OriginMemory?, births: OriginBirths.Seen = [:]) async throws -> OriginMemory {
         var new = OriginMemory(), facts = OriginFacts()
         let roots = [workspace.home.path] + (isLive ? ["/Library", "/Users/Shared", "/private/var/folders"] : [])
         new.event = FileEvents.now; new.disk = FileEvents.disk(of: workspace.home.path)
@@ -28,7 +29,9 @@ public struct OriginReader: Sendable {
         new.work.isWhole = before == nil; new.work.changes = changed.count; new.whole = before?.whole ?? .now
         step("changes")
         let receipts = Packages.stamp()
-        let packages = !isLive ? Packages() : before.flatMap { $0.packages.stamp == receipts ? $0.packages : nil } ?? Packages.read(stamp: receipts), open = OpenPrograms.read(), reader = self
+        let packages = !isLive ? Packages() : before.flatMap { $0.packages.stamp == receipts ? $0.packages : nil } ?? Packages.read(stamp: receipts), now = OpenPrograms.read(), reader = self
+        new.seenOpen = (old?.seenOpen ?? [:]).filter { FileManager.default.fileExists(atPath: $0.key) }.merging(births) { $0.merging($1, uniquingKeysWith: +) }
+        let open = now.merging(new.seenOpen.mapValues { Set($0.keys) }) { $0.union($1) }
         new.packages = packages
         step("packages and open files")
 
@@ -365,7 +368,19 @@ struct Packages: Codable, Sendable {
 /// Who has what open at this moment, by the folder that is a unit.
 enum OpenPrograms {
     static func read() -> [String: Set<String>] {
-        var pids = [pid_t](repeating: 0, count: 8192), found: [String: Set<String>] = [:]
+        var found: [String: Set<String>] = [:]
+        // Every folder above it, so that whichever of them is a unit is found.
+        each { program, file in var path = file; while path.count > 1 { found[path, default: []].insert(program); path = (path as NSString).deletingLastPathComponent } }
+        return found
+    }
+    /// Which of these files are open, and by whom.
+    static func holding(_ files: Set<String>) -> [String: Set<String>] {
+        var found: [String: Set<String>] = [:]
+        each { program, file in if files.contains(file) { found[program, default: []].insert(file) } }
+        return found
+    }
+    private static func each(_ tell: (_ program: String, _ file: String) -> Void) {
+        var pids = [pid_t](repeating: 0, count: 8192)
         let bytes = proc_listpids(UInt32(PROC_UID_ONLY), getuid(), &pids, Int32(pids.count * MemoryLayout<pid_t>.size))
         for pid in pids.prefix(max(0, Int(bytes)) / MemoryLayout<pid_t>.size) where pid > 0 {
             var own = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
@@ -378,11 +393,8 @@ enum OpenPrograms {
                 var info = vnode_fdinfowithpath()
                 let size = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
                 guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else { continue }
-                var path = withUnsafeBytes(of: &info.pvip.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-                // Every folder above it, so that whichever of them is a unit is found.
-                while path.count > 1 { found[path, default: []].insert(program); path = (path as NSString).deletingLastPathComponent }
+                tell(program, withUnsafeBytes(of: &info.pvip.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) })
             }
         }
-        return found
     }
 }

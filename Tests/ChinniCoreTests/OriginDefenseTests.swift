@@ -103,3 +103,28 @@ import Testing
         #expect(told(anew).values.contains { $0.contains("Library/Caches/com.foo.app5/a.txt") })
     }
 }
+
+@Suite struct OriginBirthTests {
+    /// Whoever has a new file open when it comes to be made it; that is remembered when nothing on the disk tells it any more.
+    @Test func theMakerOfANewPlaceIsSeen() async throws {
+        let s = try Sandbox(), known = s.workspace.home.appending(path: "Library/Caches/com.known.app").path, place = s.workspace.home.appending(path: "Library/Application Support/Zznew").path
+        try s.file("Library/Caches/com.known.app/a"); try s.file("Library/Application Support/other/a")
+        let watch = OriginBirths(s.workspace, isLive: false, known: [known])
+        #expect(watch.place(of: place + "/deep/er/a.txt") == place && watch.place(of: s.workspace.home.path + "/Projects/a") == nil && watch.place(of: s.workspace.home.path + "/.zz/a") == s.workspace.home.path + "/.zz")
+        #expect(watch.place(of: s.workspace.home.path + "/.config/zz/a") == s.workspace.home.path + "/.config/zz")
+        watch.start(); try await Task.sleep(for: .seconds(0.5))
+        // Another program than the test itself.
+        let p = Process(); p.executableURL = URL(filePath: "/bin/bash")
+        p.arguments = ["-c", "mkdir -p '\(place)'; exec 3>'\(place)/a.db' 4>'\(known)/b' 5>'\(s.workspace.home.path)/mine.txt'; echo 1 >&3; read -t 3 x"]; p.standardInput = Pipe()
+        try p.run(); try await Task.sleep(for: .seconds(1.5)); p.terminate()
+        let seen = watch.take()
+        #expect(Set(seen.keys) == [place], "\(seen) \(watch.births) \(watch.looks)")
+        let who = try #require(seen[place]?.keys.first); #expect(who == "/bin/bash" && watch.take().isEmpty)
+        // Kept beyond the next reading, as long as the place is there.
+        var memory = try await OriginReader(s.workspace).read(after: nil, births: seen)
+        memory = try await OriginReader(s.workspace).read(after: memory)
+        #expect(memory.facts.units.first { $0.path == place }?.openBy == [who])
+        try s.fm.removeItem(atPath: place)
+        #expect(try await OriginReader(s.workspace).read(after: memory).seenOpen.isEmpty)
+    }
+}
