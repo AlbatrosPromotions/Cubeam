@@ -138,7 +138,7 @@ import Foundation
             p.detail = tr("Masalan: «Telegramni öçirsam böladimi?»")
         }
         // Its own name stands on the row, so the step does not say it again.
-        let all = safe + look, title = all.count == 1 || all.contains { if case .application = $0.kind { true } else { false } } ? called : all.first.flatMap { Reason.of($0) }?.title.text ?? called
+        let all = safe + look, title = all.count == 1 || all.contains { if case .application = $0.kind { true } else { false } } ? called : all.first.map { Reason.of($0)?.title.text ?? $0.group.text } ?? called
         if !safe.isEmpty { p.steps = [clean(0, title, "", safe)] }
         if !look.isEmpty { p.steps = [clean(0, title, "", look)] }
     }

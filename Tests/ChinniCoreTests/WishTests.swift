@@ -88,6 +88,13 @@ struct FindingTests {
             #expect(f.safe.map(\.name) == ["Dokon"])
         }
     }
+    /// Something of Apple's that can be fetched again from Xcode is no cache of Xcode.
+    @Test func aNoteThatMentionsANameIsNotThatThing() throws {
+        var s = Self.source()
+        s.items.append(CleanItem(url: URL(filePath: "/Library/Developer/CoreSimulator/Volumes/iOS_24B79"), kind: .simulator(id: "A1"), name: "iOS 27.1", group: "Simulyatorlar", note: "Kerak bölsa, Xcodeʼdan qayta yuklanadi", size: 8 * Self.gb, lastUsed: .now, verdict: .review, preselected: false))
+        let f = Finding.of(try #require(Wish.of("Xcode keshini o'chirsam bo'ladimi?")), s)
+        #expect(f.look.isEmpty && f.safe.isEmpty, "\(f.kind)")
+    }
     @Test func whatIsItIsForSomebodyWhoKnows() {
         for q in ["node_modules nima, o'chirsam loyiham buziladimi?", "Что такое DerivedData и можно ли без неё?", "What is node_modules?", "DerivedData nima?"] { #expect(Wish.wantsWords(q), "\(q)") }
         for q in ["Nimani tozalasa böladi?", "Xcode keşini öçirsam böladimi?", "Mac nega sekin?", "Can I delete Telegram?"] { #expect(!Wish.wantsWords(q), "\(q)") }

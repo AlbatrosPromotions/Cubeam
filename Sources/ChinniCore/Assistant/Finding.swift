@@ -308,7 +308,12 @@ public struct Finding: Sendable {
         let hits = index.ignored(query).isEmpty ? index.search(query) : []
         // "Xcode keşi" has another name on the disk. What Xcode keeps for itself is meant, wherever it lies.
         if !hits.contains(where: \.isNamed), let kind = query.parts.first(where: { if case .topic = $0.rule { true } else { false } }), query.parts.contains(where: { if case .text = $0.rule { true } else { false } }) {
-            let own = index.search(index.query(query.text(without: kind))).filter { $0.app == nil && $0.item.verdict != .blocked && $0.item.kind.isMadeByTools }.map(\.item)
+            let whose = query.parts.compactMap { if case .text(let w) = $0.rule { w } else { nil } }
+            // Its place has to say so. A note that merely mentions Xcode is about something else.
+            let own = index.search(index.query(query.text(without: kind))).filter { $0.app == nil && $0.item.verdict != .blocked && $0.item.kind.isMadeByTools }.map(\.item).filter { i in
+                let place = SmartQuery.fold([i.name, i.group.text, i.url.path].joined(separator: " "))
+                return whose.contains { SmartQuery.spellings($0).contains(where: place.contains) }
+            }
             let anew = own.filter { $0.verdict == .safe }
             if let r = anew.first.flatMap({ Reason.of($0) }) {
                 var f = said(.yes(r), sum(anew), anew.count == 1 ? anew[0].fullName : name)
@@ -319,6 +324,12 @@ public struct Finding: Sendable {
                 let alike = own.filter { $0.note == lead.note }
                 var f = said(.noted(lead.note), sum(alike), alike.count == 1 ? lead.fullName : name)
                 f.look = alike
+                return f
+            }
+            if hits.isEmpty, let who = whose.first, let (owner, size) = owner(who, s.diary) {
+                var f = said(.yours(nil), size, { if case .program(let n) = owner { n } else { who } }())
+                f.act = .open(MacFacts.Topic.map.rawValue)
+                f.bars = [Bar(.owner(owner), .size(size))]
                 return f
             }
         }
