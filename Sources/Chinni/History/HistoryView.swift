@@ -12,7 +12,7 @@ struct HistoryView: View {
             if m.phase == .results {
                 HistoryDays(model: h, frame: DaysFrame(h.days, size: at.size)).transition(.opacity)
                 HistoryList(model: h, at: at).transition(.opacity)
-                CubeHeading(text: HistoryText.headline(h.answer, isTraced: isTraced(h))) {
+                CubeHeading(text: HistoryText.headline(h.answer, isTraced: h.isTraced)) {
                     Text(HistoryText.story(h.forecast)).foregroundStyle(isNear(h.forecast) ? AnyShapeStyle(Warn()) : AnyShapeStyle(CubeInk.soft))
                 }
                 .frame(width: at.size.width - 150)
@@ -53,9 +53,6 @@ struct HistoryView: View {
         .onDisappear { h.hovered = nil; h.lit = nil }
     }
 
-    private func isTraced(_ h: HistoryModel) -> Bool {
-        if case .day(let day, _, _) = h.answer { h.ribbon[day]?.isTraced ?? false } else { false }
-    }
     private func isNear(_ f: DiskHistory.Forecast) -> Bool { if case .fills(let days, _) = f { days <= Ribbon.sight } else { false } }
 }
 

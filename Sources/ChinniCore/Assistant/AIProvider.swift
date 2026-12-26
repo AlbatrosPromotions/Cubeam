@@ -29,8 +29,8 @@ public enum AIProvider: String, CaseIterable, Sendable, Identifiable {
     public var models: [AIModel] {
         switch self {
         case .claude: [
-            AIModel(id: "claude-opus-5-6", name: "Opus 5.6", input: 4, output: 20),
             AIModel(id: "claude-sonnet-5-6", name: "Sonnet 5.6", input: 2, output: 10),
+            AIModel(id: "claude-opus-5-6", name: "Opus 5.6", input: 4, output: 20),
             AIModel(id: "claude-haiku-5-5", name: "Haiku 5.5", input: 0.10, output: 0.50),
         ]
         case .openai: [
@@ -57,10 +57,14 @@ public struct AIModel: Sendable, Equatable, Identifiable {
 
     public func cost(input i: Int, output o: Int) -> Double { (Double(i) * input + Double(o) * output) / 1_000_000 }
 
-    /// Before sending nobody knows how long the answer will be. This much is usual for a plan, the thinking included.
-    static let usualAnswer = 2_600
-    /// Letters of JSON and Uzbek for one token, on the careful side.
-    static let lettersPerToken = 2.8
+    /// Before sending nobody knows how long the answer will be. This much is usual, the thinking included: measured with Claude on 2026-12-26.
+    static let usualAnswer = 900
+    /// Letters of Uzbek and figures for one token, on the careful side. Measured the same day.
+    static let lettersPerToken = 2.0
+    /// The facts of a usual question.
+    static let usualFacts = 3_000
+    /// What a usual question costs, before anything about this one is known.
+    public var usual: Double { estimate(letters: Plan.rules.count + Plan.schema.text.count + Self.usualFacts) }
     public static func tokens(letters: Int) -> Int { Int((Double(letters) / lettersPerToken).rounded(.up)) }
     public func estimate(letters: Int) -> Double { cost(input: Self.tokens(letters: letters), output: Self.usualAnswer) }
 }

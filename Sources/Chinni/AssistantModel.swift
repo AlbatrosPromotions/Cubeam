@@ -2,8 +2,8 @@ import AppKit
 import ChinniCore
 import SwiftUI
 
-/// The person's own AI looks at what Cubeam knows and proposes a plan. It can only point at rows it was shown;
-/// ticking, confirming and removing stay where they always were.
+/// Whatever Cubeam can tell from its own figures it answers at once, without a key and without a cent. What needs judgement
+/// goes to the person's own AI, which can only point at rows it was shown; ticking, confirming and removing stay where they always were.
 @MainActor @Observable
 final class AssistantModel {
     enum Stage: Equatable { case connect, ask, gather, review, waiting, plan }
@@ -30,7 +30,7 @@ final class AssistantModel {
         provider = p
         model = Self.remembered(p ?? .claude)
         spending = Spending(UserDefaults.standard.dictionary(forKey: "ai.spent") as? [String: Double] ?? [:])
-        stage = p == nil ? .connect : .ask
+        stage = .ask
     }
 
     // MARK: The key
@@ -64,6 +64,8 @@ final class AssistantModel {
             use(p)
             stage = .ask
             focus += 1
+            // Somebody asked first and was sent here for a key. What goes out is still shown to them before it goes.
+            if let waiting { self.waiting = nil; askAI(waiting) }
         }
     }
 
@@ -78,6 +80,8 @@ final class AssistantModel {
     }
     private static func remembered(_ p: AIProvider) -> AIModel { p.model(UserDefaults.standard.string(forKey: "ai.model.\(p.rawValue)")) }
 
+    /// The question that made them want a key.
+    @ObservationIgnored private var waiting: String?
     func addKey() { stop(); trouble = nil; stage = .connect; section.phase = .intro }
     func leaveConnecting() {
         pasted = ""
@@ -86,7 +90,10 @@ final class AssistantModel {
         task?.cancel()
         isChecking = false
         trouble = nil
-        if provider != nil { stage = .ask; section.phase = .intro }
+        waiting = nil
+        // An answer that led here is still true.
+        stage = plan == nil ? .ask : .plan
+        section.phase = plan == nil ? .intro : .results
     }
     func forget(_ p: AIProvider) {
         stop()
@@ -102,8 +109,8 @@ final class AssistantModel {
     // MARK: Money
 
     private(set) var spending: Spending
-    /// A question with a usual list, for the price shown before anything is known.
-    static func usual(_ m: AIModel) -> Double { m.estimate(letters: 17_000) }
+    /// What the answer on the screen has cost, by the tokens its provider counted. nil when Cubeam knew it itself.
+    private(set) var paid: Double?
     var estimate: Double { model.estimate(letters: ask.letters) }
 
     private func spend(_ dollars: Double) {
@@ -143,8 +150,48 @@ final class AssistantModel {
         asked = q
         question = q
         trouble = nil
+        // What a thing is Cubeam can only weigh, so where there is an AI it is asked to explain.
+        if let wish = Wish.of(q), provider == nil || !Wish.wantsWords(q) { answer(wish) } else if provider != nil { askAI(q) } else { paid = nil; show(.unknown()) }
+    }
+    /// Also for what Cubeam has answered already, when the person wants to hear more.
+    func askAI(_ sentence: String? = nil) {
+        let q = sentence ?? asked
+        guard !q.isEmpty else { return }
+        asked = q
+        question = q
+        guard provider != nil else { waiting = q; addKey(); return }
+        trouble = nil
         scope = MacFacts.scope(of: q)
         gather()
+    }
+
+    /// From Cubeam's own figures. Only the lists this very question needs are read.
+    private func answer(_ wish: Wish) {
+        guard let app else { return }
+        task?.cancel()
+        stage = .gather
+        section.phase = .intro
+        task = Task {
+            let lists = Set(wish.lists(free: app.disk?.free).compactMap { Section(rawValue: $0.rawValue) })
+            if !lists.isEmpty { await app.readRest(for: .assistant, only: lists) }
+            guard !Task.isCancelled else { return }
+            section.phase = .intro
+            var s = Finding.Source(home: app.workspace.home)
+            if wish.isAboutNow { s.vitals = await lookAtMac() }
+            guard !Task.isCancelled else { return }
+            (s.disk, s.diary, s.forecast) = (app.disk, app.history.diary, app.history.forecast)
+            s.items = [Section.agents, .developer, .junk, .large].flatMap { app[$0].items }
+            s.apps = app[.apps].apps
+            let sets = app[.copies].groups.flatMap(\.sets)
+            if !sets.isEmpty { s.copies = (sets.count, sets.reduce(0) { $0 + $1.size }) }
+            // Thousands of names may have to be gone through.
+            let source = s, found = await Task.detached(priority: .userInitiated) { Finding.of(wish, source) }.value
+            guard !Task.isCancelled else { return }
+            // Not on any list of Cubeam's: the AI may still know what it is.
+            if case .notFound = found.kind, provider != nil { askAI(); return }
+            paid = nil
+            show(found.plan(isTraced: app.history.isTraced))
+        }
     }
     func widen(space: Bool = false, load: Bool = false) {
         scope = (scope.space || space, scope.load || load)
@@ -170,8 +217,11 @@ final class AssistantModel {
     private func collect(_ vitals: Vitals?) -> MacFacts {
         guard let app else { return MacFacts() }
         var s = MacFacts.Source(home: app.workspace.home)
+        s.question = asked
         s.disk = app.disk
         if scope.space {
+            s.diary = app.history.diary
+            s.forecast = app.history.forecast
             s.agents = app[.agents].items
             s.developer = app[.developer].items
             s.junk = app[.junk].items
@@ -234,15 +284,27 @@ final class AssistantModel {
             }
             let stopped = Task.isCancelled
             // Refused before it began: nothing was billed. Stopped halfway: the provider bills what it had written.
+            var cost: Double?
             if used.input != nil || !text.isEmpty || stopped {
-                spend(model.cost(input: used.input ?? AIModel.tokens(letters: ask.letters), output: max(used.output ?? 0, AIModel.tokens(letters: text.count))))
+                cost = model.cost(input: used.input ?? AIModel.tokens(letters: ask.letters), output: max(used.output ?? 0, AIModel.tokens(letters: text.count)))
+                spend(cost ?? 0)
             }
             guard !stopped else { return }
             if let failure { fail(failure.text(provider), isKey: failure.isAboutKey); return }
             guard let plan = Plan.read(text, offer: offer) else { fail(AIFailure.garbled.text(provider), isKey: false); return }
+            paid = cost
             show(plan)
+            // Cubeam's own answers are not told: nobody agreed to send the names in them.
+            turns.append(Asked(question: asked, answer: plan.answer, steps: plan.steps.map(\.title)))
         }
     }
+
+    /// The AI may know more. A greeting is no question for it.
+    var askLabel: String { provider == nil ? tr("AI ulaş") : tr("AIʼdan söraş") }
+    var canAskAI: Bool { switch Wish.of(asked) { case .hello, .thanks, .abilities, .internet: false; default: true } }
+
+    /// There is something in the answer that can be ticked. It stays so when all of it has gone.
+    var hasList: Bool { plan?.steps.contains { !$0.items.isEmpty } ?? false }
 
     private func show(_ plan: Plan) {
         guard let app else { return }
@@ -251,7 +313,6 @@ final class AssistantModel {
         let items = plan.steps.flatMap(\.items), ids = Set(items.map(\.id))
         // Cubeam's own rule decides what starts ticked, never the AI.
         section.show(items, apps: app[.apps].apps.filter { ids.contains($0.app.id) })
-        turns.append(Asked(question: asked, answer: plan.answer, steps: plan.steps.map(\.title)))
         question = ""
         stage = .plan
         section.phase = .results
@@ -287,7 +348,8 @@ final class AssistantModel {
         asked = ""
         section.show([])
         section.phase = .intro
-        stage = provider == nil ? .connect : .ask
+        paid = nil
+        stage = .ask
         focus += 1
     }
 

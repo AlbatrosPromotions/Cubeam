@@ -119,7 +119,7 @@ extension AppModel {
             let going = assistant.going.flatMap { if case .items(let all) = $0.target { all } else { [CleanItem]() } }
             // It thinks about these, one after another.
             if assistant.stage == .waiting { f.looking = CubePart.menu.filter { p in going.contains { CubePart($0) == p } } } else { light(&f, by: going, []) }
-        case (_, .plan): light(&f, by: asked.items, asked.selection)
+        case (_, .plan): if assistant.hasList { light(&f, by: asked.items, asked.selection) }
         default: break
         }
         return f
