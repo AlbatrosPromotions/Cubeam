@@ -12,17 +12,84 @@ public struct OriginReader: Sendable {
     let step: @Sendable (String) -> Void
     public init(_ workspace: Workspace, isLive: Bool = false, limit: Int = 240, step: @escaping @Sendable (String) -> Void = { _ in }) { self.workspace = workspace; self.isLive = isLive; self.limit = limit; self.step = step }
 
-    public func read() async throws -> OriginFacts {
-        var facts = OriginFacts()
+    public func read() async throws -> OriginFacts { try await read(after: nil).facts }
+
+    /// Reads everything, or, when there is a memory of an earlier reading, only what changed since then.
+    public func read(after old: OriginMemory?) async throws -> OriginMemory {
+        var new = OriginMemory(), facts = OriginFacts()
+        let roots = [workspace.home.path, "/Library", "/Users/Shared", "/private/var/folders"]
+        new.event = isLive ? FileEvents.now : 0; new.disk = isLive ? FileEvents.disk(of: workspace.home.path) : ""
         facts.home = workspace.home.path
         facts.system = ProcessInfo.processInfo.operatingSystemVersionString
-        let packages = isLive ? Packages.read() : Packages(), open = OpenPrograms.read()
-        let reader = self
+        // A new macOS brings new marks and new names of its own, so it is a new beginning.
+        var before = old.flatMap { isLive && $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home ? $0 : nil }
+        var changed: Set<String> = []
+        if let b = before { if let c = FileEvents.folders(under: roots, since: b.event) { changed = c } else { before = nil } }
+        new.work.isWhole = before == nil; new.work.changes = changed.count; new.whole = before?.whole ?? .now
+        step("changes")
+        let receipts = Packages.stamp()
+        let packages = !isLive ? Packages() : before.flatMap { $0.packages.stamp == receipts ? $0.packages : nil } ?? Packages.read(stamp: receipts), open = OpenPrograms.read(), reader = self
+        new.packages = packages
         step("packages and open files")
-        let apps = Self.apps(in: workspace)
-        var programs = try await concurrentMap(apps) { ProgramReader.read($0, packages: packages) }
+
+        let apps = Self.apps(in: workspace), stamps = Dictionary(apps.map { ($0.path, Self.stamp($0)) }, uniquingKeysWith: { a, _ in a })
+        let kept = Dictionary((before?.facts.programs ?? []).compactMap { p in p.path.flatMap { stamps[$0] != nil && stamps[$0] == before!.stamps[$0] ? ($0, p) : nil } }, uniquingKeysWith: { a, _ in a })
+        var programs = try await concurrentMap(apps) { kept[$0.path] ?? ProgramReader.read($0, packages: packages) }
         let bundles = programs.compactMap(\.path)
+        new.stamps = stamps; new.work.apps = apps.count - kept.count
         step("programs")
+
+        // A unit is read again when something in it changed, and all are when an app came or went: small files name apps by their place.
+        let jobs = jobs(), sameApps = Set(before?.stamps.keys.map { $0 } ?? []) == Set(stamps.keys)
+        let touched = Touched(changed)
+        let known = Dictionary((before?.facts.units ?? []).map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a }), treasure = before?.facts.treasure ?? [:]
+        let results = try await concurrentMap(jobs) { url, place -> (OriginFacts.Unit, [String: String], Bool) in
+            let u = known[url.path]
+            if let u, touched.spares(u), sameApps || u.gone.isEmpty && u.speaksOf.isEmpty { return (reader.reopened(u, open), treasure[u.path] ?? [:], false) }
+            let depth = ["Application Support", "Caches", "Logs", ".config", "Shared", "Library", "Shared library"].contains(place.folder) ? 2 : place.folder == "home" ? 1 : 0
+            let n = reader.unit(url, depth: depth, packages: packages, open: open, bundles: bundles, before: sameApps ? u : nil, touched: touched)
+            guard n.isFolder else { return (n, [:], true) }
+            // What was there before is known; only the folders that changed can hold something new.
+            guard u != nil else { return (n, Treasure.find(in: url.path), true) }
+            var held = (treasure[url.path] ?? [:]).filter { FileManager.default.fileExists(atPath: $0.key == "." ? url.path : url.path + "/" + $0.key) }
+            for f in touched.folders(in: url.path) where held.count < 6 { for (k, v) in Treasure.find(in: f, levels: 0) { held[k == "." ? (f == url.path ? "." : String(f.dropFirst(url.path.count + 1))) : (f == url.path ? k : f.dropFirst(url.path.count + 1) + "/" + k)] = v } }
+            return (n, held, true)
+        }
+        for (u, held, isNew) in results {
+            facts.units.append(u)
+            if !held.isEmpty { facts.treasure[u.path] = held }
+            if isNew { new.work.units += 1 }
+        }
+        step("units")
+
+        var names: Set<String> = [], older: Set<String> = []
+        func gather(_ u: OriginFacts.Unit, _ into: inout Set<String>) { into.insert(u.name); for p in u.parts { gather(p, &into) } }
+        for u in facts.units { gather(u, &names) }
+        for u in before?.facts.units ?? [] { gather(u, &older) }
+        // Searching all code for a few new names is dear, so they wait for the next whole reading; an app that is new is searched at once.
+        let allNames = names
+        new.waiting = (before?.waiting ?? []).union(before == nil ? [] : names.subtracting(older)).intersection(names); new.work.names = new.waiting.count
+        let spoken = try await concurrentMap(programs) { p -> (Set<String>, Set<String>) in
+            guard let path = p.path else { return ([], []) }
+            return kept[path].map { ($0.spoken, $0.words) } ?? SpokenNames.read(URL(filePath: path), known: allNames)
+        }
+        step("words in the code")
+        for n in programs.indices { (programs[n].spoken, programs[n].words) = spoken[n] }
+        facts.programs = programs
+        if isLive {
+            facts.ofSystem = before?.facts.ofSystem ?? Surroundings.system()
+            (facts.tools, facts.lostTools) = Surroundings.tools(home: workspace.home)
+        }
+        facts.shell = Surroundings.shell(home: workspace.home)
+        let own = Set(programs.flatMap(\.ids))
+        facts.elsewhere = before?.facts.elsewhere.filter { !own.contains($0.key) && FileManager.default.fileExists(atPath: $0.value) } ?? [:]
+        for name in before == nil ? names : names.subtracting(older) { if let id = Surroundings.innerName(name), !own.contains(id.lowercased()), let place = Surroundings.place(of: id) { facts.elsewhere[id.lowercased()] = place } }
+        new.facts = facts
+        step("surroundings")
+        return new
+    }
+
+    private func jobs() -> [(URL, OriginPlaces.Place)] {
         var jobs: [(URL, OriginPlaces.Place)] = []
         for place in OriginPlaces.all(in: workspace, isLive: isLive) {
             for name in (try? FileManager.default.contentsOfDirectory(atPath: place.url.path)) ?? [] {
@@ -36,20 +103,18 @@ public struct OriginReader: Sendable {
                 jobs.append((place.url.appending(path: name), place))
             }
         }
-        facts.units = try await concurrentMap(jobs) { url, place in reader.unit(url, depth: ["Application Support", "Caches", "Logs", ".config", "Shared", "Library", "Shared library"].contains(place.folder) ? 2 : place.folder == "home" ? 1 : 0, packages: packages, open: open, bundles: bundles) }
-        step("units")
-        var names: Set<String> = []
-        func gather(_ u: OriginFacts.Unit) { names.insert(u.name); u.parts.forEach(gather) }
-        facts.units.forEach(gather)
-        let known = names
-        let spoken = try await concurrentMap(programs.map { $0.path }) { path in path.map { SpokenNames.read(URL(filePath: $0), known: known) } ?? ([], []) }
-        step("words in the code")
-        for n in programs.indices { (programs[n].spoken, programs[n].words) = spoken[n] }
-        facts.programs = programs
-        if isLive { facts.ofSystem = Surroundings.system(); (facts.tools, facts.lostTools) = Surroundings.tools(home: workspace.home) }
-        let own = Set(programs.flatMap(\.ids))
-        for name in names { if let id = Surroundings.innerName(name), !own.contains(id.lowercased()), let place = Surroundings.place(of: id) { facts.elsewhere[id.lowercased()] = place } }
-        return facts
+        return jobs
+    }
+
+    /// An app that was updated has another signature.
+    private static func stamp(_ app: URL) -> String {
+        ["Contents/Info.plist", "Contents/_CodeSignature/CodeResources", "Contents/MacOS"].map { part in
+            var st = stat()
+            return stat(app.path + "/" + part, &st) == 0 ? "\(st.st_mtimespec.tv_sec).\(st.st_size).\(st.st_ino)" : "-"
+        }.joined(separator: "|")
+    }
+    private func reopened(_ u: OriginFacts.Unit, _ open: [String: Set<String>]) -> OriginFacts.Unit {
+        var u = u; u.openBy = open[u.path] ?? []; u.parts = u.parts.map { reopened($0, open) }; return u
     }
 
     /// Every app a person could have put here, also those a vendor keeps in folders of its own.
@@ -67,7 +132,7 @@ public struct OriginReader: Sendable {
         return found
     }
 
-    func unit(_ url: URL, depth: Int, packages: Packages, open: [String: Set<String>], bundles: [String]) -> OriginFacts.Unit {
+    func unit(_ url: URL, depth: Int, packages: Packages, open: [String: Set<String>], bundles: [String], before: OriginFacts.Unit? = nil, touched: Touched? = nil) -> OriginFacts.Unit {
         var u = OriginFacts.Unit(path: url.path), st = stat()
         guard lstat(url.path, &st) == 0 else { return u }
         u.isFolder = st.st_mode & S_IFMT == S_IFDIR
@@ -114,7 +179,12 @@ public struct OriginReader: Sendable {
         u.openBy = open[url.path] ?? []
         if let own = packages.owners(of: url.path) { u.packages = own }
         if depth > 0, u.isFolder, children.count <= 400 {
-            u.parts = children.map { unit(url.appending(path: $0), depth: depth - 1, packages: packages, open: open, bundles: bundles) }
+            let known = touched == nil ? [:] : Dictionary((before?.parts ?? []).map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
+            u.parts = children.map { name in
+                let part = url.appending(path: name), old = known[part.path]
+                if let old, touched!.spares(old) { return reopened(old, open) }
+                return unit(part, depth: depth - 1, packages: packages, open: open, bundles: bundles, before: old, touched: touched)
+            }
         }
         return u
     }
@@ -125,7 +195,7 @@ enum Surroundings {
     static func system() -> Set<String> {
         var names: Set<String> = []
         func list(_ folder: String) -> [String] { (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [] }
-        for f in ["/usr/libexec", "/usr/bin", "/usr/sbin", "/System/Library/CoreServices", "/System/Library/Frameworks", "/System/Library/PrivateFrameworks", "/System/Library/LaunchAgents", "/System/Library/LaunchDaemons",
+        for f in ["/bin", "/sbin", "/usr/libexec", "/usr/bin", "/usr/sbin", "/System/Library/CoreServices", "/System/Library/Frameworks", "/System/Library/PrivateFrameworks", "/System/Library/LaunchAgents", "/System/Library/LaunchDaemons",
                   "/System/Applications", "/System/Applications/Utilities", "/System/Library/ExtensionKit/Extensions", "/System/Library/Image Capture/Support", "/System/Library/Input Methods", "/System/Library/Services"] {
             names.formUnion(list(f).map { ($0 as NSString).deletingPathExtension.lowercased() })
         }
@@ -145,6 +215,23 @@ enum Surroundings {
             }
         }
         return (found, lost)
+    }
+    /// Places the settings of the terminal lead to: a tool in there may be used every day without leaving a trace.
+    static func shell(home: URL) -> [String] {
+        var found: Set<String> = []
+        for f in [".zshrc", ".zprofile", ".zshenv", ".zlogin", ".bashrc", ".bash_profile", ".profile", ".config/fish/config.fish"] {
+            guard let text = try? String(contentsOf: home.appending(path: f), encoding: .utf8) else { continue }
+            for line in text.split(separator: "\n") where !line.drop(while: { $0 == " " || $0 == "\t" }).hasPrefix("#") {
+                for lead in ["$HOME/", "${HOME}/", "~/", home.path + "/"] {
+                    for part in line.replacing("\\ ", with: " ").components(separatedBy: lead).dropFirst() {
+                        // A place with a space in it stands in quotes, others end at one; both readings are kept.
+                        let quoted = String(part.prefix { !"\"':;$`)".contains($0) }), plain = String(quoted.prefix { $0 != " " })
+                        for p in [quoted, plain] where p.count > 1 { found.insert(p) }
+                    }
+                }
+            }
+        }
+        return found.sorted()
     }
     /// "2BUA8C4S2C.com.maker.app.plist" is about com.maker.app.
     static func innerName(_ file: String) -> String? {
@@ -235,10 +322,15 @@ enum SmallFile {
 }
 
 /// Which package put what where. `pkgutil` answers without any permission.
-struct Packages: Sendable {
+struct Packages: Codable, Sendable {
     private var files: [String: Set<String>] = [:]
-    static func read() -> Packages {
-        var p = Packages()
+    private(set) var stamp = ""
+    /// Changes with every installation.
+    static func stamp() -> String {
+        ["/private/var/db/receipts", "/Library/Receipts", "/Library/Receipts/InstallHistory.plist"].map { var st = stat(); return stat($0, &st) == 0 ? "\(st.st_mtimespec.tv_sec).\(st.st_size)" : "-" }.joined(separator: "|")
+    }
+    static func read(stamp: String) -> Packages {
+        var p = Packages(); p.stamp = stamp
         for id in run(["--pkgs"]) where !id.hasPrefix("com.apple.") {
             var base = "/"
             for line in run(["--pkg-info", id]) { if line.hasPrefix("volume: ") { base = String(line.dropFirst(8)) } else if line.hasPrefix("location: ") { base = (base as NSString).appendingPathComponent(String(line.dropFirst(10))) } }

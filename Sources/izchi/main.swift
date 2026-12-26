@@ -6,15 +6,20 @@ import Foundation
 /// izchi old                 what the app's present way finds, for comparison
 let arguments = CommandLine.arguments
 switch arguments.dropFirst().first {
-case "read" where arguments.count > 2:
+case "read" where arguments.count > 2, "keep" where arguments.count > 2:
+    // "keep" goes on from the memory in the file, "read" begins anew and writes the facts alone.
+    let file = URL(filePath: arguments[2]), isKeeping = arguments[1] == "keep"
+    let old = isKeeping ? (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(OriginMemory.self, from: $0) } : nil
     let began = Date()
     let step: @Sendable (String) -> Void = {
         var u = rusage(); getrusage(RUSAGE_SELF, &u)
-        print("\($0): \(Int(Date().timeIntervalSince(began))) s, processor \(u.ru_utime.tv_sec + u.ru_stime.tv_sec) s, memory \(u.ru_maxrss >> 20) MB")
+        let cpu = Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
+        print("\($0): \(String(format: "%.1f s, processor %.1f s", Date().timeIntervalSince(began), cpu)), memory \(u.ru_maxrss >> 20) MB")
     }
-    let facts = try await OriginReader(.live, isLive: true, step: step).read()
-    try JSONEncoder().encode(facts).write(to: URL(filePath: arguments[2]))
-    print("\(facts.programs.count) programs, \(facts.units.count) units, \(Date().timeIntervalSince(began)) s")
+    let memory = try await OriginReader(.live, isLive: true, step: step).read(after: old)
+    try (isKeeping ? JSONEncoder().encode(memory) : JSONEncoder().encode(memory.facts)).write(to: file)
+    step("written")
+    print("\(memory.facts.programs.count) programs, \(memory.facts.units.count) units; \(memory.work)")
 case "judge" where arguments.count > 2:
     let facts = try JSONDecoder().decode(OriginFacts.self, from: Data(contentsOf: URL(filePath: arguments[2])))
     let began = Date(), judge = OriginJudge(facts)
