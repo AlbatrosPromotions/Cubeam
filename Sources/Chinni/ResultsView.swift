@@ -212,8 +212,6 @@ extension CleanItem {
     var isOfApp: Bool { switch kind { case .application, .leftover: verdict != .blocked; default: false } }
     /// A file with something to look at, not a folder.
     var canBeSeen: Bool { switch kind { case .largeFile, .copy: true; default: false } }
-    /// On its own, "node_modules" does not say which worktree it is from.
-    var fullName: String { parentID.map { "\(($0 as NSString).lastPathComponent)/\(name)" } ?? name }
 }
 
 // MARK: Rows

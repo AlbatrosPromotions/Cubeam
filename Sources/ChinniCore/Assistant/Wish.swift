@@ -1,0 +1,185 @@
+import Foundation
+
+/// What a question wants to know, told by its words alone. Most questions about a Mac are a few old ones in many dresses,
+/// and those Cubeam answers from its own figures: at once, for nothing, and with nothing leaving the Mac.
+public enum Wish: Sendable, Equatable {
+    case slow, heat, battery, internet
+    /// How much is free, and until when.
+    case room
+    /// Where the room went lately.
+    case grew
+    /// Who holds most of it.
+    case holders
+    /// How much one thing takes.
+    case much(String)
+    /// So many bytes are wanted, or simply more room.
+    case need(Int64?)
+    /// May it go, or what is it. Empty when they pointed at something Cubeam cannot see.
+    case may(String)
+    case apps, projects, copies, files
+    case hello, thanks, abilities
+
+    /// nil when it takes judgement or knowledge of the world.
+    public static func of(_ sentence: String) -> Wish? {
+        let e = Ear(sentence)
+        guard !e.words.isEmpty, e.words.count <= 24 else { return nil }
+        if e.words.allSatisfy(Ear.manners.contains) { return e.has(Ear.thanking) ? .thanks : e.has(Ear.greeting) ? .hello : nil }
+        if e.isAboutMe { return .abilities }
+        // One thing or the other, this in place of that: somebody has to weigh it.
+        if e.has(["yoki", "ili", "or", "orniga", "vmesto", "instead", "olaymi", "olsammi", "buy"]) || e.starts(["kupit", "sotib"]) { return nil }
+
+        let name = e.name, isNamed = !name.isEmpty, removes = e.removes
+        let why = e.has(["nega", "nimaga", "nechun", "pochemu", "why"]), how = e.isHow
+        if e.has(["internet", "internetim", "internetni", "wifi", "vayfay", "inet", "network"]) || e.says("wi", "fi") {
+            return isNamed || removes ? nil : .internet
+        }
+        if !removes {
+            if e.starts(["batare", "batar", "batter", "zaryad", "akkum", "quvvat"]) { return .battery }
+            if e.starts(["qizib", "qizidi", "qiziy", "qizigan", "qizish", "isib", "isiy", "ventilyat", "shovqin", "kuler", "gree", "nagre", "goryach", "peregre", "shumit", "overheat"]) || e.has(["hot", "heat", "heating", "fan", "fans", "loud"]) { return .heat }
+            if !e.isOfRoom, e.starts(["sekin", "qotib", "qotyap", "qotdi", "osil", "tormoz", "medlen", "zavis", "glyuch", "tupit", "slow", "freez", "froze", "tezlash", "tezlat", "tezroq", "uskor", "bistree", "faster", "laggy"])
+                || e.has(["lag", "lags", "stuck", "hangs", "ram", "cpu"]) || e.starts(["operativ", "protsess", "processor"]) { return .slow }
+        }
+
+        let amount = e.amount, takes = e.takes, isFull = e.isFull, asksAmount = e.asksAmount
+        let wants = e.starts(["kerak", "nujn", "nuje", "need", "bosha", "osvobo", "siga", "yetadi", "yetarmi", "xvatit", "fit"]) || e.has(["nado", "ochib", "och", "enough", "free", "clear"])
+        if let amount, wants, !why { return .need(amount) }
+
+        if removes {
+            if isNamed { return .may(name) }
+            // "What can I delete" names nothing, "can I delete this" points at something.
+            return e.points && !e.asksWhat ? .may("") : .need(nil)
+        }
+        if e.isWhat, isNamed, !how { return .may(name) }
+        if isNamed, takes || asksAmount, !how { return .much(name) }
+
+        // From here on everything is about the whole Mac, or about one kind of file on it.
+        guard !isNamed || e.points || e.namesOnlyKinds else { return nil }
+        let isOfRoom = e.isOfRoom || amount != nil
+        if e.has(["qachon", "kogda", "when"]), isFull || e.starts(["tol", "tugay"]) { return .room }
+        if isOfRoom, e.has(["qayerga", "qayoqqa", "qaerga", "qayga", "kuda", "where"]) || e.starts(["toldir", "filled", "yoqol", "kamay", "propal", "disappear", "ischez"]) || (why && (isFull || !takes)) { return .grew }
+        if e.starts(["dublikat", "duplicat", "dubl", "odinakov", "takrorlan"]) || e.says("bir", "xil") || e.has(["identical"]) { return .copies }
+        if e.starts(["loyiha", "proekt", "project", "worktree", "vorktri", "vorktre"]) { return how ? nil : .projects }
+        let isLarge = e.starts(["katta", "bolsh", "krupn", "tyajel", "larg", "big", "huge", "ogir", "ulkan", "heav"])
+        if e.starts(["ilova", "dastur", "programm", "prilojen", "applic"]) || e.has(["app", "apps"]) {
+            return e.starts(["keraksiz", "nenuj", "unused", "useless", "ishlatilma", "ishlatma", "ochilma", "ochma", "eski", "star", "neispolz", "old"]) || (e.starts(["kerak", "nujn", "ispolz", "polzu", "need", "use"]) && e.denies) ? .apps : nil
+        }
+        if isLarge, e.starts(["fayl", "file"] + Ear.kinds) { return .files }
+        guard !isNamed || e.points else { return nil }
+        if asksAmount, isOfRoom || isFull || e.starts(["bosh", "svobodn", "ostal", "qoldi"]) || e.has(["left", "free"]) { return .room }
+        if takes || (isLarge && e.starts(["narsa", "vesh", "thing"])) { return .holders }
+        if isOfRoom, isFull || wants || e.denies || e.starts(["yetma", "kam"]) { return .need(nil) }
+        return nil
+    }
+
+    /// "What is X, does anything break without it?" Cubeam can weigh X, but only somebody who knows the world can explain it.
+    public static func wantsWords(_ sentence: String) -> Bool {
+        let e = Ear(sentence)
+        guard case .may(let name)? = of(sentence), !name.isEmpty else { return false }
+        return e.isWhat || e.has(["nima"]) || e.says("chto", "takoe") || e.says("what", "is") || e.starts(Ear.breaking)
+    }
+
+    /// Lists that have to be read before there is an answer.
+    public func lists(free: Int64?) -> [MacFacts.Topic] {
+        switch self {
+        // There is room for it already, so nothing has to be looked for.
+        case .need(let goal?): (free ?? 0) >= goal ? [] : [.junk, .agents, .developer, .large, .apps]
+        case .need: [.junk, .agents, .developer, .large, .apps]
+        case .may(let name): name.isEmpty || Finding.isSystem(name) ? [] : [.junk, .agents, .developer, .large, .apps]
+        case .apps: [.apps]
+        case .projects: [.agents]
+        case .files: [.large]
+        default: []
+        }
+    }
+    /// Asks how the Mac is doing at this moment.
+    public var isAboutNow: Bool { [.slow, .heat, .battery].contains(self) }
+}
+
+/// The sentence in one spelling, and what can be heard in it.
+private struct Ear {
+    let words: [String]
+    private let raw: [String]
+
+    init(_ sentence: String) {
+        // "50gb" stays one word here; amounts are read by the search, which knows them all.
+        raw = sentence.split(whereSeparator: { $0.isWhitespace || $0 == "," || $0 == ";" || $0 == "?" || $0 == "!" }).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { !$0.isEmpty }
+        words = raw.map { SmartQuery.fold($0) }
+        self.sentence = sentence
+    }
+    private let sentence: String
+
+    func has(_ any: Set<String>) -> Bool { words.contains(where: any.contains) }
+    func starts(_ any: [String]) -> Bool { words.contains { w in any.contains { w.hasPrefix($0) } } }
+    func says(_ a: String, _ b: String) -> Bool { zip(words, words.dropFirst()).contains { $0 == a && $1.hasPrefix(b) } }
+
+    static let greeting: Set<String> = ["salom", "assalomu", "alaykum", "assalom", "privet", "zdravstvuyte", "zdravstvuy", "hi", "hello", "hey", "qalaysan", "qalaysiz", "qale"]
+    static let thanking: Set<String> = ["rahmat", "raxmat", "tashakkur", "spasibo", "blagodaryu", "thanks", "thank", "thx"]
+    static let manners = greeting.union(thanking).union(["katta", "kottakon", "sizga", "senga", "sizlarga", "bolshoe", "ogromnoe", "you", "very", "much", "so", "va", "dobriy", "den", "yaxshimisiz", "yaxshimisan"])
+
+    var isAboutMe: Bool {
+        says("nima", "qila") && starts(["olas", "olasiz", "bilas"]) || says("nima", "qilas") || says("nimalar", "qil") || says("nimalarni", "qil") || (starts(["umee"]) && starts(["chto"])) || (says("you", "do") && says("can", "you"))
+            || has(["kimsan", "kimsiz"]) || (says("who", "are") && has(["you"]))
+    }
+    /// "How do I", not "how much".
+    var isHow: Bool {
+        has(["qanday", "qanaqa", "qandoq", "kak"]) || words.enumerated().contains { i, w in w == "how" && !(i + 1 < words.count && ["much", "big", "many", "full", "large"].contains(words[i + 1])) }
+    }
+    var removes: Bool {
+        words.contains { w in SmartQuery.removal.subtracting(Self.unclear).contains(w) || ["ochir", "tozala", "udal", "delet", "remov", "eras", "uninstal", "ochist", "steret", "clean"].contains { w.hasPrefix($0) } }
+    }
+    /// Words of the search for removing that also mean room.
+    private static let unclear: Set<String> = ["free", "clear", "osvobodi", "osvobodit", "boshat", "boshatish", "boshatib", "boshatsam"]
+    var points: Bool { has(["shuni", "buni", "uni", "shu", "bu", "eto", "etot", "etu", "this", "it", "that", "these", "them", "shularni", "bularni"]) }
+    var asksWhat: Bool { starts(["nima", "qaysi", "chto", "kakie", "kakoy", "what", "which", "nelar"]) }
+    /// "X nima?", "что такое X", "what is X".
+    var isWhat: Bool {
+        guard !takes, !asksAmount else { return false }
+        let end = words.filter { !["u", "bu", "narsa", "ozi", "degani", "degan"].contains($0) }.last
+        return end == "nima" || end == "nimaga" || says("chto", "takoe") || says("chto", "za") || (words.first == "what" && has(["is", "are"])) || has(["whats"])
+    }
+    var asksAmount: Bool { starts(["qancha", "necha", "skolko"]) || says("how", "much") || says("how", "big") || says("how", "large") }
+    var takes: Bool {
+        starts(["egalla", "yeyap", "yeydi", "yegan", "zanima", "zanyal", "taking", "using", "vesit", "weigh"]) || has(["oladi", "olyapti", "olgan", "olib", "olayapti", "yeb", "take", "takes", "uses", "eating", "eats", "yedi"])
+    }
+    var isFull: Bool {
+        starts(["toldi", "tolib", "tolgan", "tolay", "tolyap", "toladi", "zapoln", "zabit", "zabil", "zakonch", "zakanch", "tugadi", "tugab", "tugay", "qolma"]) || has(["full", "tola"]) || says("out", "of")
+    }
+    var denies: Bool { has(["yoq", "emas", "net", "no", "ne", "not", "dont"]) || starts(["kerakmas"]) }
+    var isOfRoom: Bool { starts(["joy", "disk", "xotira", "mest", "pamyat", "space", "storage", "xard", "vinchest", "ssd"]) && !starts(["operativ"]) }
+
+    /// "50 GB", "yuz gigabayt", "20gb".
+    var amount: Int64? {
+        SmartQuery(sentence).parts.lazy.compactMap { p -> Int64? in
+            guard case .size(let r) = p.rule else { return nil }
+            return r.lowerBound > 0 ? r.lowerBound : r.upperBound
+        }.first.flatMap { $0 >= 1_000_000 && $0 < 100_000_000_000_000 ? $0 : nil }
+    }
+
+    /// The words that are left when everything said above is taken out: a program, a folder, a kind of file.
+    var name: String {
+        zip(raw, words).filter { _, w in
+            guard w.contains(where: \.isLetter), w.count > 1 else { return false }
+            // "50gb", "20gigabayt"
+            if w.first!.isNumber, SmartQuery.sizes.keys.contains(where: { w.drop { $0.isNumber }.hasPrefix($0) }) { return false }
+            return !Self.plain.contains(w) && !(Self.beginnings + Self.breaking).contains { w.hasPrefix($0) } && !SmartQuery.forms(w).contains(where: Self.common.contains)
+        }.map(\.0).joined(separator: " ")
+    }
+    static let breaking = ["buzil", "slom", "break", "broke"]
+    static let kinds = ["video", "kino", "film", "rasm", "surat", "foto", "photo", "movie", "hujjat", "dokument", "document", "musiqa", "muzik", "music"]
+    var namesOnlyKinds: Bool { name.split(separator: " ").allSatisfy { n in let f = SmartQuery.fold(n); return Self.kinds.contains { f.hasPrefix($0) } } }
+    private static let common: Set<String> = SmartQuery.filler.union(SmartQuery.removal).union(SmartQuery.room).union(SmartQuery.folderWords).union(SmartQuery.sizes.keys)
+    /// Too short, or too much like a name, to be told by its beginning.
+    private static let plain: Set<String> = [
+        "nega", "nimaga", "nechun", "pochemu", "why", "when", "where", "how", "much", "big", "large", "largest", "biggest", "most", "ni", "ning", "ga", "da", "mi", "chi", "ku", "iltimos", "pojaluysta", "edi", "bor", "yoq", "net", "no", "eto", "etot", "etu", "takoe",
+        "bugun", "kecha", "hozir", "seychas", "segodnya", "vchera", "today", "yesterday", "now", "degan", "degani", "kim", "kto", "who", "bir", "xil", "eski", "yangi", "old", "new", "this", "that", "these", "its", "whats", "take", "takes", "uses", "use", "own", "our", "ozi", "ozing",
+        "uni", "buni", "shuni", "bularni", "shularni", "shundan", "buncha", "shuncha", "muncha", "left", "full", "filled", "free", "make", "made", "will", "go", "went", "gone", "be", "keeps", "still", "just", "work", "works", "running", "nada", "nado", "kak", "mak", "makbuk", "macbook", "komp", "internet", "internetim", "internetni", "wifi", "wi", "fi", "vayfay", "inet", "network", "app", "apps", "lar", "bosh", "did", "does", "done", "dont", "my", "noutbuk", "laptop",
+        "pc", "computer", "bez", "nee", "neyo", "neye", "without", "anything", "narsani", "game", "igri", "igra", "oyin", "uchun", "for", "zarar", "xavfli", "xavflimi", "zararli", "zararlimi", "safe", "ok", "okay", "am", "im", "there", "about", "out", "too", "very", "ochen", "tez", "tezda", "fast", "quickly", "kelib", "borib", "xolos", "faqat", "yana", "still", "enough", "fit", "ega",
+    ]
+    private static let beginnings = [
+        "qil", "bol", "ochir", "ochib", "ochma", "ochil", "tozala", "bosha", "kerak", "keraksiz", "nujn", "nuje", "nenuj", "need", "udal", "delet", "remov", "eras", "uninstal", "ochist", "clean", "bezopas", "safe", "mojno", "mumkin", "yetma", "yetadi", "yetar", "siga", "xvat", "osvobo",
+        "qayer", "qaer", "qayoq", "qayga", "qachon", "kogda", "kuda", "dela", "delo", "uxod", "ushl", "ketdi", "ketyap", "ketgan", "ketib", "kelyap", "qoldi", "qolib", "qolyap", "qolgan", "qolma", "qoyg", "qoyd", "qoyib", "tol", "zapoln", "zabit", "zakonch", "zakanch", "ostal", "tugadi", "tugab", "tugay", "tugagan", "kamay", "kopay",
+        "qancha", "qanday", "qanaqa", "necha", "skolko", "egalla", "yeyap", "yeydi", "yegan", "yedi", "zanima", "zanyal", "olyap", "oladi", "olayap", "olgan", "taking", "using", "vesit", "weigh", "nima", "chto", "what", "which", "qaysi", "kakie", "kakoy", "kakaya",
+        "sekin", "slow", "tormoz", "medlen", "katta", "kattaroq", "bolsh", "krupn", "svobod", "narsa", "fayl", "file", "ilova", "dastur", "programm", "prilojen", "applic", "loyiha", "proekt", "project", "worktree", "vorktri", "vorktre", "ishla", "unused", "useless", "ispolz", "neispolz", "polzu", "polzov", "star",
+        "dublikat", "duplicat", "dubl", "odinakov", "takrorlan", "identic", "disappear", "propal", "ischez", "yoqol", "kompyuter", "komputer", "noutbuk", "korsat", "pokaj", "nayd", "gigabayt", "megabayt", "terabayt",
+    ]
+}

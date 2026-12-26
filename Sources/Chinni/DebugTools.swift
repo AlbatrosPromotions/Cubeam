@@ -14,6 +14,7 @@ import SwiftUI
         if args.contains("--history") { readHistory() }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--inside") { measureInside() }
+        if let i = args.firstIndex(of: "--ask"), args.count > i + 2 { ask(Array(args[(i + 2)...]), into: URL(filePath: args[i + 1])) }
     }
 
     /// Is an opened piece the same on the left and on the right, and does every name fit, whatever was found and however large the window? Nothing is shown.
@@ -85,6 +86,70 @@ import SwiftUI
                 for s in DiskDiary.sums(diary.pages(last: 30)).prefix(20) { print("  \(HistoryText.name(s.owner)): \(HistoryText.added(s.added)), \(s.place ?? "")") }
                 for p in diary.pages(last: 30) { print("  \(HistoryText.name(p.day)): \(Format.size(p.added))  " + p.changes.prefix(3).map { "\(HistoryText.name($0.owner)) \(Format.size($0.bytes))" }.joined(separator: ", ")) }
             } catch { print(error) }
+            exit(0)
+        }
+        dispatchMain()
+    }
+
+    /// `--ask folder "question" …`: reads the real Mac and prints what Cubeam answers by itself and writes into the folder what would go to an AI. Nothing is sent, moved or remembered.
+    private static func ask(_ questions: [String], into folder: URL) -> Never {
+        TreeWalker.forbidCloudDownloads()
+        Task.detached {
+            let w = Workspace.live, running = AppModel.runningApps(), began = Date(), env = ProcessInfo.processInfo.environment
+            func say(_ s: String) { print("\(Int(Date().timeIntervalSince(began))) s  \(s)") }
+            var s = MacFacts.Source(home: w.home)
+            s.disk = DiskSpace.current(at: w.home)
+            let diary = DiskDiary.load(DiskDiary.file(in: w, id: "uz.chinni.app"))
+            s.diary = diary
+            if let disk = s.disk { s.forecast = BarStore().history.forecast(total: disk.total) }
+            // Only what the questions need, as in the app.
+            if questions.contains(where: { q in Wish.of(q).map { !$0.lists(free: s.disk?.free).isEmpty } ?? MacFacts.scope(of: q).space }) {
+                async let agents = AgentScanner(w, runningApps: running).scan { _ in }
+                async let developer = DeveloperScanner(w, runningApps: running).scan { _ in }
+                async let junk = JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
+                async let large = LargeFileScanner(w).scan { _ in }
+                async let apps = AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
+                if let git = Git.locate() {
+                    let scanner = WorktreeScanner(w, git: git)
+                    if let all = try? await scanner.repositories(progress: { _ in }) { s.agents = (try? await scanner.scan(all) { _ in }) ?? [] }
+                }
+                s.agents += (try? await agents) ?? []
+                (s.developer, s.junk, s.large, s.apps) = ((try? await developer) ?? [], (try? await junk) ?? [], (try? await large) ?? [], (try? await apps) ?? [])
+                say("agents \(s.agents.count), developer \(s.developer.count), junk \(s.junk.count)")
+                say("large \(s.large.count), apps \(s.apps.count)")
+            }
+            let monitor = Monitor()
+            monitor.begin()
+            _ = await monitor.look()
+            try? await Task.sleep(for: .seconds(1.5))
+            let vitals = await monitor.look()
+            for (n, q) in questions.enumerated() {
+                if let wish = Wish.of(q) {
+                    var known = Finding.Source(home: w.home)
+                    (known.disk, known.diary, known.forecast, known.vitals) = (s.disk, s.diary, s.forecast, wish.isAboutNow ? vitals : nil)
+                    (known.items, known.apps) = (s.agents + s.developer + s.junk + s.large, s.apps)
+                    let source = known, p = await MainActor.run { Finding.of(wish, source).plan() }
+                    if env["CHINNI_PARTS"] != nil {
+                        let index = SearchIndex(items: known.items, apps: known.apps, home: w.home), query = index.query(q)
+                        print(wish, query.parts.map(\.label), index.ignored(query).map(\.label), index.search(query).prefix(5).map { "\($0.item.name) \($0.isNamed) \($0.item.verdict)" })
+                    }
+                    print("\n\(q)\n   \(p.answer)\n   \(p.detail)")
+                    for b in p.bars { print("   · \(b.name) \(b.figure)") }
+                    for s in p.steps { print("   → \(s.title): \(s.items.isEmpty ? "" : "\(s.items.count) ta, ")\(s.why)") }
+                }
+                let scope = MacFacts.scope(of: q)
+                var own = s
+                own.question = q
+                if !scope.space { own = MacFacts.Source(home: w.home); own.disk = s.disk }
+                if scope.load { own.load = MacFacts.Load(vitals) { $0.name } }
+                let facts = MacFacts(own), a = AIAsk(model: "", rules: Plan.rules, message: AIAsk.message(question: q, earlier: [], rows: facts.rows))
+                try? a.message.write(to: folder.appending(path: "\(n + 1).message.txt"), atomically: true, encoding: .utf8)
+                if n == 0 {
+                    try? a.rules.write(to: folder.appending(path: "rules.txt"), atomically: true, encoding: .utf8)
+                    try? Plan.schemaText.write(to: folder.appending(path: "schema.json"), atomically: true, encoding: .utf8)
+                }
+                say("\(q): \(facts.rows.count) rows, \(a.letters) letters")
+            }
             exit(0)
         }
         dispatchMain()
@@ -465,6 +530,7 @@ import SwiftUI
     private static func driveAssistant(_ model: AppModel, step: String, _ env: [String: String]) async {
         let a = model.assistant, section = model[.assistant]
         func wait(_ stage: AssistantModel.Stage) async { for _ in 0..<600 where a.stage != stage { try? await Task.sleep(for: .milliseconds(50)) } }
+        if env["CHINNI_DIARY"] != nil { driveHistory(model, step: "demo") }
         if step == "connect" { a.addKey(); a.pasted = env["CHINNI_PASTE"] ?? ""; if env["CHINNI_PRESS"] != nil { a.connect() }; return }
         guard step != "ask" else { return }
         if let times = env["CHINNI_TIMES"].flatMap(Double.init), env["CHINNI_SANDBOX"] != nil {
@@ -478,12 +544,16 @@ import SwiftUI
         a.question = question
         guard step != "typed" else { return }
         a.start()
-        await wait(.review)
+        // Cubeam may know it itself. `CHINNI_AI_ASK=1` asks the AI all the same.
+        for _ in 0..<600 where ![.review, .plan].contains(a.stage) { try? await Task.sleep(for: .milliseconds(50)) }
+        if a.stage == .plan, env["CHINNI_AI_ASK"] != nil { try? await Task.sleep(for: .seconds(0.5)); a.askAI(); await wait(.review) }
         guard step != "review" else { return }
-        try? await Task.sleep(for: .seconds(env["CHINNI_SLOWLY"] == nil ? 0.5 : 2.5))
-        a.send()
-        guard step != "send" else { return }
-        await wait(.plan)
+        if a.stage == .review {
+            try? await Task.sleep(for: .seconds(env["CHINNI_SLOWLY"] == nil ? 0.5 : 2.5))
+            a.send()
+            guard step != "send" else { return }
+            await wait(.plan)
+        }
         guard step != "plan" else { return }
         try? await Task.sleep(for: .seconds(1.6))
         // One by one, the way a hand would do it.
@@ -541,7 +611,7 @@ import SwiftUI
         say("cmd-k handled: \(NSApp.mainMenu?.performKeyEquivalent(with: key("k", code: 40, .command)) ?? false)")
         try? await Task.sleep(for: .seconds(1))
         say("section: \(model.current.rawValue), keyboard: \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "none")")
-        for c in "Mac sekin" { window.sendEvent(key(String(c))); try? await Task.sleep(for: .milliseconds(30)) }
+        for c in "Docker nima?" { window.sendEvent(key(String(c))); try? await Task.sleep(for: .milliseconds(30)) }
         say("typed: \(a.question), stage \(a.stage), keyboard kept: \(window.firstResponder is NSText)")
         press(key("\r", code: 36))
         for _ in 0..<200 where a.stage != .review { try? await Task.sleep(for: .milliseconds(50)) }

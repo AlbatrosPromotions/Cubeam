@@ -916,15 +916,17 @@ final class AppModel {
     }
 
     /// The same for the assistant, which waits for it. If another section is reading already, its lists are worth waiting for.
-    func readRest(for section: Section) async {
-        while isReading, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
-        guard !unread.isEmpty, !Task.isCancelled else { return }
+    /// `only` these, where the question is about nothing else.
+    func readRest(for section: Section, only: Set<Section>? = nil) async {
+        func missing() -> [Section] { unread.filter { only?.contains($0) ?? true } }
+        while isReading, !missing().isEmpty, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        guard !missing().isEmpty, !Task.isCancelled else { return }
         self[section].phase = .scanning
-        await readUnread(reportingTo: self[section])
+        await readUnread(reportingTo: self[section], only: only)
     }
 
-    private func readUnread(reportingTo model: SectionModel) async {
-        let parts = unread
+    private func readUnread(reportingTo model: SectionModel, only: Set<Section>? = nil) async {
+        let parts = unread.filter { only?.contains($0) ?? true }
         model.notice = nil
         model.progress = ScanProgress()
         do {

@@ -10,6 +10,8 @@ public struct AIAsk: Sendable, Equatable {
     public init(model: String, rules: String, message: String) { self.model = model; self.rules = rules; self.message = message }
     /// Thinking counts too. An answer that does not fit is thrown away, so there is room to spare.
     static let limit = 16_000
+    /// Short questions about a page of figures need little thinking, and thinking is paid for like the answer.
+    static let effort = "low"
 }
 
 public enum AIEvent: Sendable, Equatable {
@@ -129,7 +131,7 @@ extension AIProvider {
                 model, JSON.Field("max_tokens", .number(Double(AIAsk.limit))), stream, .init("system", .string(ask.rules)),
                 .init("messages", .array([.object([.init("role", .string("user")), .init("content", .string(ask.message))])])),
                 .init("output_config", .object([
-                    .init("effort", .string("medium")),
+                    .init("effort", .string(AIAsk.effort)),
                     .init("format", .object([.init("type", .string("json_schema")), .init("schema", Plan.schema)]))])),
             ]
             if !ask.model.contains("haiku") { all.append(.init("fallbacks", .string("default"))) }
@@ -137,14 +139,14 @@ extension AIProvider {
         case .openai:
             return .object([
                 model, stream, forget, .init("max_output_tokens", .number(Double(AIAsk.limit))), .init("instructions", .string(ask.rules)),
-                .init("input", .string(ask.message)), .init("reasoning", .object([.init("effort", .string("medium"))])),
+                .init("input", .string(ask.message)), .init("reasoning", .object([.init("effort", .string(AIAsk.effort))])),
                 .init("text", .object([.init("format", .object([
                     .init("type", .string("json_schema")), .init("name", .string("plan")), .init("strict", .bool(true)), .init("schema", Plan.schema)]))])),
             ])
         case .gemini:
             return .object([
                 model, stream, forget, .init("system_instruction", .string(ask.rules)), .init("input", .string(ask.message)),
-                .init("generation_config", .object([.init("max_output_tokens", .number(Double(AIAsk.limit))), .init("thinking_level", .string("medium"))])),
+                .init("generation_config", .object([.init("max_output_tokens", .number(Double(AIAsk.limit))), .init("thinking_level", .string(AIAsk.effort))])),
                 .init("response_format", .object([
                     .init("type", .string("text")), .init("mime_type", .string("application/json")), .init("schema", Plan.schema)])),
             ])
