@@ -30,12 +30,16 @@ case "defend" where arguments.count > 2:
     // For everything that would go: who would miss it?
     let facts = try JSONDecoder().decode(OriginFacts.self, from: Data(contentsOf: URL(filePath: arguments[2])))
     let judge = OriginJudge(facts), names = judge.namesToLookFor(), began = Date(), running = OriginWitness.AtWork.now()
-    var count = 0
+    let ready = Date().timeIntervalSince(began); var count = 0, spent: [String: (places: Int, seconds: Double)] = [:]
     for r in judge.rulings() where [.app, .leftover].contains(r.verdict) {
         guard let o = r.owner else { continue }
-        let w = OriginWitness.read(r.path, names: names, atWork: running), no = judge.objection(to: r.path, going: o.id, seen: w); count += 1
+        let start = Date(), w = OriginWitness.read(r.path, names: names, atWork: running), no = judge.objection(to: r.path, going: o.id, seen: w); count += 1
         print([r.verdict.rawValue, r.path, o.id, String(format: "%.1f", no?.bits ?? 0), no?.who?.id ?? "-", no?.reasons.map(\.rawValue).joined(separator: ",") ?? "-"].joined(separator: "\t"))
+        let was = spent[o.id] ?? (0, 0); spent[o.id] = (was.places + 1, was.seconds + Date().timeIntervalSince(start))
     }
+    // The person removes one program at a time: that is the wait that matters.
+    let each = spent.values.map(\.seconds).sorted()
+    FileHandle.standardError.write(Data("one program: middle \(each[each.count / 2]) s, nine of ten under \(each[each.count * 9 / 10]) s, longest \(each.last ?? 0) s; getting ready \(ready) s\n".utf8))
     FileHandle.standardError.write(Data("\(count) places, \(Date().timeIntervalSince(began)) s\n".utf8))
 case "births" where arguments.count > 3:
     // Watches for so many seconds who makes what in places nobody is known for.
