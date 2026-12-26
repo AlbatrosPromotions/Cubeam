@@ -51,7 +51,7 @@ public struct JunkScanner: Sendable {
                 return rest.count == inside.count ? [url] : rest
             }.map { ($0, root) }
         }
-        let running = runningApps, names = AppNames(workspace), own = ownBundleID.map { Set([$0]) } ?? [], open = OpenFiles.recent()
+        let running = runningApps, names = AppNames(workspace), own = ownBundleID.map { Set([$0]) } ?? [], open = OpenFiles.now()
         let items = try await concurrentMap(jobs) { url, root -> CleanItem? in
             let name = url.lastPathComponent
             // Apple's own caches are managed by the system.

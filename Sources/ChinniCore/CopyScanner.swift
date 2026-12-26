@@ -237,7 +237,7 @@ public struct CopyScanner: Sendable {
         var st = stat()
         guard lstat(url.path, &st) == 0 else { throw SafetyError.missing }
         guard st.st_size == twin.size, stamp(st) == twin.modified else { throw SafetyError.changedSinceScan("fayl özgargan") }
-        if OpenFiles.recent().touch(url) { throw SafetyError.inUse }
+        if OpenFiles.recent(for: url).touch(url) { throw SafetyError.inUse }
         guard twin.others.contains(where: { $0.path != url.path && areSame(url, $0) }) else { throw SafetyError.changedSinceScan("boşqa nusxasi qolmagan") }
     }
 
