@@ -463,6 +463,7 @@ class Judge:
                 b=re.sub(r"\.plist$","",u["name"]).lower()
                 res=("macOS" if b in j.ofsys or u["c"] in j.ofsys or j.apple(u) else "tool" if b.lstrip(".") in j.tools else "unknown",s)
         # A person's own databases and disks never go with a program: only what lies beside them does.
+        whole=res[0]
         if res[0] in("app","leftover") and j.holds(u):
             if u.get("parts") and u["depth"]<2 and any(j.holds(c) for c in u["parts"]) and not all(j.holds(c) for c in u["parts"]):
                 j.memo[id(u)]=res
@@ -472,14 +473,15 @@ class Judge:
             else: res=("person",res[1])
         j.memo[id(u)]=res
         sure=res[1] and "proof" in res[1][0][2] and res[1][0][2]["proof"][0]>=W["part"] and res[1][0][1].kind in("app","elsewhere","ghost")
-        if res[0] in("app","leftover","unknown","shared") and u.get("parts") and not sure:
-            mine={x[1] for x in res[1][:1]} if res[0]!="unknown" else set(); other=False
+        # Broken up only for the person's things, the rest has to pass the same question.
+        if whole in("app","leftover","unknown","shared") and res[0]!="person" and u.get("parts") and not sure:
+            mine={x[1] for x in res[1][:1]} if whole!="unknown" else set(); other=False
             j.memo[id(u)]=res
             for c in u["parts"]:
                 v,cs=j.verdict(c)
                 if v in("app","shared","leftover","mixed") and (v=="mixed" or "up" not in cs[0][2]) and (cs[0][1] not in mine or v=="mixed"): other=True
             # Going as a whole takes every part along: one that rather speaks for somebody else breaks the whole up.
-            if not other and res[0] in("app","leftover") and "proof" not in res[1][0][2]:
+            if not other and whole in("app","leftover") and "proof" not in res[1][0][2]:
                 own=res[1][0][1]
                 for c in u["parts"]:
                     cs=j.weigh(c); mine_=max((x[0] for x in cs if x[1] is own),default=-9); cn=norm(re.sub(r"\.(plist|log|db)$","",c["name"]))

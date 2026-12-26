@@ -177,12 +177,19 @@ def yangi_nomli_dastur(H):
 def terminal_vositasi_ketgan_emas(H):
     """A tool started by hand never was among the apps: nothing says that it is gone."""
     return [],[unit(H,"Library/Application Support/com.fakemaker.cli",(0,30),"m1"),unit(H,"Library/Caches/com.fakemaker.cli",(0,30),"m1")],{"Library/Application Support/com.fakemaker.cli":{"kept","unknown"},"Library/Caches/com.fakemaker.cli":{"kept","unknown"}}
+@case
+def loyihalari_bor_montaj_dasturi(H):
+    """The projects made with a gone program stay; what a living relative put into the same folder is not given away for that."""
+    b=prog("com.fakemaker.player","Fakeplayer"); r="Library/Application Support/Fakeeditor"
+    u=home(H,"com.fakemaker.fakeeditor","m1")+home(H,b["id"],"m2",(5,41,77))+[unit(H,r,(0,30,90),"m1",parts=[("Library",dict(at=(0,90),mark="m1")),("Logs",dict(at=(0,30),mark="m1")),("Panels",dict(at=(5,41),mark="m2")),("Drivers",dict(at=(5,77),mark="m2"))])]
+    return [b],u,{r:{"mixed"},r+"/Library":{"person"},r+"/Panels":{"shared","unknown","kept"},r+"/Drivers":{"shared","unknown","kept"},"Library/Caches/com.fakemaker.fakeeditor":{"leftover"}}
 def one(n):
     f=json.load(open("facts.json")); H=f["home"]; ps,us,want=globals()["c_"+n](H); f["programs"]+=ps; f["units"]+=us
     if n=="terminal_vositasi_bir_nomda": f["tools"]["fakectl"]="/opt/homebrew/bin/fakectl"
     if n=="terminal_dasturi_uyi": f["lostTools"]["fakecode"]=H+"/.local/share/fakecode/versions/1/x"
     if n=="bazasi_bor_dastur": f.setdefault("treasure",{})[H+"/Library/Application Support/Fakedbapp"]={"var/mysql":"MySQL"}
     if n=="ketgan_dasturning_bazasi": f.setdefault("treasure",{})[H+"/Library/Application Support/com.fakemaker.gonedb"]={"data":"MySQL"}
+    if n=="loyihalari_bor_montaj_dasturi": f.setdefault("treasure",{})[H+"/Library/Application Support/Fakeeditor"]={"Library/Users/guest/Projects":"work"}
     j=Judge(f); r=[]
     for path,w in want.items():
         u=next(u for u in j.units if u["r"]==path); v,s=j.verdict(u); who=s[0][1].id if s else None

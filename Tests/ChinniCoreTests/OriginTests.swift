@@ -187,6 +187,15 @@ struct Town {
         let gone = "Library/Application Support/com.fakemaker.gonedb", g = Town([], Town.usual("com.fakemaker.gonedb", "m1")) { $0.treasure[Town.home + "/" + gone] = ["data": "MySQL"] }
         g.check(gone, "person", "kept", "unknown", "mixed"); g.check("Library/Caches/com.fakemaker.gonedb", "leftover")
     }
+    /// The projects made with a gone program stay; what a living relative put into the same folder is not given away for that.
+    @Test func aFolderBrokenUpForTheProjectsIsStillWeighed() {
+        let place = "Library/Application Support/Fakeeditor", player = Town.app("com.fakemaker.player", "Fakeplayer")
+        let parts = Town.parts(("Library", [0, 90], "m1"), ("Logs", [0, 30], "m1"), ("Panels", [5, 41], "m2"), ("Drivers", [5, 77], "m2"))
+        let t = Town([player], Town.usual("com.fakemaker.fakeeditor", "m1") + Town.usual(player.id, "m2", [5, 41, 77]) + [Town.unit(place, [0, 30, 90], "m1", parts)]) { $0.treasure[Town.home + "/" + place] = ["Library/Users/guest/Projects": "work"] }
+        t.check(place, "mixed"); t.check(place + "/Library", "person")
+        for x in ["Panels", "Drivers"] { t.check(place + "/" + x, "shared", "unknown", "kept") }
+        t.check("Library/Caches/com.fakemaker.fakeeditor", "leftover")
+    }
     @Test func whatCouldNotBeReadSpeaksForNobody() {
         let shut = Town.unit("Library/Application Support/Zzlocked") { $0.looked = 0; $0.births = []; $0.changes = []; $0.born = nil; $0.changed = nil }
         Town([paint], Town.usual(paint.id, "m1") + [shut]).check("Library/Application Support/Zzlocked", "unknown", "kept")

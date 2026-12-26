@@ -90,9 +90,13 @@ import Testing
         try s.file("Library/Application Support/com.foo.app1/deep/er/more/c.txt"); try s.file("Library/Preferences/com.foo.app2.plist", bytes: 40)
         try s.fm.removeItem(at: s.workspace.home.appending(path: "Library/Caches/com.foo.app3")); try s.file("Library/Caches/com.foo.new/a.txt")
         try s.file("Library/Application Support/com.foo.app4/link.json"); try Data(#"{"at":"~/Library/Caches/com.foo.app5/a.txt"}"#.utf8).write(to: s.workspace.home.appending(path: "Library/Application Support/com.foo.app4/link.json"))
+        // The first project made with a program since.
+        try s.file("Library/Application Support/com.foo.app5/Projects/Tatil/a.db")
+        try s.fm.setAttributes([.creationDate: Date(timeIntervalSinceNow: -9000)], ofItemAtPath: s.workspace.home.appending(path: "Library/Application Support/com.foo.app5/Projects").path)
         try await Task.sleep(for: .seconds(1.2))
         memory = try await reader.read(after: memory)
         let anew = try await reader.read()
+        #expect(memory.facts.treasure == anew.treasure && anew.treasure.values.contains(["Projects": "work"]))
         #expect(!memory.work.isWhole && memory.work.units < 8, "\(memory.work)")
         func told(_ f: OriginFacts) -> [String: String] {
             var all: [String: String] = [:]
@@ -126,5 +130,55 @@ import Testing
         #expect(memory.facts.units.first { $0.path == place }?.openBy == [who])
         try s.fm.removeItem(atPath: place)
         #expect(try await OriginReader(s.workspace).read(after: memory).seenOpen.isEmpty)
+    }
+}
+
+/// Whose folder it is does not tell whose work lies in it.
+@Suite struct HandMadeTests {
+    private func make(_ s: Sandbox, _ path: String, daysAgo: Double) throws {
+        let url = try s.file(path)
+        try s.fm.setAttributes([.creationDate: Date(timeIntervalSinceNow: -daysAgo * 86_400)], ofItemAtPath: url.path)
+    }
+    private func age(_ s: Sandbox, _ path: String, daysAgo: Double) throws {
+        try s.fm.setAttributes([.creationDate: Date(timeIntervalSinceNow: -daysAgo * 86_400)], ofItemAtPath: s.workspace.home.appending(path: path).path)
+    }
+    private func found(_ s: Sandbox, _ path: String) -> [String: String] { Treasure.find(in: s.workspace.home.appending(path: path).path) }
+
+    /// Found on a real Mac: a film editor was long gone, and all projects made with it lay in its folder.
+    @Test func theProjectsOfAGoneFilmEditorStay() async throws {
+        let s = try Sandbox(), root = "Library/Application Support/Fake Design/Fake Editor"
+        for (n, name) in ["Tatil 1-qism", "Tatil 2-qism", "Toy filmi"].enumerated() {
+            try s.file(root + "/Library/Users/guest/Projects/\(name)/Project.db"); try age(s, root + "/Library/Users/guest/Projects/\(name)", daysAgo: 40 - Double(n) * 9)
+        }
+        try age(s, root + "/Library/Users/guest/Projects", daysAgo: 90)
+        try s.file(root + "/logs/a.txt"); try s.file(root + "/LUT/Film Look A.cube"); try s.file(root + "/LUT/Film Look B.cube")
+        #expect(found(s, "Library/Application Support/Fake Design") == ["Fake Editor/Library/Users/guest/Projects": "work"])
+        // The one project of a person who only began counts as well, and what came along with the folder does not.
+        for n in ["Tatil 1-qism", "Tatil 2-qism"] { try s.fm.removeItem(at: s.workspace.home.appending(path: root + "/Library/Users/guest/Projects/" + n)) }
+        #expect(found(s, root).values.contains("work"))
+        try age(s, root + "/Library/Users/guest/Projects/Toy filmi", daysAgo: 90); #expect(found(s, root).isEmpty)
+    }
+    @Test func namesOnlyAProgramGivesAreNoWork() throws {
+        let s = try Sandbox(), root = "Library/Application Support/Fakeapp"
+        for (n, x) in ["2026-08-11 11-40-11.csv", "2026-10-17 00-54-43.csv", "3f2a9b7c1d root.json", "settings.json", "main_window.json", "com.foo bar.json"].enumerated() { try make(s, root + "/data/" + x, daysAgo: Double(n) * 3 + 1) }
+        // Databases of a browser engine have names of two words too.
+        for (n, x) in ["Session Storage", "Site Data", "Shared Dictionary"].enumerated() { for f in ["CURRENT", "LOCK", "LOG"] { try s.file(root + "/web/\(x)/\(f)") }; try age(s, root + "/web/\(x)", daysAgo: Double(n) * 5 + 1) }
+        // Folders with nothing in common; pictures that came in one go; the empty first project of every program.
+        for (n, x) in ["Voice Data", "Crash Reports", "Local Notes"].enumerated() { try s.file(root + "/mix/\(x)/f\(n)"); try age(s, root + "/mix/\(x)", daysAgo: Double(n) * 5 + 1) }
+        for x in ["Blue Sky.png", "Red Sun.png", "Green Hill.png"] { try make(s, root + "/art/" + x, daysAgo: 50) }
+        try s.file(root + "/scenes/Untitled.json"); try age(s, root + "/scenes", daysAgo: 30)
+        #expect(found(s, root).isEmpty, "\(found(s, root))")
+    }
+    @Test func whatWasMadeByHandOverSomeDaysIsWork() throws {
+        let s = try Sandbox(), root = "Library/Application Support/Fakeapp"
+        try make(s, root + "/a/Yozgi rejalar.fake", daysAgo: 9); try make(s, root + "/a/Qishki rejalar.fake", daysAgo: 2)
+        try make(s, root + "/b/Обложка.fake", daysAgo: 9); try make(s, root + "/b/Музыка.fake", daysAgo: 2)
+        #expect(found(s, root) == ["a": "work", "b": "work"])
+        // The folder of a maker holds those of its programs, whose names have two words as well.
+        for (n, x) in ["Fake Editor", "Fake Player", "Fake Painter"].enumerated() { try s.file("Library/Application Support/Fake Maker/\(x)/settings.json"); try age(s, "Library/Application Support/Fake Maker/\(x)", daysAgo: Double(n) * 5 + 1) }
+        #expect(found(s, "Library/Application Support/Fake Maker").isEmpty)
+        // More than a few such folders: none of them may be left out.
+        for n in 0..<20 { try make(s, root + "/many/c\(n)/Bir narsa.fake", daysAgo: 9); try make(s, root + "/many/c\(n)/Boshqa narsa.fake", daysAgo: 2) }
+        #expect(found(s, root).count == 22)
     }
 }

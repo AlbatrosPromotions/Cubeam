@@ -576,6 +576,7 @@ public final class OriginJudge {
             v = top.isEmpty ? decideUnclaimed(u) : decide(u, s, top)
         }
         // A person's own databases and disks never go with a program: only what lies beside them does.
+        let whole = v
         if v == .app || v == .leftover, holds(u) {
             if u.depth < 2, u.parts.contains(where: holds), !u.parts.allSatisfy(holds) {
                 u.ruling = (v, s)
@@ -585,7 +586,8 @@ public final class OriginJudge {
         }
         u.ruling = (v, s)
         let isSure = s.first.map { ($0.said[.proof]?.bits ?? 0) >= Weight.part && ($0.who.isHere || $0.who.standing == .ghost) } ?? false
-        if [.app, .leftover, .unknown, .shared].contains(v), !u.parts.isEmpty, !isSure, isDivided(u, v, s) {
+        // Broken up only for the person's things, the rest has to pass the same question.
+        if [.app, .leftover, .unknown, .shared].contains(whole), v != .person, !u.parts.isEmpty, !isSure, isDivided(u, whole, s) {
             u.parts.forEach(forget)
             u.ruling = (.mixed, s)
             judgeGuests(u)

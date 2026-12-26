@@ -55,7 +55,7 @@ public struct OriginReader: Sendable {
             // What was there before is known; only the folders that changed can hold something new.
             guard u != nil else { return (n, Treasure.find(in: url.path), true) }
             var held = (treasure[url.path] ?? [:]).filter { FileManager.default.fileExists(atPath: $0.key == "." ? url.path : url.path + "/" + $0.key) }
-            for f in touched.folders(in: url.path) where held.count < 6 { for (k, v) in Treasure.find(in: f, levels: 0) { held[k == "." ? (f == url.path ? "." : String(f.dropFirst(url.path.count + 1))) : (f == url.path ? k : f.dropFirst(url.path.count + 1) + "/" + k)] = v } }
+            for f in touched.folders(in: url.path) where held.count < 100 && !f.dropFirst(url.path.count).split(separator: "/").contains(where: { HandMade.passedOver.contains(String($0)) }) { for (k, v) in Treasure.find(in: f, levels: 0, isTop: f == url.path) { held[k == "." ? (f == url.path ? "." : String(f.dropFirst(url.path.count + 1))) : (f == url.path ? k : f.dropFirst(url.path.count + 1) + "/" + k)] = v } }
             return (n, held, true)
         }
         for (u, held, isNew) in results {

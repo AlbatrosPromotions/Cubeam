@@ -82,31 +82,101 @@ struct Touched: Sendable {
     }
 }
 
-/// A person's own data inside a program's folder: databases and disks of virtual machines. Only names are looked at.
+/// A person's own data inside a program's folder: databases, disks of virtual machines, and what they made by hand. Only names and birthdays are looked at.
 enum Treasure {
     private static let names = ["ibdata1": "MySQL", "mysql.ibd": "MySQL", "PG_VERSION": "PostgreSQL", "WiredTiger": "MongoDB", "dump.rdb": "Redis", "appendonly.aof": "Redis", "diffdisk": "disk", "datadisk": "disk", "Docker.raw": "disk"]
     private static let endings: Set<String> = ["vmdk", "vdi", "qcow2", "vhd", "vhdx", "hdd", "pvm", "utm", "vmwarevm", "sparsebundle", "sparseimage", "photoslibrary", "keychain-db", "kdbx", "raw"]
 
-    static func find(in root: String, levels: Int = 7) -> [String: String] {
+    static func find(in root: String, levels: Int = 7, isTop: Bool = true) -> [String: String] {
         var found: [String: String] = [:], queue = [(path: root, level: 0)], next = 0, seen = 0
-        while next < queue.count, seen < 30_000, found.count < 6 {
+        while next < queue.count, seen < 30_000, found.count < 100 {
             let (path, level) = queue[next]; next += 1
             guard let folder = opendir(path) else { continue }
             defer { closedir(folder) }
+            var inside: [(name: String, isFolder: Bool)] = [], isTaken = false
             while let e = readdir(folder) {
-                let isFolder = e.pointee.d_type == DT_DIR
                 let name = withUnsafePointer(to: &e.pointee.d_name) { $0.withMemoryRebound(to: CChar.self, capacity: Int(e.pointee.d_namlen) + 1) { String(cString: $0) } }
-                if name == "." || name == ".." { continue }
-                seen += 1
-                func note(_ x: String, _ kind: String) { found[x == root ? "." : String(x.dropFirst(root.count + 1))] = kind }
-                if let kind = names[name] { note(path, kind) }
+                if name != ".", name != ".." { inside.append((name, e.pointee.d_type == DT_DIR)) }
+            }
+            seen += inside.count
+            func note(_ x: String, _ kind: String) { found[x == root ? "." : String(x.dropFirst(root.count + 1))] = kind }
+            for (name, isFolder) in inside {
+                if let kind = names[name] { note(path, kind); isTaken = true }
                 else if let dot = name.lastIndex(of: "."), endings.contains(name[name.index(after: dot)...].lowercased()) {
                     var st = stat()
                     if isFolder || lstat(path + "/" + name, &st) == 0 && st.st_size > 64 << 20 { note(path + "/" + name, "disk") }
                 }
-                if isFolder, level < levels, name != "node_modules", name != ".git" { queue.append((path + "/" + name, level + 1)) }
             }
+            if !isTaken, HandMade.isIn(path, inside, isTop: isTop && path == root) { note(path, "work"); isTaken = true }
+            // What lies deeper in it stays along with it.
+            if !isTaken, level < levels { for (name, isFolder) in inside where isFolder && !HandMade.passedOver.contains(name) && !name.hasSuffix(".app") && !name.hasSuffix(".framework") { queue.append((path + "/" + name, level + 1)) } }
         }
         return found
+    }
+}
+
+/// What the person made with a program and the program keeps in its own folder: the projects of a film editor, say.
+/// Whose folder it is says nothing about that. Told by the names, which a person typed, and by the days: what comes with a program comes in one go.
+enum HandMade {
+    /// Written by programs only, or thousands of files that came with one.
+    static let passedOver: Set<String> = ["node_modules", ".git", "Cache", "Code Cache", "GPUCache", "CachedData", "Caches", "blob_storage", "IndexedDB", "Service Worker", "Frameworks", "Contents", "Crashpad"]
+    /// Folders in which programs keep what people make.
+    private static let homes: Set<String> = ["projects", "documents", "notes", "recordings", "saves", "savegames", "saved games", "worlds", "drafts", "exports", "scenes", "snippets", "macros", "playlists", "compositions", "sketches", "designs", "boards", "notebooks", "characters", "screenshots", "songs", "scores"]
+    /// Names a program gives by itself.
+    private static let givenNames: Set<String> = ["untitled", "безымянный", "без названия", "default", "guest", "new project", "nomsiz", "sample", "example", "examples", "demo", "test", "tmp", "temp", "readme"]
+    private static let technical: Set<String> = ["log", "tmp", "lock", "old", "bak", "plist", "cache", "idx", "db-wal", "db-shm", "ldb", "dylib", "gz", "dmp", "ips", "part", "download"]
+
+    /// `isTop`: a maker's folder, in which each of its programs has one of its own.
+    static func isIn(_ folder: String, _ inside: [(name: String, isFolder: Bool)], isTop: Bool = false) -> Bool {
+        let isHome = homes.contains((folder as NSString).lastPathComponent.lowercased())
+        var kinds: [String: [(name: String, born: Double)]] = [:], st = stat()
+        for (name, isFolder) in inside {
+            let stem = stem(name), ending = (name as NSString).pathExtension.lowercased()
+            if isFolder ? isTop : ending.isEmpty || technical.contains(ending) { continue }
+            if givenNames.contains(stem.lowercased()) || isMachines(name, stem) || !isHome && !isTyped(stem) { continue }
+            guard lstat(folder + "/" + name, &st) == 0 else { continue }
+            kinds[isFolder ? "/" : ending, default: []].append((name, Double(st.st_birthtimespec.tv_sec)))
+        }
+        guard !kinds.isEmpty, lstat(folder, &st) == 0 else { return false }
+        let made = Double(st.st_birthtimespec.tv_sec)
+        // What came together with its folder came with the program.
+        if isHome, kinds.values.joined().contains(where: { $0.born - made > 120 }) { return true }
+        return kinds.contains { kind, all in
+            // Programs too make folders with names of two words, so of those more is asked.
+            let least = kind == "/" ? 3 : 2
+            guard all.count >= least, Set(all.map { Int($0.born / 86_400) }).count >= least else { return false }
+            return kind != "/" || areAlike(all.map { folder + "/" + $0.name })
+        }
+    }
+    /// Folders of one kind have something of the same name in them. Those of a database of the program look alike too.
+    private static func areAlike(_ folders: [String]) -> Bool {
+        var count: [String: Int] = [:]
+        for f in folders {
+            guard let all = try? FileManager.default.contentsOfDirectory(atPath: f), !(all.contains("CURRENT") && all.contains("LOCK")) else { continue }
+            for n in all where n != ".DS_Store" { count[n, default: 0] += 1 }
+        }
+        return (count.values.max() ?? 0) >= max(3, (folders.count + 1) / 2)
+    }
+    private static func stem(_ name: String) -> String {
+        var p = name.split(separator: ".", omittingEmptySubsequences: false)
+        while p.count > 1, (1...8).contains(p.last!.count), p.last!.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }) { p.removeLast() }
+        return p.joined(separator: ".").trimmingCharacters(in: .whitespaces)
+    }
+    private static func isMachines(_ name: String, _ stem: String) -> Bool {
+        if name.hasPrefix(".") || ["com.", "org.", "io.", "net."].contains(where: name.hasPrefix) || stem.count > 90 { return true }
+        var letters = 0, hasWord = false, digits = 0, hex = 0
+        for c in stem {
+            letters = c.isLetter ? letters + 1 : 0; if letters >= 2 { hasWord = true }
+            digits = c.isASCII && c.isNumber ? digits + 1 : 0; hex = c.isHexDigit && c.isASCII ? hex + 1 : 0
+            if digits >= 6 || hex >= 8 { return true }
+        }
+        return !hasWord
+    }
+    /// Two words with a space between, or letters no programmer names a file with.
+    private static func isTyped(_ stem: String) -> Bool {
+        if stem.contains(where: { !$0.isASCII }) { return true }
+        var before: Character = " ", isSpace = false
+        for c in stem { if isSpace, c != " ", before.isLetter || before.isNumber { return true }; if c == " " { isSpace = true } else { isSpace = false; before = c } }
+        return false
     }
 }
