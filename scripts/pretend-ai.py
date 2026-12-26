@@ -9,53 +9,46 @@ WORDS = {
     "U": dict(
         disk="50 GB ga yetadi. Avval qayta yiğiladigan narsalardan boşlaymiz, keyin eski videoni özingiz körib çiqasiz.",
         cache=("Qayta yiğiladigan keşlarni tozalaş", "Ilovalar kerak bölsa ularni özi qayta yaratadi, heç narsa yöqolmaydi."),
-        trees=("Tugagan iş nusxalarini oliş", "Ikki oydan beri tegilmagan, işi serverda turibdi."),
         big=("Eski katta fayllarni köriş", "Uzoq vaqt oçilmagan. Kerakli bölsa, taşqi diskka köçiring."),
         apps=("Işlatilmayotgan ilovalar", "Qoldiqlari bilan ketadi, keyin qayta örnatsa böladi."),
-        map=("Qolgan joyni xaritadan qidiriş", "Eng katta papkalar şu yerda bir qaraşda körinadi."),
-        then=["Yana 20 GB kerak", "Ilovalarga tegmaylik"],
         slow="Xotira toraygan, şuning uçun Mac uni diskka köçirib işlayapti. Bir ilovani yopib, unutilgan serverni töxtatsangiz, yengillaşadi.",
         quit=("Eng köp xotira olganini yopiş", "Oçiq sahifalarini keyin tiklaydi."), stop=("Unutilgan serverni töxtatiş", "Uç kundan beri heç kim ulanmagan."),
-        wait=("Kun oxirida Macʼni qayta yoqing", "Diskka köçirilgan xotira şunda butunlay böşaydi."), again=["Batareyaga nima taʼsir qilyapti?"]),
+        wait=("Kun oxirida Macʼni qayta yoqing", "Diskka köçirilgan xotira şunda butunlay böşaydi.")),
     "R": dict(
         disk="50 ГБ наберётся. Начнём с того, что собирается заново, а старое видео посмотрите сами.",
         cache=("Очистить кэши, которые соберутся снова", "Приложения создадут их сами, ничего не потеряется."),
-        trees=("Убрать копии законченных работ", "Не трогали два месяца, работа сохранена на сервере."),
         big=("Посмотреть старые большие файлы", "Давно не открывали. Если нужны, перенесите на внешний диск."),
         apps=("Приложения без дела", "Уйдут вместе с остатками, потом можно поставить снова."),
-        map=("Поискать остальное на карте", "Самые большие папки видны сразу."),
-        then=["Нужно ещё 20 ГБ", "Приложения не трогаем"],
         slow="Памяти не хватает, поэтому Mac переносит её на диск. Закройте одно приложение и остановите забытый сервер, станет легче.",
         quit=("Закрыть самое тяжёлое приложение", "Открытые страницы оно потом восстановит."), stop=("Остановить забытый сервер", "Три дня к нему никто не подключался."),
-        wait=("Вечером перезагрузите Mac", "Так перенесённая на диск память освободится целиком."), again=["Что расходует батарею?"]),
+        wait=("Вечером перезагрузите Mac", "Так перенесённая на диск память освободится целиком.")),
     "E": dict(
         disk="There is enough for 50 GB. We start with what can be rebuilt, then you look at the old video yourself.",
         cache=("Clear caches that rebuild themselves", "Apps make them again when needed; nothing is lost."),
-        trees=("Remove copies of finished work", "Untouched for two months, and the work is on the server."),
         big=("Look at old large files", "Not opened for a long time. Move them to an external disk if you need them."),
         apps=("Apps you do not use", "They go with their leftovers and can be installed again."),
-        map=("Find the rest on the map", "The biggest folders show there at a glance."),
-        then=["I need 20 GB more", "Leave the apps alone"],
         slow="Memory is short, so the Mac keeps moving it to the disk. Closing one app and stopping a forgotten server will help.",
         quit=("Close the heaviest app", "It brings its open pages back later."), stop=("Stop the forgotten server", "Nobody has connected for three days."),
-        wait=("Restart the Mac this evening", "That frees all the memory that was moved to the disk."), again=["What is using the battery?"]),
+        wait=("Restart the Mac this evening", "That frees all the memory that was moved to the disk.")),
 }
 
 
 def plan(message):
-    m = json.loads(message)
-    w, rows, q = WORDS[m["language"][0]], m["rows"], m["question"].lower()
-    ids = lambda start, state=None: [r["id"] for r in rows if r["id"][0] == start and r["id"][1:2].isdigit() and state in (None, r.get("state"))]
+    """The message is plain lines: "Answer in …", the facts as "id: what, figures", and the question in quotes at the end."""
+    lines = message.split("\n")
+    w = WORDS[lines[0].removeprefix("Answer in ")[0]]
+    rows = {i: rest for i, _, rest in (l.partition(": ") for l in lines[lines.index("Facts:") + 1:]) if rest and i != "Question"}
+    ids = lambda start, word: [i for i, r in rows.items() if i[0] == start and i[1:2] in "_0123456789" and word in r]
     step = lambda kind, words, what: dict(kind=kind, title=words[0], why=words[1], ids=what)
-    if any(r["id"] == "load" for r in rows):
-        quits = [r["id"] for r in rows if r.get("can_quit")][:1]
-        return dict(answer=w["slow"], goal_gb=None, steps=[step("quit", w["quit"], quits), step("stop", w["stop"], ids("s")), step("advice", w["wait"], [])], followups=w["again"])
-    trees = [r["id"] for r in rows if r.get("what") == "git worktree" and r["state"] == "safe"]
-    steps = [step("clean", w["cache"], ids("j", "safe") + ids("d", "safe") + [i for i in ids("w", "safe") if i not in trees]), step("clean", w["trees"], trees), step("clean", w["big"], ids("f")[:2]),
-             step("clean", w["apps"], ids("a")[:2]), step("open", w["map"], ["map"])]
-    if "begona" in q:
+    if "load" in rows:
+        steps = [step("quit", w["quit"], ids("p", "can quit")[:1]), step("stop", w["stop"], ids("s", "server")), step("advice", w["wait"], ["-"])]
+        answer = w["slow"]
+    else:
+        steps = [step("clean", w["cache"], ids("j", "safe") + ids("d", "safe") + ids("w", "safe")), step("clean", w["big"], ids("f", "look")[:2]), step("clean", w["apps"], ids("a", "app")[:2])]
+        answer = w["disk"]
+    if "begona" in lines[-1].lower():
         steps[0]["ids"] += ["j99", "/Users", "disk"]
-    return dict(answer=w["disk"], goal_gb=50, steps=[s for s in steps if s["ids"]], followups=w["then"])
+    return dict(answer=answer, steps=[s for s in steps if s["ids"]])
 
 
 class Pretend(BaseHTTPRequestHandler):
@@ -82,7 +75,7 @@ class Pretend(BaseHTTPRequestHandler):
         if self.refused(): return
         kind = self.path.rsplit("/", 1)[-1]
         message = body["messages"][0]["content"] if kind == "messages" else body["input"]
-        if "xato" in json.loads(message)["question"].lower(): return self.reply(529 if kind == "messages" else 503, {"error": {"type": "overloaded_error"}})
+        if "xato" in message.rsplit("Question: ", 1)[-1].lower(): return self.reply(529 if kind == "messages" else 503, {"error": {"type": "overloaded_error"}})
         answer, asked = json.dumps(plan(message), ensure_ascii=False), len(json.dumps(body)) // 3
         self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.end_headers()
 

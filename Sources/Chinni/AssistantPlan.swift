@@ -13,7 +13,8 @@ struct PlanView: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(a.asked).font(.ui(.body)).foregroundStyle(.soft).lineLimit(1).truncationMode(.tail)
-                    Text(plan?.answer ?? "").display(.small).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    Text(plan?.answer ?? "").display(plan?.isOwn == true ? .medium : .small).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    if let detail = plan?.detail, !detail.isEmpty { Text(detail).font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
                 }
                 .frame(maxWidth: 640, alignment: .leading)
                 .padding(.horizontal, 20)
@@ -37,7 +38,7 @@ struct PlanView: View {
                     }
                     .mask(ListFade(foot: 22))
                 } else { Spacer(minLength: 0) }
-                FollowUp().padding(.horizontal, 20).padding(.top, 8)
+                VStack(alignment: .leading, spacing: 10) { FollowUp(); SourceLine() }.padding(.horizontal, 20).padding(.top, 8)
             }
             .frame(width: at.size.width - list.left - list.right)
             // Above the button, or in its place where there is nothing to press.
@@ -209,11 +210,16 @@ private struct ItemName: View {
     }
 }
 
+extension AppModel {
+    /// Where an answer leads.
+    func open(_ section: Section) { withAnimation(.easeInOut(duration: 0.35)) { if section == .history { showHistory() } else { current = section } } }
+}
+
 private struct OpenButton: View {
     let section: Section
     @Environment(AppModel.self) private var app
     var body: some View {
-        Button(section.title) { withAnimation(.easeInOut(duration: 0.35)) { app.current = section } }.buttonStyle(QuietButtonStyle())
+        Button(section.title) { app.open(section) }.buttonStyle(QuietButtonStyle())
     }
 }
 
@@ -276,7 +282,126 @@ private struct ActRow<Icon: View>: View {
     }
 }
 
+/// Who answered and what it cost, said every time. Whoever wants to hear more can ask the AI the same.
+private struct SourceLine: View {
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        let a = app.assistant, isOwn = a.plan?.isOwn ?? true
+        HStack(spacing: 8) {
+            Text(isOwn ? tr("Cubeam özi javob berdi, tekin") : tr("\(a.model.name) javobi, \(Format.money(a.paid ?? 0))")).foregroundStyle(.soft)
+            if isOwn, a.canAskAI { Button(a.provider == nil ? tr("AI ulaş") : tr("AIʼdan söraş")) { a.askAI() }.buttonStyle(.words).fontWeight(.medium) }
+        }
+        .font(.ui(.note, digits: true)).lineLimit(1)
+    }
+}
+
+/// An answer in words, beside the large cube: the answer itself, what it rests on, at most four lines, and one thing to press.
+struct AnswerView: View {
+    let model: SectionModel
+    let width: CGFloat
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let a = app.assistant
+        if let plan = a.plan {
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer(minLength: 20)
+                Text(a.asked).font(.ui(.strong)).foregroundStyle(.soft).lineLimit(2)
+                // The AI answers in a sentence or two; that is no headline.
+                Text(plan.answer).display(plan.isOwn ? .large : .medium).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    .accessibilityAddTraits(.isHeader).padding(.top, 8)
+                if !plan.detail.isEmpty {
+                    Text(plan.detail).font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.top, 10)
+                }
+                if !plan.bars.isEmpty { Bars(title: plan.barsTitle, bars: plan.bars).padding(.top, 22) }
+                if plan.isOwn {
+                    if let step = plan.steps.first { MainAct(step: step).padding(.top, 24) }
+                } else if !plan.steps.isEmpty {
+                    VStack(spacing: 0) { ForEach(plan.steps) { StepRow(model: model, step: $0) } }.padding(.horizontal, -20).padding(.top, 14)
+                }
+                if !plan.followups.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) { ForEach(plan.followups, id: \.self) { q in ArrowRow(text: q) { a.start(q) } } }.padding(.top, 16)
+                }
+                FollowUp(hasIdeas: false).padding(.top, 14)
+                SourceLine().padding(.top, 12)
+                Spacer(minLength: 20)
+            }
+            .id(a.asked + plan.answer)
+            .transition(.opacity)
+        }
+    }
+}
+
+/// Thin lines, the longest one the most.
+private struct Bars: View {
+    let title: String, bars: [Plan.Bar]
+    @State private var isGrown = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            if !title.isEmpty { Text(title).font(.ui(.note)).foregroundStyle(.soft) }
+            ForEach(Array(bars.enumerated()), id: \.offset) { n, b in
+                VStack(spacing: 5) {
+                    HStack(spacing: 10) {
+                        Text(b.name).font(.ui(.body, n == 0 ? .semibold : .medium)).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: 8)
+                        Text(b.figure).font(.ui(.body, n == 0 ? .semibold : .medium, digits: true)).foregroundStyle(n == 0 ? AnyShapeStyle(CubeInk.strong) : AnyShapeStyle(.soft)).fixedSize()
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(CubeInk.soft).opacity(0.16)
+                            Capsule().fill(CubeInk.mark).opacity(n == 0 ? 1 : 0.55).frame(width: isGrown ? max(3, geo.size.width * b.share) : 3)
+                        }
+                    }
+                    .frame(height: 3)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: 380)
+        .onAppear { withAnimation(.spring(duration: 0.7, bounce: 0.05).delay(0.1)) { isGrown = true } }
+    }
+}
+
+/// The one thing to press after an answer. What is running is asked to end only after a yes to a question that names it.
+private struct MainAct: View {
+    let step: Plan.Step
+    @Environment(AppModel.self) private var app
+    @State private var asking = false
+
+    var body: some View {
+        let a = app.assistant
+        switch step.kind {
+        case .open(let place): if let s = Section(rawValue: place) { Button(step.title) { app.open(s) }.buttonStyle(CubeButtonStyle()) }
+        case .quit(let all): if let p = all.first { ending([p.id], BarText.ask(p), tr("Yopiş"), tr("Yopildi")) { a.quit(p) } }
+        case .stop(let all): ending(all.map(\.process), BarText.ask(all), tr("Töxtatiş"), tr("Töxtadi")) { all.forEach(a.end) }
+        case .clean, .advice: EmptyView()
+        }
+    }
+
+    private func ending(_ ids: [Running.ID], _ question: String, _ verb: String, _ done: String, _ action: @escaping () -> Void) -> some View {
+        let acts = ids.map { app.assistant.acts[$0] }
+        return VStack(alignment: .leading, spacing: 8) {
+            if acts.allSatisfy({ $0 == .done }) {
+                Label(done, systemImage: "checkmark").font(.ui(.strong, .semibold)).foregroundStyle(CubeInk.mark).frame(height: 46)
+            } else {
+                HStack(spacing: 12) {
+                    Button(step.title) { asking = true }.buttonStyle(CubeButtonStyle()).disabled(acts.contains(.busy))
+                    if acts.contains(.busy) { ProgressView().controlSize(.small) }
+                }
+            }
+            ForEach(acts.indices, id: \.self) { i in if case .said(let p) = acts[i] { Text(p.text).font(.ui(.note, .medium)).foregroundStyle(Warn()) } }
+        }
+        .animation(.easeOut(duration: 0.2), value: acts)
+        .confirmationDialog(question, isPresented: $asking) {
+            Button(verb, role: .destructive, action: action)
+            Button(tr("Bekor qiliş"), role: .cancel) {}
+        }
+    }
+}
+
 private struct FollowUp: View {
+    /// The next questions stand beside the field. Where there is no room for them, they stand above it.
+    var hasIdeas = true
     @Environment(AppModel.self) private var app
     @FocusState private var focused: Bool
 
@@ -293,7 +418,7 @@ private struct FollowUp: View {
                 }
                 .frame(minWidth: 200)
                 // Beside the field while it is empty; the field takes their room once something is written.
-                if a.question.isEmpty {
+                if a.question.isEmpty, hasIdeas {
                     ForEach((a.plan?.followups ?? []).prefix(2), id: \.self) { idea in
                         Button { a.start(idea) } label: { Text(idea).lineLimit(1) }.buttonStyle(QuietButtonStyle()).help(idea)
                     }

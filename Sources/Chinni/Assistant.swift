@@ -18,7 +18,7 @@ struct AssistantView: View {
                     // One view, so the question stays where it was written while it is being answered.
                     case .ask, .gather, .waiting: words { AskView(model: model, width: at.size.width) }
                     case .review: ReviewView(at: at, isText: isText)
-                    case .plan: PlanView(model: model, at: at) { asking = true }
+                    case .plan: if a.hasList { PlanView(model: model, at: at) { asking = true } } else { words { AnswerView(model: model, width: at.size.width) } }
                     }
                 }
             }
@@ -64,7 +64,7 @@ struct Underline: View {
     }
 }
 
-private struct Trouble: View {
+struct Trouble: View {
     let text: Phrase
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -77,7 +77,7 @@ private struct Trouble: View {
 }
 
 /// Words that do something, with an arrow that comes out under the pointer.
-private struct ArrowRow: View {
+struct ArrowRow: View {
     let text: String
     var symbol = "arrow.right"
     let action: () -> Void
@@ -143,7 +143,7 @@ private struct ConnectView: View {
                 Button(a.isChecking ? tr("Tekşirilmoqda") : tr("Ulaş")) { a.connect() }
                     .buttonStyle(CubeButtonStyle())
                     .disabled(a.pastedOwner == nil || a.isChecking)
-                if a.provider != nil { Button(tr("Bekor qiliş")) { a.leaveConnecting() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction) }
+                Button(tr("Bekor qiliş")) { a.leaveConnecting() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction)
             }
             .padding(.top, 14)
         }
@@ -244,7 +244,7 @@ private struct ProviderRow: View {
     }
 
     private var price: String {
-        let all = provider.models.map(AssistantModel.usual)
+        let all = provider.models.map(\.usual)
         return Format.money(all.min()!, to: all.max()!)
     }
     private var short: String {
@@ -270,7 +270,6 @@ private struct AskView: View {
     let width: CGFloat
     @Environment(AppModel.self) private var app
     @FocusState private var focused: Bool
-    private static let examples: [Phrase] = ["Videoga 50 GB joy kerak", "Mac nega sekin?", "Qaysi ilovalar menga kerak emas?", "Tugagan loyihalardan nima qoldi?"]
 
     var body: some View {
         @Bindable var a = app.assistant
@@ -285,7 +284,7 @@ private struct AskView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     TextField(tr("Savol"), text: $a.question, prompt: .noPrompt, axis: .vertical)
                         .textFieldStyle(.plain)
-                        .hint(tr("Nima qilamiz?"), isShown: a.question.isEmpty)
+                        .hint(tr("Nimani bilmoqçisiz?"), isShown: a.question.isEmpty)
                         .display(fitting: blank ? min(42, width * 0.037) : 28)
                         .lineLimit(1...5)
                         .focused($focused)
@@ -299,21 +298,21 @@ private struct AskView: View {
                 }
                 if blank {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(tr("Muammoni öz sözingiz bilan ayting. Yordamçi Cubeam bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi."))
+                        Text(a.provider == nil ? tr("Öz sözingiz bilan yozing. Javobni Cubeam şu Macʼni ölçab topadi, tekin.") : tr("Öz sözingiz bilan yozing. Avval Cubeam özi javob beradi, bilmasa AIʼdan söraydi."))
                             .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 14).padding(.bottom, 16)
-                        ForEach(Self.examples, id: \.self) { e in ArrowRow(text: e.text) { a.start(e.text) } }
+                        ForEach(Finding.examples, id: \.self) { e in ArrowRow(text: e.text) { a.start(e.text) } }
                     }
                     .transition(.opacity.animation(.easeOut(duration: 0.2)))
                 } else {
-                    Button(a.trouble == nil ? tr("Reja tuziş") : tr("Qayta söraş")) { a.start() }
+                    Button(a.trouble == nil ? tr("Söraş") : tr("Qayta söraş")) { a.start() }
                         .buttonStyle(CubeButtonStyle())
                         .keyboardShortcut(.defaultAction)
                         .padding(.top, 22)
                         .transition(.opacity.animation(.easeOut(duration: 0.2)))
                 }
-                ModelLine().padding(.top, 24)
+                Group { if a.provider == nil { ConnectLine() } else { ModelLine() } }.padding(.top, 24)
             }
             Spacer(minLength: 20)
         }
@@ -337,6 +336,18 @@ struct PartingKey: ViewModifier {
     }
 }
 
+/// Without a key almost everything works, so it is only a word at the foot.
+private struct ConnectLine: View {
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(tr("Murakkab savollar uçun")).font(.ui(.note)).foregroundStyle(.soft)
+            Button(tr("AI ulaş")) { app.assistant.addKey() }.buttonStyle(.words).font(.ui(.note, .medium))
+        }
+        .lineLimit(1)
+    }
+}
+
 /// Which AI, and what it costs. Everything about the connection is behind it.
 private struct ModelLine: View {
     /// The price of this very question, once it is known what goes with it.
@@ -353,7 +364,7 @@ private struct ModelLine: View {
                     SwiftUI.Section(p.name) {
                         ForEach(p.models) { m in
                             Toggle(isOn: Binding(get: { a.provider == p && a.model == m }, set: { if $0 { a.use(p, m) } })) {
-                                Text(tr("\(m.name), bir savol ≈ \(Format.money(AssistantModel.usual(m)))"))
+                                Text(tr("\(m.name), bir savol ≈ \(Format.money(m.usual))"))
                             }
                         }
                     }
@@ -377,7 +388,7 @@ private struct ModelLine: View {
     }
 
     private var cost: String {
-        let a = app.assistant, spent = a.spending.total(), one = Format.money(price ?? AssistantModel.usual(a.model))
+        let a = app.assistant, spent = a.spending.total(), one = Format.money(price ?? a.model.usual)
         return spent > 0 ? tr("≈ \(one) · bu oy \(Format.money(spent))") : tr("bir savol ≈ \(one)")
     }
 }
@@ -391,7 +402,7 @@ private struct AnswerComing: View {
         let a = app.assistant, d = a.draft
         VStack(alignment: .leading, spacing: 0) {
             if a.stage == .gather {
-                status(model.phase == .scanning ? tr("Cubeam avval Macʼni körib çiqyapti") : tr("Mac holati ölçanyapti"))
+                status(model.phase == .scanning ? tr("Cubeam avval Macʼni körib çiqyapti") : tr("Ölçayapman"))
                 if model.phase == .scanning {
                     CubeFigure(Format.size(model.progress.bytesFound)).padding(.top, 8)
                 }
@@ -495,6 +506,8 @@ private struct TopicHeader: View {
     static func title(_ t: MacFacts.Topic) -> String {
         switch t {
         case .disk: tr("Disk")
+        case .asked: tr("Savolda aytilgani")
+        case .holders: tr("Disk kimda")
         case .agents: Section.agents.title
         case .developer: Section.developer.title
         case .junk: Section.junk.title

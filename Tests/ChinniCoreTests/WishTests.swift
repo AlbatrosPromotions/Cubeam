@@ -1,0 +1,123 @@
+import Foundation
+import Testing
+@testable import ChinniCore
+
+struct WishTests {
+    @Test(arguments: WishPhrases.rows)
+    func hearsWhatPeopleMean(_ row: WishPhrases.Row) {
+        #expect(Wish.of(row.sentence) == row.wish)
+    }
+}
+
+/// What is answered, on the pretend Mac of the search and with a pretend diary.
+struct FindingTests {
+    private static let gb: Int64 = 1_000_000_000
+    private static func source(free: Int64 = 40, forecast: DiskHistory.Forecast = .steady) -> Finding.Source {
+        var s = Finding.Source(home: SearchPhrases.home)
+        s.disk = DiskSpace(total: 245 * gb, free: free * gb)
+        s.forecast = forecast
+        s.items = SearchPhrases.items
+        s.apps = SearchPhrases.apps.map { var a = $0; a.opened = a.app.lastUsed; return a }
+        var diary = DiskDiary()
+        func reading(_ days: Double, _ sizes: [(String, DiskOwner, Int64)]) -> DiskReading {
+            let used = sizes.reduce(0) { $0 + $1.2 }
+            return DiskReading(at: .now.addingTimeInterval(-days * 86_400), total: 245 * gb, free: (245 - used - 60) * gb, roots: Dictionary(uniqueKeysWithValues: sizes.map { ($0.0, .init(owner: $0.1, size: $0.2 * gb)) }))
+        }
+        diary.note(reading(3, [("~/Library/Telegram", .program("Telegram"), 3), ("~/Movies", .place("~/Movies"), 10), ("~/Projects", .place("~/Projects"), 5)]), arrivals: [])
+        diary.note(reading(0, [("~/Library/Telegram", .program("Telegram"), 7), ("~/Movies", .place("~/Movies"), 40), ("~/Projects", .place("~/Projects"), 5)]), arrivals: [])
+        s.diary = diary
+        return s
+    }
+    private static func answer(_ q: String, free: Int64 = 40) throws -> Finding { Finding.of(try #require(Wish.of(q)), source(free: free)) }
+
+    /// What Cubeam itself proposes to ask must never cost anything, in any language.
+    @Test func proposedQuestionsAreAnsweredHere() throws {
+        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders, .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .notFound(""), .apps(0, 0), .copies(0, 0), .trash(0), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
+        for q in Finding.examples + kinds.flatMap({ Finding($0).next }) { for l in Language.allCases {
+            #expect(Wish.of(q.text(in: l)) != nil, "\(l): \(q.text(in: l))")
+            #expect(l == .uz || q.text(in: l) != q.text(in: .uz), "\(q)")
+        } }
+    }
+    @Test func enoughRoomIsSaidAtOnce() throws {
+        let f = try Self.answer("Videoga 30 GB joy kerak")
+        #expect(f.kind == .enough(goal: 30 * Self.gb, free: 40 * Self.gb))
+        #expect(f.safe.isEmpty && f.look.isEmpty)
+        // And no list has to be read for it.
+        #expect(Wish.need(30 * Self.gb).lists(free: 40 * Self.gb).isEmpty && !Wish.need(50 * Self.gb).lists(free: 40 * Self.gb).isEmpty)
+    }
+    @Test func nothingMoreThanTheWishIsProposed() throws {
+        // 4,35 GB may go without a thought: two finished copies and four caches.
+        let little = try Self.answer("42 gb kerak")
+        #expect(!little.safe.isEmpty && little.safe.allSatisfy { $0.verdict == .safe } && little.look.isEmpty && little.act == nil)
+        let more = try Self.answer("47 gb kerak")
+        #expect(!more.look.isEmpty && more.look.allSatisfy { $0.verdict != .safe })
+        guard case .frees(_, let free, let safe, let look) = more.kind else { Issue.record("\(more.kind)"); return }
+        #expect(free + safe + look >= 47 * Self.gb)
+        // What cannot be reached is not promised.
+        let far = try Self.answer("200 gb kerak")
+        #expect(far.act == .open("map"))
+    }
+    @Test func theDiaryTellsWhereRoomWent() throws {
+        let f = try Self.answer("Joy qayerga ketdi?")
+        #expect(f.kind == .grew(.day(DiskHistory.day(), .place("~/Movies"), 30 * Self.gb)))
+        #expect(f.bars.prefix(2) == [.init(.owner(.place("~/Movies")), .grown(30 * Self.gb)), .init(.owner(.program("Telegram")), .grown(4 * Self.gb))])
+    }
+    @Test(arguments: ["Telegram qancha joy olyapti?", "telegramni hajmi qancha", "сколько занимает телеграм", "how much space does Telegram take"])
+    func oneThingIsWeighed(_ q: String) throws {
+        #expect(try Self.answer(q).kind == .much(.owner(.program("Telegram")), 7 * Self.gb, grown: 4 * Self.gb))
+    }
+
+    @Test func safeThingsMayGo() throws {
+        let f = try Self.answer("Spotify keşini öçirsam böladimi?")
+        guard case .may(.yes(.caches), _, let size) = f.kind else { Issue.record("\(f.kind)"); return }
+        #expect(size == 1_200_000_000 && f.safe.map(\.name) == ["com.spotify.client"] && f.look.isEmpty)
+    }
+    /// Their own files are theirs to judge, and nothing of it starts ticked.
+    @Test(arguments: ["shartnomani o'chirsam bo'ladimi", "можно удалить договор?", "can I delete sayohat-2024.mov", "Diplom ishini o'chirsa bo'ladimi"])
+    func aboutTheirOwnItIsNotSure(_ q: String) throws {
+        let f = try Self.answer(q)
+        guard case .may(.yours, _, _) = f.kind else { Issue.record("\(q): \(f.kind)"); return }
+        #expect(f.safe.isEmpty)
+    }
+    @Test func appsAreJudgedByTheDayTheyWereOpened() throws {
+        let f = try Self.answer("Eskizni o'chirsam bo'ladimi")
+        guard case .may(.app(let opened?), "Eskiz", _) = f.kind else { Issue.record("\(f.kind)"); return }
+        #expect(Int(-opened.timeIntervalSinceNow / 86_400) == 220 && f.look.map(\.name) == ["Eskiz"] && f.safe.isEmpty)
+    }
+    @Test func whatMustStayStays() throws {
+        for q in ["Library papkasini o'chirsam bo'ladimi", "System papkasini o'chirsa bo'ladimi", "can I delete com.apple.finder", "можно удалить систему?"] {
+            guard case .may(.system, _, _) = try Self.answer(q).kind else { Issue.record("\(q): \(try Self.answer(q).kind)"); continue }
+        }
+        #expect(try Self.answer("shuni o'chirsam bo'ladimi").kind == .may(.nameless, name: "", size: 0))
+        #expect(try Self.answer("qwertyuiop ni o'chirsam bo'ladimi").kind == .notFound("qwertyuiop"))
+    }
+    /// A folder's name is no name of the things in it, and a misspelling is no proof.
+    @Test func aGuessIsNeverAYes() throws {
+        for q in ["Projects papkasini o'chirsam bo'ladimi", "spotyfi ni o'chirsam bo'ladimi", "Downloads papkasini o'chirsa bo'ladimi"] {
+            if case .may(.yes, _, _) = try Self.answer(q).kind { Issue.record("\(q): \(try Self.answer(q).kind)") }
+        }
+        // A whole kind is another matter: only what Cubeam knows to be safe is in it.
+        #expect(try Self.answer("keşni öçirsam böladimi").safe.count == 4)
+    }
+    @Test func idleAppsAreNamedAndNeverTicked() throws {
+        let f = try Self.answer("Qaysi ilovalar menga kerak emas?")
+        guard case .apps(let n, _) = f.kind else { Issue.record("\(f.kind)"); return }
+        #expect(n == 4 && f.safe.isEmpty && Set(f.look.map(\.name)) == ["Eskiz", "zoom.us", "GarageBand", "Microsoft Word"])
+    }
+    @Test func slowNamesTheOneToClose() throws {
+        var v = Vitals(), s = Self.source()
+        let heavy = Program(id: .init(pid: 7, start: 1), name: "Brauzer", bundle: "/Applications/Brauzer.app", cpu: 0.4, memory: 9 * Self.gb), own = Program(id: .init(pid: 8, start: 1), name: "WindowServer", cpu: 0.2, memory: Self.gb, isSystem: true)
+        v.programs = [heavy, own]
+        v.memory = MemoryState(total: 16 * Self.gb, apps: 14 * Self.gb, swap: 9 * Self.gb, pressure: .critical)
+        v.booted = .now.addingTimeInterval(-20.5 * 86_400)
+        v.signs.programs = v.programs
+        v.signs.memory = v.memory
+        v.diagnosis = .of(v.signs)
+        s.vitals = v
+        let f = Finding.of(.slow, s)
+        #expect(f.act == .quit(heavy) && f.bars.first == .init(.program(heavy), .memory(9 * Self.gb)))
+        guard case .slow(let d, restart: 20) = f.kind, d.cause == .memory else { Issue.record("\(f.kind)"); return }
+        // Nothing was measured, nothing is said.
+        #expect(Finding.of(.slow, Self.source()).kind == .unread && Finding.of(.grew, .init(home: SearchPhrases.home)).kind == .unread)
+    }
+}

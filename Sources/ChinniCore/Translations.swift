@@ -1767,14 +1767,6 @@ Yordamçi
 Помощник
 Assistant
 
-Nima qilamiz?
-Что сделаем?
-What shall we do?
-
-Muammoni öz sözingiz bilan ayting. Yordamçi Cubeam bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.
-Расскажите о проблеме своими словами. Помощник составит план по данным Cubeam, а выбирать и подтверждать будете вы.
-Describe the problem in your own words. The assistant makes a plan from what Cubeam knows; choosing and confirming stay with you.
-
 Videoga 50 GB joy kerak
 Нужно 50 ГБ для видео
 I need 50 GB for a video
@@ -1786,10 +1778,6 @@ Why is my Mac slow?
 Qaysi ilovalar menga kerak emas?
 Какие приложения мне не нужны?
 Which apps don’t I need?
-
-Tugagan loyihalardan nima qoldi?
-Что осталось от старых проектов?
-What is left of finished projects?
 
 Yordamçingizni\nulang
 Подключите\nпомощника
@@ -1855,10 +1843,6 @@ Boşqa kalit qöyiş
 Вставить другой ключ
 Use another key
 
-Reja tuziş
-Составить план
-Make a plan
-
 Qayta söraş
 Спросить ещё раз
 Ask again
@@ -1898,10 +1882,6 @@ The key stays in your %1 account. To revoke it for good, delete it on the accoun
 Cubeam avval Macʼni körib çiqyapti
 Сначала Cubeam осматривает Mac
 Cubeam is looking over the Mac first
-
-Mac holati ölçanyapti
-Измеряю состояние Mac
-Measuring how the Mac is doing
 
 %@ öylayapti
 %1 думает
@@ -4334,5 +4314,417 @@ Plays only while Cubeam is in front. When another app is using sound, it waits.
 Boşqa ilovada ovoz bor, musiqa kutib turibdi
 Звук идёт из другой программы, музыка ждёт
 Another app is using sound, so the music is waiting
+
+%@ bemalol böşaydi
+%1 можно освободить спокойно
+%1 can go without a worry
+
+%@ işlatsangiz, yana %@ qoladi. Heç narsa öçiriş şart emas.
+Займёте %1, и ещё останется %2. Удалять ничего не нужно.
+Use %1 and %2 will still be left. Nothing has to be deleted.
+
+%@ javobi, %@
+Ответ %1, %2
+Answered by %1, %2
+
+%@ kundan beri öçirilmagan: qayta yoqsangiz, band xotira böşaydi.
+Не выключался %1 {1:день|дня|дней}: перезагрузка освободит занятую память.
+It has been on for %1 {1:day|days}: a restart frees the memory in use.
+
+%@ ta fayl bir neça marta saqlangan: %@
+%1 {1:файл сохранён|файла сохранено|файлов сохранено} по нескольку раз: %2
+%1 {1:file is|files are} saved more than once: %2
+
+%@ ta ilova uzoq oçilmagan: %@
+%1 {1:программу|программы|программ} давно не открывали: %2
+%1 {1:app has|apps have} not been opened for long: %2
+
+%@ ta katta fayl: %@
+%1 {1:большой файл|больших файла|больших файлов}: %2
+%1 large {1:file|files}: %2
+
+%@ ta tugagan loyiha nusxasi: %@
+%1 {1:копия законченной работы|копии законченной работы|копий законченной работы}: %2
+%1 {1:copy|copies} of finished work: %2
+
+%@ çiqadi, bemalol
+%1 наберётся спокойно
+%1 is there, no worries
+
+%@ çiqadi, bir qismini özingiz tanlaysiz
+%1 наберётся, часть выберете вы
+%1 is there, part of it is your choice
+
+%@ʼni yopiş
+Закрыть %1
+Quit %1
+
+AI ulaş
+Подключить ИИ
+Connect an AI
+
+AIʼdan söraş
+Спросить ИИ
+Ask the AI
+
+Aniq ayta olmayman
+Точно сказать не могу
+I cannot say for sure
+
+Arzimaydi!
+Пожалуйста!
+You are welcome!
+
+Avval tezlikni ölçab köring
+Сначала измерьте скорость
+Measure the speed first
+
+Batareyani nima yeyapti?
+Что расходует батарею?
+What is using the battery?
+
+Bemalol tozalasa böladi
+Можно спокойно очистить
+Safe to clean
+
+Bexatar tozalanadigani
+Что можно убрать спокойно
+Safe to clean
+
+Bir neça marta saqlangan fayllar
+Файлы, сохранённые по нескольку раз
+Files saved more than once
+
+Bir xil fayllarni hali qidirmaganman
+Одинаковые файлы я ещё не искал
+I have not looked for duplicates yet
+
+Bu Macʼda batareya yöq
+В этом Mac нет батареи
+This Mac has no battery
+
+Bular kam işlasa, uzoqroq yetadi.
+Чем меньше они работают, тем дольше хватит.
+The less these run, the longer it lasts.
+
+Bunday savolga AI yaxşiroq javob beradi. Kalitini bir marta ulaysiz, keyin undan söraymiz.
+На такой вопрос лучше ответит ИИ. Подключите ключ один раз, и дальше спросим его.
+An AI answers this kind of question better. Connect a key once and we will ask it.
+
+Buni aytiş uçun avval diskni öqişim kerak
+Чтобы сказать, мне нужно сначала прочитать диск
+I have to read the disk before I can say
+
+Buni özim bilmayman
+Сам я этого не знаю
+I do not know this myself
+
+Böladi, lekin avval qarang: %@
+Можно, но сначала посмотрите: %1
+You can, but look first: %1
+
+Cubeam özi javob berdi, tekin
+Ответил сам Cubeam, бесплатно
+Answered by Cubeam itself, free
+
+Disk kimda
+Кто занимает диск
+Who holds the disk
+
+Diskning hammasi %@.
+Весь диск %1.
+The whole disk is %1.
+
+Eng katta fayllar qaysi?
+Какие файлы самые большие?
+Which files are the largest?
+
+Eng katta ilovalar
+Самые большие программы
+The largest apps
+
+Eng köp işlayotgani
+Кто работает больше всех
+Working the most
+
+Eng köp joyni nima egallagan?
+Что занимает больше всего места?
+What takes the most space?
+
+Eng köp xotira olgani
+Кто занял больше памяти
+Using the most memory
+
+Fayllarni köriş
+Посмотреть файлы
+See the files
+
+Ha, Mac qizib ketgan
+Да, Mac перегрелся
+Yes, the Mac is hot
+
+Ha, bemalol. %@ böşaydi
+Да, спокойно. Освободится %1
+Yes, go ahead. It frees %1
+
+Har biridan bittasi joyida qoladi.
+По одному экземпляру останется на месте.
+One of each stays where it is.
+
+Hozir %@ böş, yana %@ kerak.
+Сейчас свободно %1, нужно ещё %2.
+%1 is free now, %2 more is needed.
+
+Hozir Mac yaxşi işlayapti
+Сейчас Mac работает хорошо
+The Mac is running well now
+
+Hozir quvvatni köp olayotgani
+Кто сейчас расходует больше
+Using the most power now
+
+Hozir yöq
+Сейчас нельзя
+Not now
+
+Hozirça %@ çiqadi, %@ emas
+Пока наберётся %1, а не %2
+So far %1 is there, not %2
+
+Ilova maʼlumotlari ham ketadi.
+Данные программы тоже уйдут.
+The app’s data goes too.
+
+Ilovalar özi qayta yaratadi yoki serverda turibdi.
+Программы создадут это снова, или оно есть на сервере.
+Apps make it again, or it is on the server.
+
+Ilovalarni köriş
+Посмотреть программы
+See the apps
+
+Işlatmasangiz, böladi: %@
+Если не нужна, можно: %1
+If you do not use it, yes: %1
+
+Joy qayerga ketdi?
+Куда делось место?
+Where did the space go?
+
+Joy qayerga ketgani, nega sekinligi, nimani öçirsa böliş: buni özim ölçab aytaman.
+Куда ушло место, почему всё медленно, что можно удалить: это я измерю и скажу сам.
+Where the space went, why it is slow, what can be deleted: I measure that and tell you myself.
+
+Joy yetadi: %@ böş
+Места хватит: свободно %1
+There is room: %1 free
+
+Katta fayl topmadim
+Больших файлов я не нашёл
+I found no large files
+
+Kerakmi, yöqmi, faqat özingiz bilasiz.
+Нужно ли это, знаете только вы.
+Only you know whether you need it.
+
+Lekin avval içiga qarang: Savatdan öçgani qaytmaydi.
+Но сначала загляните в неё: удалённое из Корзины не вернуть.
+But look inside first: what is erased from the Trash does not come back.
+
+Loyihalarni köriş
+Посмотреть проекты
+See the projects
+
+Mac haqida sörang
+Спросите о своём Mac
+Ask about your Mac
+
+Mac issiqdan sekinlaşmayapti
+Mac не замедляется из-за нагрева
+Heat is not slowing the Mac down
+
+Mac nega qiziyapti?
+Почему Mac греется?
+Why is my Mac hot?
+
+Mac siğmaganini diskka köçirib işlayapti, şuning uçun sekin.
+Mac переносит лишнее на диск, поэтому медленно.
+The Mac keeps moving what does not fit to the disk, so it is slow.
+
+Masalan: «Telegramni öçirsam böladimi?»
+Например: «Можно удалить Telegram?»
+For example: “Can I delete Telegram?”
+
+Maʼlumotlari bilan ketadi, ilovani keyin qayta örnatsa böladi.
+Уйдут вместе с данными, саму программу можно поставить снова.
+They go with their data; the app itself can be installed again.
+
+Menyu qatoridagi Cubeam belgisini bosing va «Internet»ni tanlang. Raqam past bölsa, sabab Macʼda emas, tarmoqda.
+Нажмите значок Cubeam в строке меню и выберите «Интернет». Если число низкое, дело не в Mac, а в сети.
+Click the Cubeam icon in the menu bar and choose “Internet”. If the number is low, the cause is the network, not the Mac.
+
+Murakkab savollar uçun
+Для сложных вопросов
+For harder questions
+
+Nimani bilmoqçisiz?
+Что хотите узнать?
+What would you like to know?
+
+Nimani tozalasa böladi?
+Что можно очистить?
+What can I clean up?
+
+Nimani? Nomini yozing
+Что именно? Напишите название
+Which one? Write its name
+
+Nomini boşqaça yozib köring yoki disk xaritasidan qidiring.
+Напишите название иначе или поищите на карте диска.
+Try another spelling, or look for it on the disk map.
+
+Nusxalarni köriş
+Посмотреть копии
+See the duplicates
+
+Ortiqça narsa topmadim
+Лишнего я не нашёл
+I found nothing to spare
+
+Oxirgi %@ kunda qöşilgani
+Прибавилось за %1 {1:день|дня|дней}
+Added in the last %1 {1:day|days}
+
+Oxirgi 7 kunda %@ kamaydi.
+За последние 7 дней стало меньше на %1.
+%1 less than 7 days ago.
+
+Oxirgi 7 kunda %@ qöşildi.
+За последние 7 дней прибавилось %1.
+%1 more than 7 days ago.
+
+Oxirgi marta %@ oçilgan.
+Последний раз открывали %1.
+Last opened %1.
+
+Oxirgi oçilgan kuniga qaradim. Kerakmi, yöqmi, özingiz bilasiz.
+Я смотрел, когда их открывали. Нужны ли они, решать вам.
+I went by the day they were last opened. Whether you need them is for you to say.
+
+Qaçon oçilganini macOS bilmaydi.
+Когда её открывали, macOS не знает.
+macOS does not know when it was last opened.
+
+Qidirişni öz bölimida boşlaysiz.
+Поиск запускается в своём разделе.
+You start the search in its own section.
+
+Qolgan ilovalar
+Остальные программы
+The other apps
+
+Qolgani, körib çiqiladi
+Остальное, нужно посмотреть
+The rest, to look through
+
+Salom! Mac haqida sörang
+Здравствуйте! Спросите о своём Mac
+Hello! Ask about your Mac
+
+Savatni böşatsa böladi
+Корзину можно очистить
+You can empty the Trash
+
+Savolda aytilgani
+То, о чём вы спросили
+What you asked about
+
+Serverni töxtatiş
+Остановить сервер
+Stop the server
+
+Sovigunça macOS uni özi sekinlatib turadi.
+Пока он не остынет, macOS сама его замедляет.
+macOS slows it down until it cools.
+
+Söraş
+Спросить
+Ask
+
+Tarixni köriş
+Открыть историю
+See the history
+
+Tozalaşga ötiş
+Перейти к очистке
+Go to clean-up
+
+Tugagan loyiha nusxasi yöq
+Копий законченных работ нет
+No copies of finished work
+
+U işlatilmoqda yoki uni macOS himoya qiladi.
+Это используется, или его защищает macOS.
+It is in use, or macOS protects it.
+
+Unda %@ turibdi.
+В ней лежит %1.
+It holds %1.
+
+Uzoq oçilmagan ilova topmadim
+Давно не открытых программ я не нашёл
+I found no app that has gone unopened for long
+
+Uzoq oçilmagan. Keraklisini belgilamang.
+Давно не открывали. Нужное не отмечайте.
+Not opened for long. Leave what you need unticked.
+
+Xaritada köriş
+Открыть карту
+See the map
+
+Yana %@ bor, uni özingiz körib çiqasiz.
+Есть ещё %1, это посмотрите сами.
+There is %1 more for you to look through.
+
+Yana sekinlaşsa, öşa payt sörang: sababini ölçab aytaman.
+Если снова станет медленно, спросите в тот момент: измерю и скажу причину.
+If it slows down again, ask right then: I will measure and tell you why.
+
+Yöq, tegmang
+Нет, не трогайте
+No, leave it alone
+
+«%@» %@ joy oladi.
+«%1» занимает %2.
+“%1” takes %2.
+
+«%@» degan narsani topmadim
+Не нашёл ничего с названием «%1»
+I found nothing called “%1”
+
+«%@» macOSʼga kerak. Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.
+«%1» нужно macOS. Если удалить, Mac или программы могут перестать работать.
+macOS needs “%1”. Without it the Mac or its apps may stop working.
+
+Çip harorati %@.
+Температура чипа %1.
+The chip is at %1.
+
+Ölçayapman
+Измеряю
+Measuring
+
+Öz sözingiz bilan yozing. Avval Cubeam özi javob beradi, bilmasa AIʼdan söraydi.
+Пишите своими словами. Сначала Cubeam отвечает сам, а если не знает, спрашивает ИИ.
+Write it in your own words. Cubeam answers first, and asks the AI when it does not know.
+
+Öz sözingiz bilan yozing. Javobni Cubeam şu Macʼni ölçab topadi, tekin.
+Пишите своими словами. Ответ Cubeam находит сам, измеряя этот Mac, бесплатно.
+Write it in your own words. Cubeam finds the answer by measuring this Mac, free.
+
+Özingiz körib çiqing
+Посмотрите сами
+Look through these yourself
 """#
 }

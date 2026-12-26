@@ -118,7 +118,7 @@ public struct SmartQuery: Sendable, Equatable {
 
     // MARK: Vocabulary
 
-    private static let sizes: [String: Int64] = {
+    static let sizes: [String: Int64] = {
         var m: [String: Int64] = [:]
         for w in ["kb", "kilobayt", "kilobayta", "kilobaytov", "kilobyte"] { m[w] = 1_000 }
         for w in ["mb", "mega", "megabayt", "megabayta", "megabaytov", "megabyte", "meg"] { m[w] = 1_000_000 }
@@ -174,11 +174,11 @@ public struct SmartQuery: Sendable, Equatable {
     private static let safe: Set<String> = ["bexatar", "xavfsiz", "havfsiz", "safe", "bezopasnie", "bezopasniy", "bezopasnix"]
     private static let busy: Set<String> = ["ochiq", "band", "ishlayotgan", "running", "otkrit", "zapushennie", "zanyatie", "zanyat", "busy"]
     private static let fileWords: Set<String> = ["fayl", "file", "fayli", "faylov", "faylami", "faylax"]
-    private static let folderWords: Set<String> = ["papka", "papkasi", "papke", "papki", "folder", "directory"]
+    static let folderWords: Set<String> = ["papka", "papkasi", "papke", "papki", "folder", "directory"]
     /// "What can I delete?" Beside anything more exact these words add nothing.
-    private static let removal: Set<String> = ["ochir", "ochirsa", "ochirsam", "ochirish", "ochirib", "ochiring", "ochirsak", "tozala", "tozalash", "tozalab", "tozalang", "tozalasam", "udali", "udalit", "udalyat", "udalyu", "steret", "sotri",
+    static let removal: Set<String> = ["ochir", "ochirsa", "ochirsam", "ochirish", "ochirib", "ochiring", "ochirsak", "tozala", "tozalash", "tozalab", "tozalang", "tozalasam", "udali", "udalit", "udalyat", "udalyu", "steret", "sotri",
                                                "ochisti", "ochistit", "ochistka", "pochisti", "pochistit", "ubrat", "uberi", "delete", "remove", "erase", "clear", "clean", "cleanup", "wipe", "uninstall", "free", "osvobodi", "osvobodit", "boshat", "boshatish", "boshatib", "boshatsam", "pochistit", "ochirmoqchiman", "tozalamoqchiman"]
-    private static let room: Set<String> = ["joy", "joyni", "xotira", "xotirani", "mesto", "mesta", "pamyat", "space", "storage", "memory", "disk", "diske", "diska", "kompyuter", "kompyuterim", "mac", "computer"]
+    static let room: Set<String> = ["joy", "joyni", "xotira", "xotirani", "mesto", "mesta", "pamyat", "space", "storage", "memory", "disk", "diske", "diska", "kompyuter", "kompyuterim", "mac", "computer"]
     /// Names people write as they hear them.
     private static let heard: [String: String] = [
         "xrom": "chrome", "hrom": "chrome", "xrome": "chrome", "vord": "word", "eksel": "excel", "ekzel": "excel", "zum": "zoom", "slak": "slack", "spotifay": "spotify", "vatsap": "whatsapp", "vatsapp": "whatsapp", "votsap": "whatsapp",
@@ -220,7 +220,7 @@ public struct SmartQuery: Sendable, Equatable {
         ("Baza nusxasi", ["baza", "bazi", "database"], ["sql", "dump", "bak", "sqlite", "db"]),
     ]
     private static let extensions: Set<String> = types.reduce(into: Set<String>()) { $0.formUnion($1.2) }.subtracting(["key", "pages", "numbers", "band", "raw", "ai", "db", "pt", "dump", "sketch"])
-    private static let filler: Set<String> = [
+    static let filler: Set<String> = [
         "everything", "vsyo", "vse", "hajmi", "hajmli", "vesom", "razmerom", "razmer", "size", "sized", "kuda", "delos", "delas", "qilay", "qilsam", "qoldi", "u", "s", "va", "bilan", "qayerda", "qayer", "qani", "nimani", "nimalar", "nimalarni", "boladi", "boladigan", "bolmaydi", "mumkin", "mumkinmi", "yeyapti", "yeb", "egalladi", "olyapti", "qilgan", "qilyapti", "nusxa", "nusxasi", "kopiya", "kopii", "copy", "ai", "ii", "sun", "iy",
         "moy", "moya", "moyo", "mojno", "nujno", "nado", "mogu", "mne", "yest", "takoe", "bolshe", "vsego", "can", "could", "should", "safely", "up", "eating", "uses", "most", "do", "does", "bekor", "qilib", "yubor", "ochib", "hamma", "barcha", "hammasi", "menga", "men", "meni", "mening", "korsat", "korsating", "top", "topib", "toping", "ber", "bering", "qidir", "izla",
         "qaysi", "qanday", "nima", "bor", "bormi", "kerak", "iltimos", "joy", "joyni", "disk", "diskni", "olgan", "olayotgan", "oladigan", "egallagan", "turgan", "yotgan",
@@ -575,6 +575,8 @@ public struct SearchIndex: Sendable {
         public let item: CleanItem
         /// Set for applications, whose leftovers go with them.
         public let app: InstalledApp?
+        /// The words stand in its own name. Otherwise they stand only in its folder, or were taken for a misspelling.
+        public internal(set) var isNamed = true
         public var size: Int64 { app?.total ?? item.size }
     }
     private struct Entry: Sendable { let hit: Hit; let name: String; let rest: String; let words: [String]; let path: String }
@@ -647,13 +649,18 @@ public struct SearchIndex: Sendable {
                 guard byType || topics.contains(where: { Self.fits(item, $0) }) else { continue }
             }
             guard checks.allSatisfy({ Self.passes(e.hit, path: e.path, $0, now: now) }) else { continue }
-            var score = 0, all = true, guessed = false
+            var score = 0, all = true, guessed = false, named = true
             for forms in texts {
                 guard let s = Self.score(forms, e) else { all = false; break }
                 score += s
+                named = named && s > Self.inPlace
                 guessed = guessed || s <= Self.guess + 5
             }
-            if all { found.append((e.hit, score, guessed)) }
+            if all {
+                var hit = e.hit
+                hit.isNamed = named
+                found.append((hit, score, guessed))
+            }
         }
         // A misspelling is assumed only when nothing carries the word as written.
         if found.contains(where: { !$0.guessed }) { found.removeAll(where: \.guessed) }
@@ -750,13 +757,13 @@ public struct SearchIndex: Sendable {
         }
     }
 
-    private static let guess = 20
+    private static let guess = 20, inPlace = 60
     private static func score(_ forms: [String], _ e: Entry) -> Int? {
         for (n, f) in forms.enumerated() {
             if e.name.hasPrefix(f) { return 120 - n }
             if let at = e.name.range(of: f) { return (e.name[e.name.index(before: at.lowerBound)].isLetter ? 100 : 110) - n }
         }
-        for (n, f) in forms.enumerated() where e.rest.contains(f) { return 60 - n }
+        for (n, f) in forms.enumerated() where e.rest.contains(f) { return inPlace - n }
         for s in SmartQuery.synonyms(forms[0]) where e.words.contains(where: { $0.hasPrefix(s) }) { return guess + 5 }
         let word = forms[0], slack = SmartQuery.slack(word.count)
         guard slack > 0 else { return nil }

@@ -24,6 +24,8 @@ final class HistoryModel {
     @ObservationIgnored private var refreshing: Task<Void, Never>?
 
     var isEmpty: Bool { diary.isEmpty }
+    /// The day the answer names was only put together from the dates of files.
+    var isTraced: Bool { if case .day(let day, _, _) = answer { ribbon[day]?.isTraced ?? false } else { false } }
     var today: Int { ribbon.columns.last?.day ?? DiskHistory.day() }
 
     func open(in w: Workspace, id: String) async {

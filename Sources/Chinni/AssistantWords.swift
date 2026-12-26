@@ -1,0 +1,192 @@
+import ChinniCore
+import Foundation
+
+/// Cubeam's own answers, put into words. The first line is the answer itself, the second what it rests on.
+@MainActor extension Finding {
+    /// `isTraced`: the day it tells of was only put together from the dates of files.
+    func plan(isTraced: Bool = false) -> Plan {
+        var p = Plan(answer: "")
+        p.isOwn = true
+        write(&p, isTraced)
+        p.bars = lines
+        if let act { p.steps.append(step(act, p.steps.count)) }
+        p.followups = next.map(\.text)
+        return p
+    }
+
+    private func write(_ p: inout Plan, _ isTraced: Bool) {
+        switch kind {
+        case .slow(let d, let restart):
+            p.answer = d.cause == .fine ? tr("Hozir Mac yaxşi işlayapti") : BarText.title(d, vitals?.memory)
+            p.detail = d.cause == .fine ? tr("Yana sekinlaşsa, öşa payt sörang: sababini ölçab aytaman.") : BarText.line(d, vitals)
+            // The line names the heaviest one, and so do the bars.
+            if case .memory = d.cause { p.detail = tr("Mac siğmaganini diskka köçirib işlayapti, şuning uçun sekin.") }
+            if let restart { p.detail += (p.detail.isEmpty ? "" : " ") + tr("\(restart) kundan beri öçirilmagan: qayta yoqsangiz, band xotira böşaydi.") }
+            p.barsTitle = weighsMemory ? tr("Eng köp xotira olgani") : tr("Eng köp işlayotgani")
+        case .heat(let d, let chip):
+            p.answer = d.cause == .heat ? tr("Ha, Mac qizib ketgan") : tr("Mac issiqdan sekinlaşmayapti")
+            p.detail = [chip.map { tr("Çip harorati \(BarText.degrees($0)).") }, d.cause == .heat ? tr("Sovigunça macOS uni özi sekinlatib turadi.") : nil].compactMap(\.self).joined(separator: " ")
+            p.barsTitle = tr("Eng köp işlayotgani")
+        case .battery(let b?):
+            p.answer = "\(b.charge)%, \(BarText.battery(b).lowercasedFirst)"
+            p.detail = b.isPluggedIn || bars.isEmpty ? "" : tr("Bular kam işlasa, uzoqroq yetadi.")
+            p.barsTitle = tr("Hozir quvvatni köp olayotgani")
+        case .battery(nil):
+            p.answer = tr("Bu Macʼda batareya yöq")
+        case .internet:
+            p.answer = tr("Avval tezlikni ölçab köring")
+            p.detail = tr("Menyu qatoridagi Cubeam belgisini bosing va «Internet»ni tanlang. Raqam past bölsa, sabab Macʼda emas, tarmoqda.")
+        case .room(let d, let f):
+            p.answer = tr("\(Format.size(d.free)) böş")
+            p.detail = tr("Diskning hammasi \(Format.size(d.total)).") + " " + HistoryText.story(f)
+        case .grew(let a):
+            p.answer = HistoryText.headline(a, isTraced: isTraced)
+            p.barsTitle = bars.isEmpty ? "" : { if case .slowly(_, _, let d) = a { tr("Oxirgi \(d) kunda qöşilgani") } else { tr("Oxirgi \(7) kunda qöşilgani") } }()
+        case .holders:
+            p.answer = bars.first.map { tr("Eng köpi: \(name($0.label)), \(figure($0.amount))") } ?? ""
+            p.barsTitle = tr("Disk kimda")
+        case .much(let who, let size, let grown):
+            p.answer = "\(name(who)): \(Format.size(size))"
+            p.detail = grown >= 200_000_000 ? tr("Oxirgi 7 kunda \(Format.size(grown)) qöşildi.") : grown <= -200_000_000 ? tr("Oxirgi 7 kunda \(Format.size(-grown)) kamaydi.") : ""
+        case .enough(let goal, let free):
+            p.answer = tr("Joy yetadi: \(Format.size(free)) böş")
+            p.detail = tr("\(Format.size(goal)) işlatsangiz, yana \(Format.size(free - goal)) qoladi. Heç narsa öçiriş şart emas.")
+        case .frees(let goal, let free, let safe, let look): room(&p, goal, free, safe, look)
+        case .may(let j, let called, let size): judge(&p, j, called, size)
+        case .trash(let size):
+            p.answer = tr("Savatni böşatsa böladi")
+            p.detail = [size > 0 ? tr("Unda \(Format.size(size)) turibdi.") : nil, tr("Lekin avval içiga qarang: Savatdan öçgani qaytmaydi.")].compactMap(\.self).joined(separator: " ")
+        case .apps(let n, let size):
+            p.answer = n > 0 ? tr("\(n) ta ilova uzoq oçilmagan: \(Format.size(size))") : tr("Uzoq oçilmagan ilova topmadim")
+            p.detail = n > 0 ? tr("Oxirgi oçilgan kuniga qaradim. Kerakmi, yöqmi, özingiz bilasiz.") : ""
+            p.barsTitle = n > 0 ? "" : tr("Eng katta ilovalar")
+            if n > 0 { p.steps = [clean(0, tr("Uzoq oçilmaganlar"), tr("Maʼlumotlari bilan ketadi, ilovani keyin qayta örnatsa böladi."), look)] }
+        case .projects(let n, let size):
+            p.answer = n > 0 ? tr("\(n) ta tugagan loyiha nusxasi: \(Format.size(size))") : tr("Tugagan loyiha nusxasi yöq")
+            if n > 0 { p.steps = [clean(0, tr("Tugagan işlar"), Reason.finished.why.text, safe)] }
+        case .copies(let sets, let extra):
+            p.answer = sets > 0 ? tr("\(sets) ta fayl bir neça marta saqlangan: \(Format.size(extra))") : tr("Bir xil fayllarni hali qidirmaganman")
+            p.detail = sets > 0 ? tr("Har biridan bittasi joyida qoladi.") : tr("Qidirişni öz bölimida boşlaysiz.")
+        case .files(let n, let size):
+            p.answer = n > 0 ? tr("\(n) ta katta fayl: \(Format.size(size))") : tr("Katta fayl topmadim")
+        case .hello:
+            p.answer = tr("Salom! Mac haqida sörang")
+        case .thanks:
+            p.answer = tr("Arzimaydi!")
+        case .abilities:
+            p.answer = tr("Mac haqida sörang")
+            p.detail = tr("Joy qayerga ketgani, nega sekinligi, nimani öçirsa böliş: buni özim ölçab aytaman.")
+        case .unread:
+            p.answer = tr("Buni aytiş uçun avval diskni öqişim kerak")
+            p.isUnsure = true
+        case .notFound(let name):
+            p.answer = tr("«\(name)» degan narsani topmadim")
+            p.detail = tr("Nomini boşqaça yozib köring yoki disk xaritasidan qidiring.")
+            p.isUnsure = true
+        }
+    }
+
+    private func room(_ p: inout Plan, _ goal: Int64?, _ free: Int64, _ safe: Int64, _ look: Int64) {
+        let all = safe + look
+        if let goal {
+            p.goal = goal
+            p.answer = free + safe >= goal ? tr("\(Format.size(goal)) çiqadi, bemalol") : free + all >= goal ? tr("\(Format.size(goal)) çiqadi, bir qismini özingiz tanlaysiz") : tr("Hozirça \(Format.size(free + all)) çiqadi, \(Format.size(goal)) emas")
+            p.detail = tr("Hozir \(Format.size(free)) böş, yana \(Format.size(goal - free)) kerak.")
+        } else {
+            p.answer = safe > 0 ? tr("\(Format.size(safe)) bemalol böşaydi") : look > 0 ? tr("\(Format.size(look)) böşaşi mumkin") : tr("Ortiqça narsa topmadim")
+            p.detail = safe > 0 && look > 0 ? tr("Yana \(Format.size(look)) bor, uni özingiz körib çiqasiz.") : ""
+        }
+        if !self.safe.isEmpty { p.steps.append(clean(0, tr("Bemalol tozalasa böladi"), tr("Ilovalar özi qayta yaratadi yoki serverda turibdi."), self.safe)) }
+        if !self.look.isEmpty { p.steps.append(clean(1, tr("Özingiz körib çiqing"), tr("Uzoq oçilmagan. Keraklisini belgilamang."), self.look)) }
+    }
+
+    private func judge(_ p: inout Plan, _ j: Judgement, _ called: String, _ size: Int64) {
+        let much = Format.size(size)
+        switch j {
+        case .yes(let r):
+            p.answer = tr("Ha, bemalol. \(much) böşaydi")
+            p.detail = r.why.text + "."
+        case .careful(let r):
+            p.answer = tr("Böladi, lekin avval qarang: \(much)")
+            p.detail = r.why.text + "."
+        case .app(let opened):
+            p.answer = tr("Işlatmasangiz, böladi: \(much)")
+            p.detail = Format.ago(opened).map { tr("Oxirgi marta \($0) oçilgan.") } ?? tr("Qaçon oçilganini macOS bilmaydi.")
+            p.detail += " " + tr("Ilova maʼlumotlari ham ketadi.")
+        case .no(let why):
+            p.answer = tr("Hozir yöq")
+            p.detail = why.text.isEmpty ? tr("U işlatilmoqda yoki uni macOS himoya qiladi.") : why.text + "."
+        case .system:
+            p.answer = tr("Yöq, tegmang")
+            p.detail = tr("«\(called)» macOSʼga kerak. Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.")
+        case .yours(let used):
+            p.isUnsure = true
+            p.answer = tr("Aniq ayta olmayman")
+            p.detail = [size > 0 ? tr("«\(called)» \(much) joy oladi.") : nil, Format.ago(used).map { tr("Oxirgi marta \($0) oçilgan.") }, tr("Kerakmi, yöqmi, faqat özingiz bilasiz.")].compactMap(\.self).joined(separator: " ")
+        case .nameless:
+            p.isUnsure = true
+            p.answer = tr("Nimani? Nomini yozing")
+            p.detail = tr("Masalan: «Telegramni öçirsam böladimi?»")
+        }
+        // Its own name stands on the row, so the step does not say it again.
+        if !safe.isEmpty { p.steps = [clean(0, called, "", safe)] }
+        if !look.isEmpty { p.steps = [clean(0, called, "", look)] }
+    }
+
+    // MARK: Pieces
+
+    private func clean(_ id: Int, _ title: String, _ why: String, _ items: [CleanItem]) -> Plan.Step { .init(id: id, kind: .clean(items), title: title, why: why) }
+    private func step(_ a: Act, _ id: Int) -> Plan.Step {
+        switch a {
+        case .quit(let p): return .init(id: id, kind: .quit([p]), title: tr("\(BarText.name(p))ʼni yopiş"))
+        case .stop(let l): return .init(id: id, kind: .stop(l), title: tr("Serverni töxtatiş"))
+        case .open(let place):
+            let title = switch place {
+            case "map": tr("Xaritada köriş")
+            case "history": tr("Tarixni köriş")
+            case "copies": tr("Nusxalarni köriş")
+            case "apps": tr("Ilovalarni köriş")
+            case "large": tr("Fayllarni köriş")
+            case "agents": tr("Loyihalarni köriş")
+            default: tr("Tozalaşga ötiş")
+            }
+            return .init(id: id, kind: .open(place), title: title)
+        }
+    }
+
+    private var weighsMemory: Bool { if case .memory? = bars.first?.amount { true } else { false } }
+    /// Where there are rows to tick, they say it already.
+    private var lines: [Plan.Bar] {
+        guard safe.isEmpty, look.isEmpty, bars.count > 1 || (kindShowsOne && !bars.isEmpty) else { return [] }
+        let most = max(1e-9, bars.map(\.amount.weight).max() ?? 1)
+        return bars.map { .init(name: name($0.label), figure: figure($0.amount), share: $0.amount.weight / most) }
+    }
+    private var kindShowsOne: Bool { switch kind { case .grew, .slow, .heat, .battery: true; default: false } }
+    private func name(_ l: Bar.Label) -> String { switch l { case .owner(let o): HistoryText.name(o); case .program(let p): BarText.name(p); case .name(let n): n } }
+    private func figure(_ a: Bar.Amount) -> String {
+        switch a {
+        case .size(let b): Format.size(b)
+        case .grown(let b): HistoryText.added(b)
+        case .memory(let b): Format.memory(b)
+        // Of one core: "120%" is how Activity Monitor says it too.
+        case .cores(let c): BarText.percent(c)
+        case .watts(let w): BarText.watts(w)
+        }
+    }
+}
+
+extension Plan {
+    /// Neither Cubeam nor anyone it can ask knows this.
+    @MainActor static func unknown() -> Plan {
+        var p = Plan(answer: tr("Buni özim bilmayman"))
+        p.detail = tr("Bunday savolga AI yaxşiroq javob beradi. Kalitini bir marta ulaysiz, keyin undan söraymiz.")
+        p.isOwn = true
+        p.isUnsure = true
+        p.followups = Finding.examples.prefix(2).map(\.text)
+        return p
+    }
+}
+
+private extension String {
+    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+}

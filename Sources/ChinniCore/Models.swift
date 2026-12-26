@@ -57,6 +57,8 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
 
     /// The worktree a build cache sits in, so its space is not counted twice.
     public var parentID: String? { if case .buildCache(let w) = kind { w.path } else { nil } }
+    /// On its own, "node_modules" does not say which worktree it is from.
+    public var fullName: String { parentID.map { "\(($0 as NSString).lastPathComponent)/\(name)" } ?? name }
 
     /// Gone the moment it is cleaned, with nothing left in the Trash to take back.
     public var skipsTrash: Bool { if case .tool = kind { true } else { false } }

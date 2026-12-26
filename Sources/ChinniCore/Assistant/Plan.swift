@@ -1,6 +1,7 @@
 import Foundation
 
-/// What the AI proposed, after Cubeam has checked every pointer in it. Texts are the AI's; things, sizes and what may be done with them are Cubeam's.
+/// An answer with what can be done about it. Cubeam's own, or the AI's after every pointer in it was checked:
+/// then the texts are the AI's; things, sizes and what may be done with them are always Cubeam's.
 public struct Plan: Sendable, Equatable {
     public enum Kind: Sendable, Equatable {
         /// Things to move to the Trash, through the same list, question and checks as everywhere else.
@@ -16,10 +17,26 @@ public struct Plan: Sendable, Equatable {
         public let id: Int
         public let kind: Kind
         public let title: String, why: String
+        public init(id: Int, kind: Kind, title: String, why: String = "") { self.id = id; self.kind = kind; self.title = title; self.why = why }
         public var items: [CleanItem] { if case .clean(let i) = kind { i } else { [] } }
     }
 
+    /// One line beside the answer: a name, its figure, and how long it is beside the longest.
+    public struct Bar: Sendable, Equatable {
+        public let name: String, figure: String, share: Double
+        public init(name: String, figure: String, share: Double) { self.name = name; self.figure = figure; self.share = share }
+    }
+
     public var answer: String
+    /// What the answer rests on, in one or two sentences.
+    public var detail = ""
+    public var bars: [Bar] = []
+    /// What the lines count, where the answer does not say it.
+    public var barsTitle = ""
+    /// Cubeam knew it by itself: nothing was sent and nothing was paid.
+    public var isOwn = false
+    /// It says that it does not know.
+    public var isUnsure = false
     /// Free space the person asked for, in bytes.
     public var goal: Int64?
     public var steps: [Step]
@@ -31,7 +48,7 @@ public struct Plan: Sendable, Equatable {
     }
 
     /// Sections a step may lead to, by the words the AI is given.
-    static let places = ["agents", "developer", "junk", "large", "copies", "apps", "map"]
+    static let places = ["agents", "developer", "junk", "large", "copies", "apps", "map", "history"]
 
     // MARK: Reading the answer
 
@@ -40,12 +57,11 @@ public struct Plan: Sendable, Equatable {
         guard let j = JSON(text), let answer = j["answer"]?.string, case .array(let raw)? = j["steps"] else { return nil }
         let targets = Dictionary(offer.map { ($0.id, $0.target) }, uniquingKeysWith: { a, _ in a })
         var plan = Plan(answer: tidy(answer, 900))
-        if let gb = j["goal_gb"]?.number, gb > 0, gb <= 20_000 { plan.goal = Int64(gb * 1e9) }
 
         var taken: Set<String> = []
         // A worktree goes whole or only its caches do, whichever was named first.
         var whole: Set<String> = [], partly: Set<String> = [], named: Set<String> = []
-        for s in raw.prefix(8) {
+        for s in raw.prefix(5) {
             let title = tidy(s["title"]?.string ?? "", 90), why = tidy(s["why"]?.string ?? "", 260)
             let ids = (s["ids"]?.array ?? []).compactMap(\.string).filter { taken.insert($0).inserted || places.contains($0) }
             var kind: Kind?, found = 0
@@ -87,7 +103,6 @@ public struct Plan: Sendable, Equatable {
             guard let kind, !title.isEmpty else { continue }
             plan.steps.append(Step(id: plan.steps.count, kind: kind, title: title, why: why))
         }
-        plan.followups = (j["followups"]?.array ?? []).compactMap(\.string).map { tidy($0, 70) }.filter { !$0.isEmpty }.prefix(3).map(\.self)
         return plan
     }
 

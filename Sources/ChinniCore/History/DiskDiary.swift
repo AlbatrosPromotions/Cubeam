@@ -38,6 +38,11 @@ public struct DiskDiary: Codable, Sendable, Equatable {
     public init() {}
     public var isEmpty: Bool { latest == nil }
     public var lastRead: Date? { latest?.at }
+    /// How much everyone held at the last reading, the largest first.
+    public var owners: [(owner: DiskOwner, size: Int64)] {
+        guard let latest else { return [] }
+        return latest.sizes(comparedWith: latest).map { (owner: $0.key, size: $0.value) }.sorted { ($0.size, $1.owner.word) > ($1.size, $0.owner.word) }
+    }
 
     /// Every day that had something, oldest first.
     public var pages: [Page] {

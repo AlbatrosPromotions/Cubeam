@@ -1,0 +1,337 @@
+import Foundation
+
+/// What Cubeam knows itself about a question, before it is put into words. Every figure is one it measured,
+/// and where it does not know, it says so instead of guessing.
+public struct Finding: Sendable {
+    public enum Kind: Sendable, Equatable {
+        /// `restart`: awake for so many days, with much of the memory moved to the disk.
+        case slow(Diagnosis, restart: Int?)
+        case heat(Diagnosis, chip: Double?), battery(BatteryState?), internet
+        case room(DiskSpace, DiskHistory.Forecast), grew(DiskAnswer), holders
+        /// `grown` in the last seven days.
+        case much(Bar.Label, Int64, grown: Int64)
+        /// There is that much free already.
+        case enough(goal: Int64, free: Int64)
+        /// `safe` may go without a thought, `look` only after the person has looked at it.
+        case frees(goal: Int64?, free: Int64, safe: Int64, look: Int64)
+        case may(Judgement, name: String, size: Int64)
+        case trash(Int64)
+        /// How many, and what they weigh together.
+        case apps(Int, Int64), projects(Int, Int64), copies(Int, Int64), files(Int, Int64)
+        case hello, thanks, abilities
+        /// The disk has not been read yet, so there is nothing to tell from.
+        case unread
+        /// Nothing by that name.
+        case notFound(String)
+    }
+    public enum Judgement: Sendable, Equatable {
+        /// Comes back by itself, or is stored elsewhere.
+        case yes(Reason)
+        /// Nothing breaks, but this is what they should know first.
+        case careful(Reason)
+        /// An app with everything it keeps. The day it was opened last, when macOS knows it.
+        case app(Date?)
+        /// In use, or not Cubeam's to touch. Why, in its own words.
+        case no(Phrase)
+        case system
+        /// Something of their own. Nobody but them can say what it is worth.
+        case yours(Date?)
+        /// They pointed at something without naming it.
+        case nameless
+    }
+    /// One line beside the answer: who, and how much.
+    public struct Bar: Sendable, Equatable {
+        public enum Label: Sendable, Equatable { case owner(DiskOwner), program(Program), name(String) }
+        public enum Amount: Sendable, Equatable {
+            case size(Int64), grown(Int64), memory(Int64), cores(Double), watts(Double)
+            public var weight: Double { switch self { case .size(let b), .grown(let b), .memory(let b): Double(b); case .cores(let v), .watts(let v): v } }
+        }
+        public let label: Label, amount: Amount
+        public init(_ label: Label, _ amount: Amount) { self.label = label; self.amount = amount }
+    }
+    /// The one thing to press.
+    public enum Act: Sendable, Equatable { case quit(Program), stop([Listener]), open(String) }
+
+    public var kind: Kind
+    public var bars: [Bar] = []
+    public var act: Act?
+    /// To be ticked and confirmed like everywhere else. What is not safe is never ticked beforehand.
+    public var safe: [CleanItem] = [], look: [CleanItem] = []
+    /// What was measured for it, for the words.
+    public private(set) var vitals: Vitals?
+    init(_ kind: Kind) { self.kind = kind }
+
+    /// The first things to ask, on the empty page. Cubeam can answer every one by itself.
+    public static let examples: [Phrase] = ["Mac nega sekin?", "Joy qayerga ketdi?", "Videoga 50 GB joy kerak", "Qaysi ilovalar menga kerak emas?"]
+    /// What people want to know after this answer. Cubeam answers these too.
+    public var next: [Phrase] {
+        switch kind {
+        case .slow, .heat: ["Joy qayerga ketdi?", "Batareyani nima yeyapti?"]
+        case .battery: ["Mac nega sekin?", "Mac nega qiziyapti?"]
+        case .internet: ["Mac nega sekin?"]
+        case .room, .grew: ["Eng köp joyni nima egallagan?", "Nimani tozalasa böladi?"]
+        case .holders, .much, .files: ["Joy qayerga ketdi?", "Nimani tozalasa böladi?"]
+        case .enough: ["Eng köp joyni nima egallagan?"]
+        case .frees: ["Eng köp joyni nima egallagan?", "Qaysi ilovalar menga kerak emas?"]
+        case .may(.system, _, _), .may(.nameless, _, _), .may(.no, _, _), .may(.yours, _, _), .notFound, .trash: ["Nimani tozalasa böladi?"]
+        case .may, .copies: ["Nimani tozalasa böladi?", "Joy qayerga ketdi?"]
+        case .apps, .projects: ["Nimani tozalasa böladi?", "Eng katta fayllar qaysi?"]
+        case .hello, .abilities, .unread: Array(Self.examples.prefix(3))
+        case .thanks: []
+        }
+    }
+
+    /// Everything measured so far. What is missing is said to be missing.
+    public struct Source: Sendable {
+        public var disk: DiskSpace?
+        public var diary = DiskDiary()
+        public var forecast = DiskHistory.Forecast.learning(days: 5)
+        public var items: [CleanItem] = [], apps: [InstalledApp] = []
+        public var copies: (sets: Int, extra: Int64)?
+        public var vitals: Vitals?
+        public var home: URL
+        public init(home: URL) { self.home = home }
+    }
+
+    // MARK: Looking
+
+    public static func of(_ wish: Wish, _ s: Source, now: Date = .now) -> Finding {
+        var f = look(for: wish, s, now)
+        if wish.isAboutNow { f.vitals = s.vitals }
+        return f
+    }
+    private static func look(for wish: Wish, _ s: Source, _ now: Date) -> Finding {
+        switch wish {
+        case .hello: return Finding(.hello)
+        case .thanks: return Finding(.thanks)
+        case .abilities: return Finding(.abilities)
+        case .internet: return Finding(.internet)
+        case .slow: return s.vitals.map { slow($0, now) } ?? Finding(.unread)
+        case .heat: return s.vitals.map(heat) ?? Finding(.unread)
+        case .battery: return s.vitals.map(battery) ?? Finding(.unread)
+        case .room:
+            guard let d = s.disk else { return Finding(.unread) }
+            var f = Finding(.room(d, s.forecast))
+            f.act = .open(MacFacts.Topic.map.rawValue)
+            if case .fills = s.forecast { f.act = .open("history") }
+            return f
+        case .grew: return grew(s, now)
+        case .holders: return holders(s)
+        case .much(let name): return much(name, s, now)
+        case .need(let goal): return need(goal, s, now)
+        case .may(let name): return may(name, s, now)
+        case .apps: return idle(s, now)
+        case .projects:
+            let done = s.items.filter { Reason.of($0) == .finished }
+            var f = Finding(.projects(done.count, sum(done)))
+            f.safe = done
+            f.bars = top(done)
+            if done.isEmpty { f.act = .open(MacFacts.Topic.agents.rawValue) }
+            return f
+        case .copies:
+            var f = Finding(.copies(s.copies?.sets ?? 0, s.copies?.extra ?? 0))
+            f.act = .open(MacFacts.Topic.copies.rawValue)
+            return f
+        case .files:
+            let all = s.items.filter { $0.kind == .largeFile && $0.verdict != .blocked }
+            var f = Finding(.files(all.count, sum(all)))
+            f.bars = top(all, 5)
+            f.act = .open(MacFacts.Topic.large.rawValue)
+            return f
+        }
+    }
+
+    static func sum(_ items: [CleanItem]) -> Int64 {
+        let ids = Set(items.map(\.id))
+        // What lies in another one of them goes with it.
+        return items.reduce(0) { $1.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
+    }
+    private static func top(_ items: [CleanItem], _ n: Int = 4) -> [Bar] {
+        items.sorted { $0.size > $1.size }.prefix(n).map { Bar(.name($0.fullName), .size($0.size)) }
+    }
+
+    // MARK: How the Mac is doing
+
+    private static func slow(_ v: Vitals, _ now: Date) -> Finding {
+        let d = v.diagnosis, days = v.booted.map { Int(now.timeIntervalSince($0) / 86_400) } ?? 0
+        var f = Finding(.slow(d, restart: days >= 14 && v.memory.swap > v.memory.total / 4 ? days : nil))
+        let isBusy = switch d.cause { case .processor, .heat, .housekeeping: true; default: false }
+        f.bars = busiest(v, by: isBusy ? \.cpu : \.heldMemory, isBusy ? { .cores($0.cpu) } : { .memory($0.memory) })
+        switch d.step {
+        case .close(let p): if p.canBeAskedToQuit { f.act = .quit(p) }
+        case .stop(let l): f.act = .stop(l)
+        case .clean: f.act = .open(MacFacts.Topic.junk.rawValue)
+        case .history: f.act = .open("history")
+        case .none, .wait, .look: break
+        }
+        return f
+    }
+    private static func heat(_ v: Vitals) -> Finding {
+        var f = Finding(.heat(v.diagnosis, chip: v.sensors.chip))
+        f.bars = busiest(v, by: \.cpu) { .cores($0.cpu) }
+        if case .close(let p) = Diagnosis.calm(v.signs), p.canBeAskedToQuit, p.cpu >= 0.5 { f.act = .quit(p) }
+        return f
+    }
+    private static func battery(_ v: Vitals) -> Finding {
+        var f = Finding(.battery(v.battery))
+        f.bars = busiest(v, by: \.power) { .watts($0.power) }
+        if f.bars.isEmpty { f.bars = busiest(v, by: \.cpu) { .cores($0.cpu) } }
+        if let p = v.programs.filter(\.canBeAskedToQuit).max(by: { $0.power < $1.power }), p.power >= 1 { f.act = .quit(p) }
+        return f
+    }
+    private static func busiest(_ v: Vitals, by weight: (Program) -> Double, _ amount: (Program) -> Bar.Amount) -> [Bar] {
+        v.programs.filter { weight($0) >= 0.1 }.sorted { weight($0) > weight($1) }.prefix(4).map { Bar(.program($0), amount($0)) }
+    }
+
+    // MARK: The disk
+
+    private static func grew(_ s: Source, _ now: Date) -> Finding {
+        guard !s.diary.isEmpty else { var f = Finding(.unread); f.act = .open("history"); return f }
+        let today = DiskHistory.day(now), answer = s.diary.answer(today: today)
+        var f = Finding(.grew(answer))
+        let days = if case .slowly(_, _, let d) = answer { d } else { 7 }
+        f.bars = DiskDiary.sums(s.diary.pages(last: days, today: today)).filter { $0.net >= 200_000_000 && $0.owner != .small }.sorted { $0.net > $1.net }.prefix(4).map { Bar(.owner($0.owner), .grown($0.net)) }
+        f.act = .open("history")
+        return f
+    }
+    private static func holders(_ s: Source) -> Finding {
+        guard !s.diary.isEmpty else { var f = Finding(.unread); f.act = .open(MacFacts.Topic.map.rawValue); return f }
+        var f = Finding(.holders)
+        f.bars = s.diary.owners.filter { $0.owner != .small && $0.owner != .shared && $0.size > 0 }.prefix(5).map { Bar(.owner($0.owner), .size($0.size)) }
+        f.act = .open(MacFacts.Topic.map.rawValue)
+        return f
+    }
+    private static func much(_ name: String, _ s: Source, _ now: Date) -> Finding {
+        if let (owner, size) = owner(name, s.diary) {
+            let grown = DiskDiary.sums(s.diary.pages(last: 7, today: DiskHistory.day(now))).first { $0.owner == owner }?.net ?? 0
+            var f = Finding(.much(.owner(owner), size, grown: grown))
+            f.act = .open(MacFacts.Topic.map.rawValue)
+            return f
+        }
+        let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), hits = index.search(index.query(name)).filter(\.isNamed)
+        guard let first = hits.first else { return Finding(.notFound(name)) }
+        if let app = first.app {
+            var f = Finding(.much(.name(app.app.name), app.total, grown: 0))
+            f.act = .open(MacFacts.Topic.apps.rawValue)
+            return f
+        }
+        var f = Finding(.much(.name(hits.count == 1 ? first.item.fullName : name), sum(hits.map(\.item)), grown: 0))
+        if hits.count > 1 { f.bars = top(hits.map(\.item)) }
+        return f
+    }
+
+    /// Whose name was said: "telegramni" is Telegram, "xrom" is Google Chrome, "rasmlarim" are the photos.
+    static func owner(_ name: String, _ diary: DiskDiary) -> (DiskOwner, Int64)? {
+        let forms = SmartQuery.spellings(SmartQuery.fold(name)).filter { $0.count >= 3 }
+        func title(_ o: DiskOwner) -> [String] {
+            switch o {
+            case .program(let n): [n]
+            case .place(let path): path == "~" ? [] : [(path as NSString).lastPathComponent]
+            case .photos: ["foto", "rasm", "surat", "photo", "fotografi"]
+            case .mail: ["mail", "pochta"]
+            case .messages: ["messages", "imessage"]
+            case .trash: Array(trash)
+            case .backups: ["iphone", "bekap", "backup"]
+            case .worktrees: ["worktree"]
+            case .system: ["macos", "tizim", "sistema"]
+            case .swap, .shared, .small: []
+            }
+        }
+        var best: (owner: DiskOwner, size: Int64, rank: Int)?
+        for (owner, size) in diary.owners where size > 0 {
+            for t in title(owner).map({ SmartQuery.fold($0) }) {
+                // The word itself, then its beginning, then a later word of the name.
+                guard let rank = forms.contains(t) ? 2 : forms.contains(where: { t.hasPrefix($0) }) ? 1 : forms.contains(where: { t.contains(" " + $0) }) ? 0 : nil else { continue }
+                if best.map({ rank > $0.rank }) ?? true { best = (owner, size, rank) }
+            }
+        }
+        return best.map { ($0.owner, $0.size) }
+    }
+
+    // MARK: Making room
+
+    private static func need(_ goal: Int64?, _ s: Source, _ now: Date) -> Finding {
+        guard let free = s.disk?.free else { return Finding(.unread) }
+        if let goal, free >= goal { return Finding(.enough(goal: goal, free: free)) }
+        let safe = s.items.filter { $0.verdict == .safe && $0.size > 0 }, ready = sum(safe)
+        let apps = s.apps.filter { Reason.of($0, now: now) != nil }
+        var unsure = s.items.filter { $0.verdict == .review && $0.size >= 50_000_000 && Reason.of($0) != nil }.map { ($0.size, [$0]) }
+        unsure += apps.map { ($0.total, [$0.app] + $0.leftovers) }
+        unsure.sort { $0.0 > $1.0 }
+        // No longer a list than the wish asks for.
+        var look: [CleanItem] = [], more: Int64 = 0
+        let gap = goal.map { $0 - free - ready }
+        for (n, (size, items)) in unsure.enumerated() {
+            if let gap { if more >= gap + gap / 4 || gap <= 0 { break } } else if n >= 6 { break }
+            look += items
+            more += size
+        }
+        var f = Finding(.frees(goal: goal, free: free, safe: ready, look: more))
+        (f.safe, f.look) = (safe, look)
+        if goal.map({ free + ready + more < $0 }) ?? (ready + more == 0) { f.act = .open(MacFacts.Topic.map.rawValue) }
+        return f
+    }
+    private static func idle(_ s: Source, _ now: Date) -> Finding {
+        let old = s.apps.filter { Reason.of($0, now: now) != nil }.sorted { $0.total > $1.total }
+        var f = Finding(.apps(old.count, old.reduce(0) { $0 + $1.total }))
+        f.look = old.flatMap { [$0.app] + $0.leftovers }
+        f.bars = (old.isEmpty ? s.apps.sorted { $0.total > $1.total } : old).prefix(4).map { Bar(.name($0.app.name), .size($0.total)) }
+        if old.isEmpty { f.act = .open(MacFacts.Topic.apps.rawValue) }
+        return f
+    }
+
+    // MARK: May it go?
+
+    static let trash: Set<String> = ["savat", "korzina", "korzinu", "trash", "musorka"]
+    /// Parts of macOS people come upon and wonder about.
+    static func isSystem(_ name: String) -> Bool {
+        let own: Set<String> = ["library", "kutubxona", "system", "sistema", "sistemu", "tizim", "macos", "usr", "bin", "sbin", "private", "var", "etc", "preboot", "kernel_task", "windowserver", "launchd", "mds_stores", "com.apple"]
+        return SmartQuery.forms(SmartQuery.fold(name)).contains { own.contains($0) || $0.hasPrefix("com.apple.") }
+    }
+
+    private static func may(_ name: String, _ s: Source, _ now: Date) -> Finding {
+        func said(_ j: Judgement, _ size: Int64 = 0, _ name: String = name) -> Finding { Finding(.may(j, name: name, size: size)) }
+        guard !name.isEmpty else { return said(.nameless) }
+        if SmartQuery.forms(SmartQuery.fold(name)).contains(where: trash.contains) { return Finding(.trash(s.diary.owners.first { $0.owner == .trash }?.size ?? 0)) }
+        if isSystem(name) { return said(.system) }
+        let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), query = index.query(name)
+        let hits = index.ignored(query).isEmpty ? index.search(query) : []
+        // Only what bears the name. What merely lies in such a folder, or is spelled much the same, would be a guess.
+        guard let first = hits.first(where: \.isNamed) else {
+            if let (owner, size) = owner(name, s.diary) {
+                var f = said(.yours(nil), size)
+                f.bars = [Bar(.owner(owner), .size(size))]
+                f.act = .open(MacFacts.Topic.map.rawValue)
+                return f
+            }
+            guard !hits.isEmpty else { return Finding(.notFound(name)) }
+            var f = said(.yours(nil), sum(hits.map(\.item)))
+            f.bars = top(hits.map(\.item))
+            return f
+        }
+        if let app = first.app {
+            guard app.app.verdict != .blocked else { return said(.no(app.app.note), app.total, app.app.name) }
+            var f = said(.app(app.opened), app.total, app.app.name)
+            f.look = [app.app] + app.leftovers
+            return f
+        }
+        let own = hits.filter { $0.isNamed && $0.app == nil }.map(\.item), called = own.count == 1 ? first.item.fullName : name
+        // One of them that must stay decides for all, unless the rest can be told apart.
+        let open = own.filter { $0.verdict != .blocked }
+        guard let lead = open.max(by: { $0.size < $1.size }) else { return said(.no(first.item.note), sum(own), called) }
+        let alike = open.filter { $0.verdict == lead.verdict && Reason.of($0) == Reason.of(lead) }
+        var f: Finding
+        switch (lead.verdict, Reason.of(lead)) {
+        case (.safe, let r?): f = said(.yes(r), sum(alike), called); f.safe = alike
+        case (_, let r?): f = said(.careful(r), sum(alike), called); f.look = alike
+        default: f = said(.yours(alike.compactMap(\.lastUsed).max()), sum(alike), called); f.look = alike.count <= 12 ? alike : []
+        }
+        if alike.count > 1 { f.bars = top(alike) }
+        return f
+    }
+}
+
+private extension Program {
+    /// In gigabytes, so that it can be weighed like the others.
+    var heldMemory: Double { Double(memory) / 1e9 }
+}
