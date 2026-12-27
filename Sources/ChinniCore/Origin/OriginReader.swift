@@ -100,6 +100,11 @@ public struct OriginReader: Sendable {
         let own = Set(programs.flatMap(\.ids))
         facts.elsewhere = before?.facts.elsewhere.filter { !own.contains($0.key) && FileManager.default.fileExists(atPath: $0.value) } ?? [:]
         for name in before == nil ? names : names.subtracting(older) { if let id = Surroundings.innerName(name), !own.contains(id.lowercased()), let place = Surroundings.place(of: id) { facts.elsewhere[id.lowercased()] = place } }
+        if isLive {
+            let here = Set(bundles)
+            func places(_ u: OriginFacts.Unit) -> [String] { (u.runsFrom.count == 1 ? Array(u.runsFrom.keys) : []) + u.parts.flatMap(places) }
+            facts.moved = Set(facts.units.flatMap(places)).filter { !here.contains($0) && OwnCode.isAnywhere($0) }
+        }
         new.facts = facts
         step("surroundings")
         return new
@@ -191,6 +196,8 @@ public struct OriginReader: Sendable {
             default: break
             }
         }
+        let up = (url.path as NSString).deletingLastPathComponent, store = workspace.home.path + "/Library/Application Support"
+        if u.isFolder, only == nil, up == store || (up as NSString).deletingLastPathComponent == store { u.runsFrom = OwnCode.read(url.path) }
         u.lost = u.leadsTo.filter { $0.hasPrefix("/") && !FileManager.default.fileExists(atPath: $0) }
         u.openBy = open[url.path] ?? []
         if let own = packages.owners(of: url.path) { u.packages = own }

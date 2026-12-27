@@ -30,16 +30,26 @@ public struct OriginContents: Sendable {
 
     public private(set) var pieces: [Piece] = []
     /// `isPlace`: the whole place of a program, not a part of one that was looked through before.
-    public static func read(_ path: String, owner: Owner, home: String, isPlace: Bool = true) -> OriginContents {
-        var c = OriginContents(); let r = Reader(owner: owner, home: home, isPlace: isPlace)
+    /// `engines`: folders known to hold a browser engine, whatever is left in them.
+    public static func read(_ path: String, owner: Owner, home: String, isPlace: Bool = true, engines: [String] = []) -> OriginContents {
+        var c = OriginContents(); let r = Reader(owner: owner, home: home, isPlace: isPlace, known: Set(engines))
         c.pieces = r.read(path); return c
+    }
+    /// The folders above these places in which a browser engine works.
+    static func engines(above paths: [String]) -> [String] {
+        var seen: [String: Bool] = [:]
+        for p in paths {
+            var up = (p as NSString).deletingLastPathComponent
+            while up.count > 1, seen[up] == nil { seen[up] = Reader.isEngine(Set((try? FileManager.default.contentsOfDirectory(atPath: up)) ?? [])); up = (up as NSString).deletingLastPathComponent }
+        }
+        return seen.filter(\.value).keys.sorted()
     }
     public func bytes(_ kind: Kind) -> Int64 { pieces.reduce(0) { $0 + ($1.kind == kind ? $1.bytes : 0) } }
 
     // MARK: Reading
 
     private struct Reader {
-        let owner: Owner, home: String, isPlace: Bool
+        let owner: Owner, home: String, isPlace: Bool, known: Set<String>
 
         func read(_ path: String) -> [Piece] {
             var st = stat()
@@ -68,7 +78,7 @@ public struct OriginContents: Sendable {
             for n in all { guard lstat(path + "/" + n, &st) == 0 else { continue }; stats[n] = st; inside.append((n, st.st_mode & S_IFMT == S_IFDIR)) }
             if HandMade.isIn(path, inside, isTop: isPlace && level == 0) { return whole(.work, .handMade) }
 
-            let isEngine = Self.isEngine(names), isDatabase = Self.isDatabase(names)
+            let isEngine = Self.isEngine(names) || known.contains(path), isDatabase = Self.isDatabase(names)
             var pieces: [Piece] = [], bare: Int64 = 0, bareCount = 0
             for (n, isFolder) in inside.sorted(by: { $0.name < $1.name }) {
                 let p = path + "/" + n
@@ -112,7 +122,7 @@ public struct OriginContents: Sendable {
         /// What the engine of a browser makes anew in the folder `above`, when `path` leads through it.
         private func engines(_ path: String, in above: String, _ given: Reason?) -> Reason? {
             guard given == nil, let n = path.dropFirst(above.count + 1).split(separator: "/").first.map(String.init), Self.engineOwn.contains(n) else { return given }
-            return Self.isEngine(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? [])) ? .session : nil
+            return known.contains(above) || Self.isEngine(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? [])) ? .session : nil
         }
         static func isEngine(_ names: Set<String>) -> Bool { names.intersection(engine).count >= 2 || names.contains("Local State") && !names.isDisjoint(with: ["Crashpad", "Default", "BrowserMetrics", "ShaderCache", "GrShaderCache"]) }
         static func isDatabase(_ names: Set<String>) -> Bool { names.contains("CURRENT") && names.contains { $0.hasPrefix("MANIFEST-") } }

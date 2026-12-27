@@ -327,6 +327,36 @@ struct Town {
         part.check(own, "app:org.fakefox.fakefox")
     }
 
+    /// Nothing with an inner name is left of it, but its folder says itself from which app it ran. Everything that makes this doubtful makes it stay.
+    @Test(arguments: ["gone", "here", "other place", "moved", "renamed", "two apps", "once", "other name", "yesterday", "successor", "of macOS"]) func aFolderThatSaysWhereItRan(_ how: String) {
+        let place = "Library/Application Support/Zephyrus", app = "/Applications/Zephyrus.app", day = { (h: Int) in Date(timeIntervalSince1970: Double(Town.start + h * 3600)) }
+        var said = [app: [day(30), day(90)]], more: [OriginFacts.Program] = [], units: [OriginFacts.Unit] = [], name = place
+        switch how {
+        case "here": more = [Town.other("org.faketwo.zephyrus", "Zephyrus")]
+        case "other place": more = [Town.other("org.faketwo.zephyrus", "Zephyrus", path: Town.home + "/Applications/Zephyrus.app")]
+        case "renamed": more = [Town.other("org.faketwo.windy", "Fakewindy", names: ["zephyrus"])]
+        case "two apps": said["/Applications/Fakewindy.app"] = [day(80)]
+        case "once": said[app] = [day(90)]
+        case "other name": name = "Library/Application Support/Fakewindy"
+        case "yesterday": said[app] = [day(30), day(380)]
+        case "successor": let b = Town.other("org.faketwo.windy", "Fakewindy"); more = [b]; units = Town.usual(b.id, "m9", [5, 41, 77])
+        default: break
+        }
+        let t = Town(more, units + [Town.unit(name, [30, 60, 90], "m9") { $0.runsFrom = said }, Town.unit(".zephyrus", [31, 61], "m9"), Town.unit("Library/Caches/Zephyrus-notes", [500])]) {
+            if how == "moved" { $0.moved = [app] }; if how == "of macOS" { $0.ofSystem = ["zephyrus"] }
+        }
+        guard how == "gone" else { return t.check(name, "app:org.faketwo.zephyrus", "app:org.faketwo.windy", "shared", "kept", "unknown", "macOS") }
+        t.check(name, "leftover"); t.check(".zephyrus", "leftover"); t.check("Library/Caches/Zephyrus-notes", "unknown", "kept", "shared")
+        #expect(OriginJudge(t.facts).everything().first { $0.path.hasSuffix(place) }?.owner?.was == app)
+    }
+    /// Where a name of an app stands in a file decides whether it counts.
+    @Test func theInsideOfAnAppInAFile() {
+        func named(_ s: String) -> Set<String> { OwnCode.named(in: Data(s.utf8)) }
+        #expect(named("x file:///Applications/Fake%20Studio.app/Contents/Resources/a.js y") == ["/Applications/Fake Studio.app"])
+        #expect(named("\u{0}\u{12}/Applications/Fake/Fakepaint.app/Contents/MacOS/Fakepaint\u{0}") == ["/Applications/Fake/Fakepaint.app"])
+        for s in ["/System/Applications/Notes.app/Contents/a", "/Volumes/Old/Applications/Fakepaint.app/Contents/a", "/Users/ali/Applications/Fakepaint.app/Contents/a", "opened /Applications/Fakepaint.app", "/Applications/a\nb.app/Contents/x", "/Applications/A.app and /Applications/B.app/Contents", "/Applications/"] { #expect(named(s).isEmpty, "\(s)") }
+    }
+
     @Test func theOrderDoesNotMatter() {
         var f = Town([paint, draw], both + [Town.unit("Library/Application Support/Fakemaker", [0, 5], "m1"), Town.unit("Library/Application Support/Zzpacks", [0, 30], "m2")]).facts
         func answers() -> [String] { OriginJudge(f).everything().map { "\($0.path) \($0.verdict) \($0.owner?.id ?? "") \(($0.score * 100).rounded())" }.sorted() }
