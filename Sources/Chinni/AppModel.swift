@@ -233,7 +233,7 @@ final class SectionModel: Identifiable {
         spot = folder
         layOut()
     }
-    private func isAtSpot(_ item: CleanItem) -> Bool {
+    func isAtSpot(_ item: CleanItem) -> Bool {
         guard let spot = spot?.path else { return false }
         return item.url.path == spot || item.url.path.hasPrefix(spot + "/") || spot.hasPrefix(item.url.path + "/")
     }
