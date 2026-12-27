@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- "Ilovalar"da ilovaning oʻzi qolsa, undan faqat chinakam vaqtincha fayl va ish yozuvini alohida oʻchirsa boʻladi. 0.13.0 va 0.13.1 da "Vaqtinça fayllar" qatoriga saytlarga kirish yozuvlari (Cookies) va dastur holati ham tushib qolgan edi: Chrome, VS Code yoki Postman turganda shu qator oʻchirilsa, odam akkauntlaridan chiqib ketishi mumkin edi.
+- Kirish yozuvlari, holat, sozlama va ilovaning oʻz qismlari endi faqat ilova bilan birga oʻchadi: ilova belgilanmaguncha ularni belgilab boʻlmaydi, yonida "faqat ilova bilan" deb yozilgan.
+
 ## 0.13.1 (2026-12-27)
 - Ketgan dastur endi oʻz jurnalidan ham taniladi: papkaning oʻzi qaysi ilova ichidan ishlaganini yozib qoʻygan boʻlsa va u ilova yoʻq boʻlsa, qoldigʻi "Öçirilgan ilovalardan qolgan"da chiqadi. Oldin ichki nomi hech qayerda qolmagan dasturning papkasi egasiz hisoblanardi (Windsurfʼning yangi nomi Devin, Cursor).
 - Brauzerga asoslangan dastur qoldigʻini tozalaganda oxirgi ikki-uch mayda fayl joyida qolib ketmaydi (Diaʼda 2 ta, 8 KB).

@@ -87,7 +87,10 @@ public struct Remover: Sendable {
             if runningApps().contains(where: { $0.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.appIsRunning }
             // Somebody who took it away and put it in again wants it as it is.
             if trace.isGone, trace.was.map(FileManager.default.fileExists) == true || AppScanner.bundles(in: workspace).contains(where: { $0.1.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.changedSinceScan("Ilova yana örnatilgan") }
-            return try await trash(item, trace)
+            // It still stands there: only what it does not miss may go without it, whatever was ticked.
+            let isAlone = !trace.isGone && AppScanner.bundles(in: workspace).contains { $0.1.lowercased() == trace.bundleID.lowercased() }
+            if isAlone, !trace.sort.goesAlone { throw SafetyError.changedSinceScan(Trace.onlyWithItsApp) }
+            return try await trash(item, trace, isAlone: isAlone)
         case .developer:
             let owners = DeveloperScanner.place(of: item.url, in: workspace)?.owners ?? []
             if !runningApps().isDisjoint(with: owners) { throw SafetyError.appIsRunning }
@@ -177,7 +180,7 @@ public struct Remover: Sendable {
     }
 
     /// Each place by itself: one where the person has saved something since the list was made stays, and does not hold back the others.
-    private func trash(_ item: CleanItem, _ trace: Trace) async throws -> Removed {
+    private func trash(_ item: CleanItem, _ trace: Trace, isAlone: Bool) async throws -> Removed {
         let owner = trace.owner()
         OpenFiles.anew()
         var moves: [Removed.Move] = [], gone: [Trace.Part] = [], left: [Trace.Part] = [], why: (any Error)?
@@ -185,7 +188,7 @@ public struct Remover: Sendable {
             let url = URL(filePath: part.path)
             if Self.isGone(url) { continue }
             do {
-                try trace.confirm(url, of: owner, in: workspace)
+                try trace.confirm(url, of: owner, in: workspace, isAlone: isAlone)
                 if OpenFiles.recent(for: url).workOn(url), await OpenFiles.isWorkedOn(url) { throw SafetyError.inUse }
                 moves.append(.init(from: url, to: try await trash(url)))
                 gone.append(part)

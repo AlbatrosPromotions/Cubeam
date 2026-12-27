@@ -10,7 +10,7 @@ struct KeyRow: Equatable {
     @MainActor static func of(_ groups: [RowGroup]) -> [KeyRow] { groups.flatMap(\.items).filter { $0.verdict != .blocked }.map { KeyRow($0.id) } }
     @MainActor static func of(_ apps: [InstalledApp], in model: SectionModel) -> [KeyRow] { apps.flatMap { of($0, in: model) } }
     @MainActor static func of(_ app: InstalledApp, in model: SectionModel) -> [KeyRow] {
-        (app.app.verdict == .blocked ? [] : [KeyRow(app.id)]) + (model.unfolded.contains(app.id) ? app.leftovers : []).filter { $0.verdict != .blocked }.map { KeyRow($0.id, in: app.id) }
+        (app.app.verdict == .blocked ? [] : [KeyRow(app.id)]) + (model.unfolded.contains(app.id) ? app.leftovers : []).filter { $0.verdict != .blocked && model.isFree($0) }.map { KeyRow($0.id, in: app.id) }
     }
 }
 
