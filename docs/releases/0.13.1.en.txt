@@ -1,0 +1,2 @@
+More leftovers of removed apps are found: when a folder's own records say which app it came from and that app is gone, its leftovers appear in Apps
+Cleaning up after browsers such as Dia no longer leaves the last few small files behind
