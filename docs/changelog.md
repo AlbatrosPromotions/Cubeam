@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.17.0 (2026-12-28)
 - Tozalagandan keyin joy toʻliq boʻshamasa, sababi aytiladi: "8 GB ni macOS nusxasi uşlab turibdi, keyin özi böşaydi". Faqat har fayl boʻyicha isbotlangani yoziladi, katta son esa rostdan ochilgan joy.
 - Disk sahifasida macOS nusxalari (snapshot) alohida koʻrinadi: nechta va eng yangisi qachon. Hajmi yozilmaydi, chunki macOS uni ilovalarga aytmaydi. Cubeam ularni oʻchirmaydi.
 - Finder bilan farq bitta qatorda: "Finder 96 GB deydi, 18 GB ini macOS hali böşatmagan".
