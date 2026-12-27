@@ -52,7 +52,7 @@ enum BarDebug {
             // `CHINNI_BAR="home/light disk/dark"` shows them one after another, so that pictures need one start and not one each.
             let tour = (env["CHINNI_BAR"] ?? "").split(separator: " ").map { $0.split(separator: "/").map(String.init) }
             for (i, stop) in tour.enumerated() {
-                if i > 0 { try? await Task.sleep(for: .seconds(4)) }
+                if i > 0 { try? await Task.sleep(for: .seconds(env["CHINNI_BAR_STEP"].flatMap(Double.init) ?? 4)) }
                 if stop.count > 1 { NSApp.appearance = NSAppearance(named: stop[1] == "dark" ? .darkAqua : .aqua) }
                 model.go(BarModel.Page(rawValue: stop[0]))
                 if stop.count > 2 {
@@ -255,6 +255,7 @@ enum BarDebug {
 extension BarModel {
     /// A Mac that does not exist, for pictures that may be shown to others.
     func pretend(_ mood: String) {
+        if mood == "namuna" { return pretendDrawing() }
         asksAboutLogin = mood == "login"
         let busy = mood == "busy", gb: Int64 = 1_000_000_000, v = BarDebug.vitals(mood)
         var slow = Slow()
@@ -274,7 +275,73 @@ extension BarModel {
     }
 }
 
+extension BarModel {
+    /// The same Mac as in the drawing of the panel, figure by figure, so that both can be laid side by side.
+    private func pretendDrawing() {
+        let gb = 1e9, gib = 1_073_741_824.0, now = Date.now.timeIntervalSince1970
+        func bytes(_ n: Double) -> Int64 { Int64(n * gib) }
+        func program(_ pid: pid_t, _ name: String, _ bundle: String, cpu: Double, _ memory: Double, watts: Double = 0, days: Double = 1, tool: Tool? = nil, isSystem: Bool = false) -> Program {
+            Program(id: .init(pid: pid, start: now - days * 86_400), name: name, bundle: bundle, cpu: cpu * Measure.cores / 100, memory: bytes(memory), power: watts, isSystem: isSystem, tool: tool)
+        }
+        let safari = program(12, "Safari", "/Applications/Safari.app", cpu: 5, 1.6, watts: 1.98, days: 6.2), xcode = program(14, "Xcode", "/Applications/Xcode.app", cpu: 3, 1.4, watts: 4.29), claude = program(11, "claude", "", cpu: 3, 2.1, watts: 0.66, tool: .claude)
+        var v = Vitals()
+        v.load = ProcessorLoad(user: 0.14, system: 0.06, cores: [0.37, 0.30, 0.31, 0.23, 0.185, 0.20, 0.175, 0.105, 0.095, 0.055])
+        v.memory = MemoryState(total: bytes(32), apps: bytes(7.2), wired: bytes(3.1), compressed: bytes(1.2), cached: bytes(6.4), swap: bytes(0.4), pressure: .calm)
+        v.sensors = SensorReading(chip: 52, battery: 33, drive: 37, fans: [0, 0], watts: 11)
+        v.battery = BatteryState(charge: 84, isPluggedIn: false, isCharging: false, minutes: 310, cycles: 312, watts: -11)
+        v.network = NetworkState(link: .wifi, security: .good, securityName: "WPA3", signal: 0.8, rate: 866, address: "192.168.1.24", down: 3.9e6, up: 5e5)
+        v.network.router = "192.168.1.1"; v.network.names = ["1.1.1.1"]
+        v.disk = DiskSpace(total: Int64(494 * gb), free: Int64(78 * gb))
+        v.booted = Date(timeIntervalSinceNow: -6.2 * 86_400)
+        v.programs = [claude, safari, xcode, program(17, "Figma", "/Applications/Figma.app", cpu: 4, 0.6, watts: 1.1), program(18, "Telegram", "/Applications/Telegram.app", cpu: 1, 0.2, watts: 0.3), program(16, "WindowServer", "", cpu: 4, 0.3, watts: 0.4, isSystem: true)]
+        let (shop, landing, site) = (BarDebug.word("bozor", "bozor", "bozor"), "landing", BarDebug.word("sayt", "sayt", "sayt"))
+        func server(_ port: Int, _ tool: Tool, _ project: String, hours: Double, _ memory: Double, isUsed: Bool) -> Listener {
+            Listener(port: port, process: .init(pid: pid_t(port), start: now - hours * 3600), tool: tool, name: tool.title, project: project, started: Date(timeIntervalSinceNow: -hours * 3600), memory: bytes(memory), isUsed: isUsed, isLocal: true)
+        }
+        v.listeners = [server(3000, .next, shop, hours: 3, 0.4, isUsed: true), server(5173, .vite, shop, hours: 3, 0.2, isUsed: true), server(8080, .node, site, hours: 6.1, 0.2, isUsed: false)]
+        v.benches = [Bench(folder: "/p/\(shop)", name: shop, cpu: 0.2, memory: bytes(1.4), sessions: 1, worktrees: 0, tools: [.init(tool: .claude, count: 1, memory: bytes(0.8), cpu: 0.1, heads: [claude.id])]),
+                     Bench(folder: "/p/landing", name: landing, cpu: 0.1, memory: bytes(0.7), sessions: 1, worktrees: 0, tools: [.init(tool: .claude, count: 1, memory: bytes(0.7), cpu: 0.1, heads: [.init(pid: 19, start: 1)])])]
+        var slow = Slow()
+        slow.health = BatteryHealth(capacity: 94, needsService: false)
+        slow.drive = DriveHealth(worn: 4, written: Int64(41_000 * gb), warns: false)
+        var pods = Gadget(id: "00-00-00-00-00-01", name: "AirPods Pro", kind: .headphones, charge: 64, caseCharge: 80), keys = Gadget(id: "00-00-00-00-00-03", name: "Magic Keyboard", kind: .keyboard)
+        pods.left = 64; pods.right = 68; keys.isConnected = false
+        slow.gadgets = [pods, Gadget(id: "00-00-00-00-00-02", name: "Magic Mouse", kind: .mouse, charge: 41), keys,
+                        Gadget(id: "3", name: "Samsung T7", kind: .disk, space: DiskSpace(total: Int64(1000 * gb), free: Int64(612 * gb)), volume: URL(filePath: "/Volumes/T7"))]
+        slow.firewall = true
+        let today = DiskHistory.day(), week = [95, 94.2, 92.8, 92.1, 88.4, 86.9, 80.2, 78.0]
+        let days = (0..<24).map { i -> DiskHistory.Day in DiskHistory.Day(day: today - 23 + i, free: Int64((i < 16 ? 95 + Double(16 - i) * 1.05 : week[i - 16]) * gb)) }
+        let growers = [(DiskOwner.program("Xcode"), 12.0), (.program("Claude"), 4.1), (.program("Telegram"), 1.3)].map { DiskSum(owner: $0, added: Int64($1 * gb), removed: 0, peak: today - 3, place: nil) }
+        let shares = [DiskParts.Kind.projects: 14.5, .apps: 12.0, .rest: 6.0].reduce(into: [String: Int64]()) { $0[$1.key.rawValue] = Int64($1.value * gb) }
+        let idle = [Idler.app(program(21, "Photos", "/System/Applications/Photos.app", cpu: 0, 0.9)), .app(program(22, "Maps", "/System/Applications/Maps.app", cpu: 0, 0.6)), .app(program(23, "Notes", "/System/Applications/Notes.app", cpu: 0, 0.4)), .server(server(4000, .node, "eski", hours: 70, 0.6, isUsed: false))]
+        let seconds = BarDebug.drawnHour(), all = v.programs
+        pose(v, slow: slow, history: DiskHistory(days), trash: Int64(3.2 * gb), junk: JunkNote(at: .now, bytes: Int64(32.5 * gb), shares: shares), idle: idle, seconds: seconds, moment: { s in
+            // Xcode makes the hills, everybody has the same part of the rest.
+            var here = all
+            for i in here.indices { here[i].cpu *= s.load / 0.2 }
+            if s.load > 0.35 { for i in here.indices { here[i].cpu = here[i].name == (Int(s.at.timeIntervalSince1970) / 700 % 3 == 1 ? "Safari" : "Xcode") ? s.load * 0.77 * Measure.cores : here[i].cpu * 0.3 } }
+            return Moment(second: s, strain: s.load > 0.85 ? .processor : .none, programs: here)
+        }, growers: growers, book: .madeUp(names: (BarDebug.word("Uy", "Дом", "Home"), BarDebug.word("Işxona", "Работа", "Work"), BarDebug.word("Kafe", "Кафе", "Café"))),
+             owners: [(.worktrees, Int64(132.5 * gb)), (.program("Xcode"), Int64(123 * gb)), (.photos, Int64(82 * gb))], grown: [xcode.id: bytes(0.9)])
+    }
+}
+
 extension BarDebug {
+    /// The line of the drawing: about a fifth of the processor, and hills with names on them.
+    static func drawnHour() -> [Second] {
+        (0..<3600).map { i -> Second in
+            let ago = Double(3599 - i), x = Double(i)
+            var s = Second()
+            s.at = Date(timeIntervalSinceNow: -ago)
+            func hill(_ at: Double, _ rise: Double, _ stay: Double, _ high: Double) -> Double { ago > at ? 0 : ago > at - rise ? high * (at - ago) / rise : ago > at - rise - stay ? high : high * exp(-(at - rise - stay - ago) / 5) }
+            let ground = 0.19 + 0.025 * sin(x / 9.3) + 0.02 * sin(x / 4.1 + 1) + 0.012 * sin(x / 1.7)
+            s.load = ground + hill(64, 4, 9, 0.40) + hill(236, 4, 12, 0.36) + hill(700, 8, 60, 0.34) + hill(1500, 8, 90, 0.42) + hill(2600, 8, 40, 0.3)
+            if ago < 6 { s.load = 0.2 }
+            s.memory = Int64(11.5 * 1_073_741_824); s.written = 12.4e6; s.down = 3.9e6; s.up = 5e5; s.watts = 11
+            if ago == 1380 { s.isFrozen = true; s.span = 12; s.load = 0.96 }
+            return s
+        }
+    }
     /// An hour that never was. `frozen` has the Mac stand still twenty seconds ago.
     static func hour(busy: Bool, frozen: Bool) -> [Second] {
         (0..<3600).compactMap { i -> Second? in

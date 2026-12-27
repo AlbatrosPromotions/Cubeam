@@ -173,7 +173,7 @@ struct UserRow: View {
         let p = canStop && !user.isSystem ? model.vitals?.programs.first { $0.name == user.name && $0.bundle == user.bundle }.flatMap(model.running) : nil
         let name = user.isSystem ? tr("macOS özi") : p.map(BarText.name) ?? user.tool.flatMap(Tool.init).map { $0 == .other ? user.name : BarText.name($0) } ?? user.name, id = "user-\(user.name)"
         PanelRow(id: id, name: name, value: BarText.traffic(bytes), number: Double(bytes), ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), stop: tr("\(name)ʼni yopiş"), run: p.map { p in { @MainActor in model.quit(p) } }) {
-            AppPicture(source: user.picture, size: 20) { Sign(name: user.picture.symbol, box: 20, size: 13).paint(.soft) }
+            AppPicture(source: user.picture, size: 20) { ProgramPlate(symbol: user.picture.symbol, isSystem: user.isSystem, size: 20) }
         }
     }
 }
@@ -296,7 +296,7 @@ struct DayGrid: View {
                         .background { if !isOff { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(shade(uses[d] ?? 0, among: all)) } }
                         .overlay { if isChosen == true, c.days?.count == 1 { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Ink.text, lineWidth: 2) } else if over == d, !isOff { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Ink.soft, lineWidth: 1.5) } }
                         .overlay(alignment: .bottom) { if d == today { Circle().fill(Ink.text).frame(width: 4, height: 4).padding(.bottom, 3) } }
-                        .opacity(isChosen == false ? 0.42 : 1)
+                        .opacity(isOff ? 0.45 : isChosen == false ? 0.42 : 1)
                         .offset(x: Double(i % 7) * step, y: Double(i / 7) * 34)
                         .accessibilityLabel(BarText.traffic(uses[d] ?? 0)).accessibilityHidden(isOff)
                 }
@@ -361,7 +361,7 @@ struct MonthCell: View {
             .padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading).frame(height: 47)
             .background { if let ink { RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ink) } }
             .overlay { if isChosen == true { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Ink.text, lineWidth: 2) } else if hovering, ink != nil { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Ink.soft, lineWidth: 1.5) } }
-            .opacity(isChosen == false ? 0.42 : 1).contentShape(Rectangle())
+            .opacity(ink == nil ? 0.45 : isChosen == false ? 0.42 : 1).contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(ink == nil).pointed($hovering).place(id, corner: 11, gap: 1, run: ink == nil ? nil : run)
     }

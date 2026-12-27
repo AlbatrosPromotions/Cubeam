@@ -43,6 +43,7 @@ extension BarModel {
         if v.battery?.isUnderfed == true { return PanelSay(title: v.battery?.adapterWatts.map { tr("Zaryadlagiç kuçsiz: \(BarText.watts(Double($0)))") } ?? tr("Zaryadlagiç kuçsiz"), page: .battery) }
         if let g = gadgets.first(where: \.isGoingOut) { return PanelSay(title: tr("\(BarText.short(g)) zaryadi tugayapti"), page: .battery) }
         if let p = busiest { return PanelSay(title: tr("\(BarText.name(p)) Macʼni band qilyapti"), page: .processor) }
+        if v.network.link == .wifi, v.network.security == .open { return PanelSay(title: tr("Bu Wi‑Fi himoyasiz"), page: .network) }
         if case .ill(let d) = headline, d.cause != .memory, d.cause != .processor { return PanelSay(title: BarText.title(d, v.memory), page: headline.page) }
         return PanelSay(title: tr("Mac tinç işlayapti"), page: nil)
     }
@@ -76,6 +77,7 @@ extension BarModel {
             if !line.isEmpty || deed != nil { return (line, deed.map { [$0] } ?? []) }
         default: break
         }
+        if said.title == tr("Bu Wi‑Fi himoyasiz"), slow?.firewall == false { return (tr("Himoya devori öçiq"), [BarDeed(tr("Yoqiş")) { BarControl.openSettings(.firewall) }]) }
         // Asked once, and only when there is nothing more important.
         if asksAboutLogin, said.page == nil { return (tr("Mac yonganda işga tuşiriş"), [BarDeed(BarText.no, isSoft: true) { [weak self] in self?.setLogin(false) }, BarDeed(tr("Yoqiş")) { [weak self] in self?.setLogin(true) }]) }
         return nil
@@ -109,7 +111,7 @@ extension BarModel {
     /// The line under a program: what it has just done, or how long it has been there.
     func story(_ p: Program) -> String {
         if let t = taker, t.program.id == p.id, t.at.timeIntervalSinceNow > -120, t.bytes >= 1_000_000_000 { return tr("Hozirgina \(Format.memory(t.bytes)) oldi") }
-        if let g = grown[p.id], g >= 500_000_000 { return tr("Bir soatda \(Format.memory(g)) oşdi") }
+        if let g = grown[p.id], g >= 500_000_000 { return tr("Bir soatda \(BarText.tenths(PanelLive.gigabytes(g))) \(BarText.gb) oşdi") }
         let days = Int((Date.now.timeIntervalSince1970 - Double(p.id.start)) / 86_400)
         return days >= 3 ? tr("\(days) kundan beri oçiq") : ""
     }
@@ -300,7 +302,7 @@ extension BarText {
     static func since(_ d: Date) -> String { let s = -d.timeIntervalSinceNow; return s < 60 ? tr("Hozirgina ulandi") : tr("\(long(s))dan beri") }
     /// Time spent on a network.
     static func hours(_ seconds: Double) -> String {
-        let h = Int(seconds / 3600)
+        let h = Int((seconds / 3600).rounded())
         return h < 1 ? tr("\(max(seconds > 0 ? 1 : 0, Int(seconds / 60))) daqiqa") : tr("\(h.formatted(.number.locale(Format.locale))) soat")
     }
 
@@ -309,29 +311,18 @@ extension BarText {
         if p.sessions > 0 { out.append(p.sessions == 1 ? "Claude" : tr("\(p.sessions) ta Claude")) }
         if p.servers.count == 1, let l = p.servers.first {
             let word = l.tool == .database ? tr("Baza") : tr("Server")
-            out.append(l.isIdle() || l.isForgotten() ? tr("\(word), \(span(-l.started.timeIntervalSinceNow)) oçiq") : word)
+            out.append(!l.isUsed && l.started.timeIntervalSinceNow < -3600 ? tr("\(word), \(span(-l.started.timeIntervalSinceNow)) oçiq") : word)
         } else if p.servers.count > 1 { out.append(tr("\(p.servers.count) ta server")) }
         if out.isEmpty { out = p.others }
         return out.joined(separator: ", ")
     }
     static func monthName(_ month: Int) -> String {
-        var c = DateComponents(); c.year = 2026; c.month = month; c.day = 1
-        if Language.current == .uz { return ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"][month - 1] }
-        return Self.word(Calendar.current.date(from: c) ?? .now, "LLLL")
-    }
-    /// A word of the calendar in the language of the app, with a capital letter.
-    private static func word(_ d: Date, _ format: String) -> String {
-        let f = DateFormatter()
-        f.locale = Format.locale; f.dateFormat = format
-        let w = f.string(from: d)
-        return w.prefix(1).uppercased() + w.dropFirst()
+        [tr("Yanvar"), tr("Fevral"), tr("Mart"), tr("Aprel"), tr("May"), tr("Iyun"), tr("Iyul"), tr("Avgust"), tr("Sentabr"), tr("Oktabr"), tr("Noyabr"), tr("Dekabr")][month - 1]
     }
     static var weekdays: [String] { [tr("Du"), tr("Se"), tr("Ço"), tr("Pa"), tr("Ju"), tr("Şa"), tr("Ya")] }
     private static func date(ofDay d: Int) -> Date { Calendar.current.date(byAdding: .day, value: d, to: Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 0))) ?? .now }
     static func weekday(_ day: Int) -> String {
-        let d = date(ofDay: day)
-        if Language.current == .uz { return ["Yakşanba", "Duşanba", "Seşanba", "Çorşanba", "Payşanba", "Juma", "Şanba"][Calendar.current.component(.weekday, from: d) - 1] }
-        return word(d, "EEEE")
+        [tr("Yakşanba"), tr("Duşanba"), tr("Seşanba"), tr("Çorşanba"), tr("Payşanba"), tr("Juma"), tr("Şanba")][Calendar.current.component(.weekday, from: date(ofDay: day)) - 1]
     }
     static func month(ofDay d: Int) -> Int { NetCalendar.month(of: date(ofDay: d)) }
     static func month(_ m: Int) -> String { "\(monthName(m % 12 + 1)) \(m / 12)" }
@@ -350,7 +341,8 @@ extension BarText {
             return date(r.lowerBound) + " – " + date(r.upperBound)
         }
         guard let began, c.span.contains(began), began > c.span.lowerBound else { return nil }
-        return tr("\(date(began))dan beri")
+        // A day goes with other words than a stretch of time does.
+        return switch Language.current { case .uz: date(began) + "dan beri"; case .ru: "с " + date(began); case .en: "since " + date(began) }
     }
 
     // MARK: Pages
@@ -358,7 +350,7 @@ extension BarText {
     static func name(_ k: DiskParts.Kind) -> String {
         switch k { case .junk: tr("Ortiqça"); case .projects: tr("Loyihalar"); case .apps: tr("Ilovalar"); case .media: tr("Rasm va video"); case .rest: tr("Boşqalar") }
     }
-    static func filling(_ f: DiskHistory.Forecast) -> String? { if case .fills(let days, _) = f { inDays(days) } else { nil } }
+    static func filling(_ f: DiskHistory.Forecast) -> String? { if case .fills(let days, _) = f { (14..<100).contains(days) ? tr("\(days) kunda töladi") : inDays(days) } else { nil } }
     static func since(cut d: Date) -> String { -d.timeIntervalSinceNow < 60 ? tr("Hozirgina uzildi") : tr("\(long(-d.timeIntervalSinceNow)) oldin uzildi") }
     /// How long the battery will do, or how it is filled.
     static func lasting(_ b: BatteryState) -> String {

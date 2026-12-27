@@ -84,7 +84,7 @@ struct PanelHead: View {
                     .id(s.title).transition(isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.17)), removal: .opacity.animation(.easeOut(duration: 0.16))))
                     .frame(maxWidth: .infinity, alignment: .leading).frame(height: 28).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).disabled(s.page == nil)
+            .buttonStyle(.plain).allowsHitTesting(s.page != nil)
             .animation(.default, value: s.title)
             .place("say", corner: 8, run: s.page.map { p in { @MainActor in model.go(p) } })
             .accessibilityAddTraits(.updatesFrequently)
@@ -339,7 +339,7 @@ struct NetBlock: View {
         }
         .frame(height: 30).at(14, 30)
         if model.book.now != nil {
-            HStack(spacing: 0) { Figure(BarText.sum(live.spent), live.spent); Text(tr(" \(BarText.gb) sarflandi")) }.font(.panelText).paint(.soft).fixedSize().line().at(14, 60)
+            HStack(spacing: 0) { Figure(BarText.sum(live.spent), live.spent); Text(" " + tr("\(BarText.gb) sarflandi")) }.font(.panelText).paint(.soft).fixedSize().line().at(14, 60)
         }
         SpeedButton().foot(138)
     }

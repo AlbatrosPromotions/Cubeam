@@ -115,7 +115,7 @@ struct ProcessorPage: View {
         .padding(.top, 12).padding(.bottom, 4)
     }
     private func own(_ v: Double) -> some View {
-        PanelRow(id: "macos", name: tr("macOS özi"), value: "\(Int(v.rounded()))%", number: v) { Sign(name: "gearshape", box: 20, size: 15).paint(.soft) }
+        PanelRow(id: "macos", name: tr("macOS özi"), value: "\(Int(v.rounded()))%", number: v) { ProgramPlate(symbol: "gearshape", isSystem: true, size: 20) }
     }
     private func box(_ sign: String, _ value: String, _ name: String) -> some View {
         HStack(spacing: 7) { Sign(name: sign, box: 20, size: 14).paint(.soft); Text(value).font(.panelStrong).paint(.text).lineLimit(1) }
@@ -187,7 +187,10 @@ struct HourLine: View {
                 func point(_ i: Int) -> CGPoint? { strip.columns[i].map { CGPoint(x: (Double(i) + 0.5) * step, y: foot - min(1, max(0, $0.load)) * (foot - Self.top)) } }
                 // Where the Mac slept the line has a gap.
                 for run in strip.runs({ strip.columns[$0] != nil }) {
-                    let all = run.compactMap(point)
+                    var all = run.compactMap(point)
+                    // The line reaches both edges, and columns are drawn in their middle.
+                    if run.lowerBound == 0, let a = all.first { all.insert(CGPoint(x: 0, y: a.y), at: 0) }
+                    if run.upperBound >= strip.columns.count - 1, let b = all.last { all.append(CGPoint(x: size.width, y: b.y)) }
                     guard let first = all.first, let last = all.last else { continue }
                     var line = Path()
                     line.move(to: first)
@@ -313,7 +316,7 @@ struct DiskPage: View {
             let w = model.live.written
             FactBox(name: tr("Yozilyapti"), value: "\(BarText.flow(w)) \(BarText.mbs)")
             if let h = model.slow?.drive {
-                FactBox(name: tr("Jami yozilgan"), value: Format.size(h.written)).layoutPriority(1)
+                FactBox(name: tr("Jami yozilgan"), value: Format.size(h.written)).frame(width: 97.4)
                 FactBox(name: tr("Salomatligi"), value: "\(max(0, 100 - h.worn))%", isLow: h.warns)
             }
         }

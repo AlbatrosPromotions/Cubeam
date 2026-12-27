@@ -1199,17 +1199,9 @@ Protsessor
 Процессор
 Processor
 
-Batareya
-Батарея
-Battery
-
 Loyihalar
 Проекты
 Projects
-
-Ulangan qurilmalar
-Устройства
-Devices
 
 Sozlamalar
 Настройки
@@ -1263,17 +1255,9 @@ Quvvat tejalmoqda
 Экономия энергии
 Saving power
 
-%@ ta unutilgan server
-%1 {1:забытый сервер|забытых сервера|забытых серверов}
-%1 forgotten {1:server|servers}
-
 Joy böşatiş
 Освободить место
 Free up space
-
-%@ni yopiş
-Закрыть %1
-Close %1
 
 Böşatiş
 Освободить
@@ -1407,14 +1391,6 @@ Majburan yopiş…
 Закрыть принудительно…
 Force quit…
 
-%@ böşatiş…
-Освободить %1…
-Free up %1…
-
-Uzilmoqda
-Отключается
-Ejecting
-
 %@ yopilsinmi? Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.
 Закрыть %1? О несохранённых изменениях приложение предупредит.
 Close %1? It will warn about unsaved changes.
@@ -1467,21 +1443,9 @@ Now
 %1 назад
 %1 ago
 
-%@ grafigi
-График за %1
-Chart of the last %1
-
 Mac %@ soniya qotdi
 Mac завис на %1 {1:секунду|секунды|секунд}
 Your Mac froze for %1 {1:second|seconds}
-
-bir daqiqada +%@
-+%1 за минуту
-+%1 within a minute
-
-hozir yopiq
-сейчас закрыто
-not open now
 
 Keça
 Вчера
@@ -1490,10 +1454,6 @@ Yesterday
 %@ soniya oldin
 %1 с назад
 %1 s ago
-
-Keraksiz loyiha nusxalari
-Ненужные копии проектов
-Unneeded project copies
 
 Körişga ruxsat yöq
 Нет доступа
@@ -1519,10 +1479,6 @@ himoyasi eski
 защита устарела
 old protection
 
-Soğlom
-Исправен
-Healthy
-
 macOS özi
 Сама macOS
 macOS itself
@@ -1534,10 +1490,6 @@ now
 Ventilyator
 Вентилятор
 Fan
-
-Mac quvvat sarfi
-Потребление Mac
-Mac power use
 
 Işlaş vaqti
 Время работы
@@ -1555,33 +1507,9 @@ Yadrolar
 Ядра
 Cores
 
-Zaryadlagiç
-Адаптер питания
-Charger
-
-Ulaniş
-Подключение
-Connection
-
-Signal
-Сигнал
-Signal
-
-Kuçli
-Сильный
-Strong
-
 Örtaça
 Средний
 Fair
-
-Kuçsiz
-Слабый
-Weak
-
-%@ Mbit/s
-%1 Мбит/с
-%1 Mbit/s
 
 Yoqilgan
 Включён
@@ -1602,14 +1530,6 @@ Open
 1 soat
 1 час
 1 hour
-
-Macʼni uyqu rejimiga ötkaziş
-Перевести Mac в режим сна
-Put the Mac to sleep
-
-Uziş
-Извлечь
-Eject
 
 Mac yonganda işga tuşiriş
 Запускать вместе с Mac
@@ -1918,14 +1838,6 @@ Yana %@ tasi, bexatar
 Yana %@ tasi, körib çiqiladi
 Ещё %1, нужно посмотреть
 %1 more, need a look
-
-Yana %@ ta ilova
-Ещё %1 {1:приложение|приложения|приложений}
-%1 more {1:app|apps}
-
-Bir neça marta saqlangan %@ ta fayl
-%1 {1:файл сохранён|файла сохранены|файлов сохранено} несколько раз
-%1 {1:file|files} saved more than once
 
 Protsessor, xotira va batareya holati
 Процессор, память и батарея
@@ -3475,10 +3387,6 @@ Compressed projects
 Можно освободить %1
 %1 can be freed
 
-%@ işlatilmayapti
-Не используется %1
-%1 not in use
-
 %@ ta eski loyiha aniqlandi
 Найдено старых проектов: %1
 %1 old {1:project|projects} found
@@ -3530,10 +3438,6 @@ To the Trash
 Tarix
 История
 History
-
-Toza
-Чисто
-Clean
 
 Boşqa
 Другое
@@ -3651,10 +3555,6 @@ Space freed by freezing
 %1 отключён
 %1 is ejected
 
-%@ xotira böşadi
-Освободилось %1 памяти
-%1 of memory is free again
-
 %@ yopildi
 %1: закрыто
 %1 is closed
@@ -3662,14 +3562,6 @@ Space freed by freezing
 %@ yopilmadi
 %1 не закрывается
 %1 did not close
-
-%@ yopilmadi. Oçiq oynalarini tekşiriş kerak
-%1 не закрывается. Проверьте открытые окна
-%1 did not close. Check its open windows
-
-Böşatilmoqda
-Освобождение
-Freeing memory
 
 Hali töxtamadi
 Ещё не остановилось
@@ -3690,10 +3582,6 @@ Force it to stop?
 Majburan yopilsinmi?
 Закрыть принудительно?
 Force it to quit?
-
-Protsessor %@ dan %@ ga tuşdi
-Процессор: было %1, стало %2
-Processor down from %1 to %2
 
 Qayta oçiş
 Открыть снова
@@ -3751,229 +3639,45 @@ Cubeam oçilmadi
 Cubeam не открылся
 Cubeam did not open
 
-Doim
-Всегда
-Always
-
 Nusxalandi
 Скопировано
 Copied
-
-%@ Macʼni band qilmoqda
-%1 нагружает Mac
-%1 is keeping the Mac busy
 
 %@ Macʼni qotirdi
 Mac завис из‑за %1
 %1 froze the Mac
 
-%@ uyqu rejimini bloklamoqda
-%1 блокирует режим сна
-%1 is blocking sleep
-
-%@ ta ilova uyqu rejimini bloklamoqda
-%1 {1:приложение блокирует|приложения блокируют|приложений блокируют} режим сна
-%1 {1:app is|apps are} blocking sleep
-
-%@ ta ilova işlatilmayapti
-%1 {1:программа не используется|программы не используются|программ не используются}
-%1 {1:app is|apps are} not in use
-
-%@ ta qurilma
-%1 {1:устройство|устройства|устройств}
-%1 {1:device|devices}
-
-%@ zaryadi tugamoqda
-%1: садится батарея
-%1 battery is running low
-
-%@ xotira
-%1 памяти
-%1 of memory
-
-%@ xotira işlatilmayapti
-Не используется %1 памяти
-%1 of memory not in use
-
-%@% qoldi. Zaryadlaş kerak
-Осталось %1%. Нужна зарядка
-%1% left. Needs charging
-
-Aloqa
-Связь
-Link
-
-Band
-Занято
-In use
-
-Taşqi ulanişlarni bloklaydi
-Блокирует внешние подключения
-Blocks incoming connections
-
-Boşqa %@ ta
-Ещё %1
-%1 more
-
-Bu Wi‑Fi himoyasi eskirgan
-Защита этого Wi‑Fi устарела
-This Wi‑Fi uses old protection
-
 Bu Wi‑Fi himoyasiz
 Этот Wi‑Fi без защиты
 This Wi‑Fi is not protected
-
-Disk bilan almaşinuv
-Обмен с диском
-Read and written now
-
-Disk resursining işlatilgan qismi
-Израсходованный ресурс диска
-Used share of the disk’s life
-
-Diskka ötgani
-На диске
-Swapped
-
-Eskirgan
-Износ
-Worn
-
-Finderda oçiş
-Открыть в Finder
-Open in Finder
-
-Himoya
-Защита
-Protection
-
-Himoya devori
-Брандмауэр
-Firewall
-
-Holati
-Состояние
-State
-
-Faol jarayonlar yöq
-Активных процессов нет
-Nothing running
 
 Internet
 Интернет
 Internet
 
-Internet ulanişini tekşiriş kerak
-Проверьте подключение к интернету
-Check the internet connection
-
-Internet yöq
-Нет интернета
-No internet
-
-Işlayotganlari
-В работе
-At work
-
-Kerak bölganda avtomatik böşaydi
-Освобождается автоматически
-Freed automatically when needed
-
-Keçikiş %@ ms
-Задержка %1 мс
-Delay %1 ms
-
-Kirayotgani
-Поступает
-Coming in
-
 Lokal IP
 Локальный IP
 Local IP
-
-Mac tarmoqqa ulanmagan
-Mac не подключён к сети
-The Mac is not on a network
-
-Mac qizigan, tezligi pasaytirilgan
-Mac нагрелся, скорость снижена
-The Mac is hot, its speed is reduced
-
-Uyqu rejimini öçiriş
-Отключить режим сна
-Keep awake
 
 Ölçanmoqda
 Измерение
 Measuring
 
-Töliq zaryadlaşlar soni
-Число полных зарядок
-Number of full charges
-
-Nusxa oliş kerak
-Нужна копия
-Back it up
-
-Nusxalar
-Копии
-Copies
-
-Keraksiz
-Лишнее
-Junk
-
-Protsessor %@
-Процессор %1
-Processor %1
-
 Qayta ulaş
 Переподключить
 Reconnect
-
-Qurilma yöq
-Нет устройств
-No devices
 
 Qurilmalar
 Устройства
 Devices
 
-Quvvat sarfi
-Расход
-Power use
-
-Quvvatni tejaş
-Экономия
-Low power
-
 Router
 Роутер
 Router
 
-Savat böş
-Корзина пуста
-The Trash is empty
-
-Savatda %@
-В Корзине %1
-%1 in the Trash
-
-Savatni oçiş
-Открыть Корзину
-Open the Trash
-
-Sikl
-Циклы
-Cycles
-
 Siqilgan
 Сжато
 Compressed
-
-Siğim
-Ёмкость
-Capacity
 
 Taşqi IP
 Внешний IP
@@ -3983,10 +3687,6 @@ Tekşirilmagan
 Не проверено
 Not checked
 
-Tizim sozlamasini oçiş
-Открыть настройки системы
-Open System Settings
-
 Ulanmoqda…
 Подключение…
 Connecting…
@@ -3994,34 +3694,6 @@ Connecting…
 Serverlarni töxtatiş
 Остановить серверы
 Stop the servers
-
-Xotira, %@ band
-Память, занято %1
-Memory, %1 in use
-
-Xotira, jami %@
-Память, всего %1
-Memory, %1 in all
-
-%@, yana %@ soniya
-%1, ещё %2 {2:секунда|секунды|секунд}
-%1, %2 more {2:second|seconds}
-
-Navbatda
-Далее
-Up next
-
-Bir neça yuz MB yuklanadi
-Будет загружено несколько сотен МБ
-Uses a few hundred MB
-
-Yangisiga nisbatan
-По сравнению с новой
-Compared with a new one
-
-Yozilgan
-Записано
-Written
 
 Yuklab oliş
 Загрузка
@@ -4031,65 +3703,17 @@ Zaxira
 Запас
 Cached
 
-disk band edi
-был занят диск
-the disk was busy
-
-ekran öçişini ham bloklamoqda
-блокирует и отключение экрана
-blocks display sleep too
-
-macOS maʼlumotiga köra almaştiriş kerak
-По данным macOS, нужна замена
-macOS reports it needs replacing
-
-uyqu rejimini bloklamoqda
-блокирует режим сна
-is blocking sleep
-
-xotira yetmadi
-не хватило памяти
-memory ran out
-
-Cubeam menyu qatorida paydo böladi
-Cubeam появится в строке меню
-Cubeam will appear in the menu bar
-
-Çiqayotgani
-Расходуется
-Going out
-
 Tezlik ölçanmadi
 Скорость не измерена
 Speed was not measured
-
-Diskka jami yozilgan maʼlumot
-Всего записано на диск
-Total written to the disk
-
-Şundan %@ Cubeam orqali köçirilgan
-Из них %1 перемещено через Cubeam
-%1 of it was moved by Cubeam
 
 Belgi yonidagi son
 Число рядом со значком
 Number beside the icon
 
-Ikkinçi bölakni tanlang
-Выберите вторую часть
-Choose the second part
-
-Örnini almaştiriş uçun ikkita bölakni tanlang
-Выберите две части, чтобы поменять их местами
-Choose two parts to swap them
-
 Cubeam sozlamalarida qayta yoqiladi
 Включается снова в настройках Cubeam
 Can be turned on again in Cubeam settings
-
-Kub bölaklari
-Части куба
-Parts of the cube
 
 %@ ta unutilgan server xotirani egallamoqda
 Память занимают забытые серверы: %1
@@ -4098,10 +3722,6 @@ Parts of the cube
 %@, avtomatik yakunlanadi
 %1, завершится автоматически
 %1, ends automatically
-
-1 hafta
-Неделя
-1 week
 
 5 daqiqa
 5 минут
@@ -4182,10 +3802,6 @@ case %1%
 Jönatiş
 Отдача
 Upload
-
-Internetdan köp foydalanayotgan ilova yöq
-Приложений с большим трафиком нет
-No app is using much internet
 
 Tozalaş musiqasi
 Музыка очистки
@@ -5474,5 +5090,605 @@ No files found
 Papka aniqlanmadi
 Папка не определена
 The folder was not identified
+
+Mac tinç işlayapti
+Mac работает спокойно
+The Mac is running calmly
+
+Bluetooth uçun ruxsat yöq
+Нет доступа к Bluetooth
+No access to Bluetooth
+
+Tizim sozlamalarida Maxfiylik bölimidan yoqiş kerak
+Включается в Системных настройках, раздел «Конфиденциальность»
+Allowed in System Settings, under Privacy
+
+%@ ulanmadi
+%1: не удалось подключить
+%1 did not connect
+
+%@ uzilmadi
+%1: не удалось отключить
+%1 did not disconnect
+
+Qurilma yoqilgan va yaqin bölişi kerak
+Устройство должно быть включено и рядом
+The device has to be on and nearby
+
+Kunlar
+Дни
+Days
+
+Oylar
+Месяцы
+Months
+
+Uy
+Дом
+Home
+
+Işxona
+Работа
+Work
+
+Kafe
+Кафе
+Café
+
+Boşqa joy
+Другое
+Elsewhere
+
+Oylik çegara
+Лимит на месяц
+Monthly limit
+
+Kamaytiriş
+Уменьшить
+Less
+
+Köpaytiriş
+Увеличить
+More
+
+Nomini özgartiriş
+Изменить название
+Rename
+
+sarflandi
+израсходовано
+used
+
+%@ sarflandi
+%1 израсходовано
+%1 used
+
+Şu oy
+Этот месяц
+This month
+
+Internet sifati
+Качество связи
+Connection quality
+
+Yaxşi
+Хорошее
+Good
+
+Signal kuçsiz
+Слабый сигнал
+Weak signal
+
+Tezligi
+Скорость
+Speed
+
+Uzilgan
+Отключено
+Disconnected
+
+Modem rejimi
+Режим модема
+Personal Hotspot
+
+Javob bermayapti
+Не отвечает
+Not responding
+
+Mobil aloqa
+Мобильная связь
+Mobile network
+
+Provayder
+Провайдер
+Provider
+
+Işlayapti
+Работает
+Working
+
+%@ yopilsinmi?
+Закрыть %1?
+Close %1?
+
+Nusxa olindi
+Скопировано
+Copied
+
+%@, nusxa oliş
+%1, скопировать
+Copy %1
+
+%@-yil
+%1 год
+%1
+
+Oldingi
+Назад
+Previous
+
+Keyingi
+Вперёд
+Next
+
+Tanlovni bekor qiliş
+Сбросить выбор
+Clear the choice
+
+Eng köp işlatgani
+Больше всего трафика
+Used the most
+
+Hozirgi holatga qaytiş
+Вернуться к текущему
+Back to now
+
+5 daqiqa oldin
+5 минут назад
+5 minutes ago
+
+Jami %@ %@
+Всего %1 %2
+%1 %2 in all
+
+Faol
+Активен
+Active
+
+Tinç
+Спокоен
+Calm
+
+Diskka köçirilgan xotira
+Память, перенесённая на диск
+Memory moved to the disk
+
+Bekor ilovalar
+Без дела: программы
+Idle apps
+
+Bekor serverlar
+Без дела: серверы
+Idle servers
+
+Serverlar töxtatilsinmi?
+Остановить серверы?
+Stop the servers?
+
+Şu hafta qöşildi
+Добавилось за неделю
+Added this week
+
+%@ʼni çiqariş
+Извлечь %1
+Eject %1
+
+Yozilyapti
+Запись
+Writing
+
+Jami yozilgan
+Записано
+Written
+
+Salomatligi
+Состояние
+Health
+
+%@, %@ böş
+%1, %2
+%1, %2 free
+
+Bugun, %@ böş
+Сегодня свободно %1
+Today, %1 free
+
+%@ʼni uziş
+Отключить %1
+Disconnect %1
+
+%@ʼni ulaş
+Подключить %1
+Connect %1
+
+Batareyani eng köp sarflayotgani
+Больше всего тратят батарею
+Using the most battery
+
+Batareya salomatligi
+Состояние батареи
+Battery health
+
+%@ sikl
+%1 {1:цикл|цикла|циклов}
+%1 {1:cycle|cycles}
+
+Çap quloqçin
+Левый наушник
+Left earbud
+
+Öng quloqçin
+Правый наушник
+Right earbud
+
+Quti
+Футляр
+Case
+
+Uyqu rejimini bloklamoqda
+Не даёт Mac уснуть
+Keeping the Mac awake
+
+%@ ta server
+%1 {1:сервер|сервера|серверов}
+%1 {1:server|servers}
+
+%@ töxtatilsinmi?
+Остановить %1?
+Stop %1?
+
+Unga ulangan saytlar işlamay qoladi
+Связанные сайты перестанут работать
+Sites that use it will stop working
+
+Kodga tegilmaydi
+Код останется как есть
+The code is not touched
+
+%@ʼni töxtatiş
+Остановить %1
+Stop %1
+
+Macʼni uxlatiş
+Усыпить Mac
+Put the Mac to sleep
+
+%@, tafsilot
+%1, подробнее
+%1, details
+
+Böşatilyapti
+Освобождается
+Freeing
+
+%@ böşadi
+Освобождено %1
+%1 freed
+
+%@ %@ böşatiş
+Освободить %1 %2
+Free %1 %2
+
+böş
+свободно
+free
+
+%@ tozalaş
+Очистить %1
+Clean up %1
+
+Zaryadli qurilma yöq
+Нет устройств с зарядом
+No devices with a battery
+
+Uyqu rejimini bloklaş
+Не давать уснуть
+Keep awake
+
+Öçirilguniça
+До отключения
+Until turned off
+
+%@ gaça
+До %1
+Until %1
+
+Uyqu rejimiga ruxsat beriş
+Разрешить сон
+Allow sleep
+
+Disk tozalanyapti
+Диск очищается
+Cleaning the disk
+
+Xotira yetişmayapti: %@
+Не хватает памяти: %1
+Memory is short: %1
+
+%@ %@ xotira oldi
+%1 занимает ещё %2 памяти
+%1 took %2 of memory
+
+Zaryadlagiç kuçsiz: %@
+Слабое зарядное: %1
+Weak charger: %1
+
+Zaryadlagiç kuçsiz
+Слабое зарядное устройство
+Weak charger
+
+%@ zaryadi tugayapti
+%1: заряд на исходе
+%1 is running low
+
+%@ Macʼni band qilyapti
+%1 нагружает Mac
+%1 is keeping the Mac busy
+
+Hozirgina %@ oldi
+Только что занято ещё %1
+Took %1 just now
+
+Bir soatda %@ %@ oşdi
+За час прибавилось %1 %2
+Grew by %1 %2 in an hour
+
+%@ kundan beri oçiq
+Открыто уже %1 {1:день|дня|дней}
+Open for %1 {1:day|days}
+
+%@ da %@ soniya qotgan
+В %1 завис на %2 {2:секунду|секунды|секунд}
+Frozen at %1 for %2 {2:second|seconds}
+
+jami %@
+всего %1
+%1 in all
+
+%@ %@ soniyadan beri band
+%1 занят уже %2 {2:секунду|секунды|секунд}
+%1 busy for %2 {2:second|seconds}
+
+%@ %@dan beri band
+%1 занят уже %2
+%1 busy for %2
+
+Eng yuqorisi %@
+Максимум %1
+Peak %1
+
+Internet uzildi: %@
+Нет интернета: %1
+No internet: %1
+
+Internet uzildi: kabel
+Нет интернета: кабель
+No internet: cable
+
+Internet uzildi: Wi‑Fi
+Нет интернета: Wi‑Fi
+No internet: Wi‑Fi
+
+Internet uzildi: router
+Нет интернета: роутер
+No internet: router
+
+Internet uzildi: mobil aloqa
+Нет интернета: сотовая связь
+No internet: mobile network
+
+Internet uzildi: provayder
+Нет интернета: провайдер
+No internet: provider
+
+Internet uzildi
+Нет интернета
+No internet
+
+Kabel uzilgan
+Кабель отключён
+The cable is out
+
+Kabelni tekşiring
+Проверьте кабель
+Check the cable
+
+%@ uzilgan
+%1: отключено
+%1 is disconnected
+
+%@ʼni tekşiring
+Проверьте %1
+Check %1
+
+Wi‑Fi uzilgan
+Wi‑Fi отключён
+Wi‑Fi is disconnected
+
+%@ javob bermayapti
+%1 не отвечает
+%1 is not responding
+
+Router javob bermayapti
+Роутер не отвечает
+The router is not responding
+
+Routerni öçirib yoqing
+Перезапустите роутер
+Turn the router off and on
+
+Mobil aloqa yöq
+Нет сотовой связи
+No mobile network
+
+Provayderda uziliş
+Сбой у провайдера
+The provider is down
+
+Hozirgina uzildi
+Только что пропал
+Went down just now
+
+Internet javob bermayapti
+Интернет не отвечает
+The internet is not responding
+
+1 daqiqa
+1 минута
+1 minute
+
+Hozirgina ulandi
+Только что подключено
+Joined just now
+
+%@dan beri
+Уже %1
+For %1
+
+Server
+Сервер
+Server
+
+%@, %@ oçiq
+%1, открыт %2
+%1, open for %2
+
+Yanvar
+Январь
+January
+
+Fevral
+Февраль
+February
+
+Mart
+Март
+March
+
+Aprel
+Апрель
+April
+
+May
+Май
+May
+
+Iyun
+Июнь
+June
+
+Iyul
+Июль
+July
+
+Avgust
+Август
+August
+
+Sentabr
+Сентябрь
+September
+
+Oktabr
+Октябрь
+October
+
+Noyabr
+Ноябрь
+November
+
+Dekabr
+Декабрь
+December
+
+Du
+Пн
+Mo
+
+Se
+Вт
+Tu
+
+Ço
+Ср
+We
+
+Pa
+Чт
+Th
+
+Ju
+Пт
+Fr
+
+Şa
+Сб
+Sa
+
+Ya
+Вс
+Su
+
+Yakşanba
+Воскресенье
+Sunday
+
+Duşanba
+Понедельник
+Monday
+
+Seşanba
+Вторник
+Tuesday
+
+Çorşanba
+Среда
+Wednesday
+
+Payşanba
+Четверг
+Thursday
+
+Juma
+Пятница
+Friday
+
+Şanba
+Суббота
+Saturday
+
+Ortiqça
+Лишнее
+Unneeded
+
+Rasm va video
+Фото и видео
+Photos and videos
+
+%@ oldin uzildi
+Пропал %1 назад
+Went down %1 ago
+
+%@ kelyapti, %@ ketyapti
+Поступает %1, уходит %2
+%1 coming in, %2 going out
+
+%@ga yetadi
+Хватит на %1
+%1 left
+
+Himoya devori öçiq
+Брандмауэр выключен
+The firewall is off
 """#
 }

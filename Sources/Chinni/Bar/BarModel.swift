@@ -42,7 +42,7 @@ final class BarModel {
     /// The last time the Mac did not answer, as far back as the short line goes.
     private(set) var freeze: Freeze?
     @ObservationIgnored private var seenFreeze = Date.distantPast
-    var stretch = Stretch.minutes { didSet { if stretch != oldValue { peek = nil; if pin.map({ now.timeIntervalSince($0.at) > stretch.rawValue }) == true { hold(nil) } } } }
+    var stretch = Stretch.minutes { didSet { if stretch != oldValue { peek = nil; if pin.map({ now.timeIntervalSince($0.at) > stretch.rawValue }) == true { hold(nil) }; lookBack(isNew: true) } } }
     private(set) var history: DiskHistory
     /// The free space of the last eight days, and the day under the pointer.
     var week: [DiskHistory.Day] { let from = DiskHistory.day() - 7; return history.days.filter { $0.day >= from } }
@@ -400,6 +400,8 @@ final class BarModel {
 
     /// The app as it is now, if it is still open and may be closed from here.
     func running(_ p: Program) -> Program? {
+        // Claude Code has no window to close: its sessions are asked to end, as they are on the page of the projects.
+        if p.tool == .claude { return claudes.isEmpty ? nil : vitals?.programs.first { $0.id == p.id } }
         guard p.canClose else { return nil }
         #if DEBUG
         if isPretending { return vitals?.programs.first { $0.id == p.id } }
@@ -451,16 +453,31 @@ final class BarModel {
     }
 
     #if DEBUG
-    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, junk: JunkNote?, idle: [Idler], seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum]) {
+    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, junk: JunkNote?, idle: [Idler], seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum],
+              book: NetworkBook = NetworkBook(), owners: [(owner: DiskOwner, size: Int64)] = [], grown: [Running.ID: Int64] = [:]) {
         isPretending = true
         isOpen = true
         self.history = history; self.growers = growers
         self.slow = slow; self.trash = trash; self.junk = junk; waiting = trash / 2
         madeUp = (seconds, moment)
         now = .now
+        self.book = book; self.grown = grown
+        live.forgetSums()
+        live.take(spent: book.now?.use.bytes ?? 0, today: book.now.map { book.use(of: $0.network.id, in: NetworkBook.days(of: .day)).bytes } ?? 0)
+        live.take(written: 12.4e6)
         live.begin(seconds.suffix(330), moment: moment)
         beat()
         show(v, idle: idle, isWhole: true)
+        pulsing = Task { [weak self] in
+            while !Task.isCancelled, let self, let v = self.vitals {
+                var p = Pulse()
+                p.load = v.load.total; p.cores = v.load.cores; p.memory = v.memory; p.down = v.network.down; p.up = v.network.up
+                self.now = .now
+                self.live.take(p)
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
+        count(owners)
         speak(atOnce: true)
     }
     /// Does to the made-up Mac what would be done to a real one.
@@ -487,6 +504,7 @@ final class BarModel {
         cursor = nil; peek = nil; pin = nil; past = nil; day = nil
         self.page = page
         sort(again: true)
+        defer { lookBack(isNew: true) }
         if let second {
             stretch = now.timeIntervalSince(second.at) > Stretch.minutes.rawValue ? .hour : .minutes
             hold(second)
@@ -576,7 +594,19 @@ final class BarModel {
         return app
     }
 
+    /// Whom to ask when Claude Code is to stop.
+    private var claudes: [Running.ID] { (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .claude }.flatMap(\.heads) }
+
     func quit(_ p: Program) {
+        if p.tool == .claude {
+            let ids = claudes
+            #if DEBUG
+            if isPretending { pretend(without: [p.id]); return }
+            #endif
+            closing.insert(p.id)
+            Task { await end(ids, BarText.name(p)); closing.remove(p.id) }
+            return
+        }
         guard p.canClose else { return }
         let name = BarText.name(p)
         hold(nil)
