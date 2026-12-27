@@ -40,45 +40,42 @@ struct InsideList: View {
         Text(app.inside.query.isEmpty ? tr("Fayllar qolmadi") : tr("“\(app.inside.query)” topilmadi")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 60)
     }
 
-    @ViewBuilder private func rows(_ groups: [InsideGroup]) -> some View {
-        if list == .reason(.copies), app.inside.query.isEmpty { CopiesList(model: app[.copies]).mask(ListFade()) } else {
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(groups) { g in
-                        let isOpen = !app.inside.folded.contains(g.id)
-                        if list == .all, part != .disk { GroupBar(group: g, isOpen: isOpen) }
-                        if isOpen { InsideRows(group: g).padding(.leading, list == .all && part != .disk ? 20 : 0) }
-                    }
+    private func rows(_ groups: [InsideGroup]) -> some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(groups) { g in
+                    let isOpen = !app.inside.folded.contains(g.id)
+                    if list == .all, part != .disk { GroupBar(group: g, isOpen: isOpen) }
+                    if isOpen { InsideRows(group: g).padding(.leading, list == .all && part != .disk ? 20 : 0) }
                 }
-                // The last row can be brought above the button.
-                .padding(.bottom, 64)
             }
-            .modifier(KeyWalk(rows: { stops(groups) }, press: press, look: { id in app.lists(part).contains { app[$0].look(id) } }, fold: { id, on in app.lists(part).forEach { app[$0].unfold(id, on) } }))
-            .mask(ListFade())
-            // Parted anew it starts at the top.
-            .id(app.inside.way)
+            // The last row can be brought above the button.
+            .padding(.bottom, 64)
         }
+        .modifier(KeyWalk(rows: { stops(groups) }, press: press, look: { id in app.lists(part).contains { app[$0].look(id) } }, fold: { id, on in app.lists(part).forEach { app[$0].unfold(id, on) } }))
+        .mask(ListFade())
+        // Parted anew it starts at the top.
+        .id(app.inside.way)
     }
 
     private func stops(_ groups: [InsideGroup]) -> [KeyRow] {
         groups.filter { !app.inside.folded.contains($0.id) }.flatMap { g -> [KeyRow] in
             if !g.nodes.isEmpty { return g.nodes.filter(\.canOpen).map { KeyRow("\($0.id)") } }
             if !g.projects.isEmpty { return g.projects.filter { $0.blocked == nil }.map { KeyRow($0.id) } }
-            return g.apps.isEmpty ? g.items.filter { $0.verdict != .blocked }.map { KeyRow($0.id) } : KeyRow.of(g.apps, in: app[g.section])
+            return g.items.filter { $0.verdict != .blocked }.map { KeyRow($0.id) }
         }
     }
     private func press(_ id: String) {
         switch part {
         case .disk: if let node = app.map.things.first(where: { "\($0.id)" == id }) { LayerRow.open(node, in: app) }
         case .ice: app.freezer.projects?.first { $0.id == id }.map(app.freezer.toggle)
-        // A file that is on both lists is ticked on the one it is shown on.
-        default: app.lists(part).first { s in app[s].items.contains { $0.id == id } && !(s == .large && app[.copies].piles.contains { $0.items.contains { $0.id == id } }) }.map { app[$0].press(id) }
+        default: app.main(part).press(id)
         }
     }
 }
 
 /// A file as macOS shows it on the space bar, from whichever list it is.
-private struct Looks: ViewModifier {
+struct Looks: ViewModifier {
     let sections: [Section]
     @Environment(AppModel.self) private var app
     func body(content: Content) -> some View {
@@ -94,13 +91,12 @@ private struct InsideRows: View {
         let model = app[group.section]
         if !group.nodes.isEmpty { ForEach(group.nodes) { LayerRow(node: $0) } }
         else if !group.projects.isEmpty { ForEach(group.projects) { ProjectRow(item: $0) } }
-        else if !group.apps.isEmpty { ForEach(group.apps) { AppRow(model: model, app: $0) } }
         else { ForEach(group.items) { ItemRow(model: model, item: $0, nested: false) } }
     }
 }
 
 /// The names of the columns. A press on one puts the rows in its order.
-private struct Columns: View {
+struct Columns: View {
     let part: CubePart
     let sections: [Section]
     let groups: [InsideGroup]

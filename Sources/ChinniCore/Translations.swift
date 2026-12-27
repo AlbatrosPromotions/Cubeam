@@ -3427,10 +3427,6 @@ Bir yildan beri oçilmagan
 Не открывали больше года
 Not opened for a year
 
-Şu oyda oçilgan
-Открывали в этом месяце
-Opened this month
-
 Şu oyda
 За этот месяц
 This month
@@ -3482,10 +3478,6 @@ Compressed projects
 %@ işlatilmayapti
 Не используется %1
 %1 not in use
-
-%@ katta fayl aniqlandi
-Найдено больших файлов: %1
-%1 of large files found
 
 %@ ta eski loyiha aniqlandi
 Найдено старых проектов: %1
@@ -5462,6 +5454,22 @@ Kuniga örtaça %@ joy egallanmoqda
 Diskda böş joy kamayganda xabar yuboriladi
 Уведомление придёт, когда на диске станет мало места
 You will be notified when the disk runs low on space
+
+%@ ta fayl
+%1 {1:файл|файла|файлов}
+%1 {1:file|files}
+
+%@ ta qoldiq
+%1 {1:остаток|остатка|остатков}
+%1 {1:leftover|leftovers}
+
+Ilovalar topilmadi
+Приложения не найдены
+No apps found
+
+Fayllar topilmadi
+Файлы не найдены
+No files found
 
 Papka aniqlanmadi
 Папка не определена

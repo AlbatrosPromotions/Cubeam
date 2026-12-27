@@ -478,8 +478,10 @@ Boʻlak ochilganda u oldinga chiqib, sabablari boʻyicha yana kubga boʻlinadi. 
 - `InsideModel`: nima ochiq (`list`), roʻyxat qanday boʻlingan (`way`: sababi, turi, eskiligi), qidiruv. `facts` kubga, `names` soʻzlarga, `rows` roʻyxatga beradi. Qatorlar faqat biror narsa oʻzgarganda qayta yigʻiladi.
 - Ochiq roʻyxat `InsideView` ga `CubeRoom` dan beriladi. Uni ichkarida oʻqisang, `current` bilan birga oʻzgarganda sahifa eskicha qolib, kub chetga ketib qoladi (shunday boʻlgan).
 - `InsideBody`: boʻlaklarning joyi, ochilishi va nomlarning oʻrni. Chap va oʻng har doim bir xil: `Chinni --inside` 370 dan ortiq holatni toʻrt xil oynada tekshiradi, `InsideTests` shuni yurgizadi. Boʻlaklar yoki sarlavha joyini oʻzgartirsang, avval shuni yurgiz.
+- "Ilovalar" va "Katta fayllar" boʻlaklarga boʻlinmaydi (`CubePart.opensAsList`): odam ularga roʻyxatni koʻrgani kiradi. `FlatListView` butun kubning yonida (`stand = .beside`, boʻlagi sal chiqib turadi) bitta roʻyxat koʻrsatadi, sabablar uning ustidagi soʻzlar (`InsideModel.only`). Nima koʻrinishi, tartibi va soni `ChinniCore/FlatList.swift` da, sinovi `FlatListTests`. "Bir oy oçilmagan" ichida yarim yilliklari ham bor. Birinchi tekshirishda va macOS ruxsat bermaganda oldingidek yolgʻiz boʻlak turadi (`AppModel.isListed`).
+- "Hammasi" ustida umumiy belgi yoʻq: bir bosishda butun Mac belgilanib qolardi. Ketgan ilovalar roʻyxat tepasida bitta qator, saralash uni siljitmaydi, qidiruv esa ichini ham koʻradi va oʻzi ochadi.
 - Muzlatgichda muz oldinda turadi, shuning uchun ikkala sabab ham joyida qoladi, biri boʻsh boʻlsa ham.
-- Sinash: `CHINNI_WALK=<boʻlim>:look|results|clean|done|erase|emptied`, `CHINNI_LIST=all|rest|ice|<sabab>`, `CHINNI_WAY=kind|age|reason`, `CHINNI_QUERY`, `CHINNI_CONFIRM` (tasdiq oynasi), `CHINNI_TIMES=60` (hajmlarni kattalashtiradi).
+- Sinash: `CHINNI_WALK=<boʻlim>:look|results|clean|done|erase|emptied`, `CHINNI_LIST=all|rest|ice|<sabab>` (Ilovalar va Katta fayllarda roʻyxat ustidagi soʻz), `CHINNI_WAY=kind|age|reason`, `CHINNI_QUERY`, `CHINNI_CONFIRM` (tasdiq oynasi), `CHINNI_TIMES=60` (hajmlarni kattalashtiradi).
 - Oʻlchov (M1 Pro, 1120×740, debug): tinch turganda 1,2–1,3 % va grafikadan 1,6–2,4 %, uxlaganda nol. 20 000 qatorli roʻyxat odatdagi aylantirishda kadr tashlamaydi.
 
 ### Disk tarixi, qidiruv va yordamchi ham shu xonada

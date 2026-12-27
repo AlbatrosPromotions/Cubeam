@@ -17,6 +17,8 @@ struct KeyRow: Equatable {
 extension EnvironmentValues {
     /// The row the keys are at, nil while only the pointer is used.
     @Entry var keyRow: String?
+    /// A list that is only looked at for a while, such as while its things go, takes no keys.
+    @Entry var isAtRest = false
 }
 
 /// ↑ and ↓ walk through a list, Return ticks the row, Space shows the file or ticks what cannot be shown, → and ← open and close it. Nothing shows until the first key.
@@ -32,12 +34,13 @@ struct KeyWalk: ViewModifier {
     var enter: Int?
     @State private var at: String?
     @FocusState private var hasKeys: Bool
+    @Environment(\.isAtRest) private var isAtRest
 
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
             content
                 .environment(\.keyRow, hasKeys ? at : nil)
-                .focusable()
+                .focusable(!isAtRest)
                 .focusEffectDisabled()
                 .focused($hasKeys)
                 .onKeyPress(.downArrow) { move(1, proxy) }
@@ -57,6 +60,7 @@ struct KeyWalk: ViewModifier {
                 }
         }
         .onAppear { if enter == nil { hasKeys = true } }
+        .onChange(of: isAtRest) { if isAtRest { at = nil } else if enter == nil { hasKeys = true } }
         .onChange(of: enter) {
             at = rows().first?.id
             hasKeys = true
