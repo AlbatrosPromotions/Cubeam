@@ -84,6 +84,8 @@ public struct OriginWitness: Codable, Sendable {
             w.days[st.st_mtimespec.tv_sec / 86_400, default: 0] += 1
             if let m = Marks.origin(p) { w.marks[m, default: 0] += 1 }
             if let a = Marks.agent(p) { w.agents[a, default: 0] += 1 }
+            // A note for a browser is about the program that left it there, and is judged on its own: it says nothing of the folder.
+            if p != path, p.contains("/NativeMessagingHosts/"), p.hasSuffix(".json") { continue }
             guard budget > 0, st.st_size > 0, let f = FileHandle(forReadingAtPath: p) else { continue }
             defer { try? f.close() }
             guard let d = try? f.read(upToCount: min(500_000, budget)) else { continue }

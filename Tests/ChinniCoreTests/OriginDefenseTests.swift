@@ -99,6 +99,11 @@ import Testing
         try write("deep/er/plain.txt", Data("nothing".utf8))
         var w = OriginWitness.read(root.path, names: names)
         #expect(w.files == 5 && w.read == 5 && w.named == ["com.foo.bar": 2] && w.secrets.isEmpty && w.works.isEmpty && w.repositories.isEmpty && !w.isUnreadable)
+        // A password manager that stays has left its note in a browser that is gone (Bitwarden and Brave in the exam).
+        try write("NativeMessagingHosts/com.zoo.aaa.json", Data(#"{"path":"/Applications/x","name":"com.zoo.aaa"}"#.utf8))
+        w = OriginWitness.read(root.path, names: names); #expect(w.files == 6 && w.named == ["com.foo.bar": 2])
+        #expect(OriginWitness.read(root.path + "/NativeMessagingHosts/com.zoo.aaa.json", names: names).named == ["com.zoo.aaa": 1])
+        try s.fm.removeItem(at: root.appending(path: "NativeMessagingHosts"))
         try write("my.pem", Data("-----BEGIN PRIVATE KEY-----".utf8)); try write("house.blend", Data([1])); try write("code/.git/HEAD", Data("ref".utf8))
         w = .read(root.path, names: names, atWork: [.init(line: ["/x/a"], places: [root.path + "/deep"]), .init(line: ["/x/b"], places: [root.path + "2"])])
         #expect(w.secrets == ["my.pem"] && w.works == ["house.blend"] && w.repositories.count == 1 && w.atWork == [["/x/a"]])
