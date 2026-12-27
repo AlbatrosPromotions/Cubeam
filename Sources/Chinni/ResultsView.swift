@@ -131,6 +131,10 @@ struct ConfirmSheet: View {
             Text(title(items, size, direct, anew, isAll)).display(.medium).contentTransition(.numericText())
             Text(items.isEmpty ? tr("Belgilasangiz, şu yerda çiqadi.") : reason(items, direct, anew, isAll))
                 .font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            // Said beforehand: a password window that nobody expects frightens.
+            if items.contains(where: \.asksPassword) {
+                Label(tr("macOS parolingizni söraydi. Cubeam uni körmaydi."), systemImage: "lock").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
+            }
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                     ForEach(parts) { part in
@@ -478,7 +482,7 @@ struct AppRow: View {
                         let isFree = model.isFree(item)
                         Tick(isOn: isFree && model.selection.contains(item.id), enabled: item.verdict != .blocked && isFree)
                         Text(item.fullName).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
-                        Text(item.goesOnlyWith == nil ? item.note.text : item.note.text + ", " + tr("faqat ilova bilan")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
+                        Text([item.note.text, item.goesOnlyWith == nil ? nil : tr("faqat ilova bilan"), item.asksPassword ? tr("parol söraladi") : nil].compactMap { $0 }.joined(separator: ", ")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
                         Spacer()
                         Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
                     }

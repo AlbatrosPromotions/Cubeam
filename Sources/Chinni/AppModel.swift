@@ -563,6 +563,7 @@ final class AppModel {
         }
         assistant.app = self
         ledger = TrashLedger.load(TrashLedger.file(in: workspace, id: BarControl.mainID))
+        if workspace.trashOverride == nil { Task.detached { Asking.finishMoving() } }
         refresh()
         Task { await openHistory() }
         Task { await openLooks() }
@@ -1099,7 +1100,7 @@ final class AppModel {
     }
 
     private func clean(_ section: Section, _ asked: [CleanItem], again: Bool, forGood: Bool = false) {
-        let model = self[section], items = CleanItem.once(asked)
+        let model = self[section], items = CleanItem.inOrder(CleanItem.once(asked)), asking = items.filter(\.asksPassword)
         guard !items.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         let meter = EraseMeter(items, at: Self.uptime)
@@ -1118,6 +1119,8 @@ final class AppModel {
             let known = outcome.failures.count
             // Things that went but for a part, apps that would not go, and the places that are empty now.
             var partly = 0, staying: [String: any Error] = [:], emptied: Set<String> = []
+            // macOS asks for the password once, so all that needs it goes in one move.
+            var asked: [String: Result<Removed, any Error>]?
             let began = Date()
             // Told to the screen a few times a second at most: there may be thousands of small things.
             var untold: (ids: Set<String>, size: Int64) = ([], 0), told = Date()
@@ -1127,7 +1130,14 @@ final class AppModel {
                 do {
                     // An app that stays needs what it keeps.
                     if case .trace(let t) = item.kind, let why = staying[t.bundleID] { throw why }
-                    let r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
+                    let r: Removed
+                    if asking.contains(where: { $0.id == item.id }) {
+                        if asked == nil {
+                            let all = asking.filter { if case .trace(let t) = $0.kind { staying[t.bundleID] == nil } else { true } }
+                            asked = Dictionary(uniqueKeysWithValues: zip(all.map(\.id), await Task.detached(priority: .userInitiated) { await remover.moveToTrash(asking: all) }.value))
+                        }
+                        r = try (asked?[item.id] ?? .failure(SafetyError.missing)).get()
+                    } else { r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value }
                     outcome.removed.append(r)
                     gone.insert(item.id)
                     if case .trace = item.kind { emptied.formUnion(r.moves.map(\.from.path)) }
@@ -1246,7 +1256,9 @@ final class AppModel {
         }
     }
     private static func whyLost(_ failed: [(id: String, reason: SafetyError)]) -> Phrase {
-        failed.allSatisfy { $0.reason == .placeTaken }
+        failed.contains { $0.reason == .lockedPlace }
+            ? "\(failed.count) tasi Savatda qoldi. Himoyalangan joyga Cubeam qaytara olmaydi: Finderʼda uni Savatdan eski papkasiga sudrang"
+            : failed.allSatisfy { $0.reason == .placeTaken }
             ? "\(failed.count) tasi Savatda qoldi: örnida yangisi paydo bölgan"
             : "\(failed.count) tasini qaytarib bölmadi, ular Savatda turibdi"
     }

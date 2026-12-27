@@ -106,6 +106,17 @@ extension CleanItem {
     /// The memory of an app that is not here any more. Whoever puts the app in again finds everything as it was, so nothing ticks this row but the person's own hand on it.
     public var needsOwnTick: Bool { if case .trace(let t) = kind { t.isGone && t.sort == .inner } else { false } }
 
+    /// Only an administrator may take it from its folder, so macOS asks for the password.
+    public var asksPassword: Bool { switch kind { case .application: OriginLeaving.isLocked(url.path); case .trace(let t): t.sort == .guarded; default: false } }
+
+    /// macOS asks once for all that needs the password. Before those go the apps that need none, as the parts of an app follow it, and after them the rest.
+    public static func inOrder(_ items: [CleanItem]) -> [CleanItem] {
+        let asking = Set(items.lazy.filter(\.asksPassword).map(\.id))
+        func isApp(_ i: CleanItem) -> Bool { if case .application = i.kind { true } else { false } }
+        guard !asking.isEmpty else { return items }
+        return items.filter { isApp($0) && !asking.contains($0.id) } + items.filter { asking.contains($0.id) } + items.filter { !isApp($0) && !asking.contains($0.id) }
+    }
+
     /// What an app left lies in many places, and some of them may go by another way, as a cache does. nil when nothing is left of it.
     public func without(_ gone: Set<String>, lyingIn folders: Set<String>) -> CleanItem? {
         guard case .trace(let t) = kind else { return self }
@@ -153,6 +164,8 @@ public struct Workspace: Sendable {
     /// Where programs put temporary files. Only the real Mac and the sandbox name one.
     public var temporary: URL
     public var tools = DeveloperTools()
+    /// Moves to the Trash what only an administrator may move.
+    public var asking: Asking = .administrator
 
     public init(home: URL, applicationFolders: [URL], trashOverride: URL? = nil, tools: DeveloperTools = DeveloperTools()) {
         self.tools = tools
@@ -183,6 +196,7 @@ public struct Workspace: Sendable {
         var w = Workspace(home: root.appending(path: "home"),
                           applicationFolders: [root.appending(path: "Applications")],
                           trashOverride: root.appending(path: "Trash"), tools: .pretend(in: root))
+        w.asking = .pretend(in: real(root).appending(path: "Trash"))
         w.temporary = real(root).appending(path: "tmp")
         return w
     }

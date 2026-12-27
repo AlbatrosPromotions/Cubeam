@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 
 public struct Removed: Sendable, Equatable {
     /// One file or folder: where it was and where it is in the Trash.
@@ -48,8 +48,8 @@ public struct RemovalFailure: Sendable, Equatable {
     public init(item: CleanItem, reason: String, canRetry: Bool = false) { self.item = item; self.reason = reason; self.canRetry = canRetry }
     public init(item: CleanItem, _ error: any Error) {
         let canRetry = switch error as? SafetyError {
-        case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken: false
-        case .appIsRunning, .noPermission, .toolFailed, .inUse, nil: true
+        case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken, .lockedPlace: false
+        case .appIsRunning, .noPermission, .noPassword, .toolFailed, .inUse, nil: true
         }
         // macOS words its own errors in its own language and speaks of file names; what it comes to is that it did not let the app.
         let isForeign = [NSCocoaErrorDomain, NSPOSIXErrorDomain, NSOSStatusErrorDomain].contains((error as NSError).domain)
@@ -70,6 +70,7 @@ public struct Remover: Sendable {
     }
 
     public func moveToTrash(_ item: CleanItem) async throws -> Removed {
+        if item.asksPassword { return try await moveToTrash(asking: [item])[0].get() }
         try SafetyGuard(workspace).check(item)
         switch item.kind {
         case .worktree(let repository):
@@ -84,13 +85,7 @@ public struct Remover: Sendable {
         case .application(let id):
             if runningApps().contains(id) { throw SafetyError.appIsRunning }
         case .trace(let trace):
-            if runningApps().contains(where: { $0.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.appIsRunning }
-            // Somebody who took it away and put it in again wants it as it is.
-            if trace.isGone, trace.was.map(FileManager.default.fileExists) == true || AppScanner.bundles(in: workspace).contains(where: { $0.1.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.changedSinceScan("Ilova yana örnatilgan") }
-            // It still stands there: only what it does not miss may go without it, whatever was ticked.
-            let isAlone = !trace.isGone && AppScanner.bundles(in: workspace).contains { $0.1.lowercased() == trace.bundleID.lowercased() }
-            if isAlone, !trace.sort.goesAlone { throw SafetyError.changedSinceScan(Trace.onlyWithItsApp) }
-            return try await trash(item, trace, isAlone: isAlone)
+            return try await trash(item, trace, isAlone: try staysAlone(trace))
         case .developer:
             let owners = DeveloperScanner.place(of: item.url, in: workspace)?.owners ?? []
             if !runningApps().isDisjoint(with: owners) { throw SafetyError.appIsRunning }
@@ -125,7 +120,78 @@ public struct Remover: Sendable {
         case .largeFile: if OpenFiles.recent(for: item.url).workOn(item.url) { throw SafetyError.inUse }
         }
 
-        return Removed(item: item, trashed: try await trash(item.url, isApplication: { if case .application = item.kind { true } else { false } }()))
+        return Removed(item: item, trashed: try await trash(item.url))
+    }
+
+    /// Whether the app of these still stands there. Then only what it does not miss may go without it, whatever was ticked.
+    /// `going`: apps that leave in the same move.
+    private func staysAlone(_ trace: Trace, going: Set<String> = []) throws -> Bool {
+        let id = trace.bundleID.lowercased()
+        if runningApps().contains(where: { $0.lowercased() == id }) { throw SafetyError.appIsRunning }
+        let isHere = AppScanner.bundles(in: workspace).contains { $0.1.lowercased() == id }
+        // Somebody who took it away and put it in again wants it as it is.
+        if trace.isGone, isHere || trace.was.map(FileManager.default.fileExists) == true { throw SafetyError.changedSinceScan("Ilova yana örnatilgan") }
+        let isAlone = !trace.isGone && isHere && !going.contains(id)
+        if isAlone, !trace.sort.goesAlone { throw SafetyError.changedSinceScan(Trace.onlyWithItsApp) }
+        return isAlone
+    }
+
+    /// Apps and parts of apps that only an administrator may move, in one move, so that macOS asks for the password once. Nobody but macOS sees it.
+    /// Without the password all of them stay where they are. One answer for each, in the same order.
+    public func moveToTrash(asking items: [CleanItem]) async -> [Result<Removed, any Error>] {
+        var ready: [[Trace.Part]] = [], left: [[Trace.Part]] = [], why: [(any Error)?] = [], going: Set<String> = []
+        // First the apps: their parts may only go when they do.
+        func isApp(_ i: CleanItem) -> String? { if case .application(let id) = i.kind { id.lowercased() } else { nil } }
+        for i in items where isApp(i) != nil { if (try? SafetyGuard(workspace).check(i)) != nil, !runningApps().contains(where: { $0.lowercased() == isApp(i) }) { going.insert(isApp(i)!) } }
+        OpenFiles.anew()
+        for item in items {
+            var go: [Trace.Part] = [], stay: [Trace.Part] = [], reason: (any Error)?
+            do {
+                try SafetyGuard(workspace).check(item)
+                if let id = isApp(item) {
+                    guard going.contains(id) else { throw SafetyError.appIsRunning }
+                    go = [Trace.Part(path: item.url.path, size: item.size)]
+                } else if case .trace(let trace) = item.kind {
+                    let isAlone = try staysAlone(trace, going: going), owner = trace.owner()
+                    for set in trace.sets {
+                        do { go += try await confirmed(set, of: trace, owner, isAlone: isAlone) } catch {
+                            stay += set.filter { !Self.isGone(URL(filePath: $0.path)) }
+                            if reason == nil || !RemovalFailure(item: item, reason!).canRetry { reason = error }
+                        }
+                    }
+                } else { throw SafetyError.protectedPlace }
+            } catch { reason = error }
+            ready.append(go); left.append(stay); why.append(reason)
+        }
+        var moved: [String: URL] = [:], refusal: (any Error)?
+        let all = ready.joined().map { URL(filePath: $0.path) }
+        // What goes without a password after all is no reason to ask for one.
+        for url in all { if let to = try? await quietly(url) { moved[url.path] = to } }
+        let rest = all.filter { moved[$0.path] == nil }
+        if !rest.isEmpty {
+            let answer = await workspace.asking.move(rest)
+            for (from, to) in answer.moved { moved[from.path] = to }
+            refusal = answer.error
+        }
+        return items.indices.map { n in
+            let item = items[n], went = ready[n].filter { moved[$0.path] != nil }, stayed = left[n] + ready[n].filter { moved[$0.path] == nil && !Self.isGone(URL(filePath: $0.path)) }
+            let reason = went.count < ready[n].count ? Asking.why(refusal) : why[n]
+            guard !went.isEmpty else { return .failure(reason ?? SafetyError.missing) }
+            let moves = went.map { Removed.Move(from: URL(filePath: $0.path), to: moved[$0.path]!) }
+            guard case .trace(let trace) = item.kind else { return .success(Removed(item: item, moves: moves)) }
+            return .success(Removed(item: item.with(went, of: trace), moves: moves, refused: stayed.isEmpty ? nil : reason.map { RemovalFailure(item: item.with(stayed, of: trace), $0) }))
+        }
+    }
+
+    /// The last look at what has to go together: which of it is still there. Throws when any of it may not go now.
+    private func confirmed(_ set: [Trace.Part], of trace: Trace, _ owner: OriginContents.Owner, isAlone: Bool) async throws -> [Trace.Part] {
+        let there = set.filter { !Self.isGone(URL(filePath: $0.path)) }
+        for part in there {
+            let url = URL(filePath: part.path)
+            try trace.confirm(url, of: owner, in: workspace, isAlone: isAlone)
+            if OpenFiles.recent(for: url).workOn(url), await OpenFiles.isWorkedOn(url) { throw SafetyError.inUse }
+        }
+        return there
     }
 
     /// Back to where it was, all of it or nothing. What stands there now is never replaced.
@@ -140,6 +206,9 @@ public struct Remover: Sendable {
             guard isInTrash(SafetyGuard.canonical(m.to)) else { throw SafetyError.outsideAllowedArea }
             guard !m.isGone else { throw SafetyError.missing }
             guard Self.isGone(m.from) else { throw SafetyError.placeTaken }
+            // Finder can put it back, after the password.
+            let folder = m.from.deletingLastPathComponent().path
+            if access(folder, F_OK) == 0, access(folder, W_OK) != 0 { throw SafetyError.lockedPlace }
         }
         var done: [Removed.Move] = []
         do {
@@ -186,13 +255,7 @@ public struct Remover: Sendable {
         var moves: [Removed.Move] = [], gone: [Trace.Part] = [], left: [Trace.Part] = [], why: (any Error)?
         for set in trace.sets {
             do {
-                let there = set.filter { !Self.isGone(URL(filePath: $0.path)) }
-                for part in there {
-                    let url = URL(filePath: part.path)
-                    try trace.confirm(url, of: owner, in: workspace, isAlone: isAlone)
-                    if OpenFiles.recent(for: url).workOn(url), await OpenFiles.isWorkedOn(url) { throw SafetyError.inUse }
-                }
-                for part in there {
+                for part in try await confirmed(set, of: trace, owner, isAlone: isAlone) {
                     let url = URL(filePath: part.path)
                     moves.append(.init(from: url, to: try await trash(url)))
                     gone.append(part)
@@ -221,7 +284,9 @@ public struct Remover: Sendable {
         }
     }
 
-    private func trash(_ item: URL, isApplication: Bool = false) async throws -> URL {
+    private func trash(_ item: URL) async throws -> URL { do { return try await quietly(item) } catch { throw SafetyError.noPermission } }
+    /// Nobody is asked anything.
+    private func quietly(_ item: URL) async throws -> URL {
         let fm = FileManager.default
         if let folder = workspace.trashOverride {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -229,18 +294,10 @@ public struct Remover: Sendable {
             try fm.moveItem(at: item, to: target)
             return target
         }
-        do {
-            var result: NSURL?
-            try fm.trashItem(at: item, resultingItemURL: &result)
-            guard let url = result as URL? else { throw SafetyError.noPermission }
-            return url
-        } catch {
-            // App Store apps belong to the system; Finder can ask for the password.
-            if isApplication, let moved = try? await NSWorkspace.shared.recycle([item]), let url = moved[item] {
-                return url
-            }
-            throw SafetyError.noPermission
-        }
+        var result: NSURL?
+        try fm.trashItem(at: item, resultingItemURL: &result)
+        guard let url = result as URL? else { throw SafetyError.noPermission }
+        return url
     }
 
     static func isGone(_ url: URL) -> Bool {
