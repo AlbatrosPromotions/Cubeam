@@ -2,42 +2,39 @@ import Foundation
 
 public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     public var id: String { app.id }
+    /// For an app that is gone, everything it left as one thing.
     public var app: CleanItem
+    /// What it keeps outside itself and would make anew, a row for each purpose.
     public var leftovers: [CleanItem]
     public let bundleID: String
     /// When the person opened it last, as Finder says it. nil when macOS does not know.
     public var opened: Date?
+    /// What is left where it lies when the app goes.
+    public var stays: [Stay] = []
+    /// Dragged to the Trash some day, while what it kept elsewhere is still here.
+    public var isGone = false
     public var total: Int64 { app.size + leftovers.reduce(0) { $0 + $1.size } }
+    /// In how many places there is something of it.
+    public var places: Int { ([app] + leftovers).reduce(0) { if case .trace(let t) = $1.kind { $0 + t.count } else { $0 } } }
 }
 
 public struct AppScanner: Sendable {
-    static func leftoverFolders(in w: Workspace) -> [URL] {
-        ["Application Support", "Caches", "Preferences", "Containers", "Saved Application State",
-         "HTTPStorages", "WebKit", "Logs", "LaunchAgents", "Application Scripts", "Cookies"]
-            .map { w.library.appending(path: $0) }
-    }
-
     let workspace: Workspace
     let runningApps: Set<String>
     let ownBundleID: String?
-    public init(_ workspace: Workspace, runningApps: Set<String>, ownBundleID: String? = nil) {
+    /// Where the memory of earlier readings lies. Without one all is read anew.
+    let memory: URL?
+    public init(_ workspace: Workspace, runningApps: Set<String>, ownBundleID: String? = nil, memory: URL? = nil) {
         self.workspace = workspace
         self.runningApps = runningApps
         self.ownBundleID = ownBundleID
+        self.memory = memory
     }
 
     public func scan(progress: @escaping ProgressHandler) async throws -> [InstalledApp] {
-        let meter = ProgressMeter(progress)
-        let fm = FileManager.default
+        let meter = ProgressMeter(progress), running = runningApps, home = workspace.home.path
         let found = Self.bundles(in: workspace).filter { !$0.1.hasPrefix("com.apple.") && $0.1 != ownBundleID }
-        let ids = Set(found.map { $0.1.lowercased() })
-        var index: [(URL, String)] = []
-        for folder in Self.leftoverFolders(in: workspace) {
-            index += ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).map { ($0, folder.lastPathComponent) }
-        }
-        let candidates = index, running = runningApps
-        let copies = Dictionary(found.map { ($0.1.lowercased(), 1) }, uniquingKeysWith: +)
-        return try await concurrentMap(found) { url, id in
+        async let measured = concurrentMap(found) { url, id in
             meter.note(path: url.path)
             let isOpen = running.contains(id)
             let m = try TreeWalker.measure(url)
@@ -47,32 +44,30 @@ public struct AppScanner: Sendable {
             let app = CleanItem(url: url, kind: .application(bundleID: id), name: name, group: "Ilovalar",
                                 note: isOpen ? "Hozir oçiq, avval yoping" : .plain(id), size: m.size, lastUsed: opened ?? used,
                                 verdict: isOpen ? .blocked : .review)
-            var leftovers: [CleanItem] = []
-            // Two copies of one app share their files, so those stay until the last copy goes.
-            if copies[id.lowercased()] == 1 {
-                for (file, folder) in candidates where Self.belongs(file.lastPathComponent, to: id, installed: ids) {
-                    let size = try TreeWalker.measure(file).size
-                    leftovers.append(CleanItem(url: file, kind: .leftover(bundleID: id), name: file.lastPathComponent,
-                                               group: .plain(name), note: Self.what(folder), size: size,
-                                               verdict: isOpen ? .blocked : .review))
-                }
-            }
-            let result = InstalledApp(app: app, leftovers: leftovers.sorted { $0.size > $1.size }, bundleID: id, opened: opened)
-            meter.note(path: url.path, bytes: result.total, items: 1)
-            return result
-        }.sorted { $0.total > $1.total }
+            meter.note(path: url.path, bytes: m.size, items: 1)
+            return InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened)
+        }
+        let facts = try await OriginKeeper.shared.facts(in: workspace, file: memory) { meter.note(path: $0) }
+        var apps = try await measured
+        // Two copies of one app share their files, so those stay until the last copy goes.
+        let copies = Dictionary(found.map { ($0.1.lowercased(), 1) }, uniquingKeysWith: +)
+        let judge = OriginJudge(facts)
+        let errands = OriginLeaving.errands(judge).filter { copies[$0.trace.bundleID] == 1 || $0.trace.isGone && !$0.isHere && !isOwn($0.trace.bundleID) }
+        let looks = try await OriginLeaving.look(errands, judge.namesToLookFor(), home: home) { meter.note(path: $0) }
+        try Task.checkCancellation()
+        var at = Dictionary(apps.enumerated().map { ($1.bundleID.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        for (e, look) in zip(errands, looks) {
+            let l = OriginLeaving.weigh(e, look, judge)
+            if let n = at.removeValue(forKey: l.id) {
+                apps[n].leftovers = l.items(isOpen: apps[n].app.verdict == .blocked)
+                apps[n].stays = l.remains
+            } else if l.isGone, let whole = l.whole { apps.append(InstalledApp(app: whole, leftovers: [], bundleID: l.id, stays: l.remains, isGone: true)) }
+        }
+        return apps.sorted { $0.total > $1.total }
     }
 
-    /// What an app keeps in a folder of the library, in words that need no knowledge of macOS.
-    static func what(_ folder: String) -> Phrase {
-        switch folder {
-        case "Application Support", "Containers": "Ilovada saqlangan maʼlumotlar"
-        case "Preferences": "Ilova sozlamalari"
-        case "Logs": "Iş yozuvlari"
-        case "LaunchAgents": "Özi işga tuşadigan qismi"
-        default: "Vaqtinça fayllar"
-        }
-    }
+    /// Cubeam itself, also a copy of it that is only tried out: what those write is not told of as rubbish.
+    private func isOwn(_ id: String) -> Bool { id == ownBundleID?.lowercased() || id.hasPrefix("uz.chinni.") }
 
     /// Every app in the folders for apps, with its inner name.
     static func bundles(in w: Workspace) -> [(URL, String)] {
@@ -94,13 +89,5 @@ public struct AppScanner: Sendable {
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               let id = plist["CFBundleIdentifier"] as? String, id.contains("."), id.count > 4 else { return nil }
         return id
-    }
-
-    /// Matches by bundle identifier only. Matching by display name catches other apps' files.
-    static func belongs(_ file: String, to id: String, installed: Set<String>) -> Bool {
-        let f = file.lowercased(), id = id.lowercased()
-        guard f == id || f.hasPrefix(id + ".") else { return false }
-        // "com.foo.app.helper.plist" belongs to com.foo.app.helper when that is installed too.
-        return !installed.contains { $0.count > id.count && (f == $0 || f.hasPrefix($0 + ".")) }
     }
 }

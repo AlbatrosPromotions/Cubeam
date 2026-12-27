@@ -20,8 +20,10 @@ public struct Removed: Sendable, Equatable {
     public let item: CleanItem
     /// Empty when the item's own program deleted it at once. More than one for an item made of many files.
     public let moves: [Move]
+    /// Of what a program left in many places, those that could not go, and why. The rest has gone.
+    public let refused: RemovalFailure?
 
-    init(item: CleanItem, moves: [Move]) { self.item = item; self.moves = moves }
+    init(item: CleanItem, moves: [Move], refused: RemovalFailure? = nil) { self.item = item; self.moves = moves; self.refused = refused }
     init(item: CleanItem, trashed: URL?) { self.init(item: item, moves: trashed.map { [Move(from: item.url, to: $0)] } ?? []) }
 
     /// nil when the item's own program deleted it at once.
@@ -79,13 +81,13 @@ public struct Remover: Sendable {
         case .buildCache(let worktree):
             guard let git else { throw SafetyError.notAWorktree }
             try WorktreeScanner(workspace, git: git).confirmCache(item.url, in: worktree)
-        case .application(let id), .leftover(let id):
+        case .application(let id):
             if runningApps().contains(id) { throw SafetyError.appIsRunning }
         case .trace(let trace):
             if runningApps().contains(where: { $0.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.appIsRunning }
-            // The person may have saved something there since the list was made.
-            try trace.confirm(item.url, in: workspace)
-            if await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
+            // Somebody who took it away and put it in again wants it as it is.
+            if trace.isGone, AppScanner.bundles(in: workspace).contains(where: { $0.1.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.changedSinceScan("Ilova yana örnatilgan") }
+            return try await trash(item, trace)
         case .developer:
             let owners = DeveloperScanner.place(of: item.url, in: workspace)?.owners ?? []
             if !runningApps().isDisjoint(with: owners) { throw SafetyError.appIsRunning }
@@ -172,6 +174,29 @@ public struct Remover: Sendable {
         var item = item
         item.size = pieces.reduce(0) { $0 + $1.size }
         return Removed(item: item, moves: moved.map { .init(from: $0.from, to: $0.to) })
+    }
+
+    /// Each place by itself: one where the person has saved something since the list was made stays, and does not hold back the others.
+    private func trash(_ item: CleanItem, _ trace: Trace) async throws -> Removed {
+        let owner = trace.owner()
+        OpenFiles.anew()
+        var moves: [Removed.Move] = [], gone: [Trace.Part] = [], left: [Trace.Part] = [], why: (any Error)?
+        for part in trace.parts {
+            let url = URL(filePath: part.path)
+            if Self.isGone(url) { continue }
+            do {
+                try Trace.confirm(url, of: owner, in: workspace)
+                if OpenFiles.recent(for: url).workOn(url), await OpenFiles.isWorkedOn(url) { throw SafetyError.inUse }
+                moves.append(.init(from: url, to: try await trash(url)))
+                gone.append(part)
+            } catch {
+                left.append(part)
+                // What may help at the next try says more than what will not.
+                if why == nil || !RemovalFailure(item: item, why!).canRetry { why = error }
+            }
+        }
+        guard !gone.isEmpty else { throw why ?? SafetyError.missing }
+        return Removed(item: item.with(gone, of: trace), moves: moves, refused: why.map { RemovalFailure(item: item.with(left, of: trace), $0) })
     }
 
     private func trash(_ item: URL, isApplication: Bool = false) async throws -> URL {

@@ -422,12 +422,16 @@ final class SectionModel: Identifiable {
         // What an app left and what did not go with it is told of on the page of the result. Without its app there is no row for it here.
         let alone = Set(apps.lazy.filter { ids.contains($0.id) }.flatMap(\.leftovers).map(\.id))
         if !alone.isEmpty { left.removeAll { alone.contains($0.id) } }
+        // A cache that went as a cache is not among what its app keeps any more.
+        left = left.compactMap { $0.without(ids, lyingIn: ids) }
+        let now = Dictionary(left.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let rest = selection.intersection(left.map(\.id))
         if !less.isEmpty { for n in left.indices { if let gone = less[left[n].id] { left[n].size = max(0, left[n].size - gone) } } }
         show(left, apps: apps.compactMap { app in
-            guard !ids.contains(app.app.id) else { return nil }
+            guard let own = now[app.app.id] else { return nil }
             var app = app
-            app.leftovers.removeAll { ids.contains($0.id) }
+            app.app = own
+            app.leftovers = app.leftovers.compactMap { now[$0.id] }
             return app
         }, isFresh: false)
         selection = section == .copies ? selection.intersection(rest) : rest
@@ -794,7 +798,7 @@ final class AppModel {
             freezer.reload(workspace)
             return
         case .apps:
-            let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier).scan(progress: report)
+            let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier, memory: OriginKeeper.file(in: workspace, id: BarControl.mainID)).scan(progress: report)
             target.renew(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
         }
         read.insert(section)
@@ -1034,6 +1038,8 @@ final class AppModel {
             var outcome = again ? model.outcome : Outcome(), gone: Set<String> = []
             outcome.failures.removeAll(where: \.canRetry)
             let known = outcome.failures.count
+            // Things that went but for a part, apps that would not go, and the places that are empty now.
+            var partly = 0, staying: [String: any Error] = [:], emptied: Set<String> = []
             let began = Date()
             // Told to the screen a few times a second at most: there may be thousands of small things.
             var untold: (ids: Set<String>, size: Int64) = ([], 0), told = Date()
@@ -1041,15 +1047,20 @@ final class AppModel {
                 meter.begin(item)
                 defer { meter.end() }
                 do {
+                    // An app that stays needs what it keeps.
+                    if case .trace(let t) = item.kind, let why = staying[t.bundleID] { throw why }
                     let r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
                     outcome.removed.append(r)
                     gone.insert(item.id)
+                    if case .trace = item.kind { emptied.formUnion(r.moves.map(\.from.path)) }
+                    if let left = r.refused { outcome.failures.append(left); partly += 1 }
                     untold.ids.insert(item.id)
                     untold.size += item.size
                 } catch SafetyError.missing {
                     gone.insert(item.id)
                     continue
                 } catch {
+                    if case .application(let id) = item.kind { staying[id.lowercased()] = error }
                     outcome.failures.append(RemovalFailure(item: item, error))
                 }
                 if -told.timeIntervalSinceNow > 0.12, !untold.ids.isEmpty {
@@ -1069,8 +1080,8 @@ final class AppModel {
             before.gone.formUnion(gone)
             for (section, list) in sections where section != .search && !list.items.isEmpty {
                 let was = list.copy
-                list.drop(gone)
-                if list.items.count != was.items.count { before.lists[section] = (before.lists[section]?.was ?? was, Set(list.items.map(\.id))); keepLook(section) }
+                list.drop(gone.union(emptied))
+                if list.items != was.items { before.lists[section] = (before.lists[section]?.was ?? was, Set(list.items.map(\.id))); keepLook(section) }
             }
             // Two clean-ups may go on at once, each with its own things.
             leavingSize = max(0, leavingSize - outcome.removed.reduce(0) { leaving.contains($1.item.id) ? $0 + $1.item.size : $0 })
@@ -1080,7 +1091,7 @@ final class AppModel {
             refreshSearch()
             if !outcome.removed.isEmpty { map.isStale = true }
             befores[section] = before
-            outcome.left += items.count - gone.count - (outcome.failures.count - known)
+            outcome.left += items.count - gone.count - (outcome.failures.count - known - partly)
             model.outcome = outcome
             model.notice = outcome.left > 0 ? "Qolgan \(outcome.left) ta narsa joyida turibdi" : nil
             model.meter = nil

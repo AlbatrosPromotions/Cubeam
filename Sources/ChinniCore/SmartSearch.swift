@@ -601,7 +601,6 @@ public struct SearchIndex: Sendable {
         items.forEach { add($0) }
         for a in apps {
             add(a.app, app: a)
-            a.leftovers.forEach { add($0) }
         }
         names = entries.map(\.name).joined(separator: "\n")
     }
@@ -643,7 +642,7 @@ public struct SearchIndex: Sendable {
             let item = e.hit.item
             if topics.isEmpty && types.isEmpty {
                 // On its own a leftover is noise: its app is already listed.
-                if case .leftover = item.kind, texts.isEmpty { continue }
+                if case .trace = item.kind, texts.isEmpty { continue }
             } else {
                 let byType = !types.isEmpty && types.contains(item.url.pathExtension.lowercased())
                 guard byType || topics.contains(where: { Self.fits(item, $0) }) else { continue }
@@ -664,11 +663,6 @@ public struct SearchIndex: Sendable {
         }
         // A misspelling is assumed only when nothing carries the word as written.
         if found.contains(where: { !$0.guessed }) { found.removeAll(where: \.guessed) }
-        // Without other signs a leftover of a matching app only repeats it.
-        if topics.isEmpty {
-            let apps = Set(found.compactMap { $0.hit.app?.bundleID })
-            found.removeAll { if case .leftover(let id) = $0.hit.item.kind { apps.contains(id) } else { false } }
-        }
         // The app's row already carries these files.
         let carried = Set(found.flatMap { $0.hit.app?.leftovers.map(\.id) ?? [] })
         if !carried.isEmpty { found.removeAll { carried.contains($0.hit.id) } }
@@ -727,9 +721,8 @@ public struct SearchIndex: Sendable {
     }
 
     private static func fits(_ item: CleanItem, _ topic: SmartQuery.Topic) -> Bool {
-        let folder = item.url.deletingLastPathComponent().lastPathComponent
         switch (topic, item.kind) {
-        case (.worktree, .worktree), (.app, .application), (.leftover, .leftover), (.file, .largeFile): return true
+        case (.worktree, .worktree), (.app, .application), (.leftover, .trace), (.file, .largeFile): return true
         case (.cache, .buildCache), (.junk, .buildCache), (.junk, .junk): return true
         case (.junk, .developer), (.junk, .simulator), (.junk, .tool), (.cache, .developer), (.cache, .tool(.dockerBuildCache)): return true
         case (.junk, .agent), (.junk, .pieces): return true
@@ -737,8 +730,6 @@ public struct SearchIndex: Sendable {
         case (.log, .pieces): return item.group == AgentScanner.helpers
         case (.cache, .junk): return item.group != JunkScanner.logs
         case (.log, .junk): return item.group == JunkScanner.logs
-        case (.cache, .leftover): return folder == "Caches"
-        case (.log, .leftover): return folder == "Logs"
         default: return false
         }
     }

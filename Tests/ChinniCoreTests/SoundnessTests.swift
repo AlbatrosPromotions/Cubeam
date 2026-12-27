@@ -8,10 +8,14 @@ import Testing
         CleanItem(url: URL(filePath: path), kind: kind, name: "", group: "", size: size, verdict: .review)
     }
 
-    @Test func aThingInTwoListsIsCountedOnce() {
-        let cache = item("/h/Library/Caches/com.foo", .junk), left = item("/h/Library/Caches/com.foo", .leftover(bundleID: "com.foo"))
+    @Test func aThingInTwoListsIsCountedOnce() throws {
+        let cache = item("/h/Library/Caches/com.foo", .junk), left = item("/h/Library/Caches/com.foo", .trace(Trace("com.foo", ["/h/Library/Caches/com.foo"])))
         let app = item("/h/Applications/Foo.app", .application(bundleID: "com.foo")), big = item("/h/Applications/Foo.app", .largeFile)
         #expect(CleanItem.once([cache, big, app, left]) == [cache, big])
+        // What an app left in many places loses only those that are named already, also when they lie inside something named.
+        let many = item("/h/a", .trace(Trace("com.foo", ["/h/Library/Caches/com.foo/x", "/h/Library/Logs/Foo", "/h/Library/Caches/com.foo2"], size: 7)), size: 21)
+        let rest = try #require(CleanItem.once([cache, many]).last)
+        #expect(rest.places == ["/h/Library/Logs/Foo", "/h/Library/Caches/com.foo2"] && rest.size == 14 && rest.id == many.id)
         // The film goes with the worktree it lies in, whichever was named first. A name that only begins alike is another folder.
         let tree = item("/h/code/shop-wt", .worktree(repository: URL(filePath: "/h/code/shop"))), film = item("/h/code/shop-wt/a/film.mov", .largeFile), other = item("/h/code/shop-wt2/film.mov", .largeFile)
         #expect(CleanItem.once([film, other, tree]) == [other, tree])

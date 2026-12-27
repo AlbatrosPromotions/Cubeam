@@ -38,6 +38,10 @@ struct OpenFiles: Sendable {
         var st = stat()
         if let known = last.withLock({ $0 }), abs(known.at.timeIntervalSinceNow) < 2, lstat(url.path, &st) == 0,
            Double(st.st_ctimespec.tv_sec) + Double(st.st_ctimespec.tv_nsec) / 1e9 < known.at.timeIntervalSince1970 { return known.files }
+        return anew()
+    }
+    /// Before a row of questions about many files: what was seen for somebody else a second ago may miss a program opened since.
+    @discardableResult static func anew() -> OpenFiles {
         let at = Date(), files = now()
         last.withLock { $0 = (at, files) }
         return files

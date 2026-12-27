@@ -153,7 +153,7 @@ final class SearchModel {
         case .largeFile: "Katta fayllar"
         case .copy: "Bir xil fayllar"
         case .application: "Ilovalar"
-        case .leftover, .trace: "Ilova qoldiqlari"
+        case .trace: "Ilova qoldiqlari"
         case .project, .thawed: "Loyihalar"
         }
     }

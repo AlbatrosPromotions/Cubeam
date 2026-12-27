@@ -97,7 +97,7 @@ public struct MacFacts: Sendable, Equatable {
                 (label, place, what) = (type.isEmpty ? "Bitta fayl" : "\(".\(type)") fayl", folder, ["one \(type.isEmpty ? "" : ".\(type) ")file in \(Self.quoted(folder))"])
             default:
                 // Simulators, Docker and the fixed list of caches carry names made by tools, not by the person; anything else may be a single file.
-                let kind = Self.tidy(i.group.text(in: .en)), isNamed = switch i.kind { case .simulator, .tool, .pieces: true; default: isFolder(i.url) }
+                let kind = Self.tidy(i.group.text(in: .en)), isNamed = switch i.kind { case .simulator, .tool, .pieces, .trace: true; default: isFolder(i.url) }
                 // Named by Cubeam after a program, a project folder or a model. Where the row is a single file, that file's own name is cut off.
                 let name = Self.tidy(isNamed ? i.name : i.kind == .agent ? Self.without(i.url.lastPathComponent, in: i.name) : "")
                 (label, place, what) = (name.isEmpty ? "Bitta fayl" : .plain(name), Self.tidy(i.group.text), [topic == .agents ? "left by AI agents: \(kind)" : kind, name.isEmpty ? "" : Self.quoted(name)])
@@ -108,7 +108,7 @@ public struct MacFacts: Sendable, Equatable {
         func row(_ a: InstalledApp, _ topic: Topic, _ id: String) -> Row {
             let name = Self.tidy(a.app.name)
             return Row(id: id, topic: topic, label: .plain(name), place: nil, size: a.total, used: a.app.lastUsed, target: .items([a.app] + a.leftovers),
-                       says: ["app \(Self.quoted(name)) with its data", Self.gb(a.total), unused(a.opened ?? a.app.lastUsed), "look"])
+                       says: [a.isGone ? "what the removed app \(Self.quoted(name)) left" : "app \(Self.quoted(name)) with its data", Self.gb(a.total), unused(a.opened ?? a.app.lastUsed), "look"])
         }
 
         // What the question calls by name comes first.
@@ -298,7 +298,7 @@ extension Program {
 
 private extension CleanItem.Kind {
     /// What an app left behind is told together with the app.
-    var isTold: Bool { if case .leftover = self { false } else { true } }
+    var isTold: Bool { if case .trace = self { false } else { true } }
 }
 
 extension Phrase {

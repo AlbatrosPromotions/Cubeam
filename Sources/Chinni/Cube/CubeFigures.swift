@@ -176,7 +176,7 @@ extension AppModel {
         if m.phase == .cleaning || m.meter != nil { return tr("Iş davom etyapti") }
         if cubeStage != .cleaning, isLooking(s) { return tr("Tekşirilmoqda") }
         guard isTold(s) else { return cubeStage == .start || cubeStage == .scanning ? "" : tr("Hali tekşirilmagan") }
-        if p == .apps { return tr("\(m.apps.count) ta ilova") }
+        if p == .apps { return tr("\(m.apps.count { !$0.isGone }) ta ilova") }
         let left = m.items.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
         if p == .large { return largeSize > 0 ? Format.size(largeSize) : tr("toza") }
         if left == 0 { return isDone && self[.home].outcome.trashed.contains { CubePart($0.item) == p } ? tr("Savatda") : tr("toza") }
@@ -207,7 +207,7 @@ extension AppModel {
         let ticked = m.selection.isEmpty ? "" : ", " + tr("\(Format.size(m.selectedSize)) tanlangan")
         switch p {
         case .large: return tr("\(m.items.count) ta katta fayl") + ticked
-        case .apps: return tr("\(m.apps.count) ta ilova") + ticked
+        case .apps: return tr("\(m.apps.count { !$0.isGone }) ta ilova") + ticked
         default:
             let count = m.items.count { $0.parentID == nil }
             if count == 0 { return tr("Bu yer toza") }
@@ -222,7 +222,7 @@ extension CubePart {
         switch item.kind {
         case .junk: self = .junk
         case .largeFile, .copy: self = .large
-        case .application, .leftover, .trace: self = .apps
+        case .application, .trace: self = .apps
         case .worktree, .buildCache, .agent, .pieces: self = .agents
         case .developer, .simulator, .tool: self = .developer
         case .project, .thawed: self = .ice

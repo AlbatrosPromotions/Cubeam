@@ -50,6 +50,11 @@ public struct SafetyGuard: Sendable {
             }
             return
         }
+        if case .trace(let trace) = item.kind {
+            guard item.verdict != .blocked, !trace.parts.isEmpty else { throw SafetyError.protectedPlace }
+            for p in trace.parts { try check(p, of: trace) }
+            return
+        }
         let name = item.url.lastPathComponent
         guard !name.isEmpty, name != ".", name != "..", name != "/" else { throw SafetyError.protectedPlace }
         let url = Self.canonical(item.url)
@@ -84,15 +89,6 @@ public struct SafetyGuard: Sendable {
             guard workspace.applicationFolders.contains(where: { Self.isInside(url, $0) }), url.pathExtension == "app"
             else { throw SafetyError.outsideAllowedArea }
             guard !id.hasPrefix("com.apple.") else { throw SafetyError.protectedPlace }
-        case .leftover(let id):
-            guard !id.hasPrefix("com.apple."),
-                  AppScanner.leftoverFolders(in: workspace).contains(where: {
-                      Self.canonical(url.deletingLastPathComponent()).path == Self.canonical($0).path
-                  })
-            else { throw SafetyError.outsideAllowedArea }
-        case .trace(let trace):
-            guard !trace.bundleID.hasPrefix("com.apple."), !url.pathComponents.contains(".."), OriginPlaces.holds(url, in: workspace) else { throw SafetyError.outsideAllowedArea }
-            guard (st.st_mode & S_IFMT) != S_IFLNK else { throw SafetyError.protectedPlace }
         case .worktree:
             guard Self.isInside(url, home) else { throw SafetyError.outsideAllowedArea }
             guard Self.isLinkedWorktree(url) else { throw SafetyError.notAWorktree }
@@ -116,8 +112,20 @@ public struct SafetyGuard: Sendable {
             let relative = url.path.dropFirst(home.path.count + 1).split(separator: "/").map(String.init)
             guard relative.first != "Library", !relative.contains(where: { $0.hasPrefix(".") }), relative.count > 1 || !ProjectScanner.ordinary.contains(relative[0]),
                   (st.st_mode & S_IFMT) == S_IFDIR, url.path == item.url.path else { throw SafetyError.protectedPlace }
-        case .tool, .pieces, .thawed: break
+        case .tool, .pieces, .trace, .thawed: break
         }
+    }
+
+    /// One place a program left something in. One that is gone already is left out later.
+    private func check(_ part: Trace.Part, of trace: Trace) throws {
+        let given = URL(filePath: part.path), name = given.lastPathComponent, url = Self.canonical(given)
+        guard !name.isEmpty, name != ".", name != "/", !given.pathComponents.contains("..") else { throw SafetyError.protectedPlace }
+        guard !trace.bundleID.lowercased().hasPrefix("com.apple."), OriginPlaces.holds(url, in: workspace) else { throw SafetyError.outsideAllowedArea }
+        let freezers = Workspace.freezerNames.map { Workspace.real(workspace.home.appending(path: $0)) }
+        guard freezers.allSatisfy({ url.path != $0.path && !Self.isInside(url, $0) && !Self.isInside($0, url) }) else { throw SafetyError.protectedPlace }
+        var st = stat()
+        // A link never goes.
+        if lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFLNK { throw SafetyError.protectedPlace }
     }
 
     /// A linked worktree has a `.git` *file*. A main repository has a folder and is never touched.

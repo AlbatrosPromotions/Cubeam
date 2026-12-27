@@ -3,7 +3,7 @@ import Foundation
 
 /// The trial of the algorithm that finds out whose a file is. Not part of the app, and only reads.
 /// izchi read <facts.json>   looks at this Mac and writes down the facts
-/// izchi old                 what the app's present way finds, for comparison
+/// izchi apps <memory>        what the page of the apps will show
 let arguments = CommandLine.arguments
 switch arguments.dropFirst().first {
 case "read" where arguments.count > 2, "keep" where arguments.count > 2:
@@ -46,8 +46,9 @@ case "contents" where arguments.count > 2:
     let facts = try JSONDecoder().decode(OriginFacts.self, from: Data(contentsOf: URL(filePath: arguments[2])))
     let judge = OriginJudge(facts), rulings = judge.rulings(), began = Date(), ids = Set(rulings.compactMap(\.owner?.id)), here = Set(facts.programs.map { $0.id.lowercased() })
     for id in ids.sorted() {
-        let l = OriginLeaving.of(id, judge: judge, in: .live, rulings: rulings), state = here.contains(id) ? "app" : "leftover"
-        for x in l.items { print([state, id, x.url.path, x.url.path, "renewable", "-", "\(x.size)", "1"].joined(separator: "\t")) }
+        guard let l = OriginLeaving.of(id, judge: judge, rulings: rulings) else { continue }
+        let state = here.contains(id) ? "app" : "leftover"
+        for x in l.goes { print([state, id, x.path, x.path, "renewable", x.reason.rawValue, "\(x.bytes)", "\(x.files)"].joined(separator: "\t")) }
         for x in l.stays { print([state, id, x.path, x.path, x.kind.rawValue, x.reason.rawValue, "\(x.bytes)", "\(x.files)"].joined(separator: "\t")) }
     }
     FileHandle.standardError.write(Data("\(ids.count) programs, \(Date().timeIntervalSince(began)) s\n".utf8))
@@ -60,9 +61,10 @@ case "births" where arguments.count > 3:
     try await Task.sleep(for: .seconds(seconds))
     print("\(watch.births) births, \(watch.looks) looks, processor \(cost() - before) s in \(seconds) s")
     for (place, who) in watch.take().sorted(by: { $0.key < $1.key }) { print(place, who) }
-case "old":
-    let apps = try await AppScanner(.live, runningApps: []).scan { _ in }
-    let rows = apps.map { ["app": [$0.app.url.path], "left": $0.leftovers.map(\.url.path)] }
-    print(String(decoding: try JSONEncoder().encode(rows), as: UTF8.self))
-default: print("izchi read <facts.json> | old"); exit(2)
+case "apps" where arguments.count > 2:
+    // What the page of the apps will show, with the memory in the file.
+    let began = Date(), apps = try await AppScanner(.live, runningApps: [], memory: URL(filePath: arguments[2])).scan { _ in }
+    for a in apps { print([a.isGone ? "gone" : "here", a.app.name, "\(a.app.size)", "\(a.places)", a.leftovers.map { "\($0.name) \($0.size)" }.joined(separator: "; "), a.stays.map { "\($0.kind.rawValue) \($0.size)" }.joined(separator: "; ")].joined(separator: "\t")) }
+    FileHandle.standardError.write(Data("\(apps.count) apps, \(Date().timeIntervalSince(began)) s\n".utf8))
+default: print("izchi read | keep | judge | defend | contents | births | apps <file>"); exit(2)
 }

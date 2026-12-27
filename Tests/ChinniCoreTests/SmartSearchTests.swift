@@ -23,7 +23,7 @@ import Testing
         }
         func app(_ name: String, _ id: String, _ size: Int64, _ days: Double) -> InstalledApp {
             InstalledApp(app: CleanItem(url: URL(filePath: "/Applications/\(name).app"), kind: .application(bundleID: id), name: name, group: "Ilovalar", note: .plain(id), size: size, lastUsed: ago(days), verdict: .review),
-                         leftovers: [CleanItem(url: home.appending(path: "Library/Caches/\(id)"), kind: .leftover(bundleID: id), name: id, group: "Qoldiqlar", note: "Caches", size: 5 * mb, verdict: .review)], bundleID: id)
+                         leftovers: [CleanItem(url: home.appending(path: "Library/Caches/\(id)"), kind: .trace(Trace(id, [home.path + "/Library/Caches/\(id)"])), name: id, group: "Qoldiqlar", note: "Caches", size: 5 * mb, verdict: .review)], bundleID: id)
         }
         return SearchIndex(items: [
             large("Movies/sayohat-2024.mov", 3 * gb, 400), large("Movies/toʻy.mp4", 2 * gb, 20), large("Downloads/dars.mkv", 300 * mb, 300),
@@ -32,6 +32,15 @@ import Testing
             junk("Library/Caches/com.spotify.client", "Ilovalarning vaqtinça fayllari", 1200 * mb), junk("Library/Caches/Homebrew", "Ilovalarning vaqtinça fayllari", 300 * mb), junk("Library/Logs/OldApp", "Eski iş yozuvlari", 6 * mb),
         ], apps: [app("Telegram", "ru.keepcoder.Telegram", 250 * mb, 1), app("Eskiz", "uz.sinov.eskiz", 1500 * mb, 220)], home: home)
     }()
+
+    /// What an app left is in its own row while it is here, and a row of its own when it is gone.
+    @Test func leftoversOfGoneApps() {
+        let home = URL(filePath: "/Users/x"), left = CleanItem(url: home.appending(path: "Library/Caches/net.sinov.zefir"), kind: .trace(Trace("net.sinov.zefir", ["/a", "/b"])), name: "Zefir", group: "Zefir", size: 9 << 20, verdict: .review)
+        let index = SearchIndex(apps: [InstalledApp(app: left, leftovers: [], bundleID: "net.sinov.zefir", isGone: true)], home: home)
+        for (sentence, isFound) in [("qoldiqlar", true), ("остатки", true), ("leftovers", true), ("zefir", true), ("ilovalar", false), ("fayllar", false)] {
+            #expect(index.search(index.query(sentence)).map(\.item.name) == (isFound ? ["Zefir"] : []), "\(sentence)")
+        }
+    }
 
     private func find(_ s: String) -> [String] {
         Self.index.search(Self.index.query(s)).map(\.item.name)
@@ -55,7 +64,7 @@ import Testing
         ("копии проектов", ["savat-sahifasi", "tolov-xatosi"]),
         ("копии проектов, не открытые месяц", ["savat-sahifasi"]),
         ("project copies not opened for a month", ["savat-sahifasi"]),
-        ("vaqtinça fayllar", ["com.spotify.client", "Homebrew", "uz.sinov.eskiz", "ru.keepcoder.Telegram"]),
+        ("vaqtinça fayllar", ["com.spotify.client", "Homebrew"]),
         ("eski iş yozuvlari", ["OldApp"]),
         ("oxirgi 7 kunda ochilgan worktree", ["tolov-xatosi"]),
         ("yarim yildan beri ishlatilmagan ilovalar", ["Eskiz"]),
@@ -64,7 +73,7 @@ import Testing
         ("yuklab olinganlardagi arxivlar", ["eski-loyiha.zip"]),
         ("ish stolidagi fayllar", ["hisobot.pdf"]),
         ("jurnallar", ["OldApp"]),
-        ("ilovalar keshi", ["com.spotify.client", "Homebrew", "ru.keepcoder.Telegram", "uz.sinov.eskiz"]),
+        ("ilovalar keshi", ["com.spotify.client", "Homebrew"]),
         ("o'rnatuvchilar", ["Xcode_18.xip"]),
         ("bexatar worktree", ["savat-sahifasi"]),
         (".zip", ["eski-loyiha.zip"]),

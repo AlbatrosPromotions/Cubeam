@@ -54,6 +54,8 @@ enum OriginPlaces {
     /// What the shell, Git and ssh of the person themselves keep there.
     static let ofPerson: Set<String> = [".Trash", ".ssh", ".zshrc", ".zprofile", ".zshenv", ".zsh_history", ".zsh_sessions", ".bash_history", ".bash_profile", ".bashrc", ".profile", ".gitconfig", ".viminfo", ".vimrc", ".CFUserTextEncoding", ".DS_Store", ".localized", ".config", ".cache", ".local", ".gnupg", ".netrc", ".tcshrc", ".bash_sessions", ".python_history", ".lesshst"]
 
+    static func isOfMac(_ name: String) -> Bool { let n = name.lowercased(); return n.hasPrefix("com.apple.") || n.hasPrefix("systemgroup.com.apple.") || n.contains(".com.apple.") }
+
     /// Something inside a program's place. Never such a folder itself, nothing of macOS, nothing the person keeps in the home folder.
     static func holds(_ url: URL, in w: Workspace) -> Bool {
         all(in: w, isLive: w.trashOverride == nil).contains { place in

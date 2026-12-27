@@ -3727,6 +3727,46 @@ Ilovasi allaqaçon örnatilgan
 Программа уже установлена
 The app is installed already
 
+Öçirilgan ilovalardan qolgan
+Осталось от удалённых программ
+Left by removed apps
+
+Ilovaning özi bu Macʼda yöq
+Самой программы на этом Mac уже нет
+The app itself is no longer on this Mac
+
+Ilovaning özi yöq, %@ ta qoldiği bor
+Программы уже нет, {1:остался|осталось|осталось} %1 {1:остаток|остатка|остатков}
+The app is gone, %1 {1:leftover|leftovers} still here
+
+%@ ta joyda
+В %1 {1:месте|местах|местах}
+In %1 {1:place|places}
+
+joyida qoladi
+останется на месте
+stays where it is
+
+Özingiz yaratgan narsalar
+Созданное вами
+What you made yourself
+
+Özingiz yaratgan %@ joyida qoladi.
+Созданное вами (%1) останется на месте.
+%1 that you made yourself stays where it is.
+
+Nimaligi nomaʼlum fayllar
+Файлы неизвестного назначения
+Files of unknown purpose
+
+macOS parol söraydigan joydagi fayllar
+Файлы там, где macOS просит пароль
+Files where macOS asks for a password
+
+Ilova yana örnatilgan
+Программа снова установлена
+The app has been installed again
+
 Oxirgi oçilgan kuniga qarab
 По дню последнего открытия
 By the day they were last opened

@@ -282,7 +282,7 @@ public struct Finding: Sendable {
         return f
     }
     private static func idle(_ s: Source, _ now: Date) -> Finding {
-        let old = s.apps.filter { Reason.of($0, now: now) != nil }.sorted { $0.total > $1.total }
+        let old = s.apps.filter { !$0.isGone && Reason.of($0, now: now) != nil }.sorted { $0.total > $1.total }
         var f = Finding(.apps(old.count, old.reduce(0) { $0 + $1.total }))
         f.look = old.flatMap { [$0.app] + $0.leftovers }
         f.bars = (old.isEmpty ? s.apps.sorted { $0.total > $1.total } : old).prefix(4).map { Bar(.name($0.app.name), .size($0.total)) }

@@ -8,9 +8,15 @@ public struct OriginReader: Sendable {
     let isLive: Bool
     /// Files looked at in one unit. Marks repeat, so more would say the same.
     let limit: Int
+    /// Somebody is waiting for it. Otherwise it keeps out of the way of whatever else is going on.
+    let isWaitedFor: Bool
+    private var width: Int { isWaitedFor ? 4 : 2 }
+    private var priority: TaskPriority { isWaitedFor ? .userInitiated : .utility }
     /// Told after each step, to see where the time goes.
     let step: @Sendable (String) -> Void
-    public init(_ workspace: Workspace, isLive: Bool = false, limit: Int = 240, step: @escaping @Sendable (String) -> Void = { _ in }) { self.workspace = workspace; self.isLive = isLive; self.limit = limit; self.step = step }
+    /// Told each place it comes to.
+    let note: @Sendable (String) -> Void
+    public init(_ workspace: Workspace, isLive: Bool = false, limit: Int = 240, isWaitedFor: Bool = true, note: @escaping @Sendable (String) -> Void = { _ in }, step: @escaping @Sendable (String) -> Void = { _ in }) { self.workspace = workspace; self.isLive = isLive; self.limit = limit; self.isWaitedFor = isWaitedFor; self.note = note; self.step = step }
 
     public func read() async throws -> OriginFacts { try await read(after: nil).facts }
 
@@ -37,7 +43,7 @@ public struct OriginReader: Sendable {
 
         let apps = Self.apps(in: workspace), stamps = Dictionary(apps.map { ($0.path, Self.stamp($0)) }, uniquingKeysWith: { a, _ in a })
         let kept = Dictionary((before?.facts.programs ?? []).compactMap { p in p.path.flatMap { stamps[$0] != nil && stamps[$0] == before!.stamps[$0] ? ($0, p) : nil } }, uniquingKeysWith: { a, _ in a })
-        var programs = try await concurrentMap(apps) { kept[$0.path] ?? ProgramReader.read($0, packages: packages) }
+        var programs = try await concurrentMap(apps, limit: width, priority: priority) { kept[$0.path] ?? ProgramReader.read($0, packages: packages) }
         let bundles = programs.compactMap(\.path)
         new.stamps = stamps; new.work.apps = apps.count - kept.count
         step("programs")
@@ -46,10 +52,13 @@ public struct OriginReader: Sendable {
         let jobs = jobs(), sameApps = Set(before?.stamps.keys.map { $0 } ?? []) == Set(stamps.keys)
         let touched = Touched(changed)
         let known = Dictionary((before?.facts.units ?? []).map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a }), treasure = before?.facts.treasure ?? [:]
-        let results = try await concurrentMap(jobs) { url, place -> (OriginFacts.Unit, [String: String], Bool) in
+        let results = try await concurrentMap(jobs, limit: width, priority: priority) { url, place -> (OriginFacts.Unit, [String: String], Bool) in
+            reader.note(url.path)
             let u = known[url.path]
             if let u, touched.spares(u), sameApps || u.gone.isEmpty && u.speaksOf.isEmpty { return (reader.reopened(u, open), treasure[u.path] ?? [:], false) }
             let depth = ["Application Support", "Caches", "Logs", ".config", "Shared", "Library", "Shared library"].contains(place.folder) ? 2 : place.folder == "home" ? 1 : 0
+            // What macOS keeps for itself is known by its name, and looking into its containers is what takes longest.
+            if OriginPlaces.isOfMac(url.lastPathComponent) { return (reader.unit(url, depth: 0, packages: packages, open: open, bundles: bundles, only: 1), [:], true) }
             let n = reader.unit(url, depth: depth, packages: packages, open: open, bundles: bundles, before: sameApps ? u : nil, touched: touched)
             guard n.isFolder else { return (n, [:], true) }
             // What was there before is known; only the folders that changed can hold something new.
@@ -72,7 +81,7 @@ public struct OriginReader: Sendable {
         // Searching all code for a few new names is dear, so they wait for the next whole reading; an app that is new is searched at once.
         let allNames = names
         new.waiting = (before?.waiting ?? []).union(before == nil ? [] : names.subtracting(older)).intersection(names); new.work.names = new.waiting.count
-        let spoken = try await concurrentMap(programs) { p -> (Set<String>, Set<String>) in
+        let spoken = try await concurrentMap(programs, limit: width, priority: priority) { p -> (Set<String>, Set<String>) in
             guard let path = p.path else { return ([], []) }
             return kept[path].map { ($0.spoken, $0.words) } ?? SpokenNames.read(URL(filePath: path), known: allNames)
         }
@@ -135,7 +144,7 @@ public struct OriginReader: Sendable {
         return found
     }
 
-    func unit(_ url: URL, depth: Int, packages: Packages, open: [String: Set<String>], bundles: [String], before: OriginFacts.Unit? = nil, touched: Touched? = nil) -> OriginFacts.Unit {
+    func unit(_ url: URL, depth: Int, packages: Packages, open: [String: Set<String>], bundles: [String], before: OriginFacts.Unit? = nil, touched: Touched? = nil, only: Int? = nil) -> OriginFacts.Unit {
         var u = OriginFacts.Unit(path: url.path), st = stat()
         guard lstat(url.path, &st) == 0 else { return u }
         u.isFolder = st.st_mode & S_IFMT == S_IFDIR
@@ -143,7 +152,7 @@ public struct OriginReader: Sendable {
         if st.st_mode & S_IFMT == S_IFLNK { u.leadsTo.insert(Workspace.real(url).path) }
         // Nearest first, so that a unit of a million files still shows what stands at its top.
         var queue: [(String, Int)] = [(url.path, 0)], next = 0, small = 0, signed = 0, children: [String] = []
-        while next < queue.count, u.looked < limit {
+        while next < queue.count, u.looked < only ?? limit {
             let (path, level) = queue[next]; next += 1
             guard lstat(path, &st) == 0 else { continue }
             u.looked += 1

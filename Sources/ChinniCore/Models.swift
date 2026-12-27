@@ -21,8 +21,7 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
         case junk
         case largeFile
         case application(bundleID: String)
-        case leftover(bundleID: String)
-        /// A part of a program's traces that is proven to come back by itself. Looked through again before it goes.
+        /// What a program left in many places, as far as it is proven to come back by itself. Each is looked through again before it goes.
         case trace(Trace)
         case worktree(repository: URL)
         /// A rebuildable folder inside a worktree that itself has to stay.
@@ -44,7 +43,7 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
         case thawed(Freezer.Proof)
     }
 
-    public var id: String { if case .pieces(let p) = kind { p.id } else { url.path } }
+    public var id: String { switch kind { case .pieces(let p): p.id; case .trace(let t): t.id; default: url.path } }
     public let url: URL
     public let kind: Kind
     public var name: String
@@ -60,7 +59,11 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
     /// The worktree a build cache sits in, so its space is not counted twice.
     public var parentID: String? { if case .buildCache(let w) = kind { w.path } else { nil } }
     /// On its own, "node_modules" does not say which worktree it is from.
-    public var fullName: String { parentID.map { "\(($0 as NSString).lastPathComponent)/\(name)" } ?? name }
+    public var fullName: String {
+        // In the language of the moment, whenever the list was read.
+        if case .trace(let t) = kind, t.sort != .all { return t.sort.title.text }
+        return parentID.map { "\(($0 as NSString).lastPathComponent)/\(name)" } ?? name
+    }
 
     /// Gone the moment it is cleaned, with nothing left in the Trash to take back.
     public var skipsTrash: Bool { if case .tool = kind { true } else { false } }
@@ -81,19 +84,31 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
 
 extension CleanItem {
     /// Where its files lie. What only its own program can delete lies nowhere.
-    var places: [String] { switch kind { case .pieces(let p): p.parts.map(\.path); case .tool: []; default: [url.path] } }
+    var places: [String] { switch kind { case .pieces(let p): p.parts.map(\.path); case .trace(let t): t.parts.map(\.path); case .tool: []; default: [url.path] } }
 
     /// All of it is inside one of these folders, so it goes and comes back with them.
     public func lies(in folders: Set<String>) -> Bool {
         let places = places
-        return !places.isEmpty && !folders.isEmpty && places.allSatisfy { path in
-            var up = path[...]
-            while let cut = up.lastIndex(of: "/"), cut > up.startIndex {
-                up = up[..<cut]
-                if folders.contains(String(up)) { return true }
-            }
-            return false
+        return !places.isEmpty && !folders.isEmpty && places.allSatisfy { Self.lies($0, in: folders) }
+    }
+    private static func lies(_ path: String, in folders: Set<String>) -> Bool {
+        var up = path[...]
+        while let cut = up.lastIndex(of: "/"), cut > up.startIndex {
+            up = up[..<cut]
+            if folders.contains(String(up)) { return true }
         }
+        return false
+    }
+
+    /// What an app left lies in many places, and some of them may go by another way, as a cache does. nil when nothing is left of it.
+    public func without(_ gone: Set<String>, lyingIn folders: Set<String>) -> CleanItem? {
+        guard case .trace(let t) = kind else { return self }
+        let parts = t.parts.filter { !gone.contains($0.path) && !Self.lies($0.path, in: folders) }
+        guard parts.count < t.count else { return self }
+        return parts.isEmpty ? nil : with(parts, of: t)
+    }
+    func with(_ parts: [Trace.Part], of t: Trace) -> CleanItem {
+        CleanItem(url: URL(filePath: parts.first?.path ?? url.path), kind: .trace(t.with(parts)), name: name, group: group, note: "\(parts.count) ta joyda", size: parts.reduce(0) { $0 + $1.size }, lastUsed: lastUsed, verdict: verdict, preselected: preselected)
     }
 
     /// Each thing once, where it was named first. One folder can stand in two lists, as a cache and as what an app left,
@@ -101,10 +116,10 @@ extension CleanItem {
     public static func once(_ items: [CleanItem]) -> [CleanItem] {
         let folders = Set(items.lazy.flatMap(\.places))
         var named: Set<String> = []
-        return items.filter { i in
+        return items.compactMap { i in
             let places = i.places.isEmpty ? [i.id] : i.places
             defer { named.formUnion(places) }
-            return !named.isSuperset(of: places) && !i.lies(in: folders)
+            return named.isSuperset(of: places) || i.lies(in: folders) ? nil : i.without(named, lyingIn: folders)
         }
     }
 }
