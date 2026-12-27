@@ -219,8 +219,7 @@ public final class OriginJudge {
 
     private func isApple(_ u: Node) -> Bool {
         let n = u.name.lowercased(), c = u.core
-        // What Safari's engine keeps for an app is the app's.
-        if n.hasPrefix("com.apple.webkit."), n.contains("+") { return c.hasPrefix("com.apple.") }
+        if InnerName.isOfEngine(n) { return false }
         return c.hasPrefix("com.apple.") || c.hasPrefix("is.workflow.") || c.hasPrefix("systemgroup.com.apple") || c == "com.apple" || n.contains(".com.apple.") || n.hasPrefix("com.apple.") || n.hasPrefix("apple")
     }
 

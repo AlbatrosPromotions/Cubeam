@@ -18,6 +18,13 @@ enum InnerName {
         return String(out)
     }
 
+    /// What Safari's engine keeps for an app that is not Apple's ("com.apple.WebKit.GPU+com.maker.app"): the app's, though the name begins like one of macOS's own.
+    static func isOfEngine(_ name: String) -> Bool {
+        let n = name.lowercased()
+        guard n.hasPrefix("com.apple.webkit."), let plus = n.firstIndex(of: "+") else { return false }
+        let app = n[n.index(after: plus)...]; return !app.isEmpty && !app.hasPrefix("com.apple.")
+    }
+
     /// The inner name in the name of a file: "2BUA8C4S2C.com.maker.app.plist" is about com.maker.app.
     static func core(_ file: String) -> String {
         var s = Substring(file)

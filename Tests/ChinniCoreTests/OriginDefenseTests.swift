@@ -59,6 +59,9 @@ import Testing
         let c = "/private/var/folders/zz/zzzz/C/", at = "com.apple.WebKit.GPU+"
         let t = Town([paint, code], both + [Town.unit(c + at + paint.id, [7]), Town.unit(c + "com.apple.WebKit.GPU", [7])])
         t.check(c + at + paint.id, "app:\(paint.id)"); t.check(c + "com.apple.WebKit.GPU", "macOS")
+        // One place the guard refuses would hold back the whole row (Spotify and IINA in the exam).
+        let w = Workspace(home: URL(filePath: "/Users/zz"), applicationFolders: []), caches = "/Users/zz/Library/Caches/"
+        for (n, may) in [(at + paint.id, true), (at + "com.apple.Safari", false), (at, false), ("com.apple.WebKit.GPU", false), ("com.apple.Safari", false), (paint.id, true)] { #expect(OriginPlaces.holds(URL(filePath: caches + n), in: w) == may, "\(n)") }
     }
     /// Two programs of one name: what the gone one brought, the other one does not miss.
     @Test func anotherOfTheSameName() throws {
