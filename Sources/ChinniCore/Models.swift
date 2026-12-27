@@ -55,6 +55,8 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
     public var lastUsed: Date?
     public var verdict: Verdict
     public var preselected: Bool
+    /// There while a program uses it: how it stands as soon as that one is closed.
+    public internal(set) var whenFree: Standing?
 
     /// The worktree a build cache sits in, so its space is not counted twice.
     public var parentID: String? { if case .buildCache(let w) = kind { w.path } else { nil } }

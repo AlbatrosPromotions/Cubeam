@@ -37,6 +37,9 @@ public struct JunkScanner: Sendable {
         return running.contains { name == $0 || name.hasPrefix($0 + ".") }
     }
 
+    /// Also by a service without a window: it would go on writing in the Trash, and the space would never come free.
+    static func isHeld(_ url: URL, _ running: Set<String>, _ open: OpenFiles) -> Bool { isOpen(url, running) || open.workOn(url) }
+
     public func scan(progress: @escaping ProgressHandler) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
         var jobs: [(URL, Root)] = []
@@ -64,14 +67,10 @@ public struct JunkScanner: Sendable {
             meter.note(path: url.path)
             let measure = try TreeWalker.measure(url), size = measure.size
             guard size >= 1_000_000 else { return nil }
-            var verdict = root.verdict, note = root.note
-            // Also a service without a window: it would go on writing in the Trash, and the space would never come free.
-            if Self.isOpen(url, running) || open.workOn(url) {
-                verdict = .review; note = Self.open
-            }
             meter.note(path: url.path, bytes: size, items: 1)
-            return CleanItem(url: url, kind: .junk, name: names.name(for: name) ?? name, group: root.group, note: note,
-                             size: size, lastUsed: measure.newest == .distantPast ? nil : measure.newest, verdict: verdict, preselected: verdict == .safe)
+            let item = CleanItem(url: url, kind: .junk, name: names.name(for: name) ?? name, group: root.group, note: root.note,
+                                 size: size, lastUsed: measure.newest == .distantPast ? nil : measure.newest, verdict: root.verdict, preselected: root.verdict == .safe)
+            return Self.isHeld(url, running, open) ? item.waiting(Self.open) : item
         }
         return items.compactMap { $0 }.sorted { $0.size > $1.size }
     }

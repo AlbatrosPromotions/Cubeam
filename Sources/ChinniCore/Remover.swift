@@ -49,7 +49,7 @@ public struct RemovalFailure: Sendable, Equatable {
     public init(item: CleanItem, _ error: any Error) {
         let canRetry = switch error as? SafetyError {
         case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken, .lockedPlace: false
-        case .appIsRunning, .noPermission, .noPassword, .toolFailed, .inUse, nil: true
+        case .appIsRunning, .notClosed, .noPermission, .noPassword, .toolFailed, .inUse, nil: true
         }
         // macOS words its own errors in its own language and speaks of file names; what it comes to is that it did not let the app.
         let isForeign = [NSCocoaErrorDomain, NSPOSIXErrorDomain, NSOSStatusErrorDomain].contains((error as NSError).domain)

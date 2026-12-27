@@ -43,14 +43,13 @@ public struct AppScanner: Sendable {
         let wanted = only.map { id in found.filter { $0.1.lowercased() == id } } ?? found
         async let measured = concurrentMap(wanted) { url, id in
             meter.note(path: url.path)
-            let isOpen = running.contains(id)
             let m = try TreeWalker.measure(url)
             let used = (try? url.resourceValues(forKeys: [.contentAccessDateKey]))?.contentAccessDate
-            let opened = LastUse.opened(url)
+            // One that is open is in use today, whenever it was started. Whether it still is, the screen asks macOS itself: a list may be hours old.
+            let opened = running.contains(id) ? .now : LastUse.opened(url)
             let name = url.deletingPathExtension().lastPathComponent
             let app = CleanItem(url: url, kind: .application(bundleID: id), name: name, group: "Ilovalar",
-                                note: isOpen ? "Hozir oçiq, avval yoping" : .plain(id), size: m.size, lastUsed: opened ?? used,
-                                verdict: isOpen ? .blocked : .review)
+                                note: .plain(id), size: m.size, lastUsed: opened ?? used, verdict: .review)
             meter.note(path: url.path, bytes: m.size, items: 1)
             return InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened)
         }
@@ -66,7 +65,7 @@ public struct AppScanner: Sendable {
         for (e, look) in zip(errands, looks) {
             let l = OriginLeaving.weigh(e, look, judge)
             if let n = at.removeValue(forKey: l.id) {
-                apps[n].leftovers = l.items(isOpen: apps[n].app.verdict == .blocked)
+                apps[n].leftovers = l.items()
             } else if l.isGone {
                 // The first of these speaks for the app, the others are its rows.
                 let rows = [l.whole, l.guarded(), l.memory].compactMap { $0 }

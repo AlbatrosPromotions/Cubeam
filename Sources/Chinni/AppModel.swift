@@ -202,8 +202,21 @@ final class SectionModel: Identifiable {
     var outcome = Outcome()
     var notice: Phrase?
     /// There while things from here are being moved to the Trash or erased from it.
-    var meter: EraseMeter?
-    var isErasing: Bool { phase == .done && meter != nil }
+    var meter: EraseMeter? {
+        get { _ = beat; return counting }
+        set {
+            counting = newValue
+            pulse?.cancel()
+            pulse = newValue == nil ? nil : Task { [weak self] in
+                while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)); self?.beat &+= 1 }
+            }
+        }
+    }
+    var isErasing: Bool { phase == .done && counting != nil }
+    /// The work writes into its meter without telling the screen, so whoever shows it asks again a few times a second.
+    private var counting: EraseMeter?
+    private var beat = 0
+    @ObservationIgnored private var pulse: Task<Void, Never>?
     /// The cleaning under way goes on with erasing by itself, see `makeRoom`.
     var isForGood = false
     /// While what was cleaned is on its way back.
@@ -430,6 +443,12 @@ final class SectionModel: Identifiable {
         }
         ticked?(self)
     }
+    /// The same rows, some of them as they stand now. Ticks and order of the groups are kept.
+    func change(_ new: [CleanItem]) {
+        let new = Dictionary(new.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        guard items.contains(where: { new[$0.id] != nil }) else { return }
+        show(items.map { new[$0.id] ?? $0 }, apps: apps, keeping: selection, isFresh: false)
+    }
     func drop(_ ids: Set<String>) {
         // A large file goes with the worktree it lies in, whichever list that is on.
         let ids = ids.union(items.lazy.filter { $0.lies(in: ids) }.map(\.id))
@@ -566,9 +585,13 @@ final class AppModel {
         assistant.app = self
         ledger = TrashLedger.load(TrashLedger.file(in: workspace, id: BarControl.mainID))
         if workspace.trashOverride == nil { Task.detached { Asking.finishMoving() } }
+        // macOS tells of every program that comes or goes this way, also of one without a window.
+        openWatch = NSWorkspace.shared.observe(\.runningApplications, options: [.initial]) { [weak self] _, _ in
+            Task { @MainActor in self?.lookAtOpenApps() }
+        }
         refresh()
         Task { await openHistory() }
-        Task { await openLooks() }
+        Task { await openLooks(); freeRows() }
     }
 
     subscript(_ s: Section) -> SectionModel { sections[s]! }
@@ -659,6 +682,7 @@ final class AppModel {
     }
 
     func refresh() {
+        freeRows()
         disk = DiskSpace.current(at: workspace.home)
         lookAtSnapshots()
         lookForDeveloper()
@@ -744,6 +768,66 @@ final class AppModel {
 
     nonisolated static func runningApps() -> Set<String> {
         Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+    }
+
+    // MARK: Open apps
+
+    /// Inner names of the programs that run at this moment, in small letters. Asked of macOS, never kept with a list.
+    private(set) var openApps: Set<String> = []
+    @ObservationIgnored private var openWatch: NSKeyValueObservation?
+    func isOpen(_ a: InstalledApp) -> Bool { !a.isGone && openApps.contains(a.bundleID.lowercased()) }
+
+    private func lookAtOpenApps() {
+        let now = Set(Self.runningApps().map { $0.lowercased() }), hasClosed = !openApps.isSubset(of: now)
+        if now != openApps { openApps = now }
+        guard hasClosed else { return }
+        Task {
+            // Its helpers hold its files a little longer than the app itself.
+            for pause in [0.5, 2, 5] {
+                try? await Task.sleep(for: .seconds(pause))
+                freeRows()
+            }
+        }
+    }
+
+    /// Rows that waited for a program to be closed wait no more. Asked when a program ends and when somebody comes back to the window.
+    private func freeRows() {
+        let lists = Self.sharing.filter { ![.cleaning, .scanning].contains(self[$0].phase) }.map { ($0, self[$0].items.filter { $0.whenFree != nil }) }.filter { !$0.1.isEmpty }
+        guard !lists.isEmpty else { return }
+        let workspace = workspace
+        Task {
+            let freed = await Task.detached(priority: .userInitiated) { CleanItem.freed(lists.flatMap(\.1), in: workspace, running: Self.runningApps()) }.value
+            guard !freed.isEmpty else { return }
+            for (section, _) in lists where ![.cleaning, .scanning].contains(self[section].phase) { self[section].change(freed); keepLook(section) }
+            refreshSearch()
+        }
+    }
+
+    /// Closes what has to go, as ⌘Q does. When one of them asks about unsaved work, its window comes to the front, and there is a minute to answer. Those that stay open are told by name.
+    private func close(for items: [CleanItem], _ meter: EraseMeter) async -> Set<String> {
+        let names = Closing.needed(for: items, running: Self.runningApps())
+        guard !names.isEmpty else { return [] }
+        meter.wait(for: names.values.sorted())
+        defer { meter.goOn(at: Self.uptime) }
+        return await Closing(ask: { id in
+            await MainActor.run { for a in Self.copies(of: id) { a.terminate() } }
+        }, late: { left in
+            meter.wait(for: left.compactMap { names[$0] }.sorted(), isLate: true)
+            await MainActor.run {
+                // Only from the hand of somebody who is looking at Cubeam.
+                guard NSApp.isActive, let first = left.sorted().lazy.compactMap({ Self.copies(of: $0).first }).first else { return }
+                NSApp.yieldActivation(to: first)
+                first.activate()
+            }
+        }, running: { Self.runningApps() }).close(Set(names.keys), in: workspace, isStopped: { meter.wasStopped })
+    }
+    private static func copies(of id: String) -> [NSRunningApplication] {
+        let all = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier?.lowercased() == id && $0.processIdentifier != getpid() }
+        #if DEBUG
+        // A pretend Mac may have an app of the same name as a real one, and that one is somebody's.
+        if let root = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] { return all.filter { $0.bundleURL?.resolvingSymlinksInPath().path.hasPrefix(URL(filePath: root).resolvingSymlinksInPath().path + "/") == true } }
+        #endif
+        return all
     }
 
     // MARK: Scanning
@@ -1122,6 +1206,7 @@ final class AppModel {
             let known = outcome.failures.count
             // Things that went but for a part, apps that would not go, and the places that are empty now.
             var partly = 0, staying: [String: any Error] = [:], emptied: Set<String> = []
+            for id in await close(for: items, meter) { staying[id] = SafetyError.notClosed }
             // macOS asks for the password once, so all that needs it goes in one move.
             var asked: [String: Result<Removed, any Error>]?
             let began = Date()
@@ -1132,11 +1217,11 @@ final class AppModel {
                 defer { meter.end() }
                 do {
                     // An app that stays needs what it keeps.
-                    if case .trace(let t) = item.kind, let why = staying[t.bundleID] { throw why }
+                    if let why = item.appID.flatMap({ staying[$0] }) { throw why }
                     let r: Removed
                     if asking.contains(where: { $0.id == item.id }) {
                         if asked == nil {
-                            let all = asking.filter { if case .trace(let t) = $0.kind { staying[t.bundleID] == nil } else { true } }
+                            let all = asking.filter { $0.appID.flatMap { staying[$0] } == nil }
                             asked = Dictionary(uniqueKeysWithValues: zip(all.map(\.id), await Task.detached(priority: .userInitiated) { await remover.moveToTrash(asking: all) }.value))
                         }
                         r = try (asked?[item.id] ?? .failure(SafetyError.missing)).get()
