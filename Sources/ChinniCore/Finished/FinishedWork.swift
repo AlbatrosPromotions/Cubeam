@@ -235,15 +235,23 @@ public struct FinishedJudge: Sendable {
 
     /// Files marked `skip-worktree` or `assume-unchanged` whose contents are not those of the commit. `git status` never mentions them.
     private func editsGitWasToldToHide(_ folder: URL) throws -> Int {
-        var marked: [(path: String, id: String)] = []
+        var marked: [(path: String, id: String)] = [], edits = 0
         for line in try git.run(["ls-files", "-v", "-s", "-z"], in: folder).split(separator: "\0") {
             guard let tag = line.first, tag == "S" || tag.isLowercase, let tab = line.firstIndex(of: "\t") else { continue }
             let facts = line[..<tab].split(separator: " "), path = String(line[line.index(after: tab)...])
             // One that was left out of a sparse checkout is not there at all.
-            guard facts.count == 4, facts[1].hasPrefix("100"), !Remover.isGone(folder.appending(path: path)) else { continue }
-            marked.append((path, String(facts[2])))
+            let place = folder.appending(path: path).path
+            var st = stat()
+            guard facts.count == 4, lstat(place, &st) == 0 else { continue }
+            switch (facts[1].prefix(3), st.st_mode & S_IFMT) {
+            case ("100", S_IFREG): marked.append((path, String(facts[2])))
+            case ("120", S_IFLNK): if try git.run(["cat-file", "-p", String(facts[2])], in: folder) != FileManager.default.destinationOfSymbolicLink(atPath: place) { edits += 1 }
+            // A submodule is a project of its own and is asked by itself.
+            case ("160", S_IFDIR): break
+            // Something else stands where git put it.
+            default: edits += 1
+            }
         }
-        var edits = 0
         for start in stride(from: 0, to: marked.count, by: 200) {
             let some = marked[start..<min(start + 200, marked.count)]
             let ids = try git.run(["hash-object", "--"] + some.map(\.path), in: folder).split(separator: "\n").map(String.init)

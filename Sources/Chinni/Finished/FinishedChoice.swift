@@ -18,6 +18,8 @@ final class FinishedChoice {
     }
 
     @ObservationIgnored private let store = FinishedStore()
+    /// Knows whether the app may quit.
+    @ObservationIgnored weak var app: AppModel?
     var isOn: Bool { didSet { if oldValue != isOn { store.isOn = isOn; BarControl.tellChanged(); if isOn { begin() } } } }
     var tellsRoom: Bool { didSet { if oldValue != tellsRoom { store.tellsRoom = tellsRoom; BarControl.tellChanged() } } }
     var asks: Bool { didSet { if oldValue != asks { store.asks = asks; BarControl.tellChanged() } } }
@@ -90,9 +92,13 @@ final class FinishedChoice {
         guard let p = pile, !p.isBusy, !p.going.isEmpty else { return }
         pile?.isBusy = true
         refuse(p.projects.filter { !p.chosen.contains($0.path) })
+        let app = app, order = FinishedOrder(p.going, .listed)
+        let work = Task.detached(priority: .userInitiated) { await FinishedWords.desk()?.erase(order) }
+        app?.beginWork()
+        app?.stopFinished = { work.cancel() }
         Task {
-            let order = FinishedOrder(p.going, .listed)
-            let out = await Task.detached(priority: .userInitiated) { await FinishedWords.desk()?.erase(order) }.value
+            defer { app?.stopFinished = nil; app?.endWork() }
+            let out = await work.value
             read()
             BarControl.tellChanged()
             pile?.isBusy = false
@@ -118,23 +124,27 @@ final class FinishedChoice {
     func bringBack(_ g: GoneWorktree) {
         guard returning.insert(g.id).inserted else { return }
         trouble[g.id] = nil
+        // Before it stands there again, so that nobody can take it for finished work in between.
+        var book = store.book
+        book.cameBack(g)
+        store.book = book
+        let app = app
+        app?.beginWork()
         Task {
+            defer { app?.endWork() }
             let answer = await Task.detached(priority: .userInitiated) { FinishedWords.desk()?.bringBack([g.id]) }.value
             returning.remove(g.id)
             if let why = answer.map({ $0.failed[g.id] }) ?? tr("Öqib bölmadi") { trouble[g.id] = why }
-            if answer?.back.contains(g.id) == true {
-                var book = store.book
-                book.cameBack(g)
-                store.book = book
-            }
             read()
             BarControl.tellChanged()
         }
     }
     var hasFiles: Bool { gone.contains { !$0.files.isEmpty } }
     func forgetFiles() {
-        WorktreeShelf(in: FinishedWords.workspace(), id: BarControl.mainID).forgetFiles()
-        read()
+        Task {
+            await Task.detached { WorktreeShelf(in: FinishedWords.workspace(), id: BarControl.mainID).forgetFiles() }.value
+            read()
+        }
     }
 
     #if DEBUG

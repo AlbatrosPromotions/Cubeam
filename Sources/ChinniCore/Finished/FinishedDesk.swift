@@ -129,11 +129,13 @@ public struct FinishedDesk: Sendable {
         let sizes = (try? await TogetherSize.measure(order.works.map(\.url))) ?? .init()
         func free() -> Int64 { DiskSpace.current(at: workspace.home)?.free ?? 0 }
         out.before = free()
+        remover.finishLeft(shelf)
         for w in order.works {
+            // Somebody is leaving the app. The one under way was finished, the others stay.
+            if Task.isCancelled { break }
             do {
                 var g = try remover.eraseFinished(w, order.way, evenOnlyHere: order.evenOnlyHere, shelf: shelf)
-                g.size = sizes.own[w.path] ?? g.size
-                try? shelf.save(g)
+                if let size = sizes.own[w.path] { g.size = size; shelf.note(g.id, size: size) }
                 out.gone.append(g)
             } catch Remover.FinishedError.onlyHere(let files) {
                 var w = w
@@ -142,14 +144,14 @@ public struct FinishedDesk: Sendable {
             } catch { out.failed[w.name] = error.localizedDescription }
         }
         out.erased = sizes.freed(out.gone.map(\.path))
-        for c in order.caches where remover.comesBack(c) {
+        for c in order.caches where !Task.isCancelled && remover.comesBack(c) {
             do {
                 if try remover.eraseAtOnce(await remover.moveToTrash(c)) { out.caches += 1; out.erased += c.size }
             } catch { out.failed[c.name] = error.localizedDescription }
         }
         // The disk counts up a little later.
         out.after = free()
-        for _ in 0..<12 where out.erased > 0 && out.after - out.before < out.erased * 9 / 10 {
+        for _ in 0..<12 where !Task.isCancelled && out.erased > 0 && out.after - out.before < out.erased * 9 / 10 {
             try? await Task.sleep(for: .milliseconds(300))
             out.after = free()
         }

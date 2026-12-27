@@ -34,6 +34,8 @@ extension Remover {
             let isMeant = evenOnlyHere && way == .asked && now.onlyHere.allSatisfy(work.onlyHere.contains)
             if now.isFinished, !now.onlyHere.isEmpty, !isMeant { throw FinishedError.onlyHere(now.onlyHere) }
             guard now.isFinished, now.stage == stage, way.allows(now, evenOnlyHere: isMeant) else { throw FinishedError.notFinished }
+            // Somebody wanted it back. Without a question it does not go a second time until something new was done in it.
+            if way == .merged || way == .always, !now.hasBegun, shelf.all().contains(where: { $0.path == work.path && $0.state != .gone }) { throw FinishedError.notFinished }
             var gone = try shelf.keep(now, own, way: way)
             guard rename(work.url.path, gone.aside.path) == 0 else { shelf.drop(gone.id); throw SafetyError.noPermission }
             do {
@@ -104,7 +106,7 @@ extension Remover {
         try shelf.save(g)
     }
 
-    /// What a crash or a lost battery has cut in two. Before the last look it goes back to its place, after it the rest is erased.
+    /// What a crash or a lost battery has cut in two. Before the last look it goes back to its place, after it the rest is erased. One that was being opened is opened.
     public func finishLeft(_ shelf: WorktreeShelf) {
         guard FileManager.default.fileExists(atPath: shelf.folder.path) else { return }
         _ = try? shelf.alone(waits: false) {
@@ -112,6 +114,8 @@ extension Remover {
                 if g.state == .keeping {
                     // Somebody has taken it away themselves. Then its files here may be the last ones.
                     if Self.isGone(g.aside), Self.isGone(URL(filePath: g.path)), !g.files.isEmpty { g.state = .gone; try? shelf.save(g) } else { putBack(g, shelf) }
+                } else if g.state == .opening {
+                    try? raise(&g, shelf)
                 } else if g.isLeft {
                     if g.state == .gone { unregister(g) }
                     try? clear(&g, shelf, nil)
@@ -123,23 +127,62 @@ extension Remover {
     /// Opens it again where it was, with its own files. What tools make, `node_modules` and the like, they make anew.
     public func bringBack(_ gone: GoneWorktree, shelf: WorktreeShelf) throws {
         let isDone: Bool? = try shelf.alone {
-            guard let git, var g = shelf.load(gone.id), g.state == .gone || g.owesFiles else { throw SafetyError.missing }
-            let url = URL(filePath: g.path), repository = URL(filePath: g.repository)
-            guard SafetyGuard.isInside(url, workspace.home), !url.pathComponents.contains(".."), WorktreeScanner.isAgentMade(url) else { throw SafetyError.outsideAllowedArea }
-            guard FileManager.default.fileExists(atPath: repository.path + "/.git") else { throw SafetyError.missing }
-            if Self.isGone(url) {
-                unregister(g)
-                try reopen(g, at: url, of: repository, git)
-                // It is there again, also when one of its files cannot be put back. Those stay laid aside and can be asked for once more.
-                (g.state, g.owesFiles) = (.back, true)
-                try shelf.save(g)
-            } else if g.state == .gone { throw SafetyError.placeTaken }
-            do { try shelf.putFiles(of: g) } catch { throw FinishedError.filesLeft }
-            g.owesFiles = false
-            try shelf.save(g)
+            guard var g = shelf.load(gone.id), g.state == .gone || g.state == .opening || g.owesFiles else { throw SafetyError.missing }
+            try raise(&g, shelf)
             return true
         }
         if isDone == nil { throw SafetyError.inUse }
+    }
+    /// `opening` is written before git begins. Whoever finds that later goes on from there, and does not take the folder for somebody else's.
+    private func raise(_ g: inout GoneWorktree, _ shelf: WorktreeShelf) throws {
+        guard let git else { throw FinishedError.notOpened }
+        let url = URL(filePath: g.path), repository = URL(filePath: g.repository)
+        guard SafetyGuard.isInside(url, workspace.home), !url.pathComponents.contains(".."), WorktreeScanner.isAgentMade(url) else { throw SafetyError.outsideAllowedArea }
+        guard FileManager.default.fileExists(atPath: repository.path + "/.git") else { throw SafetyError.missing }
+        // Git had only made the folder. This takes away nothing but an empty one.
+        if g.state == .opening { rmdir(url.path) }
+        if Self.isGone(url) {
+            if g.state == .opening { _ = try? git.run(["worktree", "unlock", url.path], in: repository) }
+            unregister(g)
+            g.state = .opening
+            try shelf.save(g)
+            do { try reopen(g, at: url, of: repository, git) } catch {
+                if Self.isGone(url) { g.state = .gone; try? shelf.save(g) }
+                throw error
+            }
+        } else if g.state == .opening { try goOnOpening(url, of: repository, git) } else if g.state == .gone { throw SafetyError.placeTaken }
+        // It is there again, also when one of its files cannot be put back. Those stay laid aside and can be asked for once more.
+        (g.state, g.owesFiles) = (.back, true)
+        try shelf.save(g)
+        fetchModules(of: g, git)
+        do { try shelf.putFiles(of: g) } catch { throw FinishedError.filesLeft }
+        g.owesFiles = false
+        try shelf.save(g)
+    }
+    /// Git was cut off while it wrote the files. The missing ones are written now, and nothing that is there is written over.
+    private func goOnOpening(_ url: URL, of repository: URL, _ git: Git) throws {
+        func real(_ path: String) -> String { SafetyGuard.canonical(URL(filePath: path)).path }
+        guard let listed = try? git.linkedWorktrees(of: repository).first(where: { real($0.path) == real(url.path) }) else { throw SafetyError.placeTaken }
+        guard listed.locked, let own = try? git.run(["rev-parse", "--absolute-git-dir"], in: url).trimmingCharacters(in: .newlines) else { return }
+        // Git holds it by this word until it has finished. Any other word is somebody's own.
+        guard let word = try? String(contentsOfFile: own + "/locked", encoding: .utf8), word.hasPrefix("initializing") else { return }
+        // The git we had started may have outlived us.
+        guard let since = try? FileManager.default.attributesOfItem(atPath: own + "/locked")[.modificationDate] as? Date, Date.now.timeIntervalSince(since) > 900 else { throw SafetyError.inUse }
+        unlink(own + "/index.lock")
+        do {
+            try git.run(["worktree", "unlock", url.path], in: repository)
+            try git.run(["reset", "-q"], in: url, timeout: 900)
+        } catch { throw FinishedError.notOpened }
+        _ = try? git.run(["checkout-index", "-a", "-q"], in: url, timeout: 900)
+    }
+    /// Git fills a submodule only while its folder is empty, so it goes before the files that were kept from there.
+    private func fetchModules(of g: GoneWorktree, _ git: Git) {
+        let url = URL(filePath: g.path), kept = g.files.map(\.path) + g.same
+        guard kept.contains(where: { $0.contains("/") }), let list = try? git.run(["ls-files", "-s", "-z"], in: url) else { return }
+        for line in list.split(separator: "\0") where line.hasPrefix("160000 ") {
+            guard let path = line.split(separator: "\t", maxSplits: 1).last.map(String.init), kept.contains(where: { $0.hasPrefix(path + "/") }) else { continue }
+            _ = try? git.run(["submodule", "--quiet", "update", "--init", "--recursive", "--", path], in: url, timeout: 300)
+        }
     }
     private func reopen(_ g: GoneWorktree, at url: URL, of repository: URL, _ git: Git) throws {
         func has(_ what: String) -> Bool { (try? git.run(["rev-parse", "-q", "--verify", what], in: repository)) != nil }

@@ -4,7 +4,8 @@ import Foundation
 /// A worktree that is gone, and all it takes to open it again.
 public struct GoneWorktree: Sendable, Equatable, Codable, Identifiable {
     /// `keeping`: its files are being laid aside and nothing has been erased. Whoever finds that later puts everything back as it was.
-    public enum State: String, Sendable, Codable { case keeping, gone, back }
+    /// `opening`: git is opening it again.
+    public enum State: String, Sendable, Codable { case keeping, gone, opening, back }
     public struct Kept: Sendable, Equatable, Codable {
         public let path: String, size: Int64
         /// Where a link pointed.
@@ -154,15 +155,24 @@ public struct WorktreeShelf: Sendable {
     public func drop(_ id: UUID) { try? FileManager.default.removeItem(at: place(id)) }
     /// After thirty days nobody can go back any more, and those that did have no need to.
     public func forgetOld(now: Date = .now) {
-        for g in all() where g.state != .keeping && !g.isLeft && Calendar30.days(from: g.at, to: now) >= Self.days { drop(g.id) }
+        guard FileManager.default.fileExists(atPath: folder.path) else { return }
+        _ = try? alone(waits: false) {
+            for g in all() where g.state != .keeping && g.state != .opening && !g.isLeft && Calendar30.days(from: g.at, to: now) >= Self.days { drop(g.id) }
+        }
     }
     /// The kept files go now. The worktrees can still be opened again, without them.
     public func forgetFiles() {
-        for var g in all() where g.state != .keeping {
-            try? FileManager.default.removeItem(at: files(g.id))
-            (g.files, g.owesFiles) = ([], false)
-            try? save(g)
+        _ = try? alone {
+            for var g in all() where g.state != .keeping {
+                try? FileManager.default.removeItem(at: files(g.id))
+                (g.files, g.owesFiles) = ([], false)
+                try? save(g)
+            }
         }
+    }
+    /// What came back with it is known only when all of them were measured together.
+    func note(_ id: UUID, size: Int64) {
+        _ = try? alone { if var g = load(id) { g.size = size; try save(g) } }
     }
     public var keptBytes: Int64 { all().reduce(0) { $0 + $1.files.reduce(0) { $0 + $1.size } } }
 }

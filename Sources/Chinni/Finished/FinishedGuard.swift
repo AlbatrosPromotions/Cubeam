@@ -75,7 +75,11 @@ final class FinishedGuard {
 
     /// Called with every look at the disk, once in twenty seconds, and when a setting has changed.
     func tick(free: Int64?, now: Date = .now) {
-        guard store.isOn else { return stop() }
+        guard store.isOn else {
+            // What was cut in two is put right also when nothing is watched any more.
+            if tidied == .distantPast { tidied = now; Task { let _: Bool? = await FinishedWords.ask(.tidy, true) } }
+            return stop()
+        }
         follow(now)
         if now.timeIntervalSince(tidied) > 86_400 {
             if tidied != .distantPast, !works.isEmpty, unread.isEmpty { book.forget(exceptFor: Set(works.keys)); store.book = book }
@@ -375,11 +379,12 @@ final class FinishedGuard {
         guard case .done(let out) = scene else { return }
         leaving?.cancel()
         scene = .busy(isBack: true)
+        // Before they stand there again, so that nobody can take them for finished work in between.
+        for g in out.gone { book.cameBack(g) }
+        store.book = book
         Task {
             let answer: FinishedDesk.Returned? = await FinishedWords.ask(.back, out.gone.map(\.id), limit: 1800)
             let back = out.gone.filter { answer?.back.contains($0.id) == true }
-            for g in back { book.cameBack(g) }
-            store.book = book
             BarControl.tellChanged()
             if let answer, answer.failed.isEmpty { open(.back(back.map(\.name)), isShown: true) }
             else { open(.trouble(isBack: true, answer?.failed.values.first ?? tr("macOS ruxsat bermadi")), isShown: true) }

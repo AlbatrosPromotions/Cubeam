@@ -19,6 +19,7 @@ struct SettingsView: View {
             Tab(tr("Yordamçi"), systemImage: Section.assistant.symbol, value: Room.assistant) { page { Keys() } }
         }
         .environment(finished)
+        .onAppear { finished.app = app }
         .font(.ui(.body))
         .toggleStyle(.switch)
         .tint(Palette.mark(scheme))

@@ -232,6 +232,38 @@ extension Sandbox {
         #expect(s.exists(w.appending(path: ".env")))
     }
 
+    @Test func cutWhileComingBack() throws {
+        let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo)
+        try "KEY=1".write(to: w.appending(path: ".env"), atomically: true, encoding: .utf8)
+        try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
+        var gone = try s.remover().eraseFinished(s.found("login", in: repo), .asked, shelf: s.shelf)
+        // Git had opened it, and nobody was left to say so.
+        gone.state = .opening
+        try s.shelf.save(gone)
+        try s.git.run(["worktree", "add", "-q", w.path, "login"], in: repo)
+        s.remover().finishLeft(s.shelf)
+        #expect(s.exists(w.appending(path: ".env")) && s.shelf.load(gone.id)?.state == .back && s.shelf.load(gone.id)?.owesFiles == false)
+        // It was wanted back: without a question it stays, however quiet it is.
+        try s.quieten(w, hours: 9)
+        #expect(throws: Remover.FinishedError.notFinished) { try s.remover().eraseFinished(s.found("login", in: repo), .merged, shelf: s.shelf) }
+
+        // Git itself was cut off in the middle of its files.
+        gone = try s.remover().eraseFinished(s.found("login", in: repo), .asked, shelf: s.shelf)
+        gone.state = .opening
+        try s.shelf.save(gone)
+        try s.git.run(["worktree", "add", "-q", "--no-checkout", "--lock", "--reason", "initializing", w.path, "login"], in: repo)
+        let own = URL(filePath: try s.git.run(["rev-parse", "--absolute-git-dir"], in: w).trimmingCharacters(in: .newlines))
+        try s.file("index.lock", in: own)
+        try s.file("mine.txt", in: w)
+        // It may still be at it.
+        #expect(throws: SafetyError.inUse) { try s.remover().bringBack(gone, shelf: s.shelf) }
+        try s.fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -1000)], ofItemAtPath: own.path + "/locked")
+        try s.remover().bringBack(gone, shelf: s.shelf)
+        #expect(s.exists(w.appending(path: "a.txt")) && s.exists(w.appending(path: ".env")) && s.exists(w.appending(path: "mine.txt")))
+        #expect(try s.git.run(["status", "--porcelain"], in: w) == "?? mine.txt\n")
+        #expect(try s.git.linkedWorktrees(of: repo).map(\.locked) == [false])
+    }
+
     @Test func whatCannotBeReadStaysAsItWas() throws {
         let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo), shut = w.appending(path: "secrets/shut")
         try s.file("secrets/shut/a.txt", in: w)
@@ -269,6 +301,18 @@ extension Sandbox {
             try before.write(to: w.appending(path: tracked))
             try s.git.run(["update-index", "--no-" + mark, tracked], in: w)
         }
+        // A link that was replaced by a real file.
+        try s.fm.createSymbolicLink(atPath: w.path + "/link", withDestinationPath: "a.txt")
+        try s.git.run(["add", "link"], in: w); try s.commit(in: w)
+        try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
+        try s.git.run(["update-index", "--skip-worktree", "link"], in: w)
+        let linked = try s.found("login", in: repo)
+        #expect(s.judge.judge(linked).isFinished)
+        try s.fm.removeItem(at: w.appending(path: "link"))
+        try s.file("link", in: w)
+        #expect(s.judge.judge(linked).stay == .unsaved(1))
+        try s.fm.removeItem(at: w.appending(path: "link"))
+        try s.fm.createSymbolicLink(atPath: w.path + "/link", withDestinationPath: "a.txt")
         // What a submodule was told to look past.
         let lib = s.root.appending(path: "lib")
         try "x".write(to: s.file("x.txt", in: lib), atomically: true, encoding: .utf8)
