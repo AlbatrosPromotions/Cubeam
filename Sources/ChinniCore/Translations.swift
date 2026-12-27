@@ -4435,29 +4435,29 @@ Internetni hozir heç kim köp işlatmayapti
 Сейчас никто не нагружает интернет
 Nothing is using much internet right now
 
-Musiqa
-Музыка
-Music
+Tozalaş musiqasi
+Музыка очистки
+Clean-up music
+
+Musiqani eşitiş
+Послушать
+Listen
 
 Musiqa balandligi
 Громкость музыки
 Music volume
 
-Musiqani töxtatiş
-Выключить музыку
-Turn the music off
+Tozalaş musiqasini öçiriş
+Выключить музыку очистки
+Turn the clean-up music off
 
-Musiqani yoqiş
-Включить музыку
-Turn the music on
+Tozalaş musiqasini yoqiş
+Включить музыку очистки
+Turn the clean-up music on
 
-Faqat Cubeam oldinda turganda çalinadi. Boşqa ilovada ovoz bölsa, kutib turadi.
-Играет, только когда Cubeam на переднем плане. Если звук идёт из другой программы, ждёт.
-Plays only while Cubeam is in front. When another app is using sound, it waits.
-
-Boşqa ilovada ovoz bor, musiqa kutib turibdi
-Звук идёт из другой программы, музыка ждёт
-Another app is using sound, so the music is waiting
+Faqat tozalaş paytida çalinadi, joy rostdan böşaganda çöqqisiga çiqadi. Boşqa ilovada ovoz bölsa, jim turadi.
+Играет только во время очистки, а кульминация звучит, когда место действительно освободилось. Если звук идёт из другой программы, молчит.
+Plays only during a clean-up and reaches its peak when there is really more room. When another app is using sound, it stays silent.
 
 %@ bemalol böşaydi
 %1 можно освободить спокойно
