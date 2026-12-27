@@ -200,6 +200,8 @@ private struct LayerRow: View {
     let node: DiskNode
     @Environment(AppModel.self) private var app
     @State private var hovering = false
+    @State private var isExplaining = false
+    private var leads: Bool { node.canOpen || node.kind == .snapshots }
 
     static func open(_ node: DiskNode, in app: AppModel) {
         guard node.canOpen else { return }
@@ -210,6 +212,7 @@ private struct LayerRow: View {
     private var about: String {
         if node.kind == .system { return MapText.systemHelp }
         if node.kind == .shared { return MapText.sharedHelp }
+        if node.kind == .snapshots { return MapText.snapshotsAbout(app.map.snapshots) }
         let share = MapText.share(Double(node.size) / Double(max(1, app.map.focus?.size ?? 1)))
         guard app.map.isAtTop, let folder = node.url?.deletingLastPathComponent().path else { return share }
         return share + ", " + (folder == app.workspace.home.path ? "~" : folder)
@@ -224,18 +227,54 @@ private struct LayerRow: View {
             }
             Spacer(minLength: 12)
             if let url = node.url { RevealButton(url: url) }
-            Text(Format.size(node.size)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
-            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.faint).opacity(node.canOpen ? 1 : 0)
+            // Never a zero and never a guess where macOS keeps the size to itself.
+            if node.kind == .snapshots { Text(tr("hajmi nomaʼlum")).font(.ui(.note)).foregroundStyle(.soft) } else { Text(Format.size(node.size)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing) }
+            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.faint).opacity(leads ? 1 : 0)
         }
         .padding(.horizontal, 12)
         .frame(height: 52)
         .contentShape(Rectangle())
-        .modifier(RowBackground(hovering: hovering && node.canOpen, id: "\(node.id)"))
+        .modifier(RowBackground(hovering: hovering && leads, id: "\(node.id)"))
         .onHover { hovering = $0 }
-        .onTapGesture { Self.open(node, in: app) }
+        .onTapGesture(perform: press)
+        .popover(isPresented: $isExplaining, arrowEdge: .bottom) { SnapshotsNote() }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(node.canOpen ? .isButton : [])
-        .accessibilityAction { Self.open(node, in: app) }
+        .accessibilityAddTraits(leads ? .isButton : [])
+        .accessibilityAction(.default, press)
+    }
+    private func press() { if node.kind == .snapshots { isExplaining = true } else { Self.open(node, in: app) } }
+}
+
+/// One line under the cube of the disk. The rest is told to whoever presses it.
+struct SnapshotsLink: View {
+    @Environment(AppModel.self) private var app
+    @State private var isExplaining = false
+    var body: some View {
+        Button(MapText.snapshots(app.map.snapshots) + ": " + MapText.snapshotsAbout(app.map.snapshots)) { isExplaining = true }.buttonStyle(CubeLinkStyle())
+            .popover(isPresented: $isExplaining, arrowEdge: .top) { SnapshotsNote() }
+    }
+}
+
+/// What snapshots are, why their size is not here, and when they go.
+struct SnapshotsNote: View {
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        let all = app.map.snapshots
+        VStack(alignment: .leading, spacing: 9) {
+            Text(MapText.snapshots(all)).font(.ui(.strong, .semibold))
+            Text(tr("Bu diskning oldingi holati. Öçirgan faylingiz nusxada bölsa, joyi nusxa ketgaç böşaydi."))
+            if app.map.held >= 50_000_000 { Text(tr("Cubeam öçirganlaridan \(Format.size(app.map.held)) hozir şu yerda.")).fontWeight(.medium) }
+            if all.allSatisfy(\.isDaily) { Text(tr("Ularni macOS özi öçiradi, odatda bir kunda.")) }
+            Text(tr("Umumiy hajmini macOS ilovalarga aytmaydi.")).foregroundStyle(.soft)
+        }
+        .font(.ui(.body))
+        // It hangs from a line by the cube, which is short and has colours of its own.
+        .foregroundStyle(Color.primary)
+        .environment(\.isByTheCube, false)
+        .lineLimit(nil)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 290, alignment: .leading)
+        .padding(18)
     }
 }
 

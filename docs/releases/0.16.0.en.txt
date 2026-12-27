@@ -1,0 +1,4 @@
+When an app goes, its own data goes with it: chat history, browser profile, sign-ins. It is a row of its own that you can untick, and it only ever goes to the Trash. Your projects, documents and videos stay where they are
+Leftovers of an app that was simply dragged to the Trash are now found much better: Cubeam remembers an app while it is installed and knows 3,600 apps from a public list
+A file that another app put into a foreign folder is left alone, and folders that end up empty are tidied away
+The assistant no longer promises too much: if there will not be enough room, the headline says how much there will be

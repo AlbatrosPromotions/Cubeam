@@ -84,6 +84,10 @@ struct Outcome: Equatable {
     /// Free space before the erasing and after it, as macOS counts it.
     var room: ClosedSpace?
     struct ClosedSpace: Equatable { var before: Int64, after: Int64; var gained: Int64 { after - before } }
+    /// Of what was erased, what a snapshot of the disk keeps.
+    var held: [HeldRoom] = []
+    /// Worth a word: a few megabytes among many are not.
+    var tellsHeld: Bool { held.bytes >= max(50_000_000, cleared / 10) }
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
     /// Of those, what is really away and does not wait in the Trash.
     var cleared: Int64 { trashed.reduce(bytes) { $0 - $1.item.size } }
@@ -472,7 +476,7 @@ final class AppModel {
         didSet {
             if oldValue != current { inside.enter(current, forFolder: self[current].spot != nil) }
             // The folder somebody came for is on top only until they leave.
-            if oldValue != current { self[oldValue].look(at: nil) }
+            if oldValue != current { self[oldValue].look(at: nil); lookAtSnapshots() }
             // A notification, an address or a menu leads somewhere: the greeting gives way.
             if isWelcome { leaveWelcome() }
         }
@@ -623,12 +627,34 @@ final class AppModel {
 
     /// Free room changes by itself while the window stays open. One figure for every page, and nothing is drawn again while it reads the same.
     func lookAtRoom() {
+        lookAtSnapshots()
         guard let now = DiskSpace.current(at: workspace.home), now.total != disk?.total || Format.size(now.free) != disk.map({ Format.size($0.free) }) else { return }
         disk = now
     }
 
+    /// What this app has erased since it was opened and a snapshot keeps.
+    @ObservationIgnored private var held: [HeldRoom] = []
+    func keepInMind(_ new: HeldRoom) { held.append(new) }
+    /// What there is to say about the free room beside the figure itself: what Finder calls it, and the snapshots. Only for the page of the disk and for a result that speaks of them.
+    func lookAtSnapshots() {
+        let speaking = sections.values.filter { !$0.outcome.held.isEmpty }
+        guard openPart == .disk || !speaking.isEmpty else { return }
+        let home = workspace.home
+        Task {
+            let (all, finder) = await Task.detached(priority: .utility) { (DiskSnapshot.all(at: home), DiskSpace.inFinder(at: home)) }.value
+            held = held.still(in: all)
+            for m in speaking where m.outcome.held != m.outcome.held.still(in: all) {
+                // It has gone while the result was read, and its room is free now.
+                m.outcome.held = m.outcome.held.still(in: all)
+                if let before = m.outcome.room?.before, let now = DiskSpace.current(at: home)?.free { m.outcome.room = .init(before: before, after: now) }
+            }
+            map.look(at: all, held: held.bytes, finder: finder)
+        }
+    }
+
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
+        lookAtSnapshots()
         lookForDeveloper()
         if let disk { history.look(at: BarStore().history, total: disk.total) }
         lookIntoFreezer()
@@ -1160,7 +1186,7 @@ final class AppModel {
             for i in 0..<40 {
                 guard model.phase == .done, !model.isErasing, model.outcome.removed == all, let now = DiskSpace.current(at: home)?.free else { return }
                 if now > model.outcome.room?.after ?? 0 { model.outcome.room = .init(before: before, after: now); disk = DiskSpace.current(at: home) }
-                if now - before >= model.outcome.cleared / 10 * 9 { return }
+                if now - before >= (model.outcome.cleared - model.outcome.held.bytes) / 10 * 9 { return }
                 try? await Task.sleep(for: .milliseconds(i < 10 ? 500 : 2000))
             }
         }
@@ -1263,6 +1289,7 @@ final class AppModel {
             defer { endWork() }
             let (gone, failed, kept) = await Task.detached(priority: .userInitiated) { () -> (Set<String>, [Removed], Int) in
                 var gone: Set<String> = [], failed: [Removed] = [], kept = 0
+                meter.watchSnapshots(at: home)
                 for r in removed where !meter.wasStopped {
                     meter.begin(r.item)
                     do {
@@ -1272,7 +1299,7 @@ final class AppModel {
                     meter.end()
                 }
                 // macOS gives the space back a moment later, much of it after some seconds.
-                let bytes = removed.reduce(0) { gone.contains($1.item.id) ? $0 + $1.item.size : $0 }
+                let bytes = removed.reduce(0) { gone.contains($1.item.id) ? $0 + $1.item.size : $0 } - (meter.held?.bytes ?? 0)
                 for i in 1...12 where !gone.isEmpty {
                     try? await Task.sleep(for: .milliseconds(300))
                     if i > 1, let before, let now = DiskSpace.current(at: home)?.free, now - before >= bytes / 10 * 9 { break }
@@ -1281,7 +1308,9 @@ final class AppModel {
             }.value
             model.meter = nil
             defer { refresh() }
+            if let new = meter.held { keepInMind(new) }
             guard model.phase == .done, model.outcome.removed == all else { return }
+            if let new = meter.held { model.outcome.held.append(new) }
             model.outcome.gone.formUnion(gone)
             if let before, let after = DiskSpace.current(at: home)?.free { model.outcome.room = .init(before: before, after: after) }
             if failed.isEmpty, gone.count + kept < removed.count {

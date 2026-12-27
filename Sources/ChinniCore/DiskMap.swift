@@ -14,6 +14,8 @@ public final class DiskNode: Identifiable, Sendable {
         case shared
         /// What the disk uses beyond the places we could read: macOS, swap, snapshots, closed folders.
         case system
+        /// Snapshots of the disk. macOS keeps their size to itself: they are part of `.system`, and this has a size of 0.
+        case snapshots
         case free
     }
     /// Unique within one scan.

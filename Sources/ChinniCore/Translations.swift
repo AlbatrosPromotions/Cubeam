@@ -3435,6 +3435,62 @@ macOS bu joyni hali böş deb hisoblamayapti
 macOS пока не считает это место свободным
 macOS does not count this space as free yet
 
+%@ ni macOS nusxasi uşlab turibdi, keyin özi böşaydi
+Снимок macOS пока удерживает %1, позже они освободятся сами
+A macOS snapshot still holds %1, which will come free by itself later
+
+%@ ni disk nusxasi uşlab turibdi, u öçsa böşaydi
+Снимок диска пока удерживает %1, они освободятся вместе с ним
+A snapshot of the disk still holds %1, which will come free when it goes
+
+macOS nusxalari
+Снимки macOS
+macOS snapshots
+
+Disk nusxalari
+Снимки диска
+Disk snapshots
+
+%@ ta, %@
+%1, %2
+%1, %2
+
+%@ ta, eng yangisi %@
+%1, последний %2
+%1, the latest %2
+
+bugun %@
+сегодня в %1
+today at %1
+
+keça %@
+вчера в %1
+yesterday at %1
+
+Finder %@ deydi, %@ ini macOS hali böşatmagan
+Finder показывает %1, но %2 из них macOS ещё не освободила
+Finder says %1, but macOS has not freed %2 of it yet
+
+hajmi nomaʼlum
+размер неизвестен
+size unknown
+
+Bu diskning oldingi holati. Öçirgan faylingiz nusxada bölsa, joyi nusxa ketgaç böşaydi.
+Это прежнее состояние диска. Если удалённый файл есть в снимке, место освободится, когда снимок исчезнет.
+This is the disk as it was before. If a file you deleted is in a snapshot, its space comes free when the snapshot goes.
+
+Cubeam öçirganlaridan %@ hozir şu yerda.
+Из удалённого в Cubeam здесь пока остаётся %1.
+Of what Cubeam deleted, %1 is still held here.
+
+Ularni macOS özi öçiradi, odatda bir kunda.
+macOS удаляет их сама, обычно за день.
+macOS deletes them by itself, usually within a day.
+
+Umumiy hajmini macOS ilovalarga aytmaydi.
+Их общий размер macOS приложениям не сообщает.
+macOS does not tell apps their total size.
+
 Joyni böşatiş
 Освободить место
 Free the space
