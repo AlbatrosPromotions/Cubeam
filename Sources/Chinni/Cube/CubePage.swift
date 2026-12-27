@@ -29,7 +29,7 @@ extension AppModel {
             guard [.intro, .scanning, .results].contains(self[.assistant].phase) else { return .middle }
             // An answer in words stands beside the large cube, one with a list beside the small.
             return assistant.stage == .review || assistant.stage == .plan && assistant.hasList ? .beside : .aside
-        default: return .middle
+        default: return listed == nil ? .middle : .beside
         }
     }
 

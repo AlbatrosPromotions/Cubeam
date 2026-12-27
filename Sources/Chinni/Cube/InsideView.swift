@@ -15,9 +15,11 @@ struct InsideView: View {
     @State private var showsFailures = false
 
     var body: some View {
-        let stage = app.stage(part), list = stage == .found ? open : nil
+        let stage = app.stage(part), isListed = app.isListed(part), list = stage == .found && (isListed || !part.opensAsList) ? open : nil
         ZStack {
-            if let list {
+            if isListed {
+                FlatListView(part: part, stage: stage, at: at).transition(.opacity)
+            } else if let list {
                 InsideList(part: part, list: list, at: at).transition(.opacity)
             } else if let facts = app.insideFacts {
                 names(facts, stage)
@@ -290,7 +292,7 @@ private struct InsideTitle: View {
 
     private func title(_ m: SectionModel) -> String {
         let o = m.outcome, f = app.freezer
-        if let list { return name(list) }
+        if let list { return part.opensAsList ? part.section?.rowTitle ?? "" : name(list) }
         switch stage {
         case .start: return tr("Tekşiruv ötkazilmagan")
         case .scanning: return m.progress.bytesFound > 0 && part != .disk ? tr("\(Format.size(m.progress.bytesFound)) topildi") : tr("Tekşirilmoqda")
@@ -318,12 +320,7 @@ private struct InsideTitle: View {
             return all > 0 ? tr("\(Format.size(all)) böşaşi mumkin") : tr("Muzlatiş uçun loyihalar aniqlanmadi")
         }
         if on > 0 { return tr("\(Format.size(on)) tanlandi") }
-        guard all > 0 else { return part == .large ? tr("Katta fayllar aniqlanmadi") : part == .apps ? tr("Işlatilmaydigan ilovalar yöq") : tr("Keraksiz fayllar aniqlanmadi") }
-        switch part {
-        case .large: return tr("\(Format.size(all)) katta fayl aniqlandi")
-        case .apps: return tr("\(Format.size(all)) işlatilmayapti")
-        default: return tr("\(Format.size(all)) keraksiz fayl")
-        }
+        return all > 0 ? tr("\(Format.size(all)) keraksiz fayl") : tr("Keraksiz fayllar aniqlanmadi")
     }
 
     private func name(_ list: InsideModel.List) -> String {
@@ -331,7 +328,7 @@ private struct InsideTitle: View {
     }
 
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
-        if let list { Text(about(list)) } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word) } else {
+        if let list { if part.opensAsList, app.flat(part).near > 0 || app.lists(part).allSatisfy({ app[$0].missed == nil }) { FlatLine(part: part) } else { Text(about(list)) } } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word) } else {
             switch stage {
             case .start: Text(app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text ?? " ")
             case .scanning:
@@ -524,17 +521,7 @@ private struct InsideFoot: View {
             }
         } else if part == .ice, let need {
             Text(tr("Muzlatiş uçun \(Format.size(need)) böş joy kerak. Nusxa asli öçirilmasdan oldin yoziladi"))
-        } else if part == .large, app[.copies].phase == .scanning {
-            HStack(spacing: 10) {
-                ProgressView().controlSize(.mini)
-                Text(tr("Bir xil fayllar qidirilmoqda"))
-                Button(tr("Töxtatiş")) { app.cancel(.copies) }.buttonStyle(CubeLinkStyle())
-            }
-        } else if part == .large, app[.copies].readAt == nil, !app.isRefused(part) {
-            Button(tr("Bir xil fayllarni qidiriş")) { app.scan(.copies) }.buttonStyle(CubeLinkStyle())
-        } else if part == .large, m.readAt == nil {
-            Button(tr("Katta fayllarni qidiriş")) { app.scan(.large) }.buttonStyle(CubeLinkStyle())
-        } else if !app.isRefused(part), part != .ice || app.freezer.projects != nil, !app.shelves(part).contains(where: { $0.size > 0 }), let next = m.section == .large ? .apps : m.section.next {
+        } else if !app.isRefused(part), part != .ice || app.freezer.projects != nil, !app.shelves(part).contains(where: { $0.size > 0 }), let next = m.section.next {
             HStack(spacing: 10) {
                 Text(tr("Keyingi bölim:"))
                 Button(next.rowTitle) { withAnimation(.easeInOut(duration: 0.35)) { app.current = next } }.buttonStyle(CubeLinkStyle())

@@ -35,7 +35,7 @@ struct CubeRoom: View {
             GeometryReader { geo in
                 let at = CubeLayout(geo.size)
                 ZStack {
-                    CubeView(facts: app.cube, inside: app.insideFacts, days: app.days, hover: touch.lit, hand: hand, press: press)
+                    CubeView(facts: app.cube, inside: app.insideFacts, days: app.days, hover: app.listed.map(CubeHit.piece) ?? touch.lit, hand: hand, press: press)
                         .accessibilityHidden(true)
                         .onContinuousHover { phase in
                             if case .active(let p) = phase { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }
@@ -69,7 +69,8 @@ struct CubeRoom: View {
     }
     private func press(_ hit: CubeHit) {
         switch hit {
-        case .piece(let p): if known(hit) != nil { app.open(p) }
+        // Beside a list the whole of it is the way back.
+        case .piece(let p): if known(hit) != nil { app.open(p) } else if app.listed != nil { app.goHome() }
         case .spot(let s): app.open(s)
         }
     }
@@ -89,7 +90,7 @@ extension AppModel {
     }
     /// A press on a piece of the opened one leads to its list, and beside a list back from it.
     func open(_ spot: InsideFacts.Spot) {
-        guard let p = openPart, stage(p) == .found else { return }
+        guard let p = openPart, !p.opensAsList, stage(p) == .found else { return }
         withAnimation(.easeInOut(duration: 0.35)) {
             guard inside.list == nil else { return inside.show(nil) }
             switch spot {
@@ -105,12 +106,12 @@ extension AppModel {
     /// From a list to its cube, from a folder to the one above it, and from there to the cube of the Mac.
     func goBack() {
         withAnimation(.easeInOut(duration: 0.35)) {
-            if inside.list != nil { inside.show(nil) } else if openPart == .disk, !map.isAtTop { map.climb() } else { current = .home }
+            if inside.list != nil, openPart?.opensAsList != true { inside.show(nil) } else if openPart == .disk, !map.isAtTop { map.climb() } else { current = .home }
         }
     }
     var backTitle: String {
         guard let p = openPart else { return "" }
-        if inside.list != nil { return p == .disk && !map.isAtTop ? map.focus.map(MapText.name) ?? "" : p.section?.rowTitle ?? "" }
+        if inside.list != nil, !p.opensAsList { return p == .disk && !map.isAtTop ? map.focus.map(MapText.name) ?? "" : p.section?.rowTitle ?? "" }
         return p == .disk && !map.isAtTop ? map.above : tr("Kub")
     }
 }
