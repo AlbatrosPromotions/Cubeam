@@ -17,7 +17,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - Har bir oʻchirish `Remover` → `SafetyGuard` orqali oʻtadi. Uni chetlab oʻtadigan yoʻl qoʻshma.
 - Sinov nusxasi foydalanuvchining ekranida oldinga chiqmasin va klaviaturani olmasin: debug yigʻma oʻzi orqada turadi (`StayBehind`), release yigʻmani ochishdan oldin soʻra. Tizim sozlamalari oynasini ochma.
 - Shubha boʻlsa `.review`: element oldindan belgilanmaydi. `.safe` faqat qayta tiklanadigan yoki serverda bor narsa uchun.
-- Avval Savat, keyin alohida tasdiq bilan faqat ilovaning oʻzi koʻchirgan narsalar oʻchiriladi. Bitta istisno: yordamchidagi "N GB kerak" rejasi, unda bitta savol ikkalasini ochiq aytadi ("N GB butunlay öçirilsinmi? Öçgani qaytmaydi", `AppModel.makeRoom`).
+- Avval Savat, keyin alohida tasdiq bilan faqat ilovaning oʻzi koʻchirgan narsalar oʻchiriladi. Bitta istisno: yordamchidagi "N GB kerak" rejasi, unda bitta savol bilan faqat oʻzi qayta yaratiladigan kesh butunlay oʻchadi (`Remover.eraseAtOnce` joyini va ichini oʻzi tekshiradi), qolgani Savatda oʻz savolini kutadi.
 - Kundalik boʻlimlarda "keş", "jurnal", "worktree" yozilmaydi: "vaqtinça fayl", "iş yozuvi", "loyiha nusxasi". Dasturçi boʻlimlarida keş mumkin.
 
 ## Xarita

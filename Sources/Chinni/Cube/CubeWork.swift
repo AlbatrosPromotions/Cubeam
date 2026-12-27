@@ -52,6 +52,7 @@ struct CubeWork: View {
         case .cleaning, .erasing: CubeWords.amount(model.meter, isErasing: stage == .erasing)
         case .asking: tr("Butunlay öçirilsinmi?")
         case .free: CubeWords.free(o)
+        case .trash where o.isHalfway: CubeWords.free(o)
         default: o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) Savatda")
         }
     }

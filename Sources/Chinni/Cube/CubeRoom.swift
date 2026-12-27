@@ -132,7 +132,9 @@ enum CubeWords {
     /// Some things never lie in the Trash, and their room is free already.
     static func trash(_ o: Outcome) -> String {
         guard !o.removed.isEmpty else { return " " }
-        let trash = o.trashed.reduce(0) { $0 + $1.item.size }, rest = tr("Joy hali böşamadi")
+        let trash = o.trashed.reduce(0) { $0 + $1.item.size }
+        if o.isHalfway { return tr("Yana \(Format.size(trash)) Savatda") }
+        let rest = tr("Joy hali böşamadi")
         return o.bytes > trash ? tr("\(Format.size(o.bytes - trash)) darhol öçdi. \(rest)") : rest
     }
     static func room(_ o: Outcome) -> String {
@@ -146,7 +148,7 @@ enum CubeWords {
     static func free(_ o: Outcome) -> String {
         // Whoever asked for room is told what there really is more of, not what the files weighed.
         if o.isForGood, o.hasMadeRoom, let r = o.room { return tr("\(Format.size(r.gained)) joy oçildi") }
-        return o.hasMadeRoom ? tr("\(Format.size(o.bytes)) böşadi") : tr("\(Format.size(o.bytes)) öçirildi")
+        return o.hasMadeRoom ? tr("\(Format.size(o.cleared)) böşadi") : tr("\(Format.size(o.cleared)) öçirildi")
     }
     /// Beside what they wanted.
     static func room(_ o: Outcome, goal: Int64?) -> String {

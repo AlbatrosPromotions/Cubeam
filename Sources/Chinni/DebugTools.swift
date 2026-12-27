@@ -152,6 +152,14 @@ import SwiftUI
                         let index = SearchIndex(items: known.items, apps: known.apps, home: w.home), query = index.query(q)
                         print(wish, Finding.of(wish, known).kind, query.parts.map(\.label), index.ignored(query).map(\.label), index.search(query).prefix(5).map { "\($0.item.name) \($0.isNamed) \($0.item.verdict)" })
                     }
+                    if env["CHINNI_ROWS"] != nil {
+                        // What would go for good by one yes, what only to the Trash, and what the last look at the files says against the first.
+                        let remover = Remover(w, git: nil, runningApps: { running })
+                        for s in p.steps { for i in s.items.sorted(by: { $0.size > $1.size }) {
+                            let atOnce = i.comesBack ? remover.comesBack(i) ? "FOR GOOD" : "trash, by its contents" : "trash"
+                            print("   \(s.title) | \(atOnce) | \(Format.size(i.size)) | \(i.group.text) | \(i.fullName) | \(i.url.path)")
+                        } }
+                    }
                     print("\n\(q)\n   \(p.answer)\n   \(p.detail)")
                     for b in p.bars { print("   · \(b.name) \(b.figure)") }
                     for s in p.steps { print("   → \(s.title): \(s.items.isEmpty ? "" : "\(s.items.count) ta, ")\(s.why)") }
@@ -585,10 +593,12 @@ import SwiftUI
         guard step == "done", env["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         if a.plan?.isForGood == true {
+            let sizes = Dictionary(section.selected.map { ($0.id, $0.size) }, uniquingKeysWith: { a, _ in a })
             model.makeRoom(.assistant)
-            while !section.outcome.erased { try? await Task.sleep(for: .milliseconds(50)) }
+            while section.phase != .done || section.isErasing { try? await Task.sleep(for: .milliseconds(50)) }
+            let left = Set(section.outcome.trashed.map(\.item.id)), cleared = section.outcome.removed.reduce(Int64(0)) { left.contains($1.item.id) ? $0 : $0 + (sizes[$1.item.id] ?? $1.item.size) }
             // Pretended sizes free nothing, so the room is pretended with them. `CHINNI_ROOM=0` shows macOS not counting it yet.
-            if env["CHINNI_TIMES"] != nil, env["CHINNI_ROOM"] != "0" { section.outcome.room = .init(before: 21_400_000_000, after: 21_400_000_000 + section.outcome.bytes) }
+            if env["CHINNI_TIMES"] != nil, env["CHINNI_ROOM"] != "0" { section.outcome.room = .init(before: 21_400_000_000, after: 21_400_000_000 + cleared) }
             return
         }
         model.clean(.assistant)

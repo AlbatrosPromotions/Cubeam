@@ -219,9 +219,10 @@ struct CleanFoot: View {
     var body: some View {
         let size = model.selectedSize, isOff = size == 0 || model.phase != .results
         // Nothing of it would ever lie in the Trash.
-        let word = isForGood ? tr("Joy oçiş") : size > 0 && model.selected.allSatisfy(\.skipsTrash) ? tr("Öçiriş") : tr("Savatga")
+        let isAnew = isForGood && model.selected.allSatisfy(\.comesBack)
+        let word = isForGood ? isAnew ? tr("Joy oçiş") : tr("Tozalaş") : size > 0 && model.selected.allSatisfy(\.skipsTrash) ? tr("Öçiriş") : tr("Savatga")
         // With ⌘: Return alone, pressed twice, would go through the question as well.
-        Button(size == 0 ? word : isForGood ? tr("\(Format.size(size)) joy oçiş") : word + " " + Format.size(size), action: confirm)
+        Button(size == 0 ? word : isAnew ? tr("\(Format.size(size)) joy oçiş") : word + " " + Format.size(size), action: confirm)
             .buttonStyle(CubeButtonStyle())
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(isOff)
