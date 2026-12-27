@@ -1,0 +1,7 @@
+Yordamçi köp savolga endi özi, kalitsiz va tekin javob beradi: "Mac nega sekin?", "Joy qayerga ketdi?", "50 GB joy kerak", "Buni öçirsam böladimi?"
+Javoblar qisqa va şu Macʼning haqiqiy raqamlari bilan, yonida bosiladigan bitta tugma bor
+Aniq bilmasa, buni oçiq aytadi va AIʼdan söraşni taklif qiladi
+AIʼga faqat savolga tegişli qisqa maʼlumot ketadi va bir savol ançagina arzonlaşdi
+Örnatiş oynasining özidan oçilsa, Cubeam uni Applicationsʼga köçiriş kerakligini aytadi
+Töliq disk ruxsati yöq Macʼda toza bölimlar endi "ruxsat yöq" deb körinmaydi
+macOS papkaga ruxsat söraganda sababi oddiy tilda yozilgan

@@ -6,6 +6,8 @@
 - Applications papkasidan Savatga sudrab oʻchirilgan ilovalarning qoldigʻi "Ilovalar"da alohida guruh: "Öçirilgan ilovalardan qolgan". Oldindan belgilanmaydi.
 - Boshqa ilovaga ham kerak boʻlishi mumkin boʻlgan papka hech qachon taklif qilinmaydi.
 - Biror dastur yoki xizmat hali yozayotgan jurnal va vaqtincha fayl oldindan belgilanmaydi va Savatga olinmaydi. Oldin faqat ochiq ilovaning nomi tekshirilardi, oynasi yoʻq xizmatning jurnali esa Savatda ham oʻsib borardi va Savat boʻshatilganda joy boʻshamasdi.
+
+## 0.12.0 (2026-12-27)
 - Yordamchi koʻp savolga endi oʻzi javob beradi: kalitsiz, tekin, bir zumda va shu Macʼning haqiqiy raqamlari bilan. "Mac nega sekin?", "Joy qayerga ketdi?", "50 GB joy kerak", "Buni oʻchirsam boʻladimi?", batareya, qizish, ilovalar, bir xil fayllar. Javob yonida bosiladigan bitta tugma. Oldin har savol uchun kalit va AI kerak edi.
 - Aniq bilmasa, "Aniq ayta olmayman" yoki "Buni özim bilmayman" deydi va AIʼdan soʻrashni taklif qiladi.
 - AIʼga savolga tegishli qisqa maʼlumot ketadi, odatdagi model Sonnet 5.6 (tanlagichdan almashtirsa boʻladi). Bir savol taxminan 1 sent, oldin 3–5 sent edi. Javoblari ham qisqa: avval javob, keyin sababi.
