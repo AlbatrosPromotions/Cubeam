@@ -30,6 +30,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/Chinni/Welcome.swift`, `SettingsView.swift`, `KeyWalk.swift`: birinchi ochilish, sozlamalar oynasi, klaviatura bilan yurish
 - `Sources/ChinniCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Chinni/Search.swift`: qidiruv oynasi
 - `Sources/ChinniCore/DiskMap.swift`, `Sources/Chinni/MapModel.swift`: disk xaritasi (oʻlchash, qavatlar)
+- `Sources/ChinniCore/Snapshots.swift`: macOS nusxalari (snapshot) va Finder aytadigan boʻsh joy
 - `Sources/ChinniCore/History`, `Sources/Chinni/History`: disk tarixi (kim, qaysi kuni, qancha joy olgani; bashorat; kun ustunlari)
 - `Sources/ChinniCore/CopyScanner.swift`, `Sources/Chinni/Copies.swift`: bir xil fayllar (topish, oʻchirishdan oldingi tekshiruv, rasmli roʻyxat)
 - `Sources/ChinniCore/Vitals`, `Sources/Chinni/Bar`: menyu qatoridagi panel (oʻlchash, har soniyani yozib borish va orqaga qarash, sabab topish, panel: bitta gap, bitta kub, bitta tugma)
