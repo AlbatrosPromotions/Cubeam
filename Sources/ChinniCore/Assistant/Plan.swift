@@ -8,6 +8,8 @@ public struct Plan: Sendable, Equatable {
         case clean([CleanItem])
         /// Another section of Cubeam, where the person goes on by hand.
         case open(String)
+        /// The person points at the folder they mean.
+        case pick
         case quit([Program])
         case stop([Listener])
         /// Words only.
@@ -39,6 +41,8 @@ public struct Plan: Sendable, Equatable {
     public var isUnsure = false
     /// Free space the person asked for, in bytes.
     public var goal: Int64?
+    /// Room is what they want, and nothing in the Trash gives any. So one yes covers the whole way.
+    public var isForGood = false
     public var steps: [Step]
     public var followups: [String]
     /// Pointers that led nowhere. Such a thing was never offered, so it was left out.

@@ -364,3 +364,41 @@ struct Town {
         #expect(answers() == first)
     }
 }
+
+/// What the judge decided, asked for by a place or by a name.
+struct OriginBookTests {
+    private let paint = Town.app("com.fakemaker.paint", "Fakepaint"), draw = Town.other("com.othermaker.draw", "Fakedraw")
+    private var book: OriginBook {
+        let shared = "Library/Group Containers/group.com.fakemaker.common", a = Town.app("com.fakemaker.paint", "Fakepaint", groups: ["group.com.fakemaker.common"]), c = Town.app("com.fakemaker.cut", "Fakecut", groups: ["group.com.fakemaker.common"])
+        let units = Town.usual(a.id, "m1") + Town.usual(c.id, "m3", [9, 50, 81]) + Town.usual("com.gonemaker.write", "m4", [-800, -790, -770])
+            + [Town.unit(shared, [0, 5], "m1"), Town.unit("Library/Application Support/Qqqqq", [-3000]), Town.unit("Library/Caches/com.apple.zzz", [0]), Town.unit(".fakectl", [-2000])]
+        return OriginBook(OriginJudge(Town([a, c], units) { $0.tools["fakectl"] = "/opt/homebrew/bin/fakectl" }.facts))
+    }
+    @Test func everyPlaceHasOneAnswer() {
+        let b = book, home = Town.home + "/"
+        #expect(b.at(home + "Library/Caches/com.fakemaker.paint")?.whose == .app("Fakepaint"))
+        #expect(b.at(home + "Library/Caches/com.fakemaker.paint/deep/inside")?.id == "com.fakemaker.paint")
+        #expect(b.at(home + "Library/Caches/com.fakemaker.paint")?.proof.contains(.innerName) == true)
+        if case .gone? = b.at(home + "Library/Caches/com.gonemaker.write")?.whose {} else { Issue.record("\(String(describing: b.at(home + "Library/Caches/com.gonemaker.write")))") }
+        #expect(b.at(home + "Library/Caches/com.apple.zzz")?.whose == .macOS)
+        #expect(b.at(home + ".fakectl")?.whose == .tool("fakectl"))
+        guard case .shared(let names)? = b.at(home + "Library/Group Containers/group.com.fakemaker.common")?.whose else { Issue.record("not shared"); return }
+        #expect(Set(names) == ["Fakepaint", "Fakecut"])
+    }
+    /// Without a proof nobody is named as the owner.
+    @Test func whatNobodyCanProveIsSaid() {
+        let a = book.at(Town.home + "/Library/Application Support/Qqqqq")
+        if case .unknown? = a?.whose { #expect(a?.id == nil && a?.proof.isEmpty == true) } else { Issue.record("\(String(describing: a))") }
+        #expect(book.at(Town.home + "/Documents/Diplom") == nil && book.named("Diplom") == nil)
+    }
+    @Test func byNameOnlyWhereOneOwnerIsMeant() {
+        guard case .one(let a)? = book.named("com.fakemaker.paint") else { Issue.record("\(String(describing: book.named("com.fakemaker.paint")))"); return }
+        #expect(a.whose == .app("Fakepaint") && a.paths.count == 4)
+        let two = Town([paint, draw], Town.usual(paint.id, "m1") + Town.usual(draw.id, "m2", [5, 41, 77]) + [Town.unit("Library/Application Support/com.fakemaker.paint/Zcache", [0, 30], "m1"), Town.unit("Library/Application Support/com.othermaker.draw/Zcache", [5, 41], "m2")])
+        guard case .several(let all)? = OriginBook(OriginJudge(two.facts)).named("Zcache") else { Issue.record("one of two was picked"); return }
+        #expect(all.count == 2)
+    }
+    @Test func aFolderOfManyIsNobodys() {
+        #expect(book.isShelf(Town.home + "/Library/Caches") && !book.isShelf(Town.home + "/Library/Caches/com.fakemaker.paint"))
+    }
+}

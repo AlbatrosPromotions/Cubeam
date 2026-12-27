@@ -4615,10 +4615,6 @@ Mac siğmaganini diskka köçirib işlayapti, şuning uçun sekin.
 Mac переносит лишнее на диск, поэтому медленно.
 The Mac keeps moving what does not fit to the disk, so it is slow.
 
-Masalan: «Telegramni öçirsam böladimi?»
-Например: «Можно удалить Telegram?»
-For example: “Can I delete Telegram?”
-
 Maʼlumotlari bilan ketadi, ilovani keyin qayta örnatsa böladi.
 Уйдут вместе с данными, саму программу можно поставить снова.
 They go with their data; the app itself can be installed again.
@@ -4638,10 +4634,6 @@ What’s your question?
 Nimani tozalasa böladi?
 Что можно очистить?
 What can I clean up?
-
-Nimani? Nomini yozing
-Что именно? Напишите название
-Which one? Write its name
 
 Nomini boşqaça yozib köring yoki disk xaritasidan qidiring.
 Напишите название иначе или поищите на карте диска.
@@ -4790,5 +4782,273 @@ Write it in your own words. Cubeam finds the answer by measuring this Mac, free.
 Özingiz körib çiqing
 Посмотрите сами
 Look through these yourself
+
+%@ butunlay öçirilsinmi?
+Удалить %1 навсегда?
+Erase %1 for good?
+
+Öçgani qaytmaydi. %@ tasini özingiz tanladingiz, yana bir qarang.
+Вернуть будет нельзя. %1 {1:объект|объекта|объектов} вы выбрали сами, посмотрите ещё раз.
+It cannot be brought back. You picked %1 {1:item|items} yourself, so take another look.
+
+Öçgani qaytmaydi, lekin hammasini ilovalar özi yaratadi yoki serverda bor.
+Вернуть будет нельзя, но всё это программы создадут сами или оно есть на сервере.
+It cannot be brought back, but apps make all of it again or it is on a server.
+
+Köp ilovaniki, butunini öçirmang
+Папка многих программ, целиком не удаляйте
+Many apps share it, do not delete all of it
+
+Undan şulari bemalol ketadi.
+Вот это из неё можно удалить спокойно.
+These parts of it can go safely.
+
+Har bir ilova özinikini şu yerda saqlaydi.
+Каждая программа хранит здесь своё.
+Every app keeps its own things here.
+
+Ilovalar özi qayta yaratadi.
+Программы создадут это заново сами.
+Apps make it again by themselves.
+
+«%@» degan papka %@ ta
+Папок с названием «%1»: %2
+There are %2 folders called “%1”
+
+Qaysi birini aytyapsiz?
+О чём вы говорите?
+Which one do you mean?
+
+Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.
+Если удалить, Mac или программы могут перестать работать.
+Without it the Mac or its apps may stop working.
+
+%@ʼni yopsangiz, yana %@ çiqadi.
+Если закрыть %1, освободится ещё %2.
+Close %1 and another %2 can go.
+
+Nomini yozing, papkani şu yerga taşlang yoki körsating.
+Напишите название, перетащите папку сюда или покажите её.
+Write its name, drop the folder here, or show it to me.
+
+%@ʼniki, öçirsa böladi
+Принадлежит %1, удалить можно
+It belongs to %1 and can go
+
+Ilova uni özi qayta yaratadi.
+Программа создаст это заново сама.
+The app makes it again by itself.
+
+%@ʼniki, şu qismi ketsa böladi
+Принадлежит %1, эту часть можно удалить
+It belongs to %1, and this part can go
+
+%@ʼniki, hozir oçiq
+Принадлежит %1, а она сейчас открыта
+It belongs to %1, which is open now
+
+Ilovani yoping, keyin yana sörang.
+Закройте программу и спросите ещё раз.
+Close the app and ask again.
+
+%@ʼniki, öçirmang
+Принадлежит %1, не удаляйте
+It belongs to %1, keep it
+
+Ilova turganda bu unga kerak.
+Пока программа стоит, ей это нужно.
+The app needs it as long as it is here.
+
+%@ʼdan qolgan, öçirsa böladi
+Осталось от %1, удалить можно
+Left behind by %1, it can go
+
+Ilovaning özi bu Macʼda yöq.
+Самой программы на этом Mac нет.
+The app itself is not on this Mac.
+
+%@ʼdan qolgan, şu qismi ketsa böladi
+Осталось от %1, эту часть можно удалить
+Left behind by %1, and this part can go
+
+%@ʼdan qolgan, lekin öçirmang
+Осталось от %1, но не удаляйте
+Left behind by %1, but keep it
+
+Içida özingizning işingiz bölişi mumkin.
+Внутри может быть ваша работа.
+Your own work may be in it.
+
+Bir neça ilovaniki, öçirmang
+Принадлежит нескольким программам, не удаляйте
+Several apps share it, keep it
+
+macOSʼniki, tegmang
+Это часть macOS, не трогайте
+It belongs to macOS, leave it
+
+Bu özingizniki
+Это ваше
+This is yours
+
+Içida öz işingiz bor. Kerakmi, yöqmi, faqat özingiz bilasiz.
+Внутри ваша работа. Нужна ли она, знаете только вы.
+Your own work is in it. Only you know whether you need it.
+
+«%@» dasturiniki, öçirsa böladi
+Принадлежит программе «%1», удалить можно
+It belongs to “%1” and can go
+
+«%@» dasturiniki
+Принадлежит программе «%1»
+It belongs to “%1”
+
+Terminalda işlaydi. Öçirsa bölişini isbotlay olmadim.
+Она работает в Терминале. Доказать, что это можно удалить, я не смог.
+It runs in Terminal. I could not prove that this can go.
+
+Kimniki ekani nomaʼlum, lekin öçirsa böladi
+Чьё это, неизвестно, но удалить можно
+Its owner is unknown, but it can go
+
+Kimniki ekani nomaʼlum
+Чьё это, неизвестно
+Its owner is unknown
+
+Kimniki ekaniga isbot topmadim
+Не нашёл доказательств, чьё это
+I found no proof of whose it is
+
+%@ʼniki bölişi mumkin, lekin bu isbot emas.
+Возможно, принадлежит %1, но это не доказательство.
+It may belong to %1, but that is no proof.
+
+Şuning uçun tegmagan maʼqul.
+Поэтому лучше не трогать.
+So it is better left alone.
+
+Papkani körsatiş
+Показать папку
+Show the folder
+
+Ilova şu yerdan işlagan
+Программа работала отсюда
+The app ran from here
+
+Papka ilovaning içki nomi bilan atalgan
+Папка названа внутренним именем программы
+The folder carries the app’s inner name
+
+Bu uning xato hisoboti
+Это её отчёт об ошибке
+It is a crash report of the app
+
+macOS bu papkani unga açgan
+macOS создала эту папку для неё
+macOS made this folder for it
+
+Ilovaning özi bu papkani özimniki deydi
+Программа сама называет эту папку своей
+The app itself claims this folder
+
+Bu fayl uni işga tuşiradi
+Этот файл её запускает
+This file starts it
+
+Faqat unga xizmat qiladi
+Служит только ей
+It serves only this app
+
+U bilan birga örnatilgan
+Установлено вместе с ней
+It was installed together with it
+
+Içida uning imzosi bor
+Внутри есть её подпись
+Its signature is inside
+
+Içida uni çiqargan kompaniyaning imzosi bor
+Внутри есть подпись её разработчика
+Its maker’s signature is inside
+
+Içida uning nomi yozilgan
+Внутри записано её имя
+Its name is written inside
+
+Içida uning manzili yozilgan
+Внутри записан путь к ней
+The path to it is written inside
+
+Içidagi hamma narsa uniki
+Всё внутри принадлежит ей
+Everything inside belongs to it
+
+Fayllarida macOS qöygan belgi şu ilovaniki
+На файлах стоит отметка macOS об этой программе
+macOS marked its files as made by this app
+
+Nomi ilovaning nomi bilan bir xil
+Название совпадает с именем программы
+It has the same name as the app
+
+Nomi ilovaning nomiga öxşaydi
+Название похоже на имя программы
+Its name is close to the app’s
+
+Uni çiqargan kompaniyaning nomi bilan atalgan
+Названо именем разработчика
+It is named after the app’s maker
+
+Ilovaning özida şu papka yozilgan
+Эта папка записана в самой программе
+The app itself mentions this folder
+
+Ilova uni hozir işlatyapti
+Программа использует её прямо сейчас
+The app is using it right now
+
+Ilova işlagan paytlarda özgargan
+Менялось, когда программа работала
+It changed while the app was running
+
+Ilovaning papkasi içida turibdi
+Лежит внутри папки программы
+It lies inside the app’s folder
+
+Ilova bilan birga paydo bölgan
+Появилось вместе с программой
+It appeared together with the app
+
+Şuni
+Эту
+This one
+
+«%@» nimaniki, öçirsam böladimi?
+Чьё это «%1», можно удалить?
+Whose is “%1”, can I delete it?
+
+«%@» nimaniki?
+Чьё это «%1»?
+Whose is “%1”?
+
+Joy oçiş
+Освободить место
+Make room
+
+%@ joy oçiş
+Освободить %1
+Free up %1
+
+%@ joy oçildi
+Освободилось %1
+%1 more is free
+
+Endi %@ böş, %@ bemalol siğadi
+Теперь свободно %1, %2 точно поместится
+%1 is free now, so %2 fits easily
+
+Endi %@ böş, yana %@ kerak
+Теперь свободно %1, нужно ещё %2
+%1 is free now, %2 more to go
 """#
 }

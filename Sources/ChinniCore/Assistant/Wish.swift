@@ -16,11 +16,18 @@ public enum Wish: Sendable, Equatable {
     case need(Int64?)
     /// May it go, or what is it. Empty when they pointed at something Cubeam cannot see.
     case may(String)
+    /// Whose it is: a place, or the name of a folder. Empty when they only pointed at it.
+    case whose(String)
     case apps, projects, copies, files
     case hello, thanks, abilities
 
     /// nil when it takes judgement or knowledge of the world.
     public static func of(_ sentence: String) -> Wish? {
+        // A place is said letter by letter, with all its spaces.
+        if let (place, rest) = Ear.place(in: sentence) {
+            let e = Ear(rest)
+            return e.takes || e.asksAmount ? .much((place as NSString).lastPathComponent) : .whose(place)
+        }
         let e = Ear(sentence)
         guard !e.words.isEmpty, e.words.count <= 24 else { return nil }
         if e.words.allSatisfy(Ear.manners.contains) { return e.has(Ear.thanking) ? .thanks : e.has(Ear.greeting) ? .hello : nil }
@@ -29,6 +36,7 @@ public enum Wish: Sendable, Equatable {
         if e.has(["yoki", "ili", "or", "orniga", "vmesto", "instead", "olaymi", "olsammi", "buy"]) || e.starts(["kupit", "sotib"]) { return nil }
 
         let name = e.name, isNamed = !name.isEmpty, removes = e.removes
+        if e.asksWhose { return .whose(name) }
         let why = e.has(["nega", "nimaga", "nechun", "pochemu", "why"]), how = e.isHow
         if e.has(["internet", "internetim", "internetni", "wifi", "vayfay", "inet", "network"]) || e.says("wi", "fi") {
             return isNamed || removes ? nil : .internet
@@ -49,7 +57,7 @@ public enum Wish: Sendable, Equatable {
             // "What can I delete" names nothing, "can I delete this" points at something.
             return e.points && !e.asksWhat ? .may("") : .need(nil)
         }
-        if e.isWhat, isNamed, !how { return .may(name) }
+        if e.isWhat, isNamed, !how { return e.has(SmartQuery.folderWords) ? .whose(name) : .may(name) }
         if isNamed, takes || asksAmount, !how { return .much(name) }
 
         // From here on everything is about the whole Mac, or about one kind of file on it.
@@ -116,6 +124,35 @@ private struct Ear {
     static let thanking: Set<String> = ["rahmat", "raxmat", "tashakkur", "spasibo", "blagodaryu", "thanks", "thank", "thx"]
     static let manners = greeting.union(thanking).union(["katta", "kottakon", "sizga", "senga", "sizlarga", "bolshoe", "ogromnoe", "you", "very", "much", "so", "va", "dobriy", "den", "yaxshimisiz", "yaxshimisan"])
 
+    /// "Kimniki", "qaysi ilovaniki", "чья это папка", "which app made it".
+    var asksWhose: Bool {
+        if has(["nimaniki", "kimniki", "qaysiniki", "ilovaniki", "dasturniki", "programmaniki", "chey", "chya", "whose", "belong", "belongs"]) || starts(["nimanik", "kimnik", "ilovanik", "dasturnik", "prinadlej", "otnosit"]) { return true }
+        // "Чьё" sounds like "чё", which is only "what".
+        if has(["chyo", "che", "chi"]), has(SmartQuery.folderWords) || starts(["fayl"]) { return true }
+        if says("what", "app") || says("which", "app") || says("what", "program") || says("which", "program") { return has(["made", "created", "creates", "makes", "owns", "from", "left"]) }
+        if says("kakoy", "program") || says("kakoe", "prilojen") || says("kakogo", "prilojen") || says("kakaya", "program") { return has(SmartQuery.folderWords) || has(["ot", "sozdala", "sozdalo"]) }
+        return false
+    }
+    private static let places = ["~/", "file:///", "Library/", "/Users/", "/Library/", "/Applications/", "/private/", "/var/", "/tmp/", "/opt/", "/usr/", "/System/", "/Volumes/"]
+    /// A place written out, and the sentence without it. In quotes it is taken as it stands; otherwise the words of the question are cut off its end.
+    static func place(in sentence: String) -> (String, String)? {
+        for (open, close) in [("«", "»"), ("\"", "\""), ("“", "”"), ("'", "'"), ("`", "`")] {
+            guard let a = sentence.range(of: open), let b = sentence.range(of: close, range: a.upperBound..<sentence.endIndex) else { continue }
+            let inside = String(sentence[a.upperBound..<b.lowerBound])
+            if places.contains(where: inside.hasPrefix) { return (inside, String(sentence[..<a.lowerBound]) + " " + String(sentence[b.upperBound...])) }
+        }
+        guard let start = places.compactMap({ p in sentence.range(of: p).flatMap { r in r.lowerBound == sentence.startIndex || sentence[sentence.index(before: r.lowerBound)].isWhitespace ? r.lowerBound : nil } }).min() else { return nil }
+        var words = sentence[start...].replacingOccurrences(of: "\\ ", with: "\u{1}").split(separator: " ").map { $0.replacingOccurrences(of: "\u{1}", with: " ") }, rest: [String] = []
+        // "Application Support/Foo nimaniki, öçirsam böladimi?"
+        while let last = words.last, words.count > 1, !last.contains("/") {
+            let w = Ear(last)
+            guard w.name.isEmpty || w.asksWhose || w.removes else { break }
+            rest.insert(words.removeLast(), at: 0)
+        }
+        let path = words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ?!,;"))
+        return (path.count > 2 && path.hasSuffix("/") ? String(path.dropLast()) : path, sentence[..<start] + " " + rest.joined(separator: " "))
+    }
+
     var isAboutMe: Bool {
         says("nima", "qila") && starts(["olas", "olasiz", "bilas"]) || says("nima", "qilas") || says("nimalar", "qil") || says("nimalarni", "qil") || (starts(["umee"]) && starts(["chto"])) || (says("you", "do") && says("can", "you"))
             || has(["kimsan", "kimsiz"]) || (says("who", "are") && has(["you"]))
@@ -170,12 +207,14 @@ private struct Ear {
     private static let common: Set<String> = SmartQuery.filler.union(SmartQuery.removal).union(SmartQuery.room).union(SmartQuery.folderWords).union(SmartQuery.sizes.keys)
     /// Too short, or too much like a name, to be told by its beginning.
     private static let plain: Set<String> = [
+        "chey", "chya", "chyo", "che", "chi", "whose", "created", "creates", "makes", "owns", "sozdala", "sozdalo", "kakogo", "otkuda", "from", "ichidagi", "inside", "app", "apps", "program", "programs",
         "nega", "nimaga", "nechun", "pochemu", "why", "when", "where", "how", "much", "big", "large", "largest", "biggest", "most", "ni", "ning", "ga", "da", "mi", "chi", "ku", "iltimos", "pojaluysta", "edi", "bor", "yoq", "net", "no", "eto", "etot", "etu", "takoe",
         "bugun", "kecha", "hozir", "seychas", "segodnya", "vchera", "today", "yesterday", "now", "degan", "degani", "kim", "kto", "who", "bir", "xil", "eski", "yangi", "old", "new", "this", "that", "these", "its", "whats", "take", "takes", "uses", "use", "own", "our", "ozi", "ozing",
         "uni", "buni", "shuni", "bularni", "shularni", "shundan", "buncha", "shuncha", "muncha", "left", "full", "filled", "free", "make", "made", "will", "go", "went", "gone", "be", "keeps", "still", "just", "work", "works", "running", "nada", "nado", "kak", "mak", "makbuk", "macbook", "komp", "internet", "internetim", "internetni", "wifi", "wi", "fi", "vayfay", "inet", "network", "app", "apps", "lar", "bosh", "did", "does", "done", "dont", "my", "noutbuk", "laptop",
         "pc", "computer", "bez", "nee", "neyo", "neye", "without", "anything", "narsani", "game", "igri", "igra", "oyin", "uchun", "for", "zarar", "xavfli", "xavflimi", "zararli", "zararlimi", "safe", "ok", "okay", "am", "im", "there", "about", "out", "too", "very", "ochen", "tez", "tezda", "fast", "quickly", "kelib", "borib", "xolos", "faqat", "yana", "still", "enough", "fit", "ega",
     ]
     private static let beginnings = [
+        "kimnik", "qaysinik", "prinadlej", "otnosit", "belong",
         "qil", "bol", "ochir", "ochib", "ochma", "ochil", "tozala", "bosha", "kerak", "keraksiz", "nujn", "nuje", "nenuj", "need", "udal", "delet", "remov", "eras", "uninstal", "ochist", "clean", "bezopas", "safe", "mojno", "mumkin", "yetma", "yetadi", "yetar", "siga", "xvat", "osvobo",
         "qayer", "qaer", "qayoq", "qayga", "qachon", "kogda", "kuda", "dela", "delo", "uxod", "ushl", "ketdi", "ketyap", "ketgan", "ketib", "kelyap", "qoldi", "qolib", "qolyap", "qolgan", "qolma", "qoyg", "qoyd", "qoyib", "tol", "zapoln", "zabit", "zakonch", "zakanch", "ostal", "tugadi", "tugab", "tugay", "tugagan", "kamay", "kopay",
         "qancha", "qanday", "qanaqa", "necha", "skolko", "egalla", "yeyap", "yeydi", "yegan", "yedi", "zanima", "zanyal", "olyap", "oladi", "olayap", "olgan", "taking", "using", "vesit", "weigh", "nima", "chto", "what", "which", "qaysi", "kakie", "kakoy", "kakaya",

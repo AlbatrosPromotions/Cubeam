@@ -38,7 +38,13 @@ struct AssistantView: View {
         .environment(\.isByTheCube, true)
         .animation(.easeInOut(duration: 0.35), value: a.stage)
         .animation(.easeInOut(duration: 0.3), value: work)
-        .confirmClean(isPresented: $asking, section: .assistant)
+        .confirmClean(isPresented: $asking, section: .assistant, isForGood: a.plan?.isForGood ?? false)
+        // A folder is shown more easily than written.
+        .dropDestination(for: URL.self) { urls, _ in
+            guard work == nil, a.stage == .ask || a.stage == .plan, let url = urls.first, url.isFileURL else { return false }
+            a.ask(about: url)
+            return true
+        }
         .onChange(of: a.stage) { isText = false }
         #if DEBUG
         .onChange(of: a.stage) { if a.stage == .review, ProcessInfo.processInfo.environment["CHINNI_TEXT"] != nil { isText = true } }

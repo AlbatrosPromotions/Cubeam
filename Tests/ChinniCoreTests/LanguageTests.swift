@@ -31,7 +31,8 @@ import Testing
                 #expect(!text.contains("%@") && text.components(separatedBy: "\n").count == key.components(separatedBy: "\n").count, "\(key) → \(text)")
                 for form in text.matches(of: /\{([1-9]):([^}]*)\}/) {
                     #expect(form.2.split(separator: "|", omittingEmptySubsequences: false).count == (language == .ru ? 3 : 2), "\(key) → \(text)")
-                    #expect(Int(form.1)! <= count)
+                    // Values are put in before the form is chosen, and never inside one.
+                    #expect(Int(form.1)! <= count && !form.2.contains("%"), "\(key) → \(text)")
                 }
             }
         }
