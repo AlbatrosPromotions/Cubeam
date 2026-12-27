@@ -361,7 +361,7 @@ final class SectionModel: Identifiable {
             .sorted { $0.size > $1.size }
         // Much here is the person's own choice, so what is already ticked comes first.
         if section == .developer || section == .agents { groups = groups.filter { $0.items.contains(where: \.preselected) } + groups.filter { !$0.items.contains(where: \.preselected) } }
-        if !first.isEmpty, let spot { groups.insert(RowGroup(title: "Siz körgan papka: \(spot.lastPathComponent)", items: order.sorted(found), size: Self.total(found)), at: 0) }
+        if !first.isEmpty, let spot { groups.insert(RowGroup(title: "Tanlangan papka: \(spot.lastPathComponent)", items: order.sorted(found), size: Self.total(found)), at: 0) }
     }
 
     /// The list was read anew. What was ticked or unticked by hand stays so.
@@ -370,7 +370,7 @@ final class SectionModel: Identifiable {
         show(fresh, apps: apps)
         if section != .copies { selection = ticked }
         let gone = section == .copies ? old.subtracting(selection).count : lost
-        notice = gone > 0 ? "Belgilaganlaringizdan \(gone) tasi öçgan yoki özgargan" : nil
+        notice = gone > 0 ? "Tanlangan fayllardan \(gone) tasi öçirilgan yoki özgargan" : nil
     }
 
     /// Which copy the person chose to keep, by set.
@@ -914,7 +914,7 @@ final class AppModel {
                 worktrees = try await scanner.scan(repositories, progress: report)
             }
             target.renew(worktrees + (try await traces))
-            if git == nil { target.notice = "Bu Macʼda git örnatilmagan, şuning uçun loyiha nusxalari (worktree) tekşirilmadi." }
+            if git == nil { target.notice = "Git örnatilmagan. Loyiha nusxalari tekşirilmadi" }
         case .developer: target.renew(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
         case .junk: target.renew(try await JunkScanner(workspace, runningApps: running, ownBundleID: BarControl.mainID).scan(progress: report))
         case .large: target.renew(try await LargeFileScanner(workspace).scan(progress: report))
@@ -1269,7 +1269,7 @@ final class AppModel {
             befores[section] = before
             outcome.left += items.count - gone.count - (outcome.failures.count - known - partly)
             model.outcome = outcome
-            model.notice = outcome.left > 0 ? "Qolgan \(outcome.left) ta narsa joyida turibdi" : nil
+            model.notice = outcome.left > 0 ? "Töxtatildi. \(outcome.left) ta fayl öçirilmadi" : nil
             model.meter = nil
             model.phase = .done
             refresh()
@@ -1336,7 +1336,7 @@ final class AppModel {
             map.isStale = true
             letGo(of: model, keeping: back)
             model.phase = .results
-            let said: Phrase = failed.isEmpty ? "\(back.count) ta narsa joyiga qaytdi" : Self.whyLost(failed)
+            let said: Phrase = failed.isEmpty ? "\(back.count) ta fayl joyiga qaytarildi" : Self.whyLost(failed)
             model.notice = said
             refresh()
             try? await Task.sleep(for: .seconds(failed.isEmpty ? 6 : 20))
@@ -1345,10 +1345,10 @@ final class AppModel {
     }
     private static func whyLost(_ failed: [(id: String, reason: SafetyError)]) -> Phrase {
         failed.contains { $0.reason == .lockedPlace }
-            ? "\(failed.count) tasi Savatda qoldi. Himoyalangan joyga Cubeam qaytara olmaydi: Finderʼda uni Savatdan eski papkasiga sudrang"
+            ? "\(failed.count) tasi himoyalangan joydan olingan. Finderʼda Savatdan avvalgi papkasiga sudrab qaytariş kerak"
             : failed.allSatisfy { $0.reason == .placeTaken }
-            ? "\(failed.count) tasi Savatda qoldi: örnida yangisi paydo bölgan"
-            : "\(failed.count) tasini qaytarib bölmadi, ular Savatda turibdi"
+            ? "\(failed.count) tasi Savatda qoldi. Örnida yangi fayl bor"
+            : "\(failed.count) tasi qaytarilmadi, Savatda qoldi"
     }
 
     /// The result page is left, and with it the way back.
@@ -1417,14 +1417,14 @@ final class AppModel {
             model.outcome.gone.formUnion(gone)
             if let before, let after = DiskSpace.current(at: home)?.free { model.outcome.room = .init(before: before, after: after) }
             if failed.isEmpty, gone.count + kept < removed.count {
-                model.notice = "Töxtatildi. Qolgan \(removed.count - gone.count) ta narsa Savatda turibdi"
+                model.notice = "Töxtatildi. \(removed.count - gone.count) ta fayl Savatda qoldi"
             } else if failed.isEmpty {
                 model.outcome.erased = model.outcome.trashed.isEmpty
                 if model.outcome.isForGood { watchRoom(section) }
             } else {
                 model.notice = Self.access() == .missing
-                    ? "\(failed.count) tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Cubeamʼga töliq disk ruxsatini bering."
-                    : "\(failed.count) tasini Savatdan öçirib bölmadi. Birozdan keyin qayta urinib köring yoki Savatni Finderʼda böşating."
+                    ? "\(failed.count) tasi Savatdan öçirilmadi. Töliq disk ruxsati kerak"
+                    : "\(failed.count) tasi Savatdan öçirilmadi. Keyinroq qayta urinib köring"
             }
         }
     }

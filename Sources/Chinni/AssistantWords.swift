@@ -18,87 +18,87 @@ import Foundation
     private func write(_ p: inout Plan, _ isTraced: Bool) {
         switch kind {
         case .slow(let d, let restart):
-            p.answer = d.cause == .fine ? tr("Hozir sekinlatadigan sabab körmadim") : BarText.title(d, vitals?.memory)
-            p.detail = d.cause == .fine ? tr("Sekinlaşgan payti sörang: öşanda ölçab, sababini aytaman.") : BarText.line(d, vitals)
+            p.answer = d.cause == .fine ? tr("Sekinlaşiş sababi aniqlanmadi") : BarText.title(d, vitals?.memory)
+            p.detail = d.cause == .fine ? tr("Sababni aniqlaş uçun Mac sekinlaşgan paytda tekşiriş kerak.") : BarText.line(d, vitals)
             // The line names the heaviest one, and so do the bars.
-            if case .memory = d.cause { p.detail = tr("Mac siğmaganini diskka köçirib işlayapti, şuning uçun sekin.") }
+            if case .memory = d.cause { p.detail = tr("Xotira yetarli emas. Maʼlumotning bir qismi diskka köçirilmoqda.") }
             if case .processor = d.cause, d.culprit != nil {
-                if case .look(let b) = d.step { p.detail = tr("Şundan \(BarText.percent(b.cpu / cores)) «\(BarText.name(b))» içida. ") + tr("Tugaşini kuting yoki öşa işni töxtating.") }
-                else if act != nil { p.detail = tr("Eng köp işlayotganini yopsangiz, yengillaşadi.") }
-                else { p.detail = tr("Tugaşini kuting yoki öşa işni töxtating.") }
+                if case .look(let b) = d.step { p.detail = tr("Şundan \(BarText.percent(b.cpu / cores)) «\(BarText.name(b))» içida. ") + tr("Yakunlanişini kutiş yoki uni töxtatiş kerak.") }
+                else if act != nil { p.detail = tr("Eng köp yuklama berayotgan ilovani yopiş kerak.") }
+                else { p.detail = tr("Yakunlanişini kutiş yoki uni töxtatiş kerak.") }
             }
-            if let restart { p.detail += (p.detail.isEmpty ? "" : " ") + tr("\(restart) kundan beri öçirilmagan: qayta yoqsangiz, band xotira böşaydi.") }
-            p.barsTitle = weighsMemory ? tr("Eng köp xotira olgani") : tr("Eng köp işlayotgani")
+            if let restart { p.detail += (p.detail.isEmpty ? "" : " ") + tr("Mac \(restart) kundan beri öçirilmagan. Qayta işga tuşirilganda band xotira böşaydi.") }
+            p.barsTitle = weighsMemory ? tr("Eng köp xotira egallaganlar") : tr("Protsessorni eng köp band qilayotganlar")
         case .heat(let d, let chip):
             let t = chip.map(BarText.degrees)
-            p.answer = d.cause == .heat ? tr("Ha, Mac qizib ketgan") : chip.map { $0 < 80 } ?? false ? tr("Hozir qizib ketmagan: çip \(t ?? "")") : tr("Mac issiqdan sekinlaşmayapti")
-            p.detail = [d.cause == .heat || (chip ?? 0) >= 80 ? t.map { tr("Çip harorati \($0).") } : nil, d.cause == .heat ? tr("Sovigunça macOS uni özi sekinlatib turadi.") : nil].compactMap(\.self).joined(separator: " ")
-            p.barsTitle = tr("Eng köp işlayotgani")
+            p.answer = d.cause == .heat ? tr("Mac qizib ketgan") : chip.map { $0 < 80 } ?? false ? tr("Harorat meʼyorda: çip \(t ?? "")") : tr("Harorat Mac tezligiga taʼsir qilmayapti")
+            p.detail = [d.cause == .heat || (chip ?? 0) >= 80 ? t.map { tr("Çip harorati \($0).") } : nil, d.cause == .heat ? tr("Mac soviguniça uning tezligi pasaytiriladi.") : nil].compactMap(\.self).joined(separator: " ")
+            p.barsTitle = tr("Protsessorni eng köp band qilayotganlar")
         case .battery(let b?):
             p.answer = "\(b.charge)%, \(BarText.battery(b).lowercasedFirst)"
-            p.detail = b.isPluggedIn || bars.isEmpty ? "" : tr("Bular kam işlasa, uzoqroq yetadi.")
-            p.barsTitle = tr("Hozir quvvatni köp olayotgani")
+            p.detail = b.isPluggedIn || bars.isEmpty ? "" : tr("Bu ilovalar yopilsa, zaryad uzoqroq yetadi.")
+            p.barsTitle = tr("Eng köp quvvat sarflayotganlar")
         case .battery(nil):
             p.answer = tr("Bu Macʼda batareya yöq")
         case .internet:
-            p.answer = tr("Avval tezlikni ölçab köring")
-            p.detail = tr("Menyu qatoridagi Cubeam belgisini bosing va «Internet»ni tanlang. Raqam past bölsa, sabab Macʼda emas, tarmoqda.")
+            p.answer = tr("Internet tezligini ölçaş kerak")
+            p.detail = tr("Menyu qatoridagi Cubeam panelida «Internet» bölimini tanlang. Tezlik past bölsa, sabab tarmoqda.")
         case .room(let d, let f):
             p.answer = tr("\(Format.size(d.free)) böş")
-            p.detail = tr("Diskning hammasi \(Format.size(d.total)).") + " " + HistoryText.story(f)
+            p.detail = tr("Disk hajmi \(Format.size(d.total)).") + " " + HistoryText.story(f)
         case .grew(let a):
             p.answer = HistoryText.headline(a, isTraced: isTraced)
             p.barsTitle = bars.isEmpty ? "" : { if case .slowly(_, _, let d) = a { tr("Oxirgi \(d) kunda qöşilgani") } else { tr("Oxirgi \(7) kunda qöşilgani") } }()
         case .holders(let system):
             p.answer = bars.first.map { tr("Eng köpi: \(name($0.label)), \(figure($0.amount))") } ?? ""
-            if system > 0 { p.detail = tr("macOSʼning özi va oçilmaydigan papkalar yana \(Format.size(system)).") }
+            if system > 0 { p.detail = tr("macOS va himoyalangan papkalar hajmi \(Format.size(system)).") }
         case .much(let who, let size, let grown):
             p.answer = "\(name(who)): \(Format.size(size))"
             p.detail = grown >= 200_000_000 ? tr("Oxirgi 7 kunda \(Format.size(grown)) qöşildi.") : grown <= -200_000_000 ? tr("Oxirgi 7 kunda \(Format.size(-grown)) kamaydi.") : ""
         case .enough(let goal, let free):
             p.goal = goal
-            p.answer = tr("Joy yetadi: \(Format.size(free)) böş")
-            p.detail = tr("\(Format.size(goal.want)) işlatsangiz, yana \(Format.size(free - goal.want)) qoladi. Heç narsa öçiriş şart emas.")
+            p.answer = tr("Joy yetarli: \(Format.size(free)) böş")
+            p.detail = tr("\(Format.size(goal.want)) işlatilgandan keyin \(Format.size(free - goal.want)) böş qoladi.")
         case .frees(let goal, let free, let safe, let look): room(&p, goal, free, safe, look)
         case .may(let j, let called, let size): judge(&p, j, called, size)
         case .whose(let a, let called, let share, _): tell(&p, a, called, share)
         case .shelf(_, let size):
-            p.answer = tr("Köp ilovaniki, butunini öçirmang")
-            p.detail = size > 0 ? tr("Undan şulari bemalol ketadi.") : tr("Har bir ilova özinikini şu yerda saqlaydi.")
-            if !safe.isEmpty { p.steps = [clean(0, Reason.caches.title.text, tr("Ilovalar özi qayta yaratadi."), safe)] }
+            p.answer = tr("Papka bir neça ilovaga tegişli")
+            p.detail = size > 0 ? tr("Faqat quyidagi qismini öçiriş mumkin.") : tr("Uni öçiriş mumkin emas.")
+            if !safe.isEmpty { p.steps = [clean(0, Reason.caches.title.text, tr("Kerak bölganda qayta yaratiladi."), safe)] }
         case .which(let called, let paths):
             p.isUnsure = true
-            p.answer = tr("«\(called)» degan papka \(paths.count) ta")
-            p.detail = tr("Qaysi birini aytyapsiz?")
+            p.answer = tr("«\(called)» nomli \(paths.count) ta papka aniqlandi")
+            p.detail = tr("Keraklisini tanlang.")
         case .trash(let size):
-            p.answer = tr("Savatni böşatsa böladi")
-            p.detail = [size > 0 ? tr("Unda \(Format.size(size)) turibdi.") : nil, tr("Lekin avval içiga qarang: Savatdan öçgani qaytmaydi.")].compactMap(\.self).joined(separator: " ")
+            p.answer = tr("Savatni böşatiş mumkin")
+            p.detail = [size > 0 ? tr("Savatdagi fayllar hajmi \(Format.size(size)).") : nil, tr("Savatdan öçirilgan fayllarni qayta tiklab bölmaydi.")].compactMap(\.self).joined(separator: " ")
         case .apps(let n, let size):
-            p.answer = n > 0 ? tr("\(n) ta ilova uzoq oçilmagan: \(Format.size(size))") : tr("Uzoq oçilmagan ilova topmadim")
-            p.detail = n > 0 ? tr("Oxirgi oçilgan kuniga qaradim. Kerakmi, yöqmi, özingiz bilasiz.") : ""
+            p.answer = n > 0 ? tr("\(n) ta ilova uzoq vaqt oçilmagan: \(Format.size(size))") : tr("Işlatilmaydigan ilovalar yöq")
+            p.detail = n > 0 ? tr("Oxirgi oçilgan sana böyiça aniqlandi.") : ""
             p.barsTitle = n > 0 ? "" : tr("Eng katta ilovalar")
-            if n > 0 { p.steps = [clean(0, tr("Uzoq oçilmaganlar"), tr("Maʼlumotlari bilan ketadi, ilovani keyin qayta örnatsa böladi."), look)] }
+            if n > 0 { p.steps = [clean(0, tr("Uzoq vaqt oçilmagan"), tr("Maʼlumotlari bilan birga öçiriladi. Ilovani qayta örnatiş mumkin."), look)] }
         case .projects(let n, let size):
             p.answer = n > 0 ? tr("\(n) ta tugagan loyiha nusxasi: \(Format.size(size))") : tr("Tugagan loyiha nusxasi yöq")
             if n > 0 { p.steps = [clean(0, tr("Tugagan işlar"), Reason.finished.why.text, safe)] }
         case .copies(let sets, let extra):
-            p.answer = sets > 0 ? tr("\(sets) ta fayl bir neça marta saqlangan: \(Format.size(extra))") : tr("Bir xil fayllarni hali qidirmaganman")
-            p.detail = sets > 0 ? tr("Har biridan bittasi joyida qoladi.") : tr("Qidirişni öz bölimida boşlaysiz.")
+            p.answer = sets > 0 ? tr("\(sets) ta fayl bir neça marta saqlangan: \(Format.size(extra))") : tr("Bir xil fayllar qidirilmagan")
+            p.detail = sets > 0 ? tr("Har biridan bitta nusxa saqlanadi.") : tr("Qidiruv “Bir xil fayllar” bölimida boşlanadi.")
         case .files(let n, let size):
-            p.answer = n > 0 ? tr("\(n) ta katta fayl: \(Format.size(size))") : tr("Katta fayl topmadim")
+            p.answer = n > 0 ? tr("\(n) ta katta fayl: \(Format.size(size))") : tr("Katta fayllar aniqlanmadi")
         case .hello:
-            p.answer = tr("Salom! Mac haqida sörang")
+            p.answer = tr("Mac haqida savolingizni yozing")
         case .thanks:
-            p.answer = tr("Arzimaydi!")
+            p.answer = tr("Marhamat")
         case .abilities:
-            p.answer = tr("Mac haqida sörang")
-            p.detail = tr("Joy qayerga ketgani, nega sekinligi, nimani öçirsa böliş: buni özim ölçab aytaman.")
+            p.answer = tr("Mac haqida savolingizni yozing")
+            p.detail = tr("Egallangan joy, sekinlaşiş sababi va keraksiz fayllar aniqlanadi.")
         case .unread:
-            p.answer = tr("Buni aytiş uçun avval diskni öqişim kerak")
+            p.answer = tr("Javob uçun avval diskni tekşiriş kerak")
             p.isUnsure = true
         case .notFound(let name):
-            p.answer = tr("«\(name)» degan narsani topmadim")
-            p.detail = tr("Nomini boşqaça yozib köring yoki disk xaritasidan qidiring.")
+            p.answer = tr("“\(name)” topilmadi")
+            p.detail = tr("Nomini tekşiring yoki disk xaritasidan izlang.")
             p.isUnsure = true
         }
     }
@@ -111,64 +111,64 @@ import Foundation
             p.isForGood = true
             p.answer = goal.headline(free, adding: all)
             if goal.isMet(free, adding: all) {
-                p.detail = tr("\(want) sizga, \(own) Macʼning öziga: joyi qolmasa, u sekinlaşadi va yangilana olmaydi.")
+                p.detail = tr("\(want) siz uçun, \(own) macOS uçun. Böş joy qolmasa, Mac sekinlaşadi va yangilanmaydi.")
             } else if free + all >= goal.want {
-                p.detail = tr("Keyin \(Format.size(free + all - goal.want)) qoladi, Macʼning öziga esa \(own) kerak.")
+                p.detail = tr("Keyin \(Format.size(free + all - goal.want)) böş qoladi, macOS uçun \(own) kerak.")
             } else {
-                p.detail = tr("Qolganini disk xaritasidan özingiz tanlaysiz.")
+                p.detail = tr("Qolgan joyni disk xaritasidan tanlab böşatiş mumkin.")
             }
         } else {
-            p.answer = safe > 0 ? tr("\(Format.size(safe)) bemalol böşaydi") : look > 0 ? tr("\(Format.size(look)) böşaşi mumkin") : tr("Ortiqça narsa topmadim")
-            p.detail = safe > 0 && look > 0 ? tr("Yana \(Format.size(look)) bor, uni özingiz körib çiqasiz.") : ""
+            p.answer = safe > 0 ? tr("\(Format.size(safe)) keraksiz fayl") : look > 0 ? tr("\(Format.size(look)) böşaşi mumkin") : tr("Keraksiz fayllar aniqlanmadi")
+            p.detail = safe > 0 && look > 0 ? tr("Yana \(Format.size(look)) fayl orasidan tanlaş mumkin.") : ""
         }
-        if let behind { p.detail += (p.detail.isEmpty ? "" : " ") + tr("\(behind.name)ʼni yopsangiz, yana \(Format.size(behind.size)) çiqadi.") }
-        if !self.safe.isEmpty { p.steps.append(clean(0, tr("Bemalol tozalasa böladi"), tr("Ilovalar özi qayta yaratadi yoki serverda turibdi."), self.safe)) }
+        if let behind { p.detail += (p.detail.isEmpty ? "" : " ") + tr("\(behind.name) yopilsa, yana \(Format.size(behind.size)) böşaydi.") }
+        if !self.safe.isEmpty { p.steps.append(clean(0, tr("Keraksiz fayllar"), tr("Qayta yaratiladi yoki serverda saqlangan."), self.safe)) }
         // A few decisions stand each for itself, with what speaks for it. More than that is a list.
         if goal != nil, (1...4).contains(choices.count) {
             for c in choices { p.steps.append(clean(p.steps.count, c.items[0].fullName, Self.why(c), c.items)) }
         } else if !self.look.isEmpty {
-            p.steps.append(clean(p.steps.count, tr("Özingiz körib çiqing"), tr("Uzoq oçilmagan. Keraklisini belgilamang."), self.look))
+            p.steps.append(clean(p.steps.count, tr("Tanlanadigan fayllar"), tr("Uzoq vaqt oçilmagan. Öçiriladiganlarini tanlang."), self.look))
         }
         if !others.isEmpty { p.steps.append(Self.instead(p.steps.count, others)) }
     }
-    static func instead(_ id: Int, _ items: [CleanItem]) -> Plan.Step { .init(id: id, kind: .clean(items), title: tr("Örniga şulardan tanlasa ham böladi"), isExtra: true) }
+    static func instead(_ id: Int, _ items: [CleanItem]) -> Plan.Step { .init(id: id, kind: .clean(items), title: tr("Boşqa variantlar"), isExtra: true) }
     /// What speaks for letting it go, or what to think of before.
     private static func why(_ c: Choice) -> String {
-        if c.items[0].isTakeout { return tr("Googleʼdan yuklab olingan nusxa. Asli hisobingizda turgan bölsa, ortiqça.") }
-        if c.reason == .halfYear || c.reason == .month { return tr("Maʼlumotlari bilan ketadi, ilovani keyin qayta örnatsa böladi.") }
-        return c.reason.map { $0.why.text + "." } ?? tr("Katta va ançadan beri oçilmagan. Kerakmi, özingiz bilasiz.")
+        if c.items[0].isTakeout { return tr("Googleʼdan yuklab olingan nusxa. Asli Google hisobida bölişi mumkin.") }
+        if c.reason == .halfYear || c.reason == .month { return tr("Maʼlumotlari bilan birga öçiriladi. Ilovani qayta örnatiş mumkin.") }
+        return c.reason.map { $0.why.text + "." } ?? tr("Katta hajmli, uzoq vaqt oçilmagan.")
     }
 
     private func judge(_ p: inout Plan, _ j: Judgement, _ called: String, _ size: Int64) {
         let much = Format.size(size)
         switch j {
         case .yes(let r):
-            p.answer = tr("Ha, bemalol. \(much) böşaydi")
+            p.answer = tr("Öçiriş mumkin. \(much) böşaydi")
             p.detail = r.why.text + "."
         case .careful(let r):
-            p.answer = tr("Böladi, lekin avval qarang: \(much)")
+            p.answer = tr("Öçirişdan oldin körib çiqiş kerak: \(much)")
             p.detail = r.why.text + "."
         case .noted(let note):
-            p.answer = tr("Böladi, lekin avval qarang: \(much)")
+            p.answer = tr("Öçirişdan oldin körib çiqiş kerak: \(much)")
             p.detail = note.text + "."
         case .app(let opened):
-            p.answer = tr("Işlatmasangiz, böladi: \(much)")
-            p.detail = Format.ago(opened).map { tr("Oxirgi marta \($0) oçilgan.") } ?? tr("Qaçon oçilganini macOS bilmaydi.")
-            p.detail += " " + tr("Ilova maʼlumotlari ham ketadi.")
+            p.answer = tr("Işlatilmasa, öçiriş mumkin: \(much)")
+            p.detail = Format.ago(opened).map { tr("Oxirgi marta \($0) oçilgan.") } ?? tr("Oxirgi oçilgan sana aniqlanmadi.")
+            p.detail += " " + tr("Ilova maʼlumotlari ham öçiriladi.")
         case .no(let why):
-            p.answer = tr("Hozir yöq")
-            p.detail = why.text.isEmpty ? tr("U işlatilmoqda yoki uni macOS himoya qiladi.") : why.text + "."
+            p.answer = tr("Hozir öçirib bölmaydi")
+            p.detail = why.text.isEmpty ? tr("Işlatilmoqda yoki macOS tomonidan himoyalangan.") : why.text + "."
         case .system:
-            p.answer = tr("Yöq, tegmang")
-            p.detail = tr("«\(called)» macOSʼga kerak. Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.")
+            p.answer = tr("Öçiriş mumkin emas")
+            p.detail = tr("«\(called)» macOS uçun zarur. Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.")
         case .yours(let used):
             p.isUnsure = true
-            p.answer = tr("Aniq ayta olmayman")
-            p.detail = [size > 0 ? tr("«\(called)» \(much) joy oladi.") : nil, Format.ago(used).map { tr("Oxirgi marta \($0) oçilgan.") }, tr("Kerakmi, yöqmi, faqat özingiz bilasiz.")].compactMap(\.self).joined(separator: " ")
+            p.answer = tr("Şaxsiy fayllar aniqlandi")
+            p.detail = [size > 0 ? tr("«\(called)» \(much) joy egallagan.") : nil, Format.ago(used).map { tr("Oxirgi marta \($0) oçilgan.") }, tr("Öçiriş uçun tasdiq kerak.")].compactMap(\.self).joined(separator: " ")
         case .nameless:
             p.isUnsure = true
-            p.answer = tr("Qaysi birini aytyapsiz?")
-            p.detail = tr("Nomini yozing, papkani şu yerga taşlang yoki körsating.")
+            p.answer = tr("Papka aniqlanmadi")
+            p.detail = tr("Nomini yozing yoki papkani tanlang.")
         }
         // Its own name stands on the row, so the step does not say it again.
         let all = safe + look, title = all.count == 1 || all.contains { if case .application = $0.kind { true } else { false } } ? called : all.first.map { Reason.of($0)?.title.text ?? $0.group.text } ?? called
@@ -183,22 +183,22 @@ import Foundation
         for r in a.proof where proof.count < (a.proof[0].settles ? 1 : 2) && !proof.contains(r.words.text) { proof.append(r.words.text) }
         var why: [String] = proof.isEmpty ? [] : [proof.joined(separator: ", ").lowercasedAfterFirst + "."]
         switch (a.whose, share) {
-        case (.app(let n), .whole): p.answer = tr("\(n)ʼniki, öçirsa böladi"); why.append(tr("Ilova uni özi qayta yaratadi."))
-        case (.app(let n), .some): p.answer = tr("\(n)ʼniki, şu qismi ketsa böladi"); why.append(tr("Ilova uni özi qayta yaratadi."))
-        case (.app(let n), .closed): p.answer = tr("\(n)ʼniki, hozir oçiq"); why.append(tr("Ilovani yoping, keyin yana sörang."))
-        case (.app(let n), .none): p.answer = tr("\(n)ʼniki, öçirmang"); why.append(tr("Ilova turganda bu unga kerak."))
-        case (.gone(let n), .whole): p.answer = tr("\(n)ʼdan qolgan, öçirsa böladi"); why.append(tr("Ilovaning özi bu Macʼda yöq."))
-        case (.gone(let n), .some): p.answer = tr("\(n)ʼdan qolgan, şu qismi ketsa böladi"); why.append(tr("Ilovaning özi bu Macʼda yöq."))
-        case (.gone(let n), _): p.answer = tr("\(n)ʼdan qolgan, lekin öçirmang"); why.append(tr("Içida özingizning işingiz bölişi mumkin."))
-        case (.shared(let all), _): p.answer = tr("Bir neça ilovaniki, öçirmang"); why = [all.prefix(4).joined(separator: ", ") + "."]
-        case (.macOS, _): p.answer = tr("macOSʼniki, tegmang"); why = [tr("Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.")]
-        case (.person, .none): p.answer = tr("Şaxsiy fayllar aniqlandi"); why = [tr("Öçiriş uçun tasdiq kerak")]
-        case (.person, _): p.answer = tr("Bu özingizniki"); why = [tr("Undan şulari bemalol ketadi.")]
-        case (.tool(let n), .whole(let r)): p.answer = tr("«\(n)» dasturiniki, öçirsa böladi"); why = [r.map { $0.why.text + "." } ?? ""]
-        case (.tool(let n), .some): p.answer = tr("«\(n)» dasturiniki"); why = [tr("Undan şulari bemalol ketadi.")]
-        case (.tool(let n), _): p.answer = tr("«\(n)» dasturiniki"); why = [tr("Terminalda işlaydi. Öçirsa bölişini isbotlay olmadim.")]; p.isUnsure = true
-        case (.unknown, .whole(let r)): p.answer = tr("Kimniki ekani nomaʼlum, lekin öçirsa böladi"); why = [r.map { $0.why.text + "." } ?? ""]
-        case (.unknown, .some): p.answer = tr("Kimniki ekani nomaʼlum"); why = [tr("Undan şulari bemalol ketadi.")]
+        case (.app(let n), .whole): p.answer = tr("\(n) dasturiga tegişli, öçiriş mumkin"); why.append(tr("Kerak bölganda qayta yaratiladi."))
+        case (.app(let n), .some): p.answer = tr("\(n) dasturiga tegişli, bir qismini öçiriş mumkin"); why.append(tr("Kerak bölganda qayta yaratiladi."))
+        case (.app(let n), .closed): p.answer = tr("\(n) dasturiga tegişli, dastur oçiq"); why.append(tr("Avval ilovani yopiş kerak."))
+        case (.app(let n), .none): p.answer = tr("\(n) dasturiga tegişli, öçiriş mumkin emas"); why.append(tr("Ilova işlaşi uçun zarur."))
+        case (.gone(let n), .whole): p.answer = tr("\(n) dasturidan qolgan, öçiriş mumkin"); why.append(tr("Ilova bu Macʼda örnatilmagan."))
+        case (.gone(let n), .some): p.answer = tr("\(n) dasturidan qolgan, bir qismini öçiriş mumkin"); why.append(tr("Ilova bu Macʼda örnatilmagan."))
+        case (.gone(let n), _): p.answer = tr("\(n) dasturidan qolgan, öçiriş mumkin emas"); why.append(tr("Içida şaxsiy fayllar bölişi mumkin."))
+        case (.shared(let all), _): p.answer = tr("Bir neça ilovaga tegişli, öçiriş mumkin emas"); why = [all.prefix(4).joined(separator: ", ") + "."]
+        case (.macOS, _): p.answer = tr("macOS uçun zarur, öçiriş mumkin emas"); why = [tr("Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.")]
+        case (.person, .none): p.answer = tr("Şaxsiy fayllar aniqlandi"); why = [tr("Öçiriş uçun tasdiq kerak.")]
+        case (.person, _): p.answer = tr("Şaxsiy fayllar aniqlandi"); why = [tr("Faqat quyidagi qismini öçiriş mumkin.")]
+        case (.tool(let n), .whole(let r)): p.answer = tr("«\(n)» dasturiga tegişli, öçiriş mumkin"); why = [r.map { $0.why.text + "." } ?? ""]
+        case (.tool(let n), .some): p.answer = tr("«\(n)» dasturiga tegişli"); why = [tr("Faqat quyidagi qismini öçiriş mumkin.")]
+        case (.tool(let n), _): p.answer = tr("«\(n)» dasturiga tegişli"); why = [tr("Terminal dasturi. Öçiriş mumkinligi tasdiqlanmadi.")]; p.isUnsure = true
+        case (.unknown, .whole(let r)): p.answer = tr("Egasi aniqlanmadi, öçiriş mumkin"); why = [r.map { $0.why.text + "." } ?? ""]
+        case (.unknown, .some): p.answer = tr("Egasi aniqlanmadi"); why = [tr("Faqat quyidagi qismini öçiriş mumkin.")]
         case (.unknown(let maybe), _):
             p.isUnsure = true
             p.answer = tr("Papka qaysi dasturga tegişli ekani aniqlanmadi")
@@ -257,8 +257,8 @@ import Foundation
 extension Plan {
     /// Neither Cubeam nor anyone it can ask knows this.
     @MainActor static func unknown() -> Plan {
-        var p = Plan(answer: tr("Buni özim bilmayman"))
-        p.detail = tr("Bunday savolga AI yaxşiroq javob beradi. Kalitini bir marta ulaysiz, keyin undan söraymiz.")
+        var p = Plan(answer: tr("Bu savolga javob yöq"))
+        p.detail = tr("Bunday savollar uçun AI kaliti kerak.")
         p.isOwn = true
         p.isUnsure = true
         p.followups = Finding.examples.prefix(2).map(\.text)
@@ -287,7 +287,7 @@ extension OriginTrace.Reason {
         case .innerName, .partName, .siblingName, .helperName, .longerName: "Papka ilovaning içki nomi bilan atalgan"
         case .crashReport: "Bu uning xato hisoboti"
         case .container: "macOS bu papkani unga açgan"
-        case .declared: "Ilovaning özi bu papkani özimniki deydi"
+        case .declared: "Ilova bu papkani öziniki deb körsatgan"
         case .launches: "Bu fayl uni işga tuşiradi"
         case .onlyServes: "Faqat unga xizmat qiladi"
         case .samePackage: "U bilan birga örnatilgan"
@@ -302,9 +302,9 @@ extension OriginTrace.Reason {
         case .makerName, .sameMaker: "Uni çiqargan kompaniyaning nomi bilan atalgan"
         case .speaksPlace, .speaksName: "Ilovaning özida şu papka yozilgan"
         case .listed: "Oçiq röyxatda bu papka şu ilovaniki deb yozilgan"
-        case .openNow: "Ilova uni hozir işlatyapti"
+        case .openNow: "Ilova uni hozir işlatmoqda"
         case .workedTogether: "Ilova işlagan paytlarda özgargan"
-        case .inItsFolder: "Ilovaning papkasi içida turibdi"
+        case .inItsFolder: "Ilovaning papkasi içida joylaşgan"
         case .cameAlong: "Ilova bilan birga paydo bölgan"
         }
     }

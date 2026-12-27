@@ -97,9 +97,10 @@ struct FlatListView: View {
     }
 
     private var empty: some View {
-        let query = app.inside.query
+        let query = app.inside.query, isWhole = app.inside.only == nil
+        let word = part == .apps ? isWhole ? tr("Ilovalar topilmadi") : tr("Işlatilmaydigan ilovalar yöq") : isWhole ? tr("Katta fayllar aniqlanmadi") : tr("Fayllar topilmadi")
         return VStack(spacing: 14) {
-            Text(!query.isEmpty ? tr("“\(query)” topilmadi") : part == .apps ? tr("Ilovalar topilmadi") : tr("Fayllar topilmadi")).font(.ui(.strong)).foregroundStyle(.soft)
+            Text(query.isEmpty ? word : tr("“\(query)” topilmadi")).font(.ui(.strong)).foregroundStyle(.soft)
             if query.isEmpty { FindLarge(part: part) }
         }
         .padding(.top, 60)

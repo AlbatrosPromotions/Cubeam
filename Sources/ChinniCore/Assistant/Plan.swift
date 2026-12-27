@@ -142,7 +142,7 @@ public struct Plan: Sendable, Equatable {
         plan.isForGood = plan.goal != nil
         guard let goal = plan.goal else { return plan }
         let more = Finding.more(for: goal, beside: steps.flatMap(\.items), without: turnedDown, s, now: now)
-        if !more.isEmpty { plan.steps.append(.init(id: (steps.map(\.id).max() ?? -1) + 1, kind: .clean(more), title: tr("Yetiş uçun yana şular kerak"), why: tr("Keraklisini belgilamang."))) }
+        if !more.isEmpty { plan.steps.append(.init(id: (steps.map(\.id).max() ?? -1) + 1, kind: .clean(more), title: tr("Qöşimça fayllar"), why: tr("Öçiriladiganlarini tanlang."))) }
         guard let free = s.disk?.free else { return plan }
         let all = Finding.sum(plan.steps.flatMap(\.items))
         // Whoever named an amount that will not fit hears that first, whatever the AI put there.

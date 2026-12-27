@@ -72,12 +72,12 @@ final class Updates: NSObject {
 
     private static func explain(_ error: Error) -> String {
         let e = error as NSError
-        guard e.domain == SUSparkleErrorDomain else { return tr("Yangilab bölmadi. Hozirgi versiya joyida turibdi.") }
+        guard e.domain == SUSparkleErrorDomain else { return tr("Yangi versiya örnatilmadi. Keyinroq qayta urinib köring") }
         switch Int32(e.code) {
-        case 1003, 1005, 4001, 4012: return tr("Cubeam özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.")
+        case 1003, 1005, 4001, 4012: return tr("Yangilaş uçun Cubeamʼni Applications papkasiga köçiriş kerak")
         case 1000, 1002, 2001: return tr("Yangi versiyani yuklab bölmadi. Keyinroq qayta urinib köring")
-        case 3000, 3001, 3002: return tr("Yuklangan faylning imzosi tasdiqlanmadi, şuning uçun u örnatilmadi. Hozirgi versiya joyida turibdi.")
-        default: return tr("Yangilab bölmadi. Hozirgi versiya joyida turibdi.")
+        case 3000, 3001, 3002: return tr("Yuklangan fayl imzosi tasdiqlanmadi. Yangi versiya örnatilmadi")
+        default: return tr("Yangi versiya örnatilmadi. Keyinroq qayta urinib köring")
         }
     }
 
@@ -215,8 +215,8 @@ struct UpdateNote: View {
         let mark = Palette.mark(scheme)
         Button(action: open) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(tr("Cubeam \(version) çiqdi")).font(.ui(.note, .semibold)).foregroundStyle(mark)
-                Text(tr("Nima yangiligini körib, xohlasangiz yangilang"))
+                Text(tr("Cubeam \(version)")).font(.ui(.note, .semibold)).foregroundStyle(mark)
+                Text(tr("Yangi versiya mavjud"))
                     .font(.ui(.small))
                     .foregroundStyle(.soft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -258,24 +258,24 @@ struct UpdateSheet: View {
     private var title: String {
         switch updates.stage {
         case .idle, .checking: tr("Yangi versiya qidirilmoqda")
-        case .upToDate: tr("Sizda eng yangi versiya")
-        case .available: tr("Cubeam \(updates.version) çiqdi")
+        case .upToDate: tr("Eng yangi versiya örnatilgan")
+        case .available: tr("Cubeam \(updates.version)")
         case .downloading: tr("Yuklanmoqda")
         case .verifying: tr("Fayl tekşirilmoqda")
         case .waiting: tr("Tozalaş tugaşi kutilmoqda")
         case .installing: tr("Örnatilmoqda")
-        case .failed: tr("Yangilanmadi")
+        case .failed: tr("Yangilaş bajarilmadi")
         }
     }
     private var detail: String {
         switch updates.stage {
-        case .idle, .checking: tr("Bir neça soniya")
+        case .idle, .checking: " "
         case .upToDate: tr("Cubeam \(Updates.current)")
-        case .available: tr("Sizda \(Updates.current). Yangilaş ixtiyoriy.") + (updates.size > 0 ? " " + tr("Yuklanadigan hajm: \(Format.size(updates.size)).") : "")
+        case .available: tr("Hozirgi versiya \(Updates.current).") + (updates.size > 0 ? " " + tr("Yuklanadigan hajm: \(Format.size(updates.size)).") : "")
         case .downloading: tr("Cubeam \(updates.version)")
-        case .verifying: tr("Fayl butunligi va imzosi tekşirilib, oçilmoqda.")
-        case .waiting: tr("Tozalaş tugaşi bilan yangi versiya özi örnatiladi.")
-        case .installing: tr("Ilova özi yopilib, yangi versiyada qayta oçiladi.")
+        case .verifying: " "
+        case .waiting: tr("Yangi versiya tozalaşdan keyin avtomatik örnatiladi")
+        case .installing: tr("Dastur avtomatik qayta işga tuşadi")
         case .failed(let why): why
         }
     }
@@ -303,10 +303,7 @@ struct UpdateSheet: View {
         HStack(spacing: 12) {
             switch updates.stage {
             case .available:
-                VStack(alignment: .leading, spacing: 1) {
-                    Button(tr("Bu versiyani ötkazib yuboriş")) { updates.skip() }.buttonStyle(.words).font(.ui(.note))
-                    Text(tr("Keyingisi çiqqunça taklif qilinmaydi")).font(.ui(.small)).foregroundStyle(.soft)
-                }
+                Button(tr("Bu versiyani ötkazib yuboriş")) { updates.skip() }.buttonStyle(.words).font(.ui(.note))
                 Spacer()
                 Button(tr("Keyinroq")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(tr("Yangilaş")) { updates.install() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
@@ -377,7 +374,7 @@ private struct UpdateProgress: View {
         }
     }
     private func left(_ pace: DownloadPace, _ now: TimeInterval) -> String {
-        guard updates.stage == .downloading else { return tr("Yuklab bölindi") }
+        guard updates.stage == .downloading else { return tr("Yuklab olindi") }
         if pace.isSilent(at: now) { return tr("Internetdan javob kutilmoqda") }
         if pace.received == 0 { return tr("Ulanmoqda") }
         guard let speed = pace.speed(at: now) else { return "" }

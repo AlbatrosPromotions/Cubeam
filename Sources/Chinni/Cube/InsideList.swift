@@ -37,7 +37,7 @@ struct InsideList: View {
         switch way { case .reason: tr("Sababi"); case .kind: tr("Turi"); case .age: tr("Eskiligi") }
     }
     private var empty: some View {
-        Text(app.inside.query.isEmpty ? tr("Bu yerda heç narsa qolmadi") : tr("“\(app.inside.query)” topilmadi")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 60)
+        Text(app.inside.query.isEmpty ? tr("Fayllar qolmadi") : tr("“\(app.inside.query)” topilmadi")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 60)
     }
 
     private func rows(_ groups: [InsideGroup]) -> some View {
@@ -258,10 +258,10 @@ struct SnapshotsNote: View {
         let all = app.map.snapshots
         VStack(alignment: .leading, spacing: 9) {
             Text(MapText.snapshots(all)).font(.ui(.strong, .semibold))
-            Text(tr("Bu diskning oldingi holati. Öçirgan faylingiz nusxada bölsa, joyi nusxa ketgaç böşaydi."))
-            if app.map.held >= 50_000_000 { Text(tr("Cubeam öçirganlaridan \(Format.size(app.map.held)) hozir şu yerda.")).fontWeight(.medium) }
-            if all.allSatisfy(\.isDaily) { Text(tr("Ularni macOS özi öçiradi, odatda bir kunda.")) }
-            Text(tr("Umumiy hajmini macOS ilovalarga aytmaydi.")).foregroundStyle(.soft)
+            Text(tr("Nusxada diskning oldingi holati saqlanadi. Undagi faylning joyi nusxa öçirilganda böşaydi."))
+            if app.map.held >= 50_000_000 { Text(tr("Öçirilgan fayllarning \(Format.size(app.map.held)) qismi hali nusxada.")).fontWeight(.medium) }
+            if all.allSatisfy(\.isDaily) { Text(tr("Nusxalar odatda bir kun içida avtomatik öçiriladi.")) }
+            Text(tr("Umumiy hajmi macOS tomonidan maʼlum qilinmaydi.")).foregroundStyle(.soft)
         }
         .font(.ui(.body))
         // It hangs from a line by the cube, which is short and has colours of its own.

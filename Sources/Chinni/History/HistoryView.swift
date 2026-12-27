@@ -26,7 +26,7 @@ struct HistoryView: View {
                     if h.isRefreshing {
                         HStack(spacing: 7) {
                             ProgressView().controlSize(.mini)
-                            Text(tr("Bugungi holat ölçanyapti")).font(.ui(.body)).foregroundStyle(.soft)
+                            Text(tr("Bugungi holat ölçanmoqda")).font(.ui(.body)).foregroundStyle(.soft)
                         }
                         .padding(.horizontal, 10)
                         .transition(.opacity)
@@ -64,14 +64,14 @@ private struct HistoryStart: View {
 
     var body: some View {
         let isLooking = model.phase == .scanning
-        CubeHeading(text: isLooking ? tr("Tekşirilmoqda") : tr("Disk nega tölib qoldi?")) {
+        CubeHeading(text: isLooking ? tr("Tekşirilmoqda") : tr("Disk tarixi")) {
             if isLooking { Text(model.progress.path.isEmpty ? tr("Boşlanmoqda") : model.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle) }
-            else { Text(model.notice?.text ?? tr("Kim, qaysi kuni, qança joy olganini körasiz")) }
+            else { Text(model.notice?.text ?? tr("Ilovalar kunlar davomida egallagan joy")) }
         }
         .frame(width: min(620, at.size.width - 150))
         .position(x: at.middle, y: at.title)
         if !isLooking {
-            Text(tr("Oxirgi 30 kun fayllardan tiklanadi, keyin har kun yozib boriladi. Heç narsa öçmaydi."))
+            Text(tr("Oxirgi 30 kun fayllar sanasi böyiça tiklanadi. Keyin disk hajmi kuniga bir marta ölçanadi"))
                 .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center).frame(width: 520, height: 60, alignment: .bottom).position(x: at.middle, y: at.button - 71)
         }
         Group {

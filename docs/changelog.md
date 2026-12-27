@@ -3,6 +3,8 @@
 ## Keyingi versiya
 - "Ilovalar" va "Katta fayllar" endi birdaniga toʻliq roʻyxat boʻlib ochiladi, oldin avval toʻrtta kub chiqardi. Sabablar roʻyxat ustidagi tugmalarda: "Bir oy oçilmagan", "Ekran va Zoom yozuvlari". Kichik kub chapda turadi, bosilsa bosh sahifaga qaytaradi. Boshqa boʻlimlar oʻzgarmadi.
 - Oʻchirilgan ilovalardan qolgan narsa "Ilovalar" tepasida bitta qatorda, ochilsa har ilova alohida belgilanadi. Savatga koʻchirilgandan keyin ham roʻyxat joyida qoladi.
+- Qolgan boʻlimlarning yozuvlari ham qayta yozildi (worktree oynalaridan tashqari): boʻlim ichi, qidiruv, nusxalar, disk tarixi, menyu qatori, yordamchi, muzlatgich, yangilanish va fikr bildirish. Yordamchi ham "men" demaydi; AIʼga beriladigan yoʻriqnoma ham shu ohangga oʻtdi.
+- Yordamchining sarlavhasi hali belgilanmagan joyni vaʼda qilmaydi: "65 GB böş joy qiliş mumkin".
 
 ## 0.18.0 (2026-12-28)
 - Tugagan worktreeʼlarni oʻchirish (Sozlamalar → Worktree, odatda oʻchiq). AI agent ochgan worktreeʼning ishi GitHubʼga yetib borsa, Cubeam uni oʻchirib joy ochadi. Uch xil: joy kam qolganda aytadi, PR yuborilishi bilan menyu qatoridan soʻraydi, merge boʻlganini soʻramay oʻchiradi. Har birini alohida belgilasa boʻladi.

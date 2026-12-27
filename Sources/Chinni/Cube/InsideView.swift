@@ -298,9 +298,9 @@ private struct InsideTitle: View {
         case .scanning: return m.progress.bytesFound > 0 && part != .disk ? tr("\(Format.size(m.progress.bytesFound)) topildi") : tr("Tekşirilmoqda")
         case .found: return found()
         case .cleaning: return part == .ice ? f.current?.name ?? (f.share < 1 ? tr("Yakunlanmoqda") : tr("Muzladi")) : CubeWords.amount(m.meter, isErasing: false)
-        case .erasing: return part == .ice ? tr("Muz yana bir tekşirilmoqda") : CubeWords.amount(m.meter, isErasing: true)
+        case .erasing: return part == .ice ? tr("Muz tekşirilmoqda") : CubeWords.amount(m.meter, isErasing: true)
         case .trash:
-            if part == .ice, o.removed.isEmpty { return f.fresh.isEmpty ? tr("Heç narsa muzlatilmadi") : tr("Bir narsaga qaraş kerak") }
+            if part == .ice, o.removed.isEmpty { return f.fresh.isEmpty ? tr("Loyihalar muzlatilmadi") : tr("Muzlatiş yakunlanmadi") }
             return o.removed.isEmpty ? tr("Fayllar köçirilmadi") : tr("\(Format.size(app.trashed(part).reduce(0) { $0 + $1.item.size })) Savatga köçirildi")
         case .asking: return tr("\(Format.size(app.trashed(part).reduce(0) { $0 + $1.item.size })) butunlay öçiriladi")
         case .free: return part == .ice ? tr("\(o.removed.count) ta loyiha muzda") : CubeWords.free(o)
@@ -317,15 +317,10 @@ private struct InsideTitle: View {
         if part == .ice {
             if on > 0 { return tr("\(Format.size(on)) böşaydi") }
             if app.freezer.projects == nil { return tr("\(app.freezer.inside.count) ta loyiha muzda") }
-            return all > 0 ? tr("\(Format.size(all)) böşaşi mumkin") : tr("Muzlatadigan loyiha yöq")
+            return all > 0 ? tr("\(Format.size(all)) böşaşi mumkin") : tr("Muzlatiş uçun loyihalar aniqlanmadi")
         }
         if on > 0 { return tr("\(Format.size(on)) tanlandi") }
-        guard all > 0 else { return part == .large ? tr("Hammasi körib çiqildi") : part == .apps ? tr("Hammasi işlatilyapti") : tr("Toza") }
-        switch part {
-        case .large: return tr("\(Format.size(all)) ni körib çiqing")
-        case .apps: return tr("\(Format.size(all)) işlatilmayapti")
-        default: return tr("\(Format.size(all)) ni tozalasa böladi")
-        }
+        return all > 0 ? tr("\(Format.size(all)) keraksiz fayl") : tr("Keraksiz fayllar aniqlanmadi")
     }
 
     private func name(_ list: InsideModel.List) -> String {
@@ -370,7 +365,7 @@ private struct InsideTitle: View {
             return app.map.isAtTop ? tr("\(section), jami \(Format.size(root.size))") : app.map.focus.map { MapText.name($0) + ", " + MapText.share(Double($0.size) / Double(max(1, root.size))) } ?? section
         case .ice:
             let all = app.shelves(.ice), on = app.freezer.picked.count, count = on > 0 ? on : all.reduce(0) { $0 + $1.count }
-            return count > 0 ? tr("\(count) ta eski loyiha muzlatilsa") : app.freezer.projects == nil ? tr("Uzoq vaqt oçilmagan loyihalar aniqlanadi") : tr("Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.")
+            return count > 0 ? tr("\(count) ta eski loyiha aniqlandi") : app.freezer.projects == nil ? tr("Uzoq vaqt oçilmagan loyihalar aniqlanadi") : tr("5 MB dan katta loyiha papkalari tekşirildi")
         default:
             if app.isRefused(part) { return tr("Bu bölimni tekşiriş uçun diskka ruxsat kerak") }
             let sum = app.whole(part)
@@ -382,11 +377,11 @@ private struct InsideTitle: View {
         switch list {
         case .all:
             if part == .disk { return (app.map.isAtTop ? section : app.map.focus.map(MapText.name) ?? section) + ", " + Format.size((app.map.focus?.size ?? 0) - (app.map.isAtTop ? app.map.layers.first(where: \.isFree)?.size ?? 0 : 0)) }
-            if let missed = app.lists(part).lazy.compactMap({ app[$0].missed }).first { return tr("“\(missed)” içida bu yerda tozalanadigan narsa yöq") }
+            if let missed = app.lists(part).lazy.compactMap({ app[$0].missed }).first { return tr("“\(missed)” içida keraksiz fayllar aniqlanmadi") }
             return section + ", " + Format.size(app.whole(part))
         case .reason(let r): return r.why.text + ", " + Format.size(all.first { $0.id == r }?.size ?? 0)
         case .rest: return app.restWhy(part) + ", " + Format.size(app.rest(part).size)
-        case .ice: return tr("Hajmi qisqargan, işi butun") + ", " + tr("\(Format.size(app.freezer.saved)) böşagan")
+        case .ice: return tr("Siqilgan loyihalar") + ", " + tr("\(Format.size(app.freezer.saved)) böşagan")
         }
     }
     private func ended(_ o: Outcome) -> String {
@@ -394,7 +389,7 @@ private struct InsideTitle: View {
             func pressed(_ list: [Removed]) -> Int64 { list.reduce(0) { n, r in if case .project(let f) = r.item.kind { n + f.archiveSize } else { n } } }
             guard !o.removed.isEmpty else { return " " }
             if stage == .free, o.tellsHeld { return CubeWords.held(o.held) }
-            return tr("\(o.removed.count) ta loyiha: \(Format.size(o.bytes)) edi, muzda \(Format.size(pressed(o.removed))).")
+            return tr("\(o.removed.count) ta loyiha \(Format.size(o.bytes)) dan \(Format.size(pressed(o.removed))) ga siqildi")
         }
         let how = stage == .free ? CubeWords.room(o) : CubeWords.trash(o)
         // Taking an app away is not cleaning.
@@ -407,10 +402,10 @@ private struct InsideTitle: View {
 extension FreezeProgress.Step {
     var word: String {
         switch self {
-        case .looking: tr("Köz yugurtirilmoqda")
-        case .pressing: tr("Siqilmoqda, asliga hali tegilmadi")
+        case .looking: tr("Tekşirilmoqda")
+        case .pressing: tr("Siqilmoqda")
         case .checking: tr("Asli bilan soliştirilmoqda")
-        case .laying, .done: tr("Asli Savatga köçmoqda")
+        case .laying, .done: tr("Asli Savatga köçirilmoqda")
         }
     }
 }
@@ -525,20 +520,10 @@ private struct InsideFoot: View {
                 }
             }
         } else if part == .ice, let need {
-            Text(tr("Avval \(Format.size(need)) böş joy kerak: nusxa asli turganda yoziladi"))
-        } else if part == .large, app[.copies].phase == .scanning {
+            Text(tr("Muzlatiş uçun \(Format.size(need)) böş joy kerak. Nusxa asli öçirilmasdan oldin yoziladi"))
+        } else if !app.isRefused(part), part != .ice || app.freezer.projects != nil, !app.shelves(part).contains(where: { $0.size > 0 }), let next = m.section.next {
             HStack(spacing: 10) {
-                ProgressView().controlSize(.mini)
-                Text(tr("Bir xil fayllar qidirilmoqda"))
-                Button(tr("Töxtatiş")) { app.cancel(.copies) }.buttonStyle(CubeLinkStyle())
-            }
-        } else if part == .large, app[.copies].readAt == nil, !app.isRefused(part) {
-            Button(tr("Bir xil fayllarni ham qidiriş")) { app.scan(.copies) }.buttonStyle(CubeLinkStyle())
-        } else if part == .large, m.readAt == nil {
-            Button(tr("Katta fayllarni ham qidiriş")) { app.scan(.large) }.buttonStyle(CubeLinkStyle())
-        } else if !app.isRefused(part), part != .ice || app.freezer.projects != nil, !app.shelves(part).contains(where: { $0.size > 0 }), let next = m.section == .large ? .apps : m.section.next {
-            HStack(spacing: 10) {
-                Text(tr("Yana joy kerakmi?"))
+                Text(tr("Keyingi bölim:"))
                 Button(next.rowTitle) { withAnimation(.easeInOut(duration: 0.35)) { app.current = next } }.buttonStyle(CubeLinkStyle())
             }
         }

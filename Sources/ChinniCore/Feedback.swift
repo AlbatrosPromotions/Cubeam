@@ -10,7 +10,7 @@ public struct Feedback: Sendable, Equatable {
             switch self {
             case .bug: "Xato"
             case .idea: "Taklif"
-            case .other: "Boşqa gap"
+            case .other: "Boşqa"
             }
         }
     }

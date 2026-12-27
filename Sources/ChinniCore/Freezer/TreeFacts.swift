@@ -10,20 +10,20 @@ public enum FreezeError: Error, Equatable, LocalizedError {
         switch self {
         case .unreadable(let f): tr("Öqib bölmaydigan fayl bor: \(f)")
         case .notOurs(let f): tr("Boşqa foydalanuvçining fayli bor: \(f)")
-        case .special(let f): tr("Siqib bölmaydigan narsa bor: \(f)")
+        case .special(let f): tr("Siqib bölmaydigan fayl bor: \(f)")
         case .otherDisk(let f): tr("Bir qismi boşqa diskda: \(f)")
         case .onlyInCloud(let f): tr("Bir qismi faqat iCloudʼda: \(f)")
         case .needsRoot(let f): tr("Tizim qulflagan fayl bor: \(f)")
         case .blocked(let why): why.text
         case .noRoom: tr("Diskda joy yetmadi")
-        case .noGain: tr("Siqişdan foyda yöq, içi allaqaçon siqilgan")
-        case .changed: tr("Şu orada özgargan, şuning uçun tegilmadi")
+        case .noGain: tr("Içidagi fayllar allaqaçon siqilgan")
+        case .changed: tr("Jarayon davomida özgargan, muzlatilmadi")
         case .tooDeep(let f): tr("Fayl yöli juda uzun: \(f)")
         case .barred(let f): tr("Faylning ruxsatlari uni qayta yaratişga yöl qöymaydi: \(f)")
-        case .leftInTrash: tr("Asl papka Savatda qoldi, uni Finderʼda joyiga qaytaring")
-        case .damaged: tr("Muzdagi nusxa şikastlangan, unga tegilmadi")
+        case .leftInTrash: tr("Asl papka Savatda qoldi. Uni Finderʼda joyiga qaytariş kerak")
+        case .damaged: tr("Muzdagi nusxa şikastlangan")
         case .incomplete(let f): tr("Nusxa aslidan farq qildi: \(f)")
-        case .busy: tr("Muzlatgiç hozir band, birozdan keyin urinib köring")
+        case .busy: tr("Muzlatgiç band. Keyinroq qayta urinib köring")
         case .stopped: tr("Töxtatildi")
         }
     }

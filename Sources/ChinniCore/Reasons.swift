@@ -20,7 +20,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
         case .builds: "Yiğiş natijalari"
         case .packages: "Paketlar"
         case .deadSimulators: "Oçilmaydigan simulyatorlar"
-        case .untouched: "Uzoq oçilmaganlar"
+        case .untouched: "Uzoq vaqt oçilmagan"
         case .recordings: LargeFileScanner.recordings
         case .copies: "Bir xil nusxalar"
         case .installers: LargeFileScanner.installers
@@ -34,22 +34,22 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
     /// What makes it safe, or what the person should know before ticking it.
     public var why: Phrase {
         switch self {
-        case .caches: "Ilova özi qayta yaratadi"
-        case .logs: "Ilova işlaş payti yozib borgan"
+        case .caches: "Kerak bölganda qayta yaratiladi"
+        case .logs: "Ilova işi davomida yozilgan"
         case .finished: "Hammasi serverda saqlangan"
-        case .chats: "Öçirilsa, qaytib kelmaydi"
-        case .versions: "Örniga yangisi kelgan"
-        case .scratch: "Eskirgan yoki özi qayta yaratiladi"
-        case .builds: "Dastur özi qayta yaratadi"
-        case .packages: "Kerak bölsa, özi qayta yuklaydi"
-        case .deadSimulators: "Tizimi bu Macʼda yöq"
+        case .chats: "Qayta tiklab bölmaydi"
+        case .versions: "Yangi versiyasi mavjud"
+        case .scratch: "Eskirgan yoki qayta yaratiladigan fayllar"
+        case .builds: "Kerak bölganda qayta yaratiladi"
+        case .packages: "Kerak bölganda qayta yuklanadi"
+        case .deadSimulators: "Tizimi bu Macʼda örnatilmagan"
         case .untouched: "Bir yildan beri oçilmagan"
         case .recordings: "3 oydan beri oçilmagan"
-        case .copies: "Har biridan bittasi joyida qoladi"
-        case .installers: "Ilovasi allaqaçon örnatilgan"
-        case .orphans: "Ilovaning özi bu Macʼda yöq"
-        case .halfYear, .month: "Oxirgi oçilgan kuniga qarab"
-        case .oldProjects, .idleProjects: "Muzlatilsa, şunça joy böşaydi"
+        case .copies: "Har biridan bitta nusxa saqlanadi"
+        case .installers: "Ilovasi örnatilgan"
+        case .orphans: "Ilova bu Macʼda örnatilmagan"
+        case .halfYear, .month: "Oxirgi oçilgan sana böyiça"
+        case .oldProjects, .idleProjects: "Muzlatilganda böşaydigan joy"
         }
     }
 

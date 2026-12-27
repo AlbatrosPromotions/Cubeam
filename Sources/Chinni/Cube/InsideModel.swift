@@ -129,8 +129,6 @@ extension AppModel {
         case .junk: tr("Avval ilovani yoping")
         case .agents: tr("Işi tugamagan yoki yaqinda oçilgan")
         case .developer: tr("Içida iş maʼlumotlari bölişi mumkin")
-        case .large: tr("Bir yil içida oçilgan")
-        case .apps: tr("Şu oyda oçilgan")
         default: tr("Yaqinda işlatilgan")
         }
     }
@@ -233,7 +231,7 @@ extension AppModel {
             let all = shelves(p)
             return all.indices.contains(i) ? all[i].id.why.text + ", " + tr("\(all[i].count) ta") : nil
         case .rest: return restWhy(p)
-        case .ice: return tr("Hajmi qisqargan, işi butun")
+        case .ice: return tr("Siqilgan loyihalar")
         case .tank: return nil
         case .layer(let id):
             guard let l = map.layers.first(where: { $0.id == id }) else { return nil }

@@ -91,7 +91,7 @@ private struct CopyRow: View {
                         .padding(.leading, 28).frame(height: 28)
                 }
                 if set.weightless > 0 {
-                    Text(tr("Yana \(set.weightless) tasi diskda alohida joy olmaydi, şuning uçun körsatilmadi."))
+                    Text(tr("Yana \(set.weightless) ta nusxa diskda alohida joy egallamaydi"))
                         .font(.ui(.small)).foregroundStyle(.soft).padding(.leading, 28).padding(.top, 4)
                 }
             }
@@ -115,11 +115,11 @@ private struct CopyLine: View {
                 .strikethrough(on, color: .secondary)
             Spacer(minLength: 8)
             if !stays, set.canSwap {
-                Button(tr("Şunisi qolsin")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } }
+                Button(tr("Şu nusxani saqlaş")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } }
                     .buttonStyle(.words).font(.ui(.note)).fixedSize()
             }
             RevealButton(url: item.url)
-            Text(stays ? tr("joyida qoladi") : Format.ago(item.lastUsed) ?? "")
+            Text(stays ? tr("saqlanadi") : Format.ago(item.lastUsed) ?? "")
                 .font(.ui(.note, stays ? .medium : .regular)).foregroundStyle(.soft).fixedSize().frame(minWidth: 92, alignment: .trailing)
         }
         .frame(height: 28)
@@ -128,13 +128,13 @@ private struct CopyLine: View {
         .onTapGesture { model.toggle(item) }
         .contextMenu {
             RowMenu(model: model, item: item)
-            if !stays, set.canSwap { Button(tr("Şunisi qolsin")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } } }
+            if !stays, set.canSwap { Button(tr("Şu nusxani saqlaş")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } } }
         }
         .help(item.url.path)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(stays ? [] : on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(item) }
-        .accessibilityAction(named: tr("Şunisi qolsin")) { if !stays, set.canSwap { model.keep(item, in: set) } }
+        .accessibilityAction(named: tr("Şu nusxani saqlaş")) { if !stays, set.canSwap { model.keep(item, in: set) } }
     }
 
     /// The name is said again only where it differs.
