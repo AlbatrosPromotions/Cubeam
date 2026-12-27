@@ -17,11 +17,11 @@ extension AppModel {
 
     /// Sorted once, and again only when something in it has changed: there may be thousands of rows.
     func flat(_ p: CubePart) -> FlatList {
-        let query = inside.query.trimmingCharacters(in: .whitespaces), lists = lists(p).map { self[$0] }, order = main(p).order
-        let key = FlatKey(part: p, only: inside.only, query: query, order: order, spots: lists.map(\.spot), stamps: lists.map(\.stamp), language: language)
+        let query = inside.query.trimmingCharacters(in: .whitespaces), models = lists(p).map { self[$0] }, order = main(p).order
+        let key = FlatKey(part: p, only: inside.only, query: query, order: order, spots: models.map(\.spot), stamps: models.map(\.stamp), language: language)
         if let known = inside.flat, known.key == key { return known.list }
-        let list = p == .apps ? FlatList(apps: main(p).apps, only: key.only, query: query, order: order, isNear: { i in lists.contains { $0.isAtSpot(i) } })
-            : FlatList(files: lists.flatMap { m in m.piles.flatMap(\.items) + m.rest.items }, only: key.only, query: query, order: order, isNear: { i in lists.contains { $0.isAtSpot(i) } })
+        let list = p == .apps ? FlatList(apps: main(p).apps, only: key.only, query: query, order: order, isNear: { i in models.contains { $0.isAtSpot(i) } })
+            : FlatList(files: models.flatMap { m in m.piles.flatMap(\.items) + m.rest.items }, only: key.only, query: query, order: order, isNear: { i in models.contains { $0.isAtSpot(i) } })
         inside.flat = (key, list)
         return list
     }
