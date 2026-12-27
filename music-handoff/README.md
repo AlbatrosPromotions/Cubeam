@@ -51,10 +51,10 @@ Each slot fades out by itself. All loudness is in the file already: play every s
 
 ## 2. The rules: `walk.js`
 
-One class, `Walk`, 60 lines, to be carried over as it is. `step(rest)` is called once for each sixteenth and returns what begins on it:
+One class, `Walk`, to be carried over as it is. `step(rest)` is called once for each sixteenth and returns what begins on it:
 
 - `["C", 0]`: the slot begins on this step. **It is read from 576 frames (12 ms) before its first frame, and begins 576 frames before the step.** Those 12 ms are a rise from nothing that leads into the first note.
-- `["cut", "C", 0]`: the part `C` ends exactly on this step, without a fade. Its ring (`C4`) begins with it, 576 frames earlier, like any slot. What is in the ring there continues the wave of the part, so nothing ticks. Do not fade either of them.
+- `["cut", "C", 0]`: the part `C` is left at this step. In the last 576 frames before the step it falls from 1 to 0, in a straight line. Its ring (`C4`) begins on the same step, and in those same 12 ms, read like those of any slot, it rises from 0 to 1. They are the same sound there, so together they are the part itself, and nothing ticks. **Without that fall the 12 ms are twice as loud and end in a jump.**
 - `["cut", "C", 0.3]`: the part fades from this step on and is gone after so many seconds: gain (1 − t / s)^1.5.
 
 `cut` always means the part that is playing. Rings and parts that have ended by themselves go on to the end of their slot, over what comes next.
@@ -84,5 +84,6 @@ What is promised, and has to stay so: a rise is never cut and always lands; a pe
 - `golden.json`: 165 clean-ups. `calls` is [step, what was said], `over` the step for `rest` (`max(0, over − n) / 16`, or 1e6 if null), `events` what began, `sleeps` the first step at which it slept. The order within a step: first what is said, then `step`. The seed is 32 bits, and one line makes a number of it, `chance()`.
 - `node golden.mjs check` plays it again, `node any.mjs` says anything at any moment, 30,000 times.
 - Measured with this file: no ticks at the seams of the first 15 cases, peak 0.93 before the volume. Nobody but Olimjon has listened, and they have heard the mp3s of the page, not this file.
+- `mix.py` is the player these numbers come from: every slot, the 12 ms, the fall and the fade, in 40 lines.
 
 How the sounds are made: `/mnt/project-files/musiqa/qisqa-asar/`.
