@@ -76,31 +76,33 @@ public struct AskBook: Sendable, Equatable, Codable {
         case notNow
         /// Never again.
         case no
-        /// It was brought back, so somebody needs it.
-        case back
     }
     struct Line: Sendable, Equatable, Codable { var stage: FinishedWork.Stage, answer: Answer }
     var lines: [String: Line] = [:]
+    /// Brought back, so somebody needs them. By their place alone: one may come back without its branch.
+    var back: Set<String> = []
     public init() {}
 
     private static func key(_ w: FinishedWork) -> String { w.path + "\n" + (w.branch ?? "") }
 
     /// Whether this one is to be asked about now.
     public func isDue(_ w: FinishedWork) -> Bool {
-        guard let stage = w.stage else { return false }
-        guard let l = lines[Self.key(w)], l.answer != .back || !w.hasBegun else { return true }
+        guard let stage = w.stage, !isBack(w) else { return false }
+        guard let l = lines[Self.key(w)] else { return true }
         return l.answer == .notNow && l.stage == .sent && stage == .merged
     }
     public func isWaiting(_ w: FinishedWork) -> Bool { lines[Self.key(w)]?.answer == .waiting }
     /// The person has said that it stays, so it never goes without a question either.
-    public func isKept(_ w: FinishedWork) -> Bool { lines[Self.key(w)].map { $0.answer == .no || $0.answer == .back && !w.hasBegun } ?? false }
+    public func isKept(_ w: FinishedWork) -> Bool { isBack(w) || lines[Self.key(w)]?.answer == .no }
+    /// "Not now" was said of the very stage it is in.
+    public func isPutOff(_ w: FinishedWork) -> Bool { lines[Self.key(w)].map { $0.answer == .notNow && $0.stage == w.stage } ?? false }
     /// Brought back and not worked on since. It is not even offered when space is short.
-    public func isBack(_ w: FinishedWork) -> Bool { lines[Self.key(w)]?.answer == .back && !w.hasBegun }
+    public func isBack(_ w: FinishedWork) -> Bool { back.contains(w.path) && !w.hasBegun }
 
     public mutating func asked(_ w: FinishedWork) { if let s = w.stage { lines[Self.key(w)] = Line(stage: s, answer: .waiting) } }
     public mutating func refused(_ w: FinishedWork) { if let s = w.stage { lines[Self.key(w)] = Line(stage: s, answer: s == .merged ? .no : .notNow) } }
     public mutating func neverAsk(_ w: FinishedWork) { if let s = w.stage { lines[Self.key(w)] = Line(stage: s, answer: .no) } }
     /// Worktrees that are gone need no line. One that was opened again keeps its own: it was wanted back.
-    public mutating func forget(exceptFor paths: Set<String>) { lines = lines.filter { paths.contains(String($0.key.prefix { $0 != "\n" })) } }
-    public mutating func cameBack(_ g: GoneWorktree) { lines[g.path + "\n" + (g.branch ?? "")] = Line(stage: .merged, answer: .back) }
+    public mutating func forget(exceptFor paths: Set<String>) { back.formIntersection(paths); lines = lines.filter { paths.contains(String($0.key.prefix { $0 != "\n" })) } }
+    public mutating func cameBack(_ g: GoneWorktree) { lines = lines.filter { !$0.key.hasPrefix(g.path + "\n") }; back.insert(g.path) }
 }

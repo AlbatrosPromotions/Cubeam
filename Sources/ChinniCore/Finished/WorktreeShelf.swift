@@ -3,8 +3,8 @@ import Foundation
 
 /// A worktree that is gone, and all it takes to open it again.
 public struct GoneWorktree: Sendable, Equatable, Codable, Identifiable {
-    /// `going` is written before the first file is touched: whoever finds it later knows that the folder had been given up, and finishes the work.
-    public enum State: String, Sendable, Codable { case going, gone, back }
+    /// `keeping`: its files are being laid aside and nothing has been erased. Whoever finds that later puts everything back as it was.
+    public enum State: String, Sendable, Codable { case keeping, gone, back }
     public struct Kept: Sendable, Equatable, Codable {
         public let path: String, size: Int64
         /// Where a link pointed.
@@ -16,7 +16,11 @@ public struct GoneWorktree: Sendable, Equatable, Codable, Identifiable {
     /// What came back with it.
     public var size: Int64
     public var at: Date
-    public var state = State.going
+    public var state = State.keeping
+    /// The folder, moved out of its place, is still being erased.
+    var isLeft = false
+    /// Not all of its files could be put back yet.
+    public internal(set) var owesFiles = false
     public internal(set) var files: [Kept] = []
     /// Large ones with the same contents in the main folder, by path.
     var same: [String] = []
@@ -24,6 +28,8 @@ public struct GoneWorktree: Sendable, Equatable, Codable, Identifiable {
     let mark: FileMark?
 
     public var name: String { (path as NSString).lastPathComponent }
+    /// Where the folder waits to be erased, beside its old place. A name nobody else would think of.
+    var aside: URL { URL(filePath: path).deletingLastPathComponent().appending(path: ".cubeam-" + id.uuidString) }
     public var project: String { (repository as NSString).lastPathComponent }
     public func daysLeft(at now: Date = .now) -> Int { max(0, WorktreeShelf.days - Calendar30.days(from: at, to: now)) }
     #if DEBUG
@@ -51,6 +57,19 @@ public struct WorktreeShelf: Sendable {
     public let folder: URL
     public init(_ folder: URL) { self.folder = folder }
     public init(in w: Workspace, id: String) { folder = w.library.appending(path: "Application Support/\(id)/worktrees") }
+
+    /// One at a time, over all programs of ours: each word of the menu bar starts another one. nil when somebody else is at it and `waits` is false.
+    func alone<T>(waits: Bool = true, _ work: () throws -> T) throws -> T? {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let lock = open(folder.appending(path: "lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+        guard lock >= 0 else { throw SafetyError.noPermission }
+        defer { close(lock) }
+        while flock(lock, waits ? LOCK_EX : LOCK_EX | LOCK_NB) != 0 {
+            if errno == EWOULDBLOCK { return nil }
+            guard errno == EINTR else { throw SafetyError.noPermission }
+        }
+        return try work()
+    }
 
     private func place(_ id: UUID) -> URL { folder.appending(path: id.uuidString) }
     private func files(_ id: UUID) -> URL { place(id).appending(path: "files") }
@@ -135,13 +154,13 @@ public struct WorktreeShelf: Sendable {
     public func drop(_ id: UUID) { try? FileManager.default.removeItem(at: place(id)) }
     /// After thirty days nobody can go back any more, and those that did have no need to.
     public func forgetOld(now: Date = .now) {
-        for g in all() where g.state != .going && Calendar30.days(from: g.at, to: now) >= Self.days { drop(g.id) }
+        for g in all() where g.state != .keeping && !g.isLeft && Calendar30.days(from: g.at, to: now) >= Self.days { drop(g.id) }
     }
     /// The kept files go now. The worktrees can still be opened again, without them.
     public func forgetFiles() {
-        for var g in all() where g.state != .going {
+        for var g in all() where g.state != .keeping {
             try? FileManager.default.removeItem(at: files(g.id))
-            g.files = []
+            (g.files, g.owesFiles) = ([], false)
             try? save(g)
         }
     }

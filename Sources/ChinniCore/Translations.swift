@@ -5658,5 +5658,17 @@ Found only here: %1
 Yana özgarmoqda
 Всё ещё меняется
 Still changing
+
+%@ ta worktree öçdi
+Удалено %1 worktree
+%1 {1:worktree|worktrees} removed
+
+Git uni yana oça olmadi
+Git не смог открыть его снова
+Git could not open it again
+
+Worktree qaytdi, lekin saqlangan fayllarining hammasi joyiga tuşmadi
+Worktree вернулся, но не все сохранённые файлы встали на место
+The worktree is back, but not all of its kept files could be put in place
 """#
 }

@@ -200,20 +200,89 @@ extension Sandbox {
         let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo)
         try "KEY=1".write(to: w.appending(path: ".env"), atomically: true, encoding: .utf8)
         try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
-        let work = s.judge.judge(try s.found("login", in: repo))
-        let left = try s.shelf.keep(work, OwnFiles.read(w, repository: repo, git: s.git), way: .merged)
-        try s.fm.removeItem(at: w.appending(path: ".env"))
-        s.remover().finishLeft(s.shelf)
-        #expect(!s.exists(w))
-        try s.remover().bringBack(#require(s.shelf.load(left.id)), shelf: s.shelf)
-        #expect(s.exists(w.appending(path: ".env")))
-        // A new folder in the old place is not what the yes was about.
-        let again = try s.shelf.keep(s.judge.judge(s.found("login", in: repo)), OwnFiles(), way: .merged)
-        try s.fm.moveItem(at: w, to: s.root.appending(path: "aside"))
+        let (work, own) = s.judge.read(try s.found("login", in: repo))
+        // While the files were being laid aside: nothing has happened yet, and somebody has worked in it since.
+        _ = try s.shelf.keep(work, OwnFiles(), way: .merged)
         try s.file("new.txt", in: w)
         s.remover().finishLeft(s.shelf)
+        #expect(s.exists(w.appending(path: "new.txt")) && s.exists(w.appending(path: ".env")) && s.shelf.all().isEmpty)
+        // Moved out of its place, and the last look never came.
+        var g = try s.shelf.keep(work, own, way: .merged)
+        try s.fm.moveItem(at: w, to: g.aside)
+        s.remover().finishLeft(s.shelf)
+        #expect(s.exists(w.appending(path: "new.txt")) && !s.exists(g.aside) && s.shelf.all().isEmpty)
+        // Its place was taken meanwhile. Neither of the two is lost.
+        g = try s.shelf.keep(work, own, way: .merged)
+        try s.fm.moveItem(at: w, to: g.aside)
+        try s.file("other.txt", in: w)
+        s.remover().finishLeft(s.shelf)
+        #expect(s.exists(w.appending(path: "other.txt")) && s.exists(g.aside.appending(path: "new.txt")))
+        try s.fm.removeItem(at: w)
+        s.remover().finishLeft(s.shelf)
         #expect(s.exists(w.appending(path: "new.txt")))
-        #expect(s.shelf.load(again.id)?.state == .back)
+        // After the last look: the rest goes as well, and it can come back.
+        g = try s.shelf.keep(work, own, way: .merged)
+        try s.fm.moveItem(at: w, to: g.aside)
+        (g.state, g.isLeft) = (.gone, true)
+        try s.shelf.save(g)
+        try s.fm.removeItem(at: g.aside.appending(path: "a.txt"))
+        s.remover().finishLeft(s.shelf)
+        #expect(!s.exists(w) && !s.exists(g.aside))
+        try s.remover().bringBack(g, shelf: s.shelf)
+        #expect(s.exists(w.appending(path: ".env")))
+    }
+
+    @Test func whatCannotBeReadStaysAsItWas() throws {
+        let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo), shut = w.appending(path: "secrets/shut")
+        try s.file("secrets/shut/a.txt", in: w)
+        try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
+        try s.fm.setAttributes([.posixPermissions: 0], ofItemAtPath: shut.path)
+        #expect(throws: (any Error).self) { try s.remover().eraseFinished(s.found("login", in: repo), .asked, shelf: s.shelf) }
+        try s.fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shut.path)
+        #expect(s.exists(shut.appending(path: "a.txt")) && s.shelf.all().isEmpty)
+        #expect(try s.fm.contentsOfDirectory(atPath: w.deletingLastPathComponent().path) == ["login"])
+    }
+
+    @Test func aYesIsOnlyForTheFilesItNamed() throws {
+        let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo)
+        try s.file("secrets/demo.mov", bytes: 12_000_000, in: w)
+        try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
+        let asked = s.judge.judge(try s.found("login", in: repo))
+        let new = try s.file("secrets/data.db", bytes: 13_000_000, in: w)
+        #expect(throws: Remover.FinishedError.self) { try s.remover().eraseFinished(asked, .asked, evenOnlyHere: true, shelf: s.shelf) }
+        #expect(s.exists(new))
+        try s.fm.removeItem(at: new)
+        _ = try s.remover().eraseFinished(asked, .asked, evenOnlyHere: true, shelf: s.shelf)
+        #expect(!s.exists(w))
+    }
+
+    @Test func whatGitDoesNotMention() throws {
+        let s = try Sandbox(), repo = try s.repository(), w = try s.work("login", in: repo)
+        try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
+        let work = try s.found("login", in: repo), tracked = try #require(try s.git.run(["ls-files"], in: w).split(separator: "\n").first.map(String.init))
+        let before = try Data(contentsOf: w.appending(path: tracked))
+        for mark in ["skip-worktree", "assume-unchanged"] {
+            try s.git.run(["update-index", "--" + mark, tracked], in: w)
+            #expect(s.judge.judge(work).isFinished)
+            try "changed".write(to: w.appending(path: tracked), atomically: true, encoding: .utf8)
+            #expect(s.judge.judge(work).stay == .unsaved(1))
+            try before.write(to: w.appending(path: tracked))
+            try s.git.run(["update-index", "--no-" + mark, tracked], in: w)
+        }
+        // What a submodule was told to look past.
+        let lib = s.root.appending(path: "lib")
+        try "x".write(to: s.file("x.txt", in: lib), atomically: true, encoding: .utf8)
+        try ".env\n".write(to: lib.appending(path: ".gitignore"), atomically: true, encoding: .utf8)
+        try s.git.run(["init", "-q", "-b", "main"], in: lib)
+        try s.git.run(["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-qm", "one", "--allow-empty"], in: lib)
+        try s.git.run(["add", "."], in: lib)
+        try s.git.run(["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-qm", "two"], in: lib)
+        try s.git.run(["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", lib.path, "lib"], in: w)
+        try s.commit(in: w)
+        try s.file("lib/.env", in: w)
+        try s.hub([Pull(number: 7, state: .merged, head: s.head(w), branch: "login")])
+        let (now, own) = s.judge.read(try s.found("login", in: repo))
+        #expect(now.isFinished && own.small.map(\.path) == ["lib/.env"])
     }
 
     @Test func theShelfForgets() throws {
@@ -386,7 +455,7 @@ extension Sandbox {
         let out = await desk.erase(FinishedOrder(look.works, .listed))
         #expect(Set(out.gone.map(\.name)) == ["a", "b"] && out.failed.keys.sorted() == ["c"] && out.erased >= 10_000_000)
         #expect(!s.exists(a) && !s.exists(b) && s.exists(c))
-        #expect(desk.bringBack(out.gone.map(\.id)).isEmpty)
+        #expect(desk.bringBack(out.gone.map(\.id)).failed.isEmpty)
         #expect(s.exists(a.appending(path: ".env")) && s.exists(b))
         // Brought back, it is left alone until somebody works in it again.
         let again = await desk.look([repo], known: look.pulls)

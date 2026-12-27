@@ -176,9 +176,14 @@ public struct FinishedJudge: Sendable {
     }
 
     /// Goes through one worktree and says whether anything in it would be lost. The stage is taken from the quick look, everything else is read anew.
-    public func judge(_ work: FinishedWork) -> FinishedWork { judge(work, Programs.now(), OpenFiles.recent(for: work.url)) }
+    public func judge(_ work: FinishedWork) -> FinishedWork { read(work).work }
 
-    func judge(_ work: FinishedWork, _ programs: Programs, _ open: OpenFiles) -> FinishedWork {
+    /// The same, with what lies in it and in no commit.
+    func read(_ work: FinishedWork) -> (work: FinishedWork, own: OwnFiles) {
+        var own = OwnFiles()
+        return (judge(work, Programs.now(), OpenFiles.recent(for: work.url), &own), own)
+    }
+    private func judge(_ work: FinishedWork, _ programs: Programs, _ open: OpenFiles, _ files: inout OwnFiles) -> FinishedWork {
         var w = work
         let url = work.url, repository = URL(filePath: work.repository), scanner = WorktreeScanner(workspace, git: git)
         w.onlyHere = []; w.small = 0
@@ -194,6 +199,8 @@ public struct FinishedJudge: Sendable {
         do {
             let status = try git.run(["status", "--porcelain", "-z", "--untracked-files=normal"], in: url).split(separator: "\0").count
             if status > 0 { return stays(.unsaved(status)) }
+            let hidden = try editsGitWasToldToHide(url)
+            if hidden > 0 { return stays(.unsaved(hidden)) }
             // Merged as this very commit, or kept by a branch, a tag or a server.
             if listed.branch == nil, w.pull?.head != listed.head {
                 let lost = try git.count(["HEAD", "--not", "--branches", "--tags", "--remotes"], in: url)
@@ -209,7 +216,7 @@ public struct FinishedJudge: Sendable {
             let measure = try TreeWalker.measure(url)
             w.lastTouched = max(w.lastTouched, measure.newest)
             if measure.nestedRepositories.count > 80 || measure.nestedRepositories.contains(where: { !isKeptElsewhere(URL(filePath: $0)) }) { return stays(.nested) }
-            let files = try OwnFiles.read(url, repository: repository, git: git)
+            files = try OwnFiles.read(url, repository: repository, git: git, nested: measure.nestedRepositories.map { URL(filePath: $0) })
             w.small = files.small.count
             w.onlyHere = files.onlyHere.map { .init(path: $0.path, size: $0.size, isFolder: $0.isFolder) }
             w.size = measure.size
@@ -220,8 +227,28 @@ public struct FinishedJudge: Sendable {
     /// A package a tool fetched with git, or a submodule: nothing changed in it and every commit known to a server.
     private func isKeptElsewhere(_ folder: URL) -> Bool {
         guard let changed = try? git.run(["status", "--porcelain", "--untracked-files=normal"], in: folder), changed.isEmpty,
+              (try? editsGitWasToldToHide(folder)) == 0,
               (try? git.run(["rev-parse", "-q", "--verify", "refs/stash"], in: folder)) == nil,
               let own = try? git.count(["HEAD", "--branches", "--not", "--tags", "--remotes"], in: folder) else { return false }
         return own == 0
+    }
+
+    /// Files marked `skip-worktree` or `assume-unchanged` whose contents are not those of the commit. `git status` never mentions them.
+    private func editsGitWasToldToHide(_ folder: URL) throws -> Int {
+        var marked: [(path: String, id: String)] = []
+        for line in try git.run(["ls-files", "-v", "-s", "-z"], in: folder).split(separator: "\0") {
+            guard let tag = line.first, tag == "S" || tag.isLowercase, let tab = line.firstIndex(of: "\t") else { continue }
+            let facts = line[..<tab].split(separator: " "), path = String(line[line.index(after: tab)...])
+            // One that was left out of a sparse checkout is not there at all.
+            guard facts.count == 4, facts[1].hasPrefix("100"), !Remover.isGone(folder.appending(path: path)) else { continue }
+            marked.append((path, String(facts[2])))
+        }
+        var edits = 0
+        for start in stride(from: 0, to: marked.count, by: 200) {
+            let some = marked[start..<min(start + 200, marked.count)]
+            let ids = try git.run(["hash-object", "--"] + some.map(\.path), in: folder).split(separator: "\n").map(String.init)
+            edits += ids.count == some.count ? zip(some, ids).count { $0.id != $1 } : some.count
+        }
+        return edits
     }
 }

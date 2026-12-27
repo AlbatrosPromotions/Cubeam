@@ -35,6 +35,8 @@ enum FinishedText {
     static func done(_ out: FinishedOutcome) -> Words {
         let n = out.gone.count
         var lines: [String] = []
+        // Everything in them was shared with others, or they were next to empty.
+        if n > 0, out.erased < 1_000_000 { return (tr("\(n) ta worktree öçdi"), tr("Branch va PRʼlar joyida.")) }
         if out.hasMadeRoom {
             let room = Format.size(out.gained)
             lines.append(n == 0 ? tr("Keş öçdi, \(room) böşadi.") : out.caches > 0 ? tr("\(n) ta worktree va keş öçdi, \(room) böşadi.") : tr("\(n) ta worktree öçdi, \(room) böşadi."))

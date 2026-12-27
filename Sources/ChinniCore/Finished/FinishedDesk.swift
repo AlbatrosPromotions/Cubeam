@@ -67,19 +67,23 @@ public struct FinishedDesk: Sendable {
         public var pulls: [String: [Pull]] = [:]
         /// Projects GitHub did not answer about.
         public var silent: [String] = []
+        /// Projects that could not be read at all. What was known of them still counts.
+        public var unread: [String] = []
         public init() {}
     }
 
     /// Quick, and only at commits. A project GitHub did not answer about is judged by what was known and by git.
     public func look(_ repositories: [URL], known: [String: [Pull]] = [:]) async -> Look {
         let judge = judge
-        let all = (try? await concurrentMap(repositories, limit: 3) { repo -> (String, [FinishedWork], Bool) in
+        let all = (try? await concurrentMap(repositories, limit: 3) { repo -> (String, [FinishedWork]?, Bool) in
             let known = known[repo.path] ?? []
             if let w = try? judge.stages(in: repo, known: known) { return (repo.path, w, judge.github != nil) }
-            return (repo.path, (try? judge.stages(in: repo, known: known, asks: false)) ?? [], false)
+            return (repo.path, try? judge.stages(in: repo, known: known, asks: false), false)
         }) ?? []
         var out = Look()
-        for (repo, works, isAnswered) in all where !works.isEmpty {
+        for (repo, works, isAnswered) in all {
+            guard let works else { out.unread.append(repo); continue }
+            if works.isEmpty { continue }
             out.works += works
             out.pulls[repo] = works.compactMap(\.pull)
             if !isAnswered { out.silent.append(repo) }
@@ -156,13 +160,19 @@ public struct FinishedDesk: Sendable {
         return out
     }
 
-    public func bringBack(_ ids: [UUID]) -> [UUID: String] {
-        var failed: [UUID: String] = [:]
+    public struct Returned: Sendable, Codable {
+        /// Those that stand in their place again, even if a file of theirs is still missing.
+        public var back: [UUID] = []
+        public var failed: [UUID: String] = [:]
+    }
+    public func bringBack(_ ids: [UUID]) -> Returned {
+        var out = Returned()
         for id in ids {
-            guard let g = shelf.load(id) else { failed[id] = SafetyError.missing.localizedDescription; continue }
-            do { try remover.bringBack(g, shelf: shelf) } catch { failed[id] = error.localizedDescription }
+            guard let g = shelf.load(id) else { out.failed[id] = SafetyError.missing.localizedDescription; continue }
+            do { try remover.bringBack(g, shelf: shelf) } catch { out.failed[id] = error.localizedDescription }
+            if shelf.load(id)?.state == .back { out.back.append(id) }
         }
-        return failed
+        return out
     }
 
     /// Finishes what was cut in two, and forgets what is older than thirty days.

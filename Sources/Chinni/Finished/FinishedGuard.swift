@@ -63,6 +63,8 @@ final class FinishedGuard {
     @ObservationIgnored private var isOffering = false
     /// There was nothing to offer. Not worth another look before this.
     @ObservationIgnored private var emptyUntil = Date.distantPast
+    /// Projects git could not read at the last look. Nothing is forgotten about them.
+    @ObservationIgnored private var unread: Set<String> = []
     @ObservationIgnored private var tidied = Date.distantPast
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var ticking: Task<Void, Never>?
@@ -76,7 +78,7 @@ final class FinishedGuard {
         guard store.isOn else { return stop() }
         follow(now)
         if now.timeIntervalSince(tidied) > 86_400 {
-            if tidied != .distantPast, !works.isEmpty { book.forget(exceptFor: Set(works.keys)); store.book = book }
+            if tidied != .distantPast, !works.isEmpty, unread.isEmpty { book.forget(exceptFor: Set(works.keys)); store.book = book }
             tidied = now
             Task {
                 let _: Bool? = await FinishedWords.ask(.tidy, true)
@@ -142,7 +144,8 @@ final class FinishedGuard {
             let now = Date.now
             guard store.isOn else { return }
             guard let look else { for r in these { next[r] = now.addingTimeInterval(300) }; return }
-            works = works.filter { !these.contains($0.value.repository) }
+            unread = unread.subtracting(these).union(look.unread)
+            works = works.filter { !these.contains($0.value.repository) || look.unread.contains($0.value.repository) }
             for w in look.works { works[w.path] = w }
             for r in these { next[r] = pace(r, now) }
             due = due.filter { works[$0.key]?.stage != nil }
@@ -161,7 +164,8 @@ final class FinishedGuard {
         // Whoever was told "no" or was brought back is left alone.
         guard let stage = w.stage, w.pull != nil, !book.isKept(w) else { return nil }
         if stage == .merged, store.goesWhenMerged { return .merged }
-        if store.always.contains(w.repository) { return .always }
+        // "Always yes" is an answer to the question. Without the question it means nothing.
+        if store.asks, store.always.contains(w.repository) { return book.isPutOff(w) ? nil : .always }
         return store.asks && (book.isDue(w) || book.isWaiting(w)) ? .asked : nil
     }
     private func consider(_ w: FinishedWork, _ now: Date) {
@@ -193,7 +197,7 @@ final class FinishedGuard {
                 let tries = d.tries + 1, soon = min(300, 8 * pow(1.7, Double(tries)))
                 let quiet = d.way == .asked ? 121 : d.way.quietTime
                 // Quiet long enough and still not allowed: a file of its own, or a program inside. Going through all the files again is dear.
-                let wait: Double = w.stay == .working && d.way == .asked ? soon : !w.isFinished ? 600 : w.quiet(at: now) < quiet ? max(5, quiet - w.quiet(at: now)) : w.onlyHere.isEmpty ? 600 : 21_600
+                let wait: Double = w.stay == .working && d.way == .asked ? soon : !w.isFinished ? 600 : w.quiet(at: now) < quiet ? max(5, quiet - w.quiet(at: now)) : w.onlyHere.isEmpty ? min(21_600, 300 * pow(2, Double(min(tries, 8)))) : 21_600
                 due[w.path] = (now.addingTimeInterval(wait), d.way, tries)
             }
             if !questions.isEmpty { ask(questions) }
@@ -269,6 +273,8 @@ final class FinishedGuard {
             for _ in 0..<60 where isLooking || works.isEmpty && !watched.isEmpty && next.values.contains(where: { $0 <= .now }) { try? await Task.sleep(for: .seconds(1)) }
             let offer: RoomOffer? = await FinishedWords.ask(.room, FinishedWords.Room(works: works.values.filter { !book.isBack($0) }, goal: RoomRule.goal(free: free, limit: limit)), limit: 900)
             guard let offer, offer.isWorthIt else { emptyUntil = .now.addingTimeInterval(1800); return }
+            // That took a while. Whoever is reading or erasing something by now is not interrupted.
+            guard !isShown, scene?.isBusy != true else { emptyUntil = .now.addingTimeInterval(60); return }
             rule.said(word, free: free)
             store.rule = rule
             if let s = scene, case .ask = s { queue.insert(s, at: 0) }
@@ -342,7 +348,8 @@ final class FinishedGuard {
         close(scene: nil)
     }
 
-    func yes() {
+    func yes() { yes(always: false) }
+    private func yes(always: Bool) {
         switch scene {
         case .room(_, _, let o):
             // Erasing begins with what was seen; each is judged once more by the main program.
@@ -350,7 +357,8 @@ final class FinishedGuard {
             run(FinishedOrder(going, .listed, caches: withCaches ? o.caches : []))
         case .ask(let all):
             // All of them are answered now, those left unticked as well. One that does not go is not asked about over and over.
-            for w in all { book.refused(w) }
+            // Where the answer is always yes, it goes by itself later.
+            for w in all where !always || !chosen.contains(w.path) { book.refused(w) }
             store.book = book
             run(FinishedOrder(all.filter { chosen.contains($0.path) }, .asked))
         case .onlyHere(let w): run(FinishedOrder([w], .asked, evenOnlyHere: true))
@@ -361,20 +369,20 @@ final class FinishedGuard {
     func always() {
         guard case .ask(let all) = scene, let first = all.first else { return }
         if !store.always.contains(first.repository) { store.always += [first.repository]; BarControl.tellChanged() }
-        yes()
+        yes(always: true)
     }
     func undo() {
         guard case .done(let out) = scene else { return }
         leaving?.cancel()
         scene = .busy(isBack: true)
         Task {
-            let failed: [UUID: String]? = await FinishedWords.ask(.back, out.gone.map(\.id), limit: 1800)
-            let back = out.gone.filter { failed?[$0.id] == nil }
+            let answer: FinishedDesk.Returned? = await FinishedWords.ask(.back, out.gone.map(\.id), limit: 1800)
+            let back = out.gone.filter { answer?.back.contains($0.id) == true }
             for g in back { book.cameBack(g) }
             store.book = book
             BarControl.tellChanged()
-            if let failed, !back.isEmpty || failed.isEmpty { open(.back(back.map(\.name)), isShown: true) }
-            else { open(.trouble(isBack: true, failed?.values.first ?? tr("macOS ruxsat bermadi")), isShown: true) }
+            if let answer, answer.failed.isEmpty { open(.back(back.map(\.name)), isShown: true) }
+            else { open(.trouble(isBack: true, answer?.failed.values.first ?? tr("macOS ruxsat bermadi")), isShown: true) }
         }
     }
 

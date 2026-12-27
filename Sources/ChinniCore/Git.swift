@@ -18,6 +18,8 @@ public struct Git: Sendable {
         env["GIT_OPTIONAL_LOCKS"] = "0"
         env["GIT_TERMINAL_PROMPT"] = "0"
         env["LC_ALL"] = "C"
+        // A project with large files needs `git-lfs` beside git, and an app started by macOS knows only the system's folders.
+        env["PATH"] = (env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin") + ":/opt/homebrew/bin:/usr/local/bin"
         let data = try Command.run(executable, ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", folder.path] + arguments,
                                    environment: env, timeout: timeout)
         return String(decoding: data, as: UTF8.self)

@@ -461,6 +461,8 @@ private struct Worktrees: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
+                // They only count while the question is asked at all.
+                .opacity(finished.isOn && finished.asks && knows ? 1 : 0.4)
             }
             Row(symbol: "clock.arrow.circlepath", title: tr("Öçirilganlar"), isOn: !finished.gone.isEmpty, note: finished.gone.isEmpty ? tr("Hali heç narsa öçmagan") : tr("\(finished.gone.count) ta, 30 kun içida qaytarsa böladi")) {
                 if !finished.gone.isEmpty { Button(tr("Körsatiş…")) { showsGone = true } }

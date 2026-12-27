@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Finished worktrees do not wait in the Trash: what is in them is on GitHub, and the Trash would keep the very space that is missing.
@@ -7,77 +8,140 @@ extension Remover {
         /// Files that are nowhere else. Nothing was touched.
         case onlyHere([FinishedWork.OnlyHere])
         case notFinished
+        case notOpened, filesLeft
         public var errorDescription: String? {
             switch self {
             case .onlyHere(let f): tr("Faqat şu yerda bor: \(f.first?.path ?? "")")
             case .notFinished: tr("Işi hali tugamagan")
+            case .notOpened: tr("Git uni yana oça olmadi")
+            case .filesLeft: tr("Worktree qaytdi, lekin saqlangan fayllarining hammasi joyiga tuşmadi")
             }
         }
     }
 
-    /// Erases one worktree for good and says what is left of it on the shelf. `evenOnlyHere` is the answer to a question about these very files.
+    /// Erases one worktree for good and says what is left of it on the shelf. `evenOnlyHere` is the answer to a question about the very files that `work` names.
+    ///
+    /// Its folder first leaves its place, all at once. Nobody can save into it by its name any more, and only then is it looked at for the last time.
+    /// Up to that moment everything can be put back, and whoever finds it cut in two does just that.
     public func eraseFinished(_ work: FinishedWork, _ way: FinishedWay, evenOnlyHere: Bool = false, shelf: WorktreeShelf, meter: EraseMeter? = nil) throws -> GoneWorktree {
         guard let git, let stage = work.stage else { throw FinishedError.notFinished }
         try SafetyGuard(workspace).check(finished: work)
-        Self.erasing.lock()
-        defer { Self.erasing.unlock() }
-        OpenFiles.anew()
-        let judge = FinishedJudge(workspace, git: git, github: nil)
-        let now = judge.judge(work)
-        if now.isFinished, !now.onlyHere.isEmpty, !(evenOnlyHere && way == .asked) { throw FinishedError.onlyHere(now.onlyHere) }
-        guard now.isFinished, now.stage == stage, way.allows(now, evenOnlyHere: evenOnlyHere) else { throw FinishedError.notFinished }
-        let repository = URL(filePath: work.repository)
-        var gone = try shelf.keep(now, try OwnFiles.read(work.url, repository: repository, git: git), way: way)
-        do {
-            // Laying aside took a moment. Whoever has come back in it finds everything as it was.
-            let last = judge.judge(work)
-            guard last.isFinished, way.allows(last, evenOnlyHere: evenOnlyHere), last.small == now.small, last.onlyHere == now.onlyHere else { throw FinishedError.notFinished }
-        } catch { shelf.drop(gone.id); throw error }
-        try erase(work.url, meter)
-        try settle(&gone, shelf)
+        let gone = try shelf.alone { () throws -> GoneWorktree in
+            OpenFiles.anew()
+            let began = Date.now.timeIntervalSince1970
+            let (now, own) = FinishedJudge(workspace, git: git, github: nil).read(work)
+            // A yes to one film is no yes to another that has come since.
+            let isMeant = evenOnlyHere && way == .asked && now.onlyHere.allSatisfy(work.onlyHere.contains)
+            if now.isFinished, !now.onlyHere.isEmpty, !isMeant { throw FinishedError.onlyHere(now.onlyHere) }
+            guard now.isFinished, now.stage == stage, way.allows(now, evenOnlyHere: isMeant) else { throw FinishedError.notFinished }
+            var gone = try shelf.keep(now, own, way: way)
+            guard rename(work.url.path, gone.aside.path) == 0 else { shelf.drop(gone.id); throw SafetyError.noPermission }
+            do {
+                guard isAsItWas(gone, since: began), isLeftAlone(gone, way, quiet: now.quiet()) else { throw SafetyError.changedSinceScan("Yana özgarmoqda") }
+                (gone.state, gone.isLeft, gone.at) = (.gone, true, .now)
+                try shelf.save(gone)
+            } catch { putBack(gone, shelf); throw error }
+            unregister(gone)
+            // What would not go is tried again with every tidying. The worktree has left its place and can come back either way.
+            try? clear(&gone, shelf, meter)
+            return gone
+        }
+        guard let gone else { throw SafetyError.inUse }
         return gone
     }
 
-    /// What a crash or a lost battery cut in two: the yes was given and the files are laid aside, so the rest goes as well.
-    public func finishLeft(_ shelf: WorktreeShelf) {
-        Self.erasing.lock()
-        defer { Self.erasing.unlock() }
-        for var g in shelf.all() where g.state == .going {
-            let url = URL(filePath: g.path)
-            if !Self.isGone(url) {
-                // Another folder has taken its place, or it is inhabited again: then it is nobody's leftover.
-                guard g.mark != nil, FileMark(url) == g.mark, WorktreeScanner.isAgentMade(SafetyGuard.canonical(url)), SafetyGuard.isInside(SafetyGuard.canonical(url), workspace.home),
-                      Programs.now().inside(url).isEmpty else { g.state = .back; try? shelf.save(g); continue }
-                guard (try? erase(url, nil)) != nil else { continue }
-            }
-            try? settle(&g, shelf)
+    /// Not a single file or folder was written, made, renamed or taken away since. What cannot be read cannot be vouched for.
+    private func isAsItWas(_ g: GoneWorktree, since: TimeInterval) -> Bool {
+        guard g.mark != nil, FileMark(g.aside) == g.mark, let top = strdup(g.aside.path) else { return false }
+        defer { free(top) }
+        var words: [UnsafeMutablePointer<CChar>?] = [top, nil]
+        guard let walk = fts_open(&words, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return false }
+        defer { fts_close(walk) }
+        func seconds(_ t: timespec) -> TimeInterval { TimeInterval(t.tv_sec) + TimeInterval(t.tv_nsec) / 1e9 }
+        while let e = fts_read(walk) {
+            let kind = Int32(e.pointee.fts_info)
+            if kind == FTS_DP { continue }
+            guard ![FTS_DNR, FTS_ERR, FTS_NS, FTS_DC].contains(kind), let st = e.pointee.fts_statp?.pointee else { return false }
+            // Moving it has touched the folder itself, though not its list of names.
+            if e.pointee.fts_level == 0 { if kind != FTS_D || seconds(st.st_mtimespec) >= since { return false } }
+            else if seconds(st.st_ctimespec) >= since { return false }
         }
+        // It ends with nothing to say, or because something went wrong.
+        return errno == 0
     }
 
-    private func erase(_ url: URL, _ meter: EraseMeter?) throws {
-        do { try Eraser.remove(url, meter) } catch {
-            if Self.isGone(url) { return }
-            Freezer.unlock(url)
-            do { try Eraser.remove(url, meter) } catch { if !Self.isGone(url) { throw SafetyError.noPermission } }
-        }
+    /// No commit was made meanwhile, and nobody has begun to work in it.
+    private func isLeftAlone(_ g: GoneWorktree, _ way: FinishedWay, quiet: TimeInterval) -> Bool {
+        func real(_ path: String) -> String { SafetyGuard.canonical(URL(filePath: path)).path }
+        guard let listed = try? git?.linkedWorktrees(of: URL(filePath: g.repository)).first(where: { real($0.path) == real(g.path) }), listed.head == g.head, !listed.locked else { return false }
+        let inside = Programs.now().inside(g.aside)
+        if way != .asked, !inside.isEmpty { return false }
+        // The agent that has said its last word may still sit there.
+        return Programs.presence(inside, isOver: LastWord.isOver(in: URL(filePath: g.path), home: workspace.home), quiet: quiet) != .working && !OpenFiles.now().workOn(g.aside)
     }
-    private func settle(_ g: inout GoneWorktree, _ shelf: WorktreeShelf) throws {
-        // Git would delete what stands there, so there must be nothing. The branch stays.
+
+    /// Only into an empty place. If somebody has taken it, the folder waits beside it, and the next tidying tries again.
+    private func putBack(_ g: GoneWorktree, _ shelf: WorktreeShelf) {
+        if Self.isGone(g.aside) || rename(g.aside.path, g.path) == 0 { return shelf.drop(g.id) }
+        var g = g
+        (g.state, g.isLeft) = (.keeping, false)
+        try? shelf.save(g)
+    }
+    /// Git forgets it, the branch stays. Git would delete what stands there, so there must be nothing.
+    private func unregister(_ g: GoneWorktree) {
         if Self.isGone(URL(filePath: g.path)) { _ = try? git?.run(["worktree", "remove", g.path], in: URL(filePath: g.repository)) }
-        g.state = .gone
-        g.at = .now
+    }
+    private func clear(_ g: inout GoneWorktree, _ shelf: WorktreeShelf, _ meter: EraseMeter?) throws {
+        let url = g.aside
+        if !Self.isGone(url) {
+            guard g.mark != nil, FileMark(url) == g.mark, SafetyGuard.isInside(SafetyGuard.canonical(url), workspace.home) else { throw SafetyError.protectedPlace }
+            do { try Eraser.remove(url, meter) } catch {
+                Freezer.unlock(url)
+                do { try Eraser.remove(url, meter) } catch { if !Self.isGone(url) { throw SafetyError.noPermission } }
+            }
+        }
+        g.isLeft = false
         try shelf.save(g)
+    }
+
+    /// What a crash or a lost battery has cut in two. Before the last look it goes back to its place, after it the rest is erased.
+    public func finishLeft(_ shelf: WorktreeShelf) {
+        guard FileManager.default.fileExists(atPath: shelf.folder.path) else { return }
+        _ = try? shelf.alone(waits: false) {
+            for var g in shelf.all() {
+                if g.state == .keeping {
+                    // Somebody has taken it away themselves. Then its files here may be the last ones.
+                    if Self.isGone(g.aside), Self.isGone(URL(filePath: g.path)), !g.files.isEmpty { g.state = .gone; try? shelf.save(g) } else { putBack(g, shelf) }
+                } else if g.isLeft {
+                    if g.state == .gone { unregister(g) }
+                    try? clear(&g, shelf, nil)
+                }
+            }
+        }
     }
 
     /// Opens it again where it was, with its own files. What tools make, `node_modules` and the like, they make anew.
     public func bringBack(_ gone: GoneWorktree, shelf: WorktreeShelf) throws {
-        guard let git, let g = shelf.load(gone.id), g.state == .gone else { throw SafetyError.missing }
-        let url = URL(filePath: g.path), repository = URL(filePath: g.repository)
-        guard Self.isGone(url) else { throw SafetyError.placeTaken }
-        guard SafetyGuard.isInside(url, workspace.home), !url.pathComponents.contains(".."), WorktreeScanner.isAgentMade(url) else { throw SafetyError.outsideAllowedArea }
-        guard FileManager.default.fileExists(atPath: repository.path + "/.git") else { throw SafetyError.missing }
-        Self.erasing.lock()
-        defer { Self.erasing.unlock() }
+        let isDone: Bool? = try shelf.alone {
+            guard let git, var g = shelf.load(gone.id), g.state == .gone || g.owesFiles else { throw SafetyError.missing }
+            let url = URL(filePath: g.path), repository = URL(filePath: g.repository)
+            guard SafetyGuard.isInside(url, workspace.home), !url.pathComponents.contains(".."), WorktreeScanner.isAgentMade(url) else { throw SafetyError.outsideAllowedArea }
+            guard FileManager.default.fileExists(atPath: repository.path + "/.git") else { throw SafetyError.missing }
+            if Self.isGone(url) {
+                unregister(g)
+                try reopen(g, at: url, of: repository, git)
+                // It is there again, also when one of its files cannot be put back. Those stay laid aside and can be asked for once more.
+                (g.state, g.owesFiles) = (.back, true)
+                try shelf.save(g)
+            } else if g.state == .gone { throw SafetyError.placeTaken }
+            do { try shelf.putFiles(of: g) } catch { throw FinishedError.filesLeft }
+            g.owesFiles = false
+            try shelf.save(g)
+            return true
+        }
+        if isDone == nil { throw SafetyError.inUse }
+    }
+    private func reopen(_ g: GoneWorktree, at url: URL, of repository: URL, _ git: Git) throws {
         func has(_ what: String) -> Bool { (try? git.run(["rev-parse", "-q", "--verify", what], in: repository)) != nil }
         func add(_ words: [String]) throws { try git.run(["worktree", "add", "-q"] + words, in: repository, timeout: 900) }
         if !has(g.head + "^{commit}"), let n = g.pull {
@@ -93,12 +157,7 @@ extension Remover {
                     do { try add([url.path, b]) } catch { try add(["--detach", url.path, g.head]) }
                 } else { try add(["-b", b, url.path, g.head]) }
             } else { try add(["--detach", url.path, g.head]) }
-        } catch { throw SafetyError.toolFailed }
-        // It is there again, also when one of its files could not be put back. Those stay laid aside.
-        var back = g
-        back.state = .back
-        try shelf.save(back)
-        try shelf.putFiles(of: g)
+        } catch { throw FinishedError.notOpened }
     }
 }
 

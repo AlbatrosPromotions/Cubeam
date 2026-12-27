@@ -13,16 +13,22 @@ struct OwnFiles: Sendable, Equatable {
     static let smallFile: Int64 = 10_000_000, smallPlace: Int64 = 20_000_000, smallAll: Int64 = 100_000_000, most = 5000
 
     /// Goes by what git itself names, a file or a folder at a time. Whatever tools fill by themselves is left out.
-    static func read(_ url: URL, repository: URL, git: Git) throws -> OwnFiles {
-        let text = try git.run(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"], in: url)
-        var out = OwnFiles(), budget: Int64 = 3_000_000_000
+    /// `nested` are submodules and the like: git says nothing of what it hides in them unless it is asked right there.
+    static func read(_ url: URL, repository: URL, git: Git, nested: [URL] = []) throws -> OwnFiles {
+        var out = OwnFiles(), budget: Int64 = 3_000_000_000, places: [String] = []
+        for folder in [url] + nested where folder == url || !isInsideCache(folder, of: url) {
+            let above = folder == url ? "" : String(folder.path.dropFirst(url.path.count).drop { $0 == "/" }) + "/"
+            for named in try git.run(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"], in: folder).split(separator: "\0") {
+                let place = above + (named.hasSuffix("/") ? String(named.dropLast()) : String(named))
+                if !places.contains(where: { place == $0 || place.hasPrefix($0 + "/") }) { places.append(place) }
+            }
+        }
         func isSame(_ relative: String, _ size: Int64) -> Bool {
             guard budget > size else { return false }
             budget -= size
             return FileManager.default.contentsEqual(atPath: url.appending(path: relative).path, andPath: repository.appending(path: relative).path)
         }
-        for named in text.split(separator: "\0") {
-            let place = named.hasSuffix("/") ? String(named.dropLast()) : String(named)
+        for place in places {
             var small: [File] = [], large: [File] = [], product: String?
             try TreeWalker.walk(url.appending(path: place)) { e in
                 if e.isDirectory {
@@ -60,6 +66,15 @@ struct OwnFiles: Sendable, Equatable {
         return out
     }
 
+    /// A package a tool has fetched into a folder of its own.
+    private static func isInsideCache(_ folder: URL, of root: URL) -> Bool {
+        var up = folder.deletingLastPathComponent()
+        while up.path.count > root.path.count {
+            if WorktreeScanner.isCacheFolder(up, listed: false) { return true }
+            up.deleteLastPathComponent()
+        }
+        return false
+    }
     private static func total(_ files: [File]) -> Int64 { files.reduce(0) { $0 + $1.size } }
 
     /// `bin` and `obj` of .NET, which a build fills anew. A program run from there may have kept something beside itself, so its data is still looked at.

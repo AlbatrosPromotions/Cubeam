@@ -46,7 +46,7 @@ final class FinishedChoice {
         if isOn != store.isOn { isOn = store.isOn }
         always = store.always
         let workspace = FinishedWords.workspace()
-        gone = WorktreeShelf(in: workspace, id: BarControl.mainID).all().filter { $0.state != .going }
+        gone = WorktreeShelf(in: workspace, id: BarControl.mainID).all().filter { $0.state != .keeping }
         Task {
             let now = await Task.detached { GitHub.link(in: workspace) }.value
             if link != now { link = now }
@@ -119,9 +119,10 @@ final class FinishedChoice {
         guard returning.insert(g.id).inserted else { return }
         trouble[g.id] = nil
         Task {
-            let failed = await Task.detached(priority: .userInitiated) { FinishedWords.desk()?.bringBack([g.id]) }.value
+            let answer = await Task.detached(priority: .userInitiated) { FinishedWords.desk()?.bringBack([g.id]) }.value
             returning.remove(g.id)
-            if let why = failed.map({ $0[g.id] }) ?? tr("Öqib bölmadi") { trouble[g.id] = why } else {
+            if let why = answer.map({ $0.failed[g.id] }) ?? tr("Öqib bölmadi") { trouble[g.id] = why }
+            if answer?.back.contains(g.id) == true {
                 var book = store.book
                 book.cameBack(g)
                 store.book = book
@@ -294,7 +295,7 @@ struct GoneSheet: View {
     private func row(_ g: GoneWorktree) -> some View {
         SheetRow(name: g.name, detail: finished.trouble[g.id] ?? "\(g.project) · \(Self.when(g.at)) · \(tr("\(g.daysLeft()) kun qoldi"))", warns: finished.trouble[g.id] != nil, size: g.size) {} end: {
             Group {
-                if g.state == .back {
+                if g.state == .back, !g.owesFiles {
                     HStack(spacing: 5) { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.mark(scheme)); Text(tr("Qaytdi")).font(.ui(.body, .medium)) }
                 } else if finished.returning.contains(g.id) { ProgressView().controlSize(.small) } else {
                     Button(tr("Qaytariş")) { finished.bringBack(g) }.buttonStyle(.words)
