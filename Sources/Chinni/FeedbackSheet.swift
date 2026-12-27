@@ -88,9 +88,9 @@ struct FeedbackSheet: View {
     var body: some View {
         let f = app.feedback
         VStack(alignment: .leading, spacing: 0) {
-            Text(f.isSent ? tr("Fikringiz yetib bordi") : tr("Fikringizni yozing")).display(.medium).accessibilityAddTraits(.isHeader)
-            Text(f.isSent ? tr("Rahmat! Javob oliş yoki ekran rasmini körsatiş uçun Telegramda davom eting. Ismingiz faqat şunda körinadi.")
-                 : tr("Xato, taklif yoki savol: hammasini Cubeam muallifi özi öqiydi."))
+            Text(f.isSent ? tr("Fikringiz qabul qilindi") : tr("Fikringizni yozing")).display(.medium).accessibilityAddTraits(.isHeader)
+            Text(f.isSent ? tr("Rahmat. Javob oliş yoki ekran rasmini yuboriş uçun Telegramda davom eting. Şunda ismingiz körinadi.")
+                 : tr("Xabar Cubeam muallifiga yuboriladi"))
                 .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
             if !f.isSent {
@@ -110,14 +110,14 @@ struct FeedbackSheet: View {
     }
 
     private func footnote(_ f: FeedbackModel) -> some View {
-        let trouble: String? = if f.draft.excess > 0 { tr("Matn \(f.draft.excess) harfga uzun. Biroz qisqartiring.") } else {
+        let trouble: String? = if f.draft.excess > 0 { tr("Matn \(f.draft.excess) belgiga uzun. Qisqartiriş kerak.") } else {
             switch f.trouble {
-            case .offline: tr("Internetga ulanib bölmadi. Matn joyida turibdi, keyinroq yana yuboring.")
-            case .refused: tr("Hozir qabul qilinmadi. Matn joyida turibdi, bir daqiqadan keyin yana yuboring.")
+            case .offline: tr("Internetga ulanib bölmadi. Keyinroq qayta urinib köring.")
+            case .refused: tr("Xabar yuborilmadi. Bir daqiqadan keyin qayta urinib köring.")
             case nil: nil
             }
         }
-        return Text(trouble ?? tr("Xabar aynan şu körinişda ketadi. Ismingiz, fayl va papka nomlari qöşilmaydi."))
+        return Text(trouble ?? tr("Xabar şu körinişda yuboriladi. Ismingiz va fayl nomlari qöşilmaydi."))
             .font(.ui(.note, trouble == nil ? .regular : .medium, digits: true))
             .foregroundStyle(trouble == nil ? AnyShapeStyle(.soft) : AnyShapeStyle(Warn()))
             .fixedSize(horizontal: false, vertical: true)
@@ -211,7 +211,7 @@ private struct MessageCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(f.hasFacts ? tr("Bu qatorlarsiz yuboriş") : tr("Bu qatorlarni ham qöşiş"))
+            .help(f.hasFacts ? tr("Bu qatorlarsiz yuboriş") : tr("Bu qatorlarni qöşiş"))
             .accessibilityAddTraits(f.hasFacts ? .isSelected : [])
         }
         .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -221,9 +221,9 @@ private struct MessageCard: View {
 
     private func hint(_ kind: Feedback.Kind) -> String {
         switch kind {
-        case .bug: tr("Nima qilayotgan edingiz va nima bölib qoldi?")
-        case .idea: tr("Nima qöşilsa yoki özgarsa, sizga qulay bölardi?")
-        case .other: tr("Nima yoqdi, nima tuşunarsiz, nima ortiqça?")
+        case .bug: tr("Bajarilgan amal va yuz bergan xato")
+        case .idea: tr("Qöşiladigan yoki özgartiriladigan imkoniyat")
+        case .other: tr("Fikr yoki savol")
         }
     }
 }

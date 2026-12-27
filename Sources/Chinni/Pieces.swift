@@ -61,7 +61,6 @@ struct FailureSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(tr("\(failures.count) tasi öçirilmadi")).display(.medium)
-            Text(tr("Ularga tegilmadi. Sababi har birining tagida yozilgan.")).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(failures, id: \.item.id) { f in

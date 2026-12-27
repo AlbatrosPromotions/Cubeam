@@ -178,7 +178,7 @@ extension Trace {
         #expect(t.was == "/Applications/Fakewriter.app")
         t.was = s.root.path
         let back = CleanItem(url: app.app.url, kind: .trace(t), name: "x", group: "Ilovalar", size: 1, verdict: .review)
-        await #expect(throws: SafetyError.changedSinceScan("Ilova yana örnatilgan")) { try await s.remover().moveToTrash(back) }
+        await #expect(throws: SafetyError.changedSinceScan("Ilova qayta örnatilgan")) { try await s.remover().moveToTrash(back) }
     }
     /// Another program holds one of the files open at that moment.
     @Test func whatIsWrittenToRightNowStays() async throws {
@@ -224,7 +224,7 @@ extension Trace {
         #expect(contents(s, kept + Self.programs) == before)
         // Put in again between the list and the click: it wants its files.
         try self.app(s, "Fakestudio", Self.id)
-        await #expect(throws: SafetyError.changedSinceScan("Ilova yana örnatilgan")) { try await s.remover().moveToTrash(app.app) }
+        await #expect(throws: SafetyError.changedSinceScan("Ilova qayta örnatilgan")) { try await s.remover().moveToTrash(app.app) }
         #expect(contents(s, kept + Self.programs) == before)
     }
     /// Two copies of one app share their files; one that is open keeps them; what Cubeam and its trial copies write is nobody's rubbish.

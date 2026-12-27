@@ -394,19 +394,19 @@ extension Sandbox: @unchecked Sendable {
 
         let outside = s.workspace.home.appending(path: "Projects/repo-fix")
         try s.git.run(["worktree", "add", "-q", "-b", "fix", outside.path], in: repo)
-        #expect(scanner.obstacle(to: repo) == "Taşqarida uning nusxasi bor: \("repo-fix")")
+        #expect(scanner.obstacle(to: repo) == "Boşqa joyda nusxasi bor: \("repo-fix")")
         await #expect(throws: FreezeError.self) { try await s.freezer().freeze(s.project(repo), remover: s.remover()) }
         try s.git.run(["worktree", "remove", outside.path], in: repo)
 
         try s.git.run(["clone", "-q", "--shared", repo.path, s.workspace.home.appending(path: "Projects/shared").path], in: s.root)
-        #expect(scanner.obstacle(to: repo) == "Boşqa loyiha uning git tarixiga tayanadi: \("shared")")
+        #expect(scanner.obstacle(to: repo) == "Git tarixi boşqa loyihaga kerak: \("shared")")
         #expect(scanner.obstacle(to: s.workspace.home.appending(path: "Projects/shared")) == nil)
         try s.fm.removeItem(at: s.workspace.home.appending(path: "Projects/shared"))
 
         let agent = s.workspace.library.appending(path: "LaunchAgents/uz.sinov.plist")
         try s.fm.createDirectory(at: agent.deletingLastPathComponent(), withIntermediateDirectories: true)
         try PropertyListSerialization.data(fromPropertyList: ["ProgramArguments": ["\(repo.path)/run.sh"]], format: .binary, options: 0).write(to: agent)
-        #expect(scanner.obstacle(to: repo) == "macOS undan özi foydalanadi: \("uz.sinov")")
+        #expect(scanner.obstacle(to: repo) == "macOS tomonidan işlatiladi: \("uz.sinov")")
     }
 
     // MARK: What the review found

@@ -19,7 +19,7 @@ import Testing
         }
         func junk(_ path: String, _ group: Phrase, _ size: Int64) -> CleanItem {
             let url = home.appending(path: path)
-            return CleanItem(url: url, kind: .junk, name: url.lastPathComponent, group: group, note: "Ilova uni özi qayta yaratadi", size: size, lastUsed: ago(3), verdict: .safe)
+            return CleanItem(url: url, kind: .junk, name: url.lastPathComponent, group: group, note: "Kerak bölganda qayta yaratiladi", size: size, lastUsed: ago(3), verdict: .safe)
         }
         func app(_ name: String, _ id: String, _ size: Int64, _ days: Double) -> InstalledApp {
             InstalledApp(app: CleanItem(url: URL(filePath: "/Applications/\(name).app"), kind: .application(bundleID: id), name: name, group: "Ilovalar", note: .plain(id), size: size, lastUsed: ago(days), verdict: .review),

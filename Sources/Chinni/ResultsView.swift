@@ -169,7 +169,7 @@ struct ConfirmSheet: View {
         return HStack {
             Text(part.title).font(.ui(.note, .semibold)).lineLimit(1).truncationMode(.middle)
             Spacer()
-            Text(on.isEmpty ? tr("olinmaydi") : Format.size(on.reduce(0) { $0 + $1.size })).font(.ui(.note, .semibold, digits: true))
+            Text(on.isEmpty ? tr("qoladi") : Format.size(on.reduce(0) { $0 + $1.size })).font(.ui(.note, .semibold, digits: true))
         }
         .foregroundStyle(.soft)
         .padding(.horizontal, 14)
@@ -416,7 +416,7 @@ struct GroupHeader: View {
             Text(tr("\(group.count) ta")).font(.ui(.note)).foregroundStyle(.soft)
             Spacer()
             if !quick.isEmpty {
-                Button(all ? tr("Belgini oliş") : !group.sets.isEmpty ? tr("Ortiqçasini tanlaş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
+                Button(all ? tr("Belgini oliş") : !group.sets.isEmpty ? tr("Keraksizlarini tanlaş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
                     .buttonStyle(.words)
                     .font(.ui(.note))
             }
@@ -442,7 +442,7 @@ struct AppRow: View {
                 if app.isGone { Image(systemName: "app.dashed").font(.system(size: 27, weight: .light)).foregroundStyle(.soft).frame(width: 32, height: 32).accessibilityHidden(true) } else { AppPicture(path: app.app.url.path, size: 32) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.app.name).font(.ui(.body, .medium)).lineLimit(1)
-                    Text(app.app.verdict == .blocked ? app.app.note.text : app.isOnlyMemory ? tr("Ilovaning özi yöq, içki maʼlumoti qolgan") : app.isGone ? tr("Ilovaning özi yöq, \(app.places) ta qoldiği bor") : app.places == 0 ? tr("Ilovaning özi") : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))"))
+                    Text(app.app.verdict == .blocked ? app.app.note.text : app.isOnlyMemory ? tr("Ilova öçirilgan, içki maʼlumotlari qolgan") : app.isGone ? tr("Ilova öçirilgan, \(app.places) ta qoldiq aniqlandi") : app.places == 0 ? tr("Ilovaning özi") : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))"))
                         .font(.ui(.note)).foregroundStyle(.soft)
                 }
                 Spacer(minLength: 12)

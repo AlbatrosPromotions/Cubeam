@@ -40,14 +40,14 @@ struct InstallNote: View {
 
     private var title: String {
         switch advice {
-        case .move: tr("Cubeamʼni Applicationsʼga köçiring")
-        case .open: tr("Cubeam allaqaçon örnatilgan")
+        case .move: tr("Cubeamʼni Applications papkasiga köçiriş kerak")
+        case .open: tr("Cubeam örnatilgan")
         }
     }
     private var text: String {
         switch advice {
-        case .move: tr("Hozir u örnatiş oynasining özidan oçildi. Bu yerda ekran tepasidagi belgisi çiqmaydi va yangilana olmaydi. Örnatiş oynasida Cubeamʼni Applications ustiga sudrang, keyin öşa papkadan oçing.")
-        case .open: tr("Hozir u örnatiş oynasining özidan oçildi. Applications papkasidagisini oçing: uning ekran tepasida belgisi bor va yangilana oladi.")
+        case .move: tr("Dastur örnatiş oynasidan oçilgan. Cubeamʼni Applications papkasiga sudrang va öşa yerdan oçing.")
+        case .open: tr("Dastur örnatiş oynasidan oçilgan. Applications papkasidagi Cubeamʼni oçing.")
         }
     }
     private var deed: String {

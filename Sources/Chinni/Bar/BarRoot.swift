@@ -92,7 +92,7 @@ struct BarRoot: View {
         HStack(spacing: 2) {
             Button(action: open) { Text(tr("Cubeamʼni oçiş")).padding(.horizontal, 10) }.buttonStyle(BarEdgeStyle()).place("open", corner: 15, run: open).padding(.leading, -8)
             Spacer()
-            sign("moon", tr("Macʼni hozir uxlatiş"), "sleep") { model.askSleep() }
+            sign("moon", tr("Macʼni uyqu rejimiga ötkaziş"), "sleep") { model.askSleep() }
             sign("slider.horizontal.3", tr("Sozlamalar"), "settings") { model.go(model.page == .settings ? nil : .settings) }
         }
         .padding(.leading, 14).padding(.trailing, 8)
@@ -121,7 +121,7 @@ struct BarRoot: View {
                 .animation(.snappy(duration: 0.32), value: rows.map(\.id))
                 .offset(y: 286)
             if rows.isEmpty, model.page == .network, model.vitals != nil {
-                Text(tr("Internetni hozir heç kim köp işlatmayapti")).font(.ui(.body)).foregroundStyle(CubeInk.soft).frame(maxWidth: .infinity).offset(y: 300)
+                Text(tr("Internetdan köp foydalanayotgan ilova yöq")).font(.ui(.body)).foregroundStyle(CubeInk.soft).frame(maxWidth: .infinity).offset(y: 300)
             }
         }
     }

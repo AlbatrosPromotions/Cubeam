@@ -163,7 +163,7 @@ final class FreezerModel {
         do {
             _ = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
             fates[f.id] = .back(f.original, isElsewhere: false)
-        } catch FreezeError.incomplete { fates[f.id] = .failed(tr("Papkadagi loyiha muzdagidan farq qiladi, şuning uçun nusxa joyida qoldi")) }
+        } catch FreezeError.incomplete { fates[f.id] = .failed(tr("Papkadagi loyiha muzdagi nusxadan farq qiladi. Nusxa saqlandi")) }
         catch { fates[f.id] = .failed(error.localizedDescription) }
     }
 

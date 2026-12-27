@@ -30,7 +30,7 @@ struct PlanView: View {
                             }
                             if let eater = plan.eater { EaterRow(eater: eater).padding(.horizontal, 8).padding(.vertical, 4) }
                             if plan.ignored > 0 {
-                                Text(tr("Reja röyxatda yöq \(plan.ignored) ta narsani ham tilga oldi. Cubeam ularni olib taşladi."))
+                                Text(tr("Röyxatda yöq \(plan.ignored) ta element rejadan olib taşlandi."))
                                     .font(.ui(.note)).foregroundStyle(.soft).padding(.horizontal, 20).padding(.vertical, 12)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -74,7 +74,7 @@ struct RoomLine: View {
                 Spacer(minLength: 12)
                 if picked > 0 || isEnough {
                     if isEnough { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(CubeInk.mark) }
-                    Text(picked > 0 ? tr("\(Format.size(then)) böladi") : tr("Yetadi")).font(.ui(.strong, .semibold, digits: true)).foregroundStyle(isEnough ? CubeInk.mark : CubeInk.strong)
+                    Text(picked > 0 ? tr("\(Format.size(then)) böladi") : tr("Yetarli")).font(.ui(.strong, .semibold, digits: true)).foregroundStyle(isEnough ? CubeInk.mark : CubeInk.strong)
                 }
                 if !isEnough { Text(tr("yana \(Format.size(goal.whole - then)) kerak")).font(.ui(.body, digits: true)).foregroundStyle(.soft) }
             }
@@ -87,9 +87,9 @@ struct RoomLine: View {
             }
             .frame(height: 12)
             HStack(spacing: 12) {
-                if goal.want > 0 { legend(tr("Sizga"), goal.want) }
+                if goal.want > 0 { legend(tr("Siz uçun"), goal.want) }
                 Spacer(minLength: 0)
-                if goal.reserve > 0 { legend(tr("Macʼning öziga"), goal.reserve) }
+                if goal.reserve > 0 { legend(tr("macOS uçun"), goal.reserve) }
             }
         }
         .lineLimit(1)
@@ -130,8 +130,8 @@ private struct EaterRow: View {
         HStack(alignment: .center, spacing: 13) {
             Image(systemName: "chart.line.uptrend.xyaxis").font(.system(size: 13, weight: .medium)).foregroundStyle(.soft).frame(width: 19)
             VStack(alignment: .leading, spacing: 3) {
-                Text(tr("Joyni eng köp «\(eater.name)» olyapti")).font(.ui(.strong, .semibold)).lineLimit(2)
-                Text(tr("Oxirgi 7 kunda \(eater.figure). Töxtatilmasa, joy yana tugaydi.")).font(.ui(.note, digits: true)).foregroundStyle(.soft)
+                Text(tr("Eng köp joyni «\(eater.name)» egallamoqda")).font(.ui(.strong, .semibold)).lineLimit(2)
+                Text(tr("Oxirgi 7 kunda \(eater.figure)")).font(.ui(.note, digits: true)).foregroundStyle(.soft)
             }
             Spacer(minLength: 12)
             Button(tr("Tarixni köriş")) { app.open(.history) }.buttonStyle(QuietButtonStyle())
@@ -348,7 +348,7 @@ private struct SourceLine: View {
     var body: some View {
         let a = app.assistant, isOwn = a.plan?.isOwn ?? true
         HStack(spacing: 8) {
-            Text(isOwn ? tr("Cubeam özi javob berdi, tekin") : tr("\(a.model.name) javobi, \(Format.money(a.paid ?? 0))")).foregroundStyle(.soft)
+            Text(isOwn ? tr("Cubeam javobi, bepul") : tr("\(a.model.name) javobi, \(Format.money(a.paid ?? 0))")).foregroundStyle(.soft)
             if isOwn, a.canAskAI { Button(a.askLabel) { a.askAI() }.buttonStyle(.words).fontWeight(.medium) }
         }
         .font(.ui(.note, digits: true)).lineLimit(1)
@@ -478,7 +478,7 @@ private struct FollowUp: View {
             HStack(spacing: 10) {
                 VStack(spacing: 5) {
                     TextField(tr("Savol"), text: $a.question, prompt: .noPrompt)
-                        .textFieldStyle(.plain).hint(tr("Yana nima deysiz?"), isShown: a.question.isEmpty).font(.ui(.strong)).focused($focused).tint(CubeInk.mark)
+                        .textFieldStyle(.plain).hint(tr("Keyingi savol"), isShown: a.question.isEmpty).font(.ui(.strong)).focused($focused).tint(CubeInk.mark)
                         .onSubmit { a.start() }
                     Underline(isOn: focused)
                 }

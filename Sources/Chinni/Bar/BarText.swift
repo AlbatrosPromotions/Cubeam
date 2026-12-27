@@ -160,14 +160,14 @@ import Foundation
     /// `m` as the card shows it, so that both use the same word.
     static func title(_ d: Diagnosis?, _ m: MemoryState?) -> String {
         switch d?.cause {
-        case nil: tr("Qarayapman")
-        case .fine: tr("Hammasi joyida")
+        case nil: tr("Tekşirilmoqda")
+        case .fine: tr("Muammolar aniqlanmadi")
         case .memory: m?.strain == .critical ? tr("Xotira yetişmayapti") : tr("Xotira kam qoldi")
         case .heat: tr("Mac qizib ketgan")
         case .disk: tr("Diskda joy qolmadi")
         case .processor: tr("Protsessor töla band")
-        case .housekeeping: tr("macOS özi işlayapti")
-        case .lowPower: tr("Quvvat tejalyapti")
+        case .housekeeping: tr("macOS fonda işlamoqda")
+        case .lowPower: tr("Quvvat tejalmoqda")
         case .filling(let days, _): Watch.title(filling: days)
         }
     }
@@ -176,35 +176,35 @@ import Foundation
         let cores = Double(max(1, v?.load.cores.count ?? 1))
         switch d.cause {
         case .fine: return ""
-        case .lowPower: return tr("Mac sekinroq işlayapti")
+        case .lowPower: return tr("Mac tezligi pasaytirilgan")
         case .memory:
             switch d.step {
-            case .stop(let l): return tr("\(l.count) ta unutilgan server band qilib turibdi")
+            case .stop(let l): return tr("\(l.count) ta işlatilmayotgan server xotirani egallamoqda")
             case .look(let b): return tr("Eng köpi: \(name(b)), \(Format.memory(b.memory))")
             default: return d.culprit.map { tr("Eng köpi: \(name($0)), \(Format.memory($0.memory))") } ?? ""
             }
         case .heat, .processor:
             if case .look(let b) = d.step { return tr("Eng köpi: \(name(b)), \(percent(b.cpu / cores))") }
-            return d.culprit.map { tr("Eng köpi: \(name($0)), \(percent($0.cpu / cores))") } ?? tr("Boşqa işlar navbat kutyapti")
-        case .disk: return tr("Atigi \(Format.size(v?.disk?.free ?? 0)) böş")
+            return d.culprit.map { tr("Eng köpi: \(name($0)), \(percent($0.cpu / cores))") } ?? tr("Boşqa jarayonlar navbatda")
+        case .disk: return tr("\(Format.size(v?.disk?.free ?? 0)) böş qoldi")
         case .housekeeping(let c):
             let who = switch c { case .spotlight: "Spotlight"; case .backup: "Time Machine"; case .photos: tr("Suratlar tahlili"); case .update: tr("macOS yangilanişi"); case .cloud: "iCloud" }
-            return tr("\(who), özi tugaydi")
-        case .filling(_, let perDay): return grower.map { tr("Eng köpi: \(HistoryText.name($0.owner)), haftada \(Format.size($0.net))") } ?? tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti")
+            return tr("\(who), avtomatik yakunlanadi")
+        case .filling(_, let perDay): return grower.map { tr("Eng köpi: \(HistoryText.name($0.owner)), haftada \(Format.size($0.net))") } ?? tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda")
         }
     }
     /// "41 kunda töladi".
     static func fills(_ f: DiskHistory.Forecast) -> String {
         switch f {
-        case .learning(let d): tr("Qaçon tölişini \(max(1, d)) kundan keyin aytaman")
-        case .steady: tr("Oxirgi kunlarda tölmayapti")
+        case .learning(let d): tr("Tölişi \(max(1, d)) kundan keyin hisoblanadi")
+        case .steady: tr("Oxirgi kunlarda özgariş yöq")
         case .fills(let days, _): { $0.prefix(1).uppercased() + $0.dropFirst() }(inDays(days))
         }
     }
-    /// A question and what it would cost, apart.
+    /// What will happen and what it would cost, apart.
     static func split(_ text: String) -> (String, String) {
-        guard let q = text.firstIndex(of: "?") else { return (text, "") }
-        return (String(text[...q]), String(text[text.index(after: q)...]).trimmingCharacters(in: .whitespaces))
+        guard let end = text.range(of: ". ") else { return (text, "") }
+        return (String(text[..<end.lowerBound]), String(text[end.upperBound...]))
     }
     static var measureSpeed: String { Language.current == .uz ? tr("Tezlikni ölçaş") : tr("Ölçaş") }
 
@@ -212,16 +212,16 @@ import Foundation
 
     static func story(_ f: DiskHistory.Forecast) -> String {
         switch f {
-        case .learning(let d): tr("Disk qaçon tölişini aytiş uçun yana \(max(1, d)) kun kuzatişim kerak.")
-        case .steady: tr("Oxirgi kunlarda disk sezilarli tölmadi.")
-        case .fills(let days, let perDay): tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Şunday ketsa, disk \(inDays(days)).")
+        case .learning(let d): tr("Disk tölişi muddati \(max(1, d)) kundan keyin hisoblanadi.")
+        case .steady: tr("Oxirgi kunlarda diskda katta özgariş aniqlanmadi.")
+        case .fills(let days, let perDay): tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda. Disk \(inDays(days)).")
         }
     }
     static func pressure(_ p: MemoryState.Pressure) -> String {
         switch p { case .calm: tr("Yetarli"); case .tight: tr("Kam qoldi"); case .critical: tr("Yetişmayapti") }
     }
     static func battery(_ b: BatteryState) -> String {
-        if b.isCharging { return b.minutes.map { tr("\(clock($0))da töladi") } ?? tr("Quvvat olyapti") }
+        if b.isCharging { return b.minutes.map { tr("\(clock($0))da töladi") } ?? tr("Zaryadlanmoqda") }
         if b.isPluggedIn { return b.isFull ? tr("Töla, tokda") : tr("Tokka ulangan") }
         return b.minutes.map { tr("Yana \(clock($0))") } ?? tr("Batareyada")
     }
@@ -238,10 +238,10 @@ import Foundation
     }
     static func protection(_ n: NetworkState) -> String {
         switch n.security {
-        case .good: tr("Bu Wi‑Fi himoyalangan (\(n.securityName ?? "WPA2")). Parolini bilmagan odam yuborgan narsangizni öqiy olmaydi.")
-        case .old: tr("Bu Wi‑Fi himoyasi eskirgan (\(n.securityName ?? "WPA")). Router sozlamasidan WPA2 yoki WPA3 ni tanlang.")
-        case .open: tr("Bu Wi‑Fi himoyasiz. Parol va töloqlarni VPN orqali yoki telefon internetida qiling.")
-        case .unknown: tr("macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi.")
+        case .good: tr("Bu Wi‑Fi himoyalangan (\(n.securityName ?? "WPA2")).")
+        case .old: tr("Bu Wi‑Fi himoyasi eskirgan (\(n.securityName ?? "WPA")). Router sozlamalarida WPA2 yoki WPA3 tanlaniş kerak.")
+        case .open: tr("Bu Wi‑Fi himoyasiz. Parol va tölovlar uçun VPN yoki mobil internet kerak.")
+        case .unknown: tr("Bu Wi‑Fi himoyasi aniqlanmadi.")
         }
     }
     static func detail(_ b: Bench) -> String? {
@@ -257,36 +257,36 @@ import Foundation
         // What was set up on purpose says so instead of looking abandoned.
         if let site = l.site { return tr("\(site) şu orqali işlaydi") }
         if l.keeper != .nobody { return tr("\(open)dan beri oçiq, Mac bilan yonadi") }
-        return l.isUsed ? tr("\(open)dan beri oçiq") : tr("\(open)dan beri oçiq, ulangan heç kim yöq")
+        return l.isUsed ? tr("\(open)dan beri oçiq") : tr("\(open)dan beri oçiq, ulanişlar yöq")
     }
-    static func holding(_ until: Date) -> String { until == .distantFuture ? tr("Mac siz aytgunça uxlamaydi") : tr("Mac \(time(until)) gaça uxlamaydi") }
+    static func holding(_ until: Date) -> String { until == .distantFuture ? tr("Uyqu rejimi öçirilgan") : tr("Uyqu rejimi \(time(until)) gaça öçirilgan") }
     private static func time(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(Format.locale)) }
     // MARK: Questions before something is stopped
 
-    static func ask(_ p: Program) -> String { tr("\(name(p)) yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi.") }
+    static func ask(_ p: Program) -> String { tr("\(name(p)) yopiladi. Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.") }
     static func ask(_ l: [Listener]) -> String {
         guard l.count == 1, let one = l.first else {
-            return tr("\(l.count) ta unutilgan server töxtatilsinmi? \(Format.memory(l.reduce(0) { $0 + $1.memory })) böşaydi, kodga tegilmaydi.")
+            return tr("\(l.count) ta işlatilmayotgan server töxtatiladi. \(Format.memory(l.reduce(0) { $0 + $1.memory })) xotira böşaydi.")
         }
         let what = [name(one), one.project].compactMap(\.self).joined(separator: ", ")
-        let loss = one.tool == .database ? tr("Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.")
-            : one.site.map { tr("\(what) töxtatilsinmi? \($0) oçilmay qoladi, kodga tegilmaydi.") } ?? tr("\(what) töxtatilsinmi? Sayti oçilmay turadi, kodga tegilmaydi.")
+        let loss = one.tool == .database ? tr("Baza töxtatiladi. Unga ulangan saytlar işlamay qoladi.")
+            : one.site.map { tr("\(what) töxtatiladi. \($0) oçilmay qoladi.") } ?? tr("\(what) töxtatiladi. Uning sayti oçilmay qoladi.")
         return switch one.keeper {
         case .nobody: loss
-        case .macOS: tr("\(loss) Mac qayta yonganda özi yana yonadi.")
-        case .another: tr("\(loss) Uni boşqa dastur yoqqan, özi yana yonişi mumkin.")
+        case .macOS: tr("\(loss) Mac qayta yonganda avtomatik işga tuşadi.")
+        case .another: tr("\(loss) Boşqa dastur uni qayta işga tuşirişi mumkin.")
         }
     }
     static func ask(_ part: Bench.Part, _ b: Bench) -> String {
         switch part.tool {
-        case .claude: tr("\(name(b)) loyihasida Claude töxtatilsinmi? Bajarayotgan işi yarmida qoladi, suhbat özi saqlanadi.")
-        case .database: tr("Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.")
-        default: tr("\(name(b)) loyihasida \(name(part.tool)) töxtatilsinmi? Bajarayotgan işi yarmida qoladi.")
+        case .claude: tr("\(name(b)) loyihasida Claude töxtatiladi. Joriy iş yakunlanmaydi, suhbat saqlanadi.")
+        case .database: tr("Baza töxtatiladi. Unga ulangan saytlar işlamay qoladi.")
+        default: tr("\(name(b)) loyihasida \(name(part.tool)) töxtatiladi. Joriy iş yakunlanmaydi.")
         }
     }
     static func askSleep(_ v: Vitals?) -> String {
         let s = v?.benches.reduce(0) { $0 + $1.sessions } ?? 0
-        return s > 0 ? tr("Mac hozir uxlasinmi? \(s) ta Claude işlayapti, uyğonguniça töxtab turadi.") : tr("Mac hozir uxlasinmi?")
+        return s > 0 ? tr("Mac uyqu rejimiga ötadi. Işlayotgan \(s) ta Claude vaqtinça töxtaydi.") : tr("Mac uyqu rejimiga ötadi")
     }
     // MARK: Charts under the pointer
 

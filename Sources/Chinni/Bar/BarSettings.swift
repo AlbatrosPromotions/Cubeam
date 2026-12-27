@@ -16,7 +16,7 @@ struct BarSettings: View {
                 HStack(spacing: 6) { side(0); side(2) }
                 HStack(spacing: 6) { side(1); side(3) }
             }
-            Text(held == nil ? tr("Ikkitasini bosing, örni almaşadi") : tr("Endi örnini oladiganini bosing")).font(.ui(.note)).foregroundStyle(CubeInk.soft)
+            Text(held == nil ? tr("Örnini almaştiriş uçun ikkita bölakni tanlang") : tr("Ikkinçi bölakni tanlang")).font(.ui(.note)).foregroundStyle(CubeInk.soft)
             Toggle(isOn: Binding(get: { model.startsAtLogin }, set: { model.setLogin($0) })) { Text(tr("Mac yonganda işga tuşiriş")).frame(maxWidth: .infinity, alignment: .leading) }
                 .toggleStyle(.switch).controlSize(.small).tint(Color(hex: 0x1c4fd6))
                 .padding(.horizontal, 12).frame(height: 45)
@@ -25,7 +25,7 @@ struct BarSettings: View {
                 .padding(.top, 6)
             VStack(alignment: .leading, spacing: 2) {
                 Button(tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }.buttonStyle(CubeLinkStyle()).place("remove", gap: 5) { BarControl.remove() }
-                Text(tr("Keyin Cubeam sozlamalaridan qaytarsa böladi")).font(.ui(.small)).foregroundStyle(CubeInk.soft)
+                Text(tr("Cubeam sozlamalarida qayta yoqiladi")).font(.ui(.small)).foregroundStyle(CubeInk.soft)
             }
             .padding(.horizontal, 4)
         }

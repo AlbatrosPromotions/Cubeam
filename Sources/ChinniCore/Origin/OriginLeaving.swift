@@ -32,7 +32,7 @@ public struct Trace: Sendable, Equatable, Codable {
     func confirm(_ url: URL, of owner: OriginContents.Owner, in w: Workspace, isAlone: Bool = false) throws {
         let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false, engines: engines ?? []).pieces
         if isAlone, !now.allSatisfy(\.reason.goesAlone) { throw SafetyError.changedSinceScan(Self.onlyWithItsApp) }
-        guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable || sort == .inner && $0.kind == .inner }) else { throw SafetyError.changedSinceScan("Içida qayta tiklanmaydigan narsa bor") }
+        guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable || sort == .inner && $0.kind == .inner }) else { throw SafetyError.changedSinceScan("Içida qayta tiklab bölmaydigan fayllar bor") }
     }
     /// What has to go together or stay together: a database, and the files beside it with its newest entries.
     var sets: [[Part]] {
@@ -43,7 +43,7 @@ public struct Trace: Sendable, Equatable, Codable {
         }
         return out
     }
-    static let onlyWithItsApp: Phrase = "Bu faqat ilova bilan birga öçadi"
+    static let onlyWithItsApp: Phrase = "Faqat ilova bilan birga öçiriladi"
     func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, talks: talks, strangers: strangers, guests: guests, parts: parts, engines: engines, was: was, place: place) }
 }
 

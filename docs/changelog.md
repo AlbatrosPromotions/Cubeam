@@ -3,7 +3,7 @@
 ## Keyingi versiya
 - Tugagan worktreeʼlarni oʻchirish (Sozlamalar → Worktree, odatda oʻchiq). AI agent ochgan worktreeʼning ishi GitHubʼga yetib borsa, Cubeam uni oʻchirib joy ochadi. Uch xil: joy kam qolganda aytadi, PR yuborilishi bilan menyu qatoridan soʻraydi, merge boʻlganini soʻramay oʻchiradi. Har birini alohida belgilasa boʻladi.
 - Saqlanmagan ishi bor yoki agent ichida ishlayotgan worktreeʼga tegilmaydi. `.env` kabi fayllar 30 kun saqlanadi va "Qaytariş" worktreeʼni oʻz joyida yana ochadi. Faqat shu yerda bor katta fayl boʻlsa, alohida soʻraydi.
-- Birinchi ochilish, asosiy oyna, tozalash va sozlamalar yozuvlari qayta yozildi: qisqa va rasmiy, ortiqcha tushuntirishsiz. "Öçirilsinmi?" oʻrniga nima boʻlishi aytiladi, qaytarib boʻlmaydigan oʻchirish oldidagi ogohlantirish joyida qoldi.
+- Ilovaning deyarli hamma yozuvi qayta yozildi (worktree oynalaridan tashqari): qisqa va rasmiy, ortiqcha tushuntirishsiz. "Öçirilsinmi?" oʻrniga nima boʻlishi aytiladi, qaytarib boʻlmaydigan oʻchirish oldidagi ogohlantirish joyida qoldi. Yordamchi ham "men" demaydi; AIʼga beriladigan yoʻriqnoma ham shu ohangga oʻtdi.
 
 ## 0.17.0 (2026-12-28)
 - Tozalagandan keyin joy toʻliq boʻshamasa, sababi aytiladi: "8 GB ni macOS nusxasi uşlab turibdi, keyin özi böşaydi". Faqat har fayl boʻyicha isbotlangani yoziladi, katta son esa rostdan ochilgan joy.

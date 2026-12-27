@@ -13,7 +13,7 @@ public struct AgentScanner: Sendable {
     public static let scratch: Phrase = "Vaqtinça fayllar", caches: Phrase = "Keş va eski versiyalar", models: Phrase = "Modellar va muhitlar"
 
     /// What tells an old version from a cache.
-    static let replaced: Phrase = "Eski versiya, örniga yangisi kelgan"
+    static let replaced: Phrase = "Eski versiya, yangisi mavjud"
     /// Days without a change. Claude Code itself keeps terminal chats for 30 days, but those of its Mac app for ever.
     static let oldChat = 30.0, oldHelper = 7.0, oldScratch = 3.0, freshScratch = 1.0
     /// Projects with less than this share one row.
@@ -73,7 +73,7 @@ public struct AgentScanner: Sendable {
     }
 
     static var spots: [Spot] {
-        let again: Phrase = "Yuklab olingan model, qayta yuklaş uzoq çöziladi"
+        let again: Phrase = "Yuklab olingan model, qayta yuklaş uzoq vaqt oladi"
         func version(_ pattern: String, _ name: String) -> Spot {
             Spot(pattern: pattern, group: caches, note: replaced, name: name, verdict: .safe, isVersion: true)
         }
@@ -86,7 +86,7 @@ public struct AgentScanner: Sendable {
             Spot(pattern: ".claude/file-history", group: caches, note: "Claude özgartirgan fayllarning avvalgi nusxalari, rewind uçun", name: tr("Claude Code: fayllar tarixi")),
             Spot(pattern: ".local/share/opencode/snapshot", group: caches, note: "opencode özgarişlarni qaytariş uçun saqlagan nusxalar", name: tr("opencode: fayllar tarixi")),
             Spot(pattern: ".codeium/ws-browser", group: caches, note: "Sinov brauzerlari, keyin qölda qayta yuklanadi", name: tr("Windsurf brauzeri"), owners: ["com.exafunction.windsurf"]),
-            Spot(pattern: ".cache/codex-runtimes", group: models, note: "Codex işlatadigan dasturlar, kerak bölsa qayta yuklanadi", name: tr("Codex muhiti"), owners: ["com.openai.codex"]),
+            Spot(pattern: ".cache/codex-runtimes", group: models, note: "Codex uçun dasturlar, kerak bölganda qayta yuklanadi", name: tr("Codex muhiti"), owners: ["com.openai.codex"]),
             model(".lmstudio/models/*/*"), model(".cache/lm-studio/models/*/*"),
             // Not the folder above: the sign-in to Hugging Face is a file in it.
             model(".cache/huggingface/hub/models--*"), model(".cache/huggingface/hub/datasets--*"),
@@ -166,7 +166,7 @@ public struct AgentScanner: Sendable {
     private func list(_ pattern: String) -> [String] { Pattern.list(pattern, in: workspace.home) }
 
     private func isOpen(_ owners: [String]) -> Bool { !runningApps.isDisjoint(with: owners) }
-    private static let closeFirst: Phrase = "Ilova hozir oçiq, avval yoping", busy: Phrase = "Hozir işlatilmoqda, işi tugagaç tozalang"
+    private static let closeFirst: Phrase = "Ilova oçiq. Avval uni yoping", busy: Phrase = "Hozir işlatilmoqda. Keyinroq qayta urinib köring"
 
     private func item(_ url: URL, _ kind: CleanItem.Kind, _ name: String, _ group: Phrase, _ note: Phrase, _ size: Int64, _ newest: Date,
                       _ verdict: Verdict, warning: Phrase? = nil, _ meter: ProgressMeter) -> CleanItem {
@@ -216,7 +216,7 @@ public struct AgentScanner: Sendable {
             guard size >= Self.smallest, let biggest = found.max(by: { $0.1.size < $1.1.size }) else { return nil }
             let warning = isOpen(program.owners) ? Self.closeFirst : found.contains { open.touch(URL(filePath: $0.0)) } ? Self.busy : nil
             return item(URL(filePath: biggest.0), .pieces(Pieces(.cache, id: Self.row(of: program), found.map { .init(path: $0.0, size: $0.1.size) })),
-                        tr("\(program.name) keşi"), Self.caches, "\(program.name) özi qayta yaratadi", size, found.map(\.1.newest).max() ?? .distantPast, .safe, warning: warning, meter)
+                        tr("\(program.name) keşi"), Self.caches, "\(program.name) qayta yaratadi", size, found.map(\.1.newest).max() ?? .distantPast, .safe, warning: warning, meter)
         }.compactMap { $0 }
     }
 
@@ -300,9 +300,9 @@ public struct AgentScanner: Sendable {
         func row(_ id: String, _ name: String, _ all: [Judged]) -> CleanItem {
             let count = all.count, newest = all.map(\.newest).max() ?? .distantPast
             let note: Phrase = switch sort {
-            case .chats: "\(count) ta suhbat, 30 kundan beri tegilmagan. Öçsa, qaytib kirib bölmaydi"
-            case .helpers: "\(count) ta suhbatdan. Suhbatlarning özi joyida qoladi"
-            default: verdict == .safe ? "\(count) ta suhbatdan qolgan, kamida 3 kundan beri tegilmagan" : all.contains(where: \.hasRepository) ? "Içida repozitoriy bor, avval körib çiqing" : "Yaqinda işlatilgan, suhbat davom etayotgan bölişi mumkin"
+            case .chats: "\(count) ta suhbat 30 kundan beri oçilmagan. Öçirilgaç, davom ettirib bölmaydi"
+            case .helpers: "\(count) ta suhbatga tegişli. Suhbatlarning özi saqlanadi"
+            default: verdict == .safe ? "\(count) ta suhbatdan qolgan, 3 kundan beri işlatilmagan" : all.contains(where: \.hasRepository) ? "Içida repozitoriy bor. Yana bir körib çiqing" : "Yaqinda işlatilgan, suhbat davom etayotgan bölişi mumkin"
             }
             let title = switch sort { case .chats: Self.chats; case .helpers: Self.helpers; default: Self.scratch }
             return item(URL(filePath: all.max { size([$0]) < size([$1]) }!.folder), .pieces(Pieces(sort, id: "/agents/\(sort.rawValue)/\(verdict)\(all.contains(where: \.hasRepository) ? "/repository" : "")/\(id)", all.flatMap(\.pieces))),
@@ -388,7 +388,7 @@ public struct AgentScanner: Sendable {
             guard size >= Self.smallest, let first = model.manifests.first else { return nil }
             let busy = pieces.contains { open.touch(URL(filePath: $0.path)) }
             let row = CleanItem(url: URL(filePath: first), kind: .pieces(Pieces(.ollama, id: "/agents/ollama/\(model.names[0])", pieces)), name: "Ollama: \(model.names.joined(separator: ", "))", group: Self.models,
-                                note: busy ? Self.busy : "Yuklab olingan model, qayta yuklaş uzoq çöziladi", size: size, lastUsed: Self.changed(first), verdict: .review)
+                                note: busy ? Self.busy : "Yuklab olingan model, qayta yuklaş uzoq vaqt oladi", size: size, lastUsed: Self.changed(first), verdict: .review)
             meter?.note(path: first, bytes: size, items: 1)
             return row
         }
@@ -401,7 +401,7 @@ public struct AgentScanner: Sendable {
         guard size >= Self.smallest else { return [] }
         let app = isOpen(Self.claudeApp)
         return [item(workspace.home.appending(path: Self.machine), .pieces(Pieces(.machine, id: "/agents/machine/claude", pieces)), tr("Claude Cowork muhiti"), Self.models,
-                     "Suhbatlar joyida qoladi. Cowork oçilsa, taxminan 2 GB qayta yuklanadi", size, found.map(Self.changed).max() ?? .distantPast, .review,
+                     "Suhbatlar saqlanadi. Cowork oçilganda taxminan 2 GB qayta yuklanadi", size, found.map(Self.changed).max() ?? .distantPast, .review,
                      warning: app ? Self.closeFirst : nil, meter)]
     }
     private static let claudeApp = ["com.anthropic.claudefordesktop"]

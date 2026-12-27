@@ -49,7 +49,7 @@ public struct AppScanner: Sendable {
             let opened = LastUse.opened(url)
             let name = url.deletingPathExtension().lastPathComponent
             let app = CleanItem(url: url, kind: .application(bundleID: id), name: name, group: "Ilovalar",
-                                note: isOpen ? "Hozir oçiq, avval yoping" : .plain(id), size: m.size, lastUsed: opened ?? used,
+                                note: isOpen ? "Ilova oçiq. Avval uni yoping" : .plain(id), size: m.size, lastUsed: opened ?? used,
                                 verdict: isOpen ? .blocked : .review)
             meter.note(path: url.path, bytes: m.size, items: 1)
             return InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened)

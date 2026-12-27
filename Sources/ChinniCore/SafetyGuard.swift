@@ -7,16 +7,16 @@ public enum SafetyError: Error, Equatable, LocalizedError {
         switch self {
         case .outsideAllowedArea: tr("Ruxsat etilgan joydan taşqarida")
         case .protectedPlace: tr("Himoyalangan joy")
-        case .missing: tr("Topilmadi, allaqaçon öçirilgan")
+        case .missing: tr("Fayl topilmadi")
         case .notAWorktree: tr("Bu loyiha nusxasi emas")
         case .changedSinceScan(let why): tr("Tekşiruvdan keyin özgargan: \(why)")
         case .appIsRunning: tr("Ilova oçiq. Avval uni yoping")
         case .noPermission: tr("macOS ruxsat bermadi")
         case .noPassword: tr("Parol kiritilmadi")
-        case .lockedPlace: tr("Himoyalangan joydan olingan, uni Finder qaytaradi")
-        case .inUse: tr("Hozir işlatilmoqda, işi tugagaç urinib köring")
-        case .placeTaken: tr("Örnida yangisi paydo bölgan")
-        case .toolFailed: tr("Uning öz dasturi öçira olmadi")
+        case .lockedPlace: tr("Himoyalangan joydan olingan. Finder orqali qaytariş kerak")
+        case .inUse: tr("Hozir işlatilmoqda. Keyinroq qayta urinib köring")
+        case .placeTaken: tr("Örnida yangi fayl bor")
+        case .toolFailed: tr("Tegişli dastur öçira olmadi")
         }
     }
 }

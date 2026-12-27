@@ -75,37 +75,37 @@ extension BarModel {
         case .battery: return battery
         case .projects:
             let n = vitals?.benches.count ?? 0, m = vitals?.benches.reduce(0) { $0 + $1.memory } ?? 0, lost = forgotten
-            return BarWords(title: n == 0 ? tr("Hozir iş yöq") : tr("\(n) ta loyiha"), line: lost.isEmpty ? n == 0 ? "" : tr("\(Format.memory(m)) xotira") : tr("\(lost.count) ta unutilgan server"),
-                            deeds: lost.isEmpty ? [] : [BarDeed(lost.count == 1 ? tr("Unutilganini töxtatiş") : tr("Unutilganlarini töxtatiş")) { [weak self] in self?.ask(stop: lost) }])
+            return BarWords(title: n == 0 ? tr("Faol jarayonlar yöq") : tr("\(n) ta loyiha"), line: lost.isEmpty ? n == 0 ? "" : tr("\(Format.memory(m)) xotira") : tr("\(lost.count) ta işlatilmayotgan server"),
+                            deeds: lost.isEmpty ? [] : [BarDeed(lost.count == 1 ? tr("Serverni töxtatiş") : tr("Serverlarni töxtatiş")) { [weak self] in self?.ask(stop: lost) }])
         case .settings: return BarWords(title: tr("Sozlamalar"))
         }
     }
 
     /// The Mac as a whole: the one thing that matters most now.
     private var home: BarWords {
-        guard isWhole else { return BarWords(title: tr("Qarayapman")) }
+        guard isWhole else { return BarWords(title: tr("Tekşirilmoqda")) }
         var w = BarWords(title: "")
         switch headline {
-        case .fine: w.title = tr("Hammasi joyida")
+        case .fine: w.title = tr("Muammolar aniqlanmadi")
         case .busy(let p):
-            w = BarWords(title: tr("\(BarText.name(p)) Macʼni band qildi"), line: tr("Protsessor \(BarText.percent(load))"), deeds: [BarDeed(tr("Yopiş")) { [weak self] in self?.quit(p) }])
+            w = BarWords(title: tr("\(BarText.name(p)) Macʼni band qilmoqda"), line: tr("Protsessor \(BarText.percent(load))"), deeds: [BarDeed(tr("Yopiş")) { [weak self] in self?.quit(p) }])
         case .froze(let f):
             w = BarWords(title: f.moment.culprit.map { tr("\(BarText.name($0)) Macʼni qotirdi") } ?? BarText.froze(f.length), line: BarText.ago(f.moment.second.at),
                          deeds: [BarDeed(tr("Köriş")) { [weak self] in self?.go(Measure(f.moment).page, all: true, at: f.moment.second) }])
         case .idle(let all):
             // Everybody who would be closed is named here. When there are too many for one line, they are shown first.
             let named = all.count <= 4
-            w = BarWords(title: tr("\(Format.memory(all.reduce(0) { $0 + $1.memory })) xotira bekor"), line: named ? all.map(BarText.name).joined(separator: ", ") : tr("\(all.count) ta ilova işlatilmayapti"),
+            w = BarWords(title: tr("\(Format.memory(all.reduce(0) { $0 + $1.memory })) xotira işlatilmayapti"), line: named ? all.map(BarText.name).joined(separator: ", ") : tr("\(all.count) ta ilova işlatilmayapti"),
                          deeds: [named ? BarDeed(tr("Böşatiş")) { [weak self] in self?.relieveAll() } : BarDeed(tr("Köriş")) { [weak self] in self?.go(.memory) }])
         case .low(let g):
-            w = BarWords(title: tr("\(BarText.short(g)) tugayapti"), line: tr("\(g.charge ?? 0)% qoldi, zaryadlab qöying"))
+            w = BarWords(title: tr("\(BarText.short(g)) zaryadi tugamoqda"), line: tr("\(g.charge ?? 0)% qoldi. Zaryadlaş kerak"))
         case .ill(let d):
             w = BarWords(title: BarText.title(d, vitals?.memory), line: BarText.line(d, vitals, grower: growers.first))
             if let deed = deed(d.step) { w.deeds = [deed] }
         }
         // Asked once, and only when there is nothing more important.
         if asksAboutLogin, !headline.isTrouble {
-            w = BarWords(title: tr("Mac yonganda özi çiqsinmi?"), line: tr("Cubeam şu yerda turadi"), deeds: [BarDeed(tr("Ha")) { [weak self] in self?.setLogin(true) }, BarDeed(BarText.no, isSoft: true) { [weak self] in self?.setLogin(false) }])
+            w = BarWords(title: tr("Mac yonganda işga tuşiriş"), line: tr("Cubeam menyu qatorida paydo böladi"), deeds: [BarDeed(tr("Yoqiş")) { [weak self] in self?.setLogin(true) }, BarDeed(BarText.no, isSoft: true) { [weak self] in self?.setLogin(false) }])
         }
         return w
     }
@@ -144,7 +144,7 @@ extension BarModel {
     }
 
     private var memory: BarWords {
-        guard let m = vitals?.memory else { return BarWords(title: tr("Qarayapman")) }
+        guard let m = vitals?.memory else { return BarWords(title: tr("Tekşirilmoqda")) }
         if isAll { return BarWords(title: Format.memory(m.used), line: tr("Xotira, jami \(Format.memory(m.total))")) }
         guard !idle.isEmpty else {
             var w = BarWords(title: tr("\(Format.memory(max(0, m.total - m.used))) böş"), line: tr("Xotira, jami \(Format.memory(m.total))"))
@@ -152,53 +152,53 @@ extension BarModel {
             return w
         }
         let all = chosenIdle, sum = (all.isEmpty ? idle : all).reduce(0) { $0 + $1.memory }
-        return BarWords(title: tr("\(Format.memory(sum)) bekor"), line: tr("Xotira, \(Format.memory(m.used)) band"), deeds: [BarDeed(tr("Böşatiş"), isOff: all.isEmpty) { [weak self] in self?.relieve() }])
+        return BarWords(title: tr("\(Format.memory(sum)) işlatilmayapti"), line: tr("Xotira, \(Format.memory(m.used)) band"), deeds: [BarDeed(tr("Böşatiş"), isOff: all.isEmpty) { [weak self] in self?.relieve() }])
     }
 
     private var network: BarWords {
-        guard let n = vitals?.network else { return BarWords(title: tr("Qarayapman")) }
-        if n.link == .none { return BarWords(title: tr("Internet yöq"), line: tr("Mac heç qaysi tarmoqqa ulanmagan")) }
+        guard let n = vitals?.network else { return BarWords(title: tr("Tekşirilmoqda")) }
+        if n.link == .none { return BarWords(title: tr("Internet yöq"), line: tr("Mac tarmoqqa ulanmagan")) }
         let now = BarWords(title: BarText.speed(n.down + n.up), line: n.security == .open ? tr("Bu Wi‑Fi himoyasiz") : n.security == .old ? tr("Bu Wi‑Fi himoyasi eskirgan") : tr("Internet"))
         if isAll { return now }
         func bits(_ b: Double) -> String { let p = BarText.bits(b); return p.number + " " + p.unit }
         let start: @MainActor @Sendable () -> Void = { [weak self] in self?.measureSpeed() }
-        let cost = tr("Bir neça yuz MB yuklaydi")
+        let cost = tr("Bir neça yuz MB yuklanadi")
         switch speed {
         case .unknown: return BarWords(title: now.title, line: now.line, deeds: [BarDeed(BarText.measureSpeed, help: cost, run: start)])
         case .measuring(let run):
             let way = BarText.name(run.way)
             return BarWords(title: BarText.arrow(run.way) + bits(live), line: run.left(at: self.now).map { tr("\(way), yana \($0) soniya") } ?? way, deeds: [BarDeed(tr("Töxtatiş"), isSoft: true) { [weak self] in self?.stopMeasuring() }])
         case .known(let s): return BarWords(title: BarText.arrow(.down) + (s.up.map { BarText.bits(s.down).number + "  " + BarText.arrow(.up) + bits($0) } ?? bits(s.down)), line: s.delay.map { tr("Keçikiş \(Int($0.rounded())) ms") } ?? tr("Internet"), deeds: [BarDeed(tr("Qayta ölçaş"), help: cost, run: start)])
-        case .failed: return BarWords(title: tr("Ölçab bölmadi"), line: tr("Internet ulanganini tekşiring"), deeds: [BarDeed(tr("Qayta ölçaş"), help: cost, run: start)])
+        case .failed: return BarWords(title: tr("Tezlik ölçanmadi"), line: tr("Internet ulanişini tekşiriş kerak"), deeds: [BarDeed(tr("Qayta ölçaş"), help: cost, run: start)])
         }
     }
 
     private var diskWords: BarWords {
-        guard let d = disk else { return BarWords(title: tr("Qarayapman")) }
+        guard let d = disk else { return BarWords(title: tr("Tekşirilmoqda")) }
         let free = tr("\(Format.size(d.free)) böş")
         if isAll {
             if stretch == .week { return day.flatMap { week.indices.contains($0) ? week[$0] : nil }.map { BarWords(title: tr("\(Format.size($0.free)) böş"), line: BarText.daysAgo(DiskHistory.day() - $0.day)) } ?? BarWords(title: free, line: BarText.fills(forecast)) }
-            return BarWords(title: vitals == nil ? BarText.none : BarText.speed(lately?.second.disk ?? 0), line: tr("Disk bilan almaşinyapti"))
+            return BarWords(title: vitals == nil ? BarText.none : BarText.speed(lately?.second.disk ?? 0), line: tr("Disk bilan almaşinuv"))
         }
         var w = BarWords(title: free, line: BarText.fills(forecast))
         if picksTrash {
             w.deeds = waiting > 0 ? [BarDeed(tr("\(Format.size(waiting)) böşatiş…")) { BarControl.openMain("trash") }] : [BarDeed(tr("Savatni oçiş")) { BarControl.openTrash() }]
-            if let trash { (w.title, w.line) = trash > 0 ? (tr("Savatda \(Format.size(trash))"), waiting > 0 ? tr("Şundan \(Format.size(waiting)) ni Cubeam köçirgan") : free) : (tr("Savat böş"), free) }
+            if let trash { (w.title, w.line) = trash > 0 ? (tr("Savatda \(Format.size(trash))"), waiting > 0 ? tr("Şundan \(Format.size(waiting)) Cubeam orqali köçirilgan") : free) : (tr("Savat böş"), free) }
         } else { w.deeds = [BarDeed(junk == nil ? tr("Tekşiriş") : tr("Tozalaş")) { BarControl.openMain("check") }] }
         return w
     }
 
     private var battery: BarWords {
         guard let b = vitals?.battery else { return BarWords(title: gadgets.isEmpty ? tr("Qurilma yöq") : tr("\(gadgets.count) ta qurilma"), line: tr("Ulangan qurilmalar")) }
-        if isAll { return BarWords(title: vitals?.sensors.watts.map(BarText.watts) ?? "\(b.charge)%", line: b.isCharging ? tr("Quvvat olyapti") : tr("Mac yeyayotgan quvvat")) }
+        if isAll { return BarWords(title: vitals?.sensors.watts.map(BarText.watts) ?? "\(b.charge)%", line: b.isCharging ? tr("Zaryadlanmoqda") : tr("Mac quvvat sarfi")) }
         var w = BarWords(title: "\(b.charge)%", line: BarText.battery(b))
         if let until = awakeUntil { w.line = BarText.holding(until); return w }
         let all = wakers
         if all.count == 1, let one = all.first {
-            w.line = tr("\(program(one).map(BarText.name) ?? one.name) Macʼni uxlatmayapti")
+            w.line = tr("\(program(one).map(BarText.name) ?? one.name) uyqu rejimini bloklamoqda")
             if let p = program(one) { w.deeds = [BarDeed(tr("\(BarText.name(p))ni yopiş")) { [weak self] in self?.quit(p) }] }
         } else if all.count > 1 {
-            w.line = tr("\(all.count) ta ilova Macʼni uxlatmayapti")
+            w.line = tr("\(all.count) ta ilova uyqu rejimini bloklamoqda")
             w.deeds = [BarDeed(tr("Köriş")) { [weak self] in self?.go(.battery, all: true) }]
         }
         return w
@@ -317,14 +317,14 @@ extension BarModel {
             if case .known(let s) = speed { name.value = bits(i == 0 ? s.down : s.up) }
             // Its number is the large one above.
             switch step(way) {
-            case .now: (name.value, name.isLit) = (tr("Ölçanyapti"), true)
+            case .now: (name.value, name.isLit) = (tr("Ölçanmoqda"), true)
             case .next: name.value = tr("Navbatda")
             case .done(let b): name.value = bits(b)
             case nil: break
             }
             return name
         case (.disk, .part(0)):
-            return BarName(title: tr("Ortiqça"), value: junk.map { $0.bytes > 0 ? Format.size($0.bytes) : tr("Toza") } ?? tr("Tekşirilmagan"), isLit: !picksTrash) { [weak self] in self?.picksTrash = false }
+            return BarName(title: tr("Keraksiz"), value: junk.map { $0.bytes > 0 ? Format.size($0.bytes) : tr("Toza") } ?? tr("Tekşirilmagan"), isLit: !picksTrash) { [weak self] in self?.picksTrash = false }
         case (.disk, .part):
             return BarName(title: tr("Savat"), value: trash.map { $0 > 0 ? Format.size($0) : tr("Böş") } ?? BarText.none, isLit: picksTrash) { [weak self] in self?.picksTrash = true }
         case (.disk, .tank): return BarName(title: tr("Disk"), value: disk.map { Format.size($0.total) } ?? BarText.none)
@@ -344,8 +344,8 @@ extension BarModel {
         switch page {
         case .processor:
             var out: [BarCell] = []
-            let isHot = v.thermal.rawValue >= ProcessInfo.ThermalState.serious.rawValue, up = v.booted.map { BarCell(name: tr("Öçmay işlagani"), value: BarText.span(-$0.timeIntervalSinceNow)) }
-            if let t = v.sensors.chip { out.append(BarCell(name: tr("Harorat"), value: BarText.degrees(t), isBad: isHot, help: isHot ? tr("Mac qizigan, özini sekinlaştirdi") : "")) }
+            let isHot = v.thermal.rawValue >= ProcessInfo.ThermalState.serious.rawValue, up = v.booted.map { BarCell(name: tr("Işlaş vaqti"), value: BarText.span(-$0.timeIntervalSinceNow)) }
+            if let t = v.sensors.chip { out.append(BarCell(name: tr("Harorat"), value: BarText.degrees(t), isBad: isHot, help: isHot ? tr("Mac qizigan, tezligi pasaytirilgan") : "")) }
             if !v.sensors.fans.isEmpty { out.append(BarCell(name: tr("Ventilyator"), value: BarText.fans(v.sensors.fans))) }
             if isForDeveloper {
                 let n = v.benches.count
@@ -358,18 +358,18 @@ extension BarModel {
         case .memory:
             let m = v.memory
             // With somebody to close, the cube and its names say it all.
-            guard isAll else { return idle.isEmpty && closed == nil ? [BarCell(name: tr("Ilovalar"), value: Format.memory(m.apps)), BarCell(name: "macOS", value: Format.memory(m.wired)), BarCell(name: tr("Zaxira"), value: Format.memory(m.cached), help: tr("Kerak bölsa özi böşaydi")), BarCell(name: tr("Holati"), value: BarText.pressure(m.strain), isBad: m.strain != .calm)] : [] }
+            guard isAll else { return idle.isEmpty && closed == nil ? [BarCell(name: tr("Ilovalar"), value: Format.memory(m.apps)), BarCell(name: "macOS", value: Format.memory(m.wired)), BarCell(name: tr("Zaxira"), value: Format.memory(m.cached), help: tr("Kerak bölganda avtomatik böşaydi")), BarCell(name: tr("Holati"), value: BarText.pressure(m.strain), isBad: m.strain != .calm)] : [] }
             return [BarCell(name: tr("Ilovalar"), value: Format.memory(m.apps)), BarCell(name: "macOS", value: Format.memory(m.wired)), BarCell(name: tr("Siqilgan"), value: Format.memory(m.compressed)),
-                    BarCell(name: tr("Zaxira"), value: Format.memory(m.cached), help: tr("Kerak bölsa özi böşaydi")), BarCell(name: tr("Diskka ötgani"), value: m.swap > 0 ? Format.memory(m.swap) : BarText.no, isBad: m.swap > m.total / 2, help: tr("Xotiraga siğmagani")),
+                    BarCell(name: tr("Zaxira"), value: Format.memory(m.cached), help: tr("Kerak bölganda avtomatik böşaydi")), BarCell(name: tr("Diskka ötgani"), value: m.swap > 0 ? Format.memory(m.swap) : BarText.no, isBad: m.swap > m.total / 2, help: tr("Xotiraga siğmagani")),
                     BarCell(name: tr("Holati"), value: BarText.pressure(m.strain), isBad: m.strain != .calm)]
         case .network: return net(v.network)
         case .disk: return isAll ? diskFacts(v) : diskCells
         case .battery:
-            guard isAll else { return [BarCell(name: tr("Mac uxlamasin"), kind: .awake)] }
+            guard isAll else { return [BarCell(name: tr("Uyqu rejimini öçiriş"), kind: .awake)] }
             guard let b = v.battery else { return [] }
             var out: [BarCell] = []
-            if let h = slow?.health, let c = h.capacity { out.append(BarCell(name: tr("Siğim"), value: "\(c)%", isBad: h.needsService, help: h.needsService ? tr("macOS almaştirişni maslahat beryapti") : tr("Yangisiga nisbatan"))) }
-            if let c = b.cycles { out.append(BarCell(name: tr("Sikl"), value: "\(c)", help: tr("Neça marta töla zaryadlangani"))) }
+            if let h = slow?.health, let c = h.capacity { out.append(BarCell(name: tr("Siğim"), value: "\(c)%", isBad: h.needsService, help: h.needsService ? tr("macOS maʼlumotiga köra almaştiriş kerak") : tr("Yangisiga nisbatan"))) }
+            if let c = b.cycles { out.append(BarCell(name: tr("Sikl"), value: "\(c)", help: tr("Töliq zaryadlaşlar soni"))) }
             if let t = v.sensors.battery { out.append(BarCell(name: tr("Harorat"), value: BarText.degrees(t), isBad: t >= 45)) }
             if let w = b.watts { out.append(BarCell(name: w > 0 ? tr("Kirayotgani") : tr("Çiqayotgani"), value: BarText.watts(w))) }
             if let a = b.adapterWatts { out.append(BarCell(name: tr("Zaryadlagiç"), value: BarText.watts(Double(a)))) }
@@ -392,7 +392,7 @@ extension BarModel {
             case .unknown, .failed: out.append(BarCell(name: tr("Taşqi IP"), value: BarText.none))
             }
             if n.link == .cable { out.append(BarCell(name: tr("Ulaniş"), value: tr("Kabel"))) } else {
-                out.append(BarCell(name: "Wi‑Fi", value: isJoining ? tr("Ulanyapti…") : n.link == .wifi ? wifiName ?? tr("Ulangan") : BarText.no, kind: .again, help: tr("Qayta ulaş")) { [weak self] in self?.askRejoin() })
+                out.append(BarCell(name: "Wi‑Fi", value: isJoining ? tr("Ulanmoqda…") : n.link == .wifi ? wifiName ?? tr("Ulangan") : BarText.no, kind: .again, help: tr("Qayta ulaş")) { [weak self] in self?.askRejoin() })
             }
             out.append(BarCell(name: "VPN", value: n.hasTunnel ? tr("Yoqilgan") : BarText.no))
             return out
@@ -401,7 +401,7 @@ extension BarModel {
         out.append(BarCell(name: tr("Aloqa"), value: n.rate.map { tr("\(String(Int($0))) Mbit/s") } ?? BarText.link(n)))
         if let s = n.signal { out.append(BarCell(name: tr("Signal"), value: s > 0.66 ? tr("Kuçli") : s > 0.33 ? tr("Örtaça") : tr("Kuçsiz"), isBad: s <= 0.33)) }
         if n.link == .wifi { out.append(BarCell(name: tr("Himoya"), value: n.security == .open ? BarText.no : n.securityName ?? BarText.none, isBad: n.security == .open || n.security == .old, help: BarText.protection(n))) }
-        if let on = slow?.firewall { out.append(BarCell(name: tr("Himoya devori"), value: on ? tr("Yoqilgan") : tr("Öçiq"), kind: .go, isBad: !on, help: tr("Begona kompyuterlardan keladigan ulanişlarni tösadi")) { BarControl.openSettings(.firewall) }) }
+        if let on = slow?.firewall { out.append(BarCell(name: tr("Himoya devori"), value: on ? tr("Yoqilgan") : tr("Öçiq"), kind: .go, isBad: !on, help: tr("Taşqi ulanişlarni bloklaydi")) { BarControl.openSettings(.firewall) }) }
         return out
     }
 
@@ -419,9 +419,9 @@ extension BarModel {
     private func diskFacts(_ v: Vitals) -> [BarCell] {
         var out: [BarCell] = []
         if let h = slow?.drive {
-            out += [BarCell(name: tr("Yozilgan"), value: Format.size(h.written), help: tr("Şu paytgaça diskka yozilgani")), BarCell(name: tr("Eskirgan"), value: "\(h.worn)%", isBad: h.worn >= 90, help: tr("Disk umridan işlatilgani"))]
+            out += [BarCell(name: tr("Yozilgan"), value: Format.size(h.written), help: tr("Diskka jami yozilgan maʼlumot")), BarCell(name: tr("Eskirgan"), value: "\(h.worn)%", isBad: h.worn >= 90, help: tr("Disk resursining işlatilgan qismi"))]
             if let t = v.sensors.drive { out.append(BarCell(name: tr("Harorat"), value: BarText.degrees(t))) }
-            out.append(BarCell(name: tr("Holati"), value: h.warns ? tr("Nusxa oling") : tr("Soğlom"), isBad: h.warns))
+            out.append(BarCell(name: tr("Holati"), value: h.warns ? tr("Nusxa oliş kerak") : tr("Soğlom"), isBad: h.warns))
         }
         if pile > 0 { out.append(BarCell(name: tr("Nusxalar"), value: Format.size(pile), kind: .go, help: tr("Keraksiz loyiha nusxalari")) { BarControl.openMain("check") }) }
         out.append(BarCell(name: tr("Disk tarixi"), value: tr("Oçiş"), kind: .deed) { BarControl.openMain("history") })
@@ -448,7 +448,7 @@ extension BarModel {
         if pin == nil, page == .battery {
             out = wakers.prefix(2).map { w in
                 let p = program(w)
-                return BarRow(id: "waker-\(w.pid)", icon: p.map(BarRow.Icon.program) ?? .symbol("moon.zzz"), name: p.map(BarText.name) ?? w.name, detail: w.keepsScreen ? tr("ekranni ham öçirmayapti") : tr("uxlatmayapti"), value: BarText.span(-w.since.timeIntervalSinceNow),
+                return BarRow(id: "waker-\(w.pid)", icon: p.map(BarRow.Icon.program) ?? .symbol("moon.zzz"), name: p.map(BarText.name) ?? w.name, detail: w.keepsScreen ? tr("ekran öçişini ham bloklamoqda") : tr("uyqu rejimini bloklamoqda"), value: BarText.span(-w.since.timeIntervalSinceNow),
                               close: closing(p))
             }
         }

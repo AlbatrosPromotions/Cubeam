@@ -130,7 +130,7 @@ public struct Remover: Sendable {
         if runningApps().contains(where: { $0.lowercased() == id }) { throw SafetyError.appIsRunning }
         let isHere = AppScanner.bundles(in: workspace).contains { $0.1.lowercased() == id }
         // Somebody who took it away and put it in again wants it as it is.
-        if trace.isGone, isHere || trace.was.map(FileManager.default.fileExists) == true { throw SafetyError.changedSinceScan("Ilova yana örnatilgan") }
+        if trace.isGone, isHere || trace.was.map(FileManager.default.fileExists) == true { throw SafetyError.changedSinceScan("Ilova qayta örnatilgan") }
         let isAlone = !trace.isGone && isHere && !going.contains(id)
         if isAlone, !trace.sort.goesAlone { throw SafetyError.changedSinceScan(Trace.onlyWithItsApp) }
         return isAlone

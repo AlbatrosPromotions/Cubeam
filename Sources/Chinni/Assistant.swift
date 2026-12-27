@@ -26,8 +26,8 @@ struct AssistantView: View {
             CubeBar(title: tr("Kub")) { app.goHome() } words: {
                 if work == nil {
                     if a.stage == .review {
-                        if !a.scope.load { CubeWord(title: tr("Mac holatini ham qöşiş")) { a.widen(load: true) } }
-                        if !a.scope.space { CubeWord(title: tr("Disk röyxatlarini ham qöşiş")) { a.widen(space: true) } }
+                        if !a.scope.load { CubeWord(title: tr("Mac holatini qöşiş")) { a.widen(load: true) } }
+                        if !a.scope.space { CubeWord(title: tr("Disk röyxatlarini qöşiş")) { a.widen(space: true) } }
                         CubeWord(title: isText ? tr("Röyxat bilan köriş") : tr("Aynan matnini köriş")) { isText.toggle() }
                     }
                     if a.stage == .plan { CubeWord(title: tr("Yangi savol")) { a.startOver() } }
@@ -113,10 +113,10 @@ private struct ConnectView: View {
     var body: some View {
         @Bindable var a = app.assistant
         VStack(alignment: .leading, spacing: 0) {
-            Headline(text: tr("Yordamçingizni\nulang"), size: min(42, width * 0.037))
-            Text(tr("Kalitsiz ham Cubeam töliq işlaydi")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 10)
+            Headline(text: tr("AI kalitini\nulaş"), size: min(42, width * 0.037))
+            Text(tr("Murakkab savollar uçun kerak")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 10)
             HStack(alignment: .firstTextBaseline) {
-                Step(number: 1, title: tr("Kalit oling"), isDone: a.pastedOwner != nil)
+                Step(number: 1, title: tr("Kalit oliş"), isDone: a.pastedOwner != nil)
                 Spacer(minLength: 8)
                 Text(tr("bir savol narxi")).font(.ui(.small)).foregroundStyle(.soft)
             }
@@ -130,7 +130,7 @@ private struct ConnectView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .modifier(Pane())
             .padding(.top, 10)
-            Step(number: 2, title: tr("Şu yerga qöying")).padding(.top, 24)
+            Step(number: 2, title: tr("Kalitni kiritiş")).padding(.top, 24)
             HStack(spacing: 10) {
                 Image(systemName: "key").font(.system(size: 13, weight: .medium)).foregroundStyle(focused ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(.soft)).frame(width: 26)
                 SecureField(tr("API kalit"), text: $a.pasted, prompt: .noPrompt)
@@ -166,16 +166,16 @@ private struct ConnectView: View {
         Group {
             if let trouble = a.trouble { Trouble(text: trouble) } else {
                 switch a.pastedKind {
-                case .empty: note(tr("Şu Macʼda turadi, faqat egasiga yuboriladi"), symbol: "lock").help(tr("Kalit faqat şu Macʼning Keychainʼida turadi va faqat egasiga yuboriladi."))
+                case .empty: note(tr("Kalit faqat şu Macʼda saqlanadi"), symbol: "lock")
                 case .key(let p):
                     // What it costs and what becomes of the words is said in full before anything is sent.
                     VStack(alignment: .leading, spacing: 4) {
-                        note(tr("Bu \(p.name) kaliti."), symbol: "checkmark", isGood: true)
+                        note(tr("\(p.name) kaliti aniqlandi."), symbol: "checkmark", isGood: true)
                         note(ProviderRow.terms(p))
                     }
                 case .unknown:
                     VStack(alignment: .leading, spacing: 8) {
-                        note(tr("Bu kimning kaliti?"), symbol: "questionmark.circle")
+                        note(tr("Kalit xizmatini tanlang"), symbol: "questionmark.circle")
                         HStack(spacing: 6) {
                             ForEach(AIProvider.allCases) { p in
                                 Button(p.name) { a.owner = p }
@@ -185,9 +185,9 @@ private struct ConnectView: View {
                             }
                         }
                     }
-                case .admin(let p): Trouble(text: "Bu \(p.name) hisobini boşqaradigan admin kaliti, u savolga javob bermaydi. Oddiy API kalit yarating.")
-                case .subscription: Trouble(text: "Bu obunaga kiriş belgisi, API kalit emas. Anthropic uni boşqa ilovalarda işlatişga ruxsat bermaydi.")
-                case .broken: note(tr("Bu kalitga öxşamaydi. Uni böş joysiz, töliq nusxalang."))
+                case .admin(let p): Trouble(text: "Bu \(p.name) admin kaliti. Savollar uçun oddiy API kalit kerak.")
+                case .subscription: Trouble(text: "Bu obuna tokeni. Savollar uçun API kalit kerak.")
+                case .broken: note(tr("Kalit tanilmadi. Uni böş joysiz, töliq kiritiş kerak."))
                 }
             }
         }
@@ -257,14 +257,14 @@ private struct ProviderRow: View {
         switch provider {
         case .claude: tr("Max obunasida bor")
         case .openai: tr("Alohida tölanadi")
-        case .gemini: tr("Tekin darajasi bor")
+        case .gemini: tr("Bepul tarifi bor")
         }
     }
     static func terms(_ p: AIProvider) -> String {
         switch p {
-        case .claude: tr("Max, Ultra va Team obunasiga oylik API puli kiradi, uni claude.ai sozlamalarida yoqiş kerak.")
-        case .openai: tr("ChatGPT obunasi bunga kirmaydi, API hisobi alohida töldiriladi.")
-        case .gemini: tr("Tekin darajasi bor. Unda Google yuborilgan narsadan öz modellarini yaxşilaşda foydalanadi, pullikda yöq.")
+        case .claude: tr("Max, Ultra va Team obunasida oylik API mablaği bor. Uni claude.ai sozlamalarida yoqiş kerak.")
+        case .openai: tr("ChatGPT obunasi API uçun amal qilmaydi. API hisobi alohida töldiriladi.")
+        case .gemini: tr("Bepul tarifi bor. Unda yuborilgan maʼlumotdan Google modellarini yaxşilaş uçun foydalaniladi.")
         }
     }
 }
@@ -290,7 +290,7 @@ private struct AskView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     TextField(tr("Savol"), text: $a.question, prompt: .noPrompt, axis: .vertical)
                         .textFieldStyle(.plain)
-                        .hint(tr("Nimani bilmoqçisiz?"), isShown: a.question.isEmpty)
+                        .hint(tr("Savolingizni yozing"), isShown: a.question.isEmpty)
                         .display(fitting: blank ? min(42, width * 0.037) : 28)
                         .lineLimit(1...5)
                         .focused($focused)
@@ -300,16 +300,13 @@ private struct AskView: View {
                 }
                 if let trouble = a.trouble {
                     Trouble(text: trouble).padding(.top, 14)
-                    if a.troubleIsKey { Button(tr("Boşqa kalit qöyiş")) { a.addKey() }.buttonStyle(QuietButtonStyle()).padding(.top, 10) }
+                    if a.troubleIsKey { Button(tr("Boşqa kalit kiritiş")) { a.addKey() }.buttonStyle(QuietButtonStyle()).padding(.top, 10) }
                 }
                 if blank {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(a.provider == nil ? tr("Öz sözingiz bilan yozing. Javobni Cubeam şu Macʼni ölçab topadi, tekin.") : tr("Öz sözingiz bilan yozing. Sonlarni Cubeam ölçaydi, qolganini AI öylaydi."))
-                            .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 14).padding(.bottom, 16)
                         ForEach(Finding.examples, id: \.self) { e in ArrowRow(text: e.text) { a.start(e.text) } }
                     }
+                    .padding(.top, 16)
                     .transition(.opacity.animation(.easeOut(duration: 0.2)))
                 } else {
                     Button(a.trouble == nil ? tr("Söraş") : tr("Qayta söraş")) { a.start() }
@@ -335,10 +332,10 @@ struct PartingKey: ViewModifier {
     @Binding var provider: AIProvider?
     @Environment(AppModel.self) private var app
     func body(content: Content) -> some View {
-        content.confirmationDialog(tr("\(provider?.name ?? "") kaliti Keychainʼdan öçirilsinmi?"), isPresented: Binding(get: { provider != nil }, set: { if !$0 { provider = nil } })) {
+        content.confirmationDialog(tr("\(provider?.name ?? "") kaliti Keychainʼdan öçiriladi"), isPresented: Binding(get: { provider != nil }, set: { if !$0 { provider = nil } })) {
             Button(tr("Kalitni öçiriş"), role: .destructive) { if let p = provider { app.assistant.forget(p) } }
             Button(tr("Bekor qiliş"), role: .cancel) {}
-        } message: { Text(tr("Kalit \(provider?.company ?? "") hisobida qoladi. Uni butunlay bekor qiliş uçun hisob sahifasida öçiring.")) }
+        } message: { Text(tr("Kalit \(provider?.company ?? "") hisobida amal qilişda davom etadi. Uni bekor qiliş hisob sahifasida bajariladi.")) }
     }
 }
 
@@ -376,7 +373,7 @@ private struct ModelLine: View {
                     }
                 }
                 Divider()
-                Toggle(tr("Keyingi savollarda söramay yubor"), isOn: Binding(get: { a.goesUnasked }, set: { a.goesUnasked = $0 }))
+                Toggle(tr("Keyingi savollarni tasdiqsiz yuboriş"), isOn: Binding(get: { a.goesUnasked }, set: { a.goesUnasked = $0 }))
                 Button(tr("Kalit qöşiş…")) { a.addKey() }
                 ForEach(a.connected) { p in Button(tr("\(p.name) kalitini öçiriş…"), role: .destructive) { parting = p } }
             } label: {
@@ -411,14 +408,14 @@ private struct AnswerComing: View {
             // By arithmetic alone it is known at once what this will take.
             if let aim = a.aim { RoomLine(goal: aim, free: app.disk?.free ?? 0).frame(maxWidth: 440).padding(.bottom, 24) }
             if a.stage == .gather {
-                status(model.phase == .scanning ? a.aim == nil ? tr("Cubeam avval Macʼni körib çiqyapti") : tr("Joy qidiryapman") : tr("Ölçayapman"))
+                status(model.phase == .scanning ? a.aim == nil ? tr("Mac tekşirilmoqda") : tr("Keraksiz fayllar izlanmoqda") : tr("Ölçanmoqda"))
                 if model.phase == .scanning {
                     CubeFigure(Format.size(model.progress.bytesFound)).padding(.top, 8)
                 }
             } else if d.answer.isEmpty, d.headline.isEmpty {
                 TimelineView(.periodic(from: a.began, by: 1)) { t in
                     let s = Int(t.date.timeIntervalSince(a.began))
-                    status(s < 4 ? tr("\(a.provider?.name ?? "") öylayapti") : tr("\(a.provider?.name ?? "") öylayapti, \(s) soniya"))
+                    status(s < 4 ? tr("\(a.provider?.name ?? "") javob tayyorlamoqda") : tr("\(a.provider?.name ?? "") javob tayyorlamoqda, \(s) soniya"))
                 }
                 .transition(.asymmetric(insertion: .opacity, removal: .identity))
             } else {
@@ -461,9 +458,9 @@ private struct ReviewView: View {
         // Words stand on both sides of the button here, so the rows end above it.
         let bottom = at.button - 66
         return ZStack {
-            CubeHeading(text: tr("\(a.provider?.name ?? "")ʼga \(going) ta qator ketadi")) {
-                Text(a.fresh > 0 ? tr("Oldin körsatilmagan \(a.fresh) ta yangi qator bor. Keraksizini belgidan çiqaring.")
-                     : tr("Papka va ilova nomi, hajmi, sanasi ketadi. Fayl nomi ham, içi ham yuborilmaydi."))
+            CubeHeading(text: tr("\(a.provider?.name ?? "") xizmatiga \(going) ta qator yuboriladi")) {
+                Text(a.fresh > 0 ? tr("\(a.fresh) ta yangi qator qöşildi. Yuborilmaydiganlarini belgidan çiqaring.")
+                     : tr("Papka va ilovalarning nomi, hajmi va sanasi yuboriladi. Fayl nomlari va mazmuni yuborilmaydi."))
             }
             .animation(.snappy(duration: 0.25), value: going)
             .frame(width: at.size.width - 150)
@@ -503,7 +500,7 @@ private struct StandingYes: View {
         Button { a.goesUnasked.toggle() } label: {
             HStack(spacing: 9) {
                 Tick(isOn: a.goesUnasked)
-                Text(tr("Keyingi savollarda söramay yubor")).font(.ui(.body)).foregroundStyle(.soft)
+                Text(tr("Keyingi savollarni tasdiqsiz yuboriş")).font(.ui(.body)).foregroundStyle(.soft)
             }
             .contentShape(Rectangle())
         }
@@ -535,8 +532,8 @@ private struct TopicHeader: View {
     static func title(_ t: MacFacts.Topic) -> String {
         switch t {
         case .disk: tr("Disk")
-        case .asked: tr("Savolda aytilgani")
-        case .holders: tr("Disk kimda")
+        case .asked: tr("Savolda tilga olingan")
+        case .holders: tr("Diskda egallangan joy")
         case .agents: Section.agents.title
         case .developer: Section.developer.title
         case .junk: Section.junk.title

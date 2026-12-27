@@ -381,7 +381,7 @@ final class BarModel {
     func show(_ v: Vitals, idle found: [Idler] = [], isWhole: Bool) {
         // Room was made while the panel was open.
         if self.isWhole, let old = vitals?.disk?.free, let new = v.disk?.free, new - old >= 2_000_000_000, question == nil, note == nil {
-            say(tr("\(Format.size(new - old)) böşadi"), tr("Disk"))
+            say(tr("\(Format.size(new - old)) joy böşatildi"), tr("Disk"))
         }
         // The monitor sees only this moment; how fast the disk fills is known here.
         var v = v
@@ -473,7 +473,7 @@ final class BarModel {
         ask(BarText.ask(l), yes: tr("Töxtatiş"), .end(l.map(\.process), name: l.count == 1 ? BarText.name(.server(first)) : ""))
     }
     func ask(end part: Bench.Part, of bench: Bench) { ask(BarText.ask(part, bench), yes: tr("Töxtatiş"), .end(part.heads, name: BarText.name(part))) }
-    func askSleep() { ask(BarText.askSleep(vitals), yes: tr("Uxlatiş"), .sleep) }
+    func askSleep() { ask(BarText.askSleep(vitals), yes: tr("Uyqu rejimi"), .sleep) }
     /// The question itself is the sentence, and what it would cost is the line under it.
     private func ask(_ text: String, yes: String, _ work: Question.Work) {
         let (title, line) = BarText.split(text)
@@ -535,7 +535,7 @@ final class BarModel {
         guard p.canClose else { return }
         let name = BarText.name(p), load = load, memory = vitals?.memory.used ?? 0
         hold(nil)
-        say(tr("\(name) yopilyapti"), "", .busy)
+        say(tr("\(name) yopilmoqda"), "", .busy)
         Task {
             #if DEBUG
             if isPretending {
@@ -563,9 +563,9 @@ final class BarModel {
     }
     private func stuck(_ p: Program) {
         refused = p
-        say(tr("\(BarText.name(p)) yopilmadi"), tr("Saqlaşni sörayotgandir"), .trouble, deeds: [BarDeed(tr("Majburan yopiş…")) { [weak self] in
+        say(tr("\(BarText.name(p)) yopilmadi"), tr("Oçiq oynalarini tekşiriş kerak"), .trouble, deeds: [BarDeed(tr("Majburan yopiş…")) { [weak self] in
             self?.cursor = nil
-            self?.question = Question(title: tr("Majburan yopilsinmi?"), line: tr("Saqlanmagan iş yöqoladi"), yes: tr("Yopiş"), work: .force(p))
+            self?.question = Question(title: tr("Majburan yopiş"), line: tr("Saqlanmagan özgarişlar yöqoladi"), yes: tr("Yopiş"), work: .force(p))
         }])
     }
     private func isStillOpen(_ p: Program) -> Bool {
@@ -585,9 +585,9 @@ final class BarModel {
         #endif
         if isStillOpen(p), let app = NSRunningApplication(processIdentifier: p.id.pid) {
             guard app.forceTerminate() else { say(tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi"), .trouble); return }
-            say(tr("\(name) yopilyapti"), "", .busy)
+            say(tr("\(name) yopilmoqda"), "", .busy)
             for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
-            guard app.isTerminated else { say(tr("\(name) yopilmadi"), tr("Macʼni qayta yoqiş yordam beradi"), .trouble); return }
+            guard app.isTerminated else { say(tr("\(name) yopilmadi"), tr("Macʼni qayta işga tuşiriş kerak"), .trouble); return }
         }
         say(tr("\(name) yopildi"), deeds: [reopen([p])])
     }
@@ -628,7 +628,7 @@ final class BarModel {
         guard !all.isEmpty else { return }
         let apps = all.compactMap { if case .app(let p) = $0 { p } else { nil } }, servers = all.compactMap { if case .server(let l) = $0 { l.process } else { nil } }
         let shown = page == .memory ? idle : nil
-        say(tr("Böşatilyapti"), all.map(BarText.name).joined(separator: ", "), .busy)
+        say(tr("Böşatilmoqda"), all.map(BarText.name).joined(separator: ", "), .busy)
         Task {
             var left: [Program] = []
             #if DEBUG
@@ -641,9 +641,9 @@ final class BarModel {
             settle(atOnce: true)
             let freed = before - (vitals?.memory.used ?? before), gone = all.filter { i in !left.contains { $0.id == i.id } }
             guard !gone.isEmpty else { return stuck(left[0]) }
-            let line = left.isEmpty ? gone.map(BarText.name).joined(separator: ", ") : tr("\(left.map(BarText.name).joined(separator: ", ")) yopilmadi, saqlaşni sörayotgandir")
+            let line = left.isEmpty ? gone.map(BarText.name).joined(separator: ", ") : tr("\(left.map(BarText.name).joined(separator: ", ")) yopilmadi. Oçiq oynalarini tekşiriş kerak")
             let back = apps.filter { a in !left.contains { $0.id == a.id } }
-            say(freed > 50_000_000 ? tr("\(Format.memory(freed)) böşadi") : tr("Yopildi"), line, deeds: back.isEmpty ? [] : [reopen(back)], for: 14)
+            say(freed > 50_000_000 ? tr("\(Format.memory(freed)) xotira böşadi") : tr("Yopildi"), line, deeds: back.isEmpty ? [] : [reopen(back)], for: 14)
             closed = shown
         }
     }
@@ -656,7 +656,7 @@ final class BarModel {
     }
 
     private func end(_ ids: [Running.ID], _ name: String) async {
-        let done = name.isEmpty ? tr("Töxtadi") : tr("\(name) töxtadi")
+        let done = name.isEmpty ? tr("Töxtadi") : tr("\(name) töxtatildi")
         #if DEBUG
         if isPretending { pretend(without: ids); say(done); return }
         #endif
@@ -665,19 +665,19 @@ final class BarModel {
             answers.allSatisfy { $0 == .gone } ? say(done) : say(tr("Töxtamadi"), tr("macOS ruxsat bermadi"), .trouble)
             return
         }
-        say(tr("Töxtatilyapti"), name, .busy)
+        say(tr("Töxtatilmoqda"), name, .busy)
         for _ in 0..<12 {
             try? await Task.sleep(for: .milliseconds(250))
             if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value {
-                say(done, answers.contains(.rested) ? tr("Mac qayta yonganda özi yana yonadi") : "")
+                say(done, answers.contains(.rested) ? tr("Mac qayta yonganda avtomatik işga tuşadi") : "")
                 return
             }
         }
         // A database that is cut off may lose what it was writing, so that is not offered.
         let bases = Set((vitals?.listeners ?? []).filter { $0.tool == .database }.map(\.process) + (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .database }.flatMap(\.heads))
-        say(tr("Hali töxtamadi"), tr("Işini tugatayotgandir"), .trouble, deeds: ids.contains(where: bases.contains) ? [] : [BarDeed(tr("Majburan töxtatiş…")) { [weak self] in
+        say(tr("Hali töxtamadi"), tr("Jarayon davom etmoqda"), .trouble, deeds: ids.contains(where: bases.contains) ? [] : [BarDeed(tr("Majburan töxtatiş…")) { [weak self] in
             self?.cursor = nil
-            self?.question = Question(title: tr("Majburan töxtatilsinmi?"), line: tr("Tugamagan işi yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids))
+            self?.question = Question(title: tr("Majburan töxtatiş"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids))
         }])
     }
 
@@ -694,10 +694,10 @@ final class BarModel {
                 #else
                 try await Self.letGo(volume)
                 #endif
-                say(tr("\(g.name) uzildi"), tr("Sugursangiz böladi"))
+                say(tr("\(g.name) uzildi"), tr("Qurilmani uziş mumkin"))
             } catch {
                 let who = ((error as NSError).userInfo[NSFileManagerUnmountDissentingProcessIdentifierErrorKey] as? NSNumber).flatMap { NSRunningApplication(processIdentifier: $0.int32Value)?.localizedName }
-                say(tr("\(g.name) band"), who.map { tr("Undagi faylni \($0) oçib turibdi") } ?? tr("Undagi oçiq fayllarni yoping"), .trouble)
+                say(tr("\(g.name) band"), who.map { tr("Undagi fayl oçiq: \($0)") } ?? tr("Undagi oçiq fayllarni yopiş kerak"), .trouble)
             }
             #if DEBUG
             if isPretending { return }
@@ -770,7 +770,7 @@ final class BarModel {
     func askRejoin() {
         guard !isJoining else { return }
         cursor = nil
-        question = Question(title: tr("Wi‑Fi qayta ulansinmi?"), line: tr("Internet bir neça soniyaga uziladi"), yes: tr("Qayta ulaş"), work: .rejoin)
+        question = Question(title: tr("Wi‑Fi qayta ulanadi"), line: tr("Internet bir neça soniyaga uziladi"), yes: tr("Qayta ulaş"), work: .rejoin)
     }
     /// Off and on again: macOS then finds the network it knows by itself. The radio answers slowly, so it is never asked on the main thread.
     private func rejoin() async {
@@ -793,7 +793,7 @@ final class BarModel {
             if vitals?.network.link == .wifi, vitals?.network.address != nil { return }
             try? await Task.sleep(for: .milliseconds(500))
         }
-        say(tr("Wi‑Fi qayta ulanmadi"), tr("Menyudagi Wi‑Fi belgisidan tarmoqni tanlang"), .trouble)
+        say(tr("Wi‑Fi qayta ulanmadi"), tr("Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak"), .trouble)
     }
     var wifiName: String? {
         #if DEBUG
@@ -837,7 +837,7 @@ final class BarModel {
             guard await !BarControl.setLogin(on) else { return }
             startsAtLogin = !on
             store.startsAtLogin = !on
-            say(tr("macOS ruxsat bermadi"), tr("Tizim sozlamalarida Kiriş obyektlariga qarang"), .trouble)
+            say(tr("macOS ruxsat bermadi"), tr("Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak"), .trouble)
         }
     }
 

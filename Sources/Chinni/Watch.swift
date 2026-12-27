@@ -324,7 +324,7 @@ extension Watch {
         switch problem {
         case .notifications: tr("macOS sozlamalarida Cubeam xabarlariga ruxsat berilmagan.")
         case .background: tr("macOS sozlamalarida Cubeamʼga fonda işlaş taqiqlangan.")
-        case .place: tr("Avval Cubeamʼni Applications papkasiga köçirib, qayta oçing.")
+        case .place: tr("Cubeamʼni Applications papkasiga köçiriş kerak.")
         case nil: nil
         }
     }
@@ -346,7 +346,7 @@ struct FillingSwitch: View {
                     if watch.problem != .place { Button(tr("Sozlamani oçiş")) { watch.openSettings() }.buttonStyle(.words).font(.ui(.note)) }
                 }
             }
-            part(tr("Har kuni yozib borsin"), isOn: Binding(get: { !isOff }, set: { isOff = !$0 }),
+            part(tr("Disk tarixini yoziş"), isOn: Binding(get: { !isOff }, set: { isOff = !$0 }),
                  tr("Disk hajmi kuniga bir marta ölçanadi. Maʼlumot faqat şu Macʼda saqlanadi"))
         }
     }
