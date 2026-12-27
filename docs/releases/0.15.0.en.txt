@@ -1,0 +1,5 @@
+The assistant now goes by what you mean, not by the words. For "I need 50 GB" it also keeps room for the Mac itself and shows both on one line
+As few decisions as possible instead of hundreds of rows: everything safe in one row and, if that is not enough, one or two large things with the reason, such as an archive not opened for months. You tick those yourself
+It tells you unasked what took the most space in the last 7 days
+With an AI key, the AI thinks about your plans: how much three hours of 4K video, a new game or a macOS update really take. Figures and safe deletion stay with Cubeam. If the AI does not answer, Cubeam does
+You can turn on "Send without asking from now on"; it is off by default. "20 GB more" is added to the question before
