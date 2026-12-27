@@ -1115,7 +1115,7 @@ final class AppModel {
             let known = outcome.failures.count
             // Things that went but for a part, apps that would not go, and the places that are empty now.
             var partly = 0, staying: [String: any Error] = [:], emptied: Set<String> = []
-            // Finder asks for the password once, so all that needs it goes in one move.
+            // macOS asks for the password once, so all that needs it goes in one move.
             var asked: [String: Result<Removed, any Error>]?
             let began = Date()
             // Told to the screen a few times a second at most: there may be thousands of small things.
@@ -1253,7 +1253,7 @@ final class AppModel {
     }
     private static func whyLost(_ failed: [(id: String, reason: SafetyError)]) -> Phrase {
         failed.contains { $0.reason == .lockedPlace }
-            ? "\(failed.count) tasi Savatda qoldi. Himoyalangan joyga Finder qaytaradi: Savatda ustiga öng tugmani bosib, “Put Back” ni tanlang"
+            ? "\(failed.count) tasi Savatda qoldi. Himoyalangan joyga Cubeam qaytara olmaydi: Finderʼda uni Savatdan eski papkasiga sudrang"
             : failed.allSatisfy { $0.reason == .placeTaken }
             ? "\(failed.count) tasi Savatda qoldi: örnida yangisi paydo bölgan"
             : "\(failed.count) tasini qaytarib bölmadi, ular Savatda turibdi"

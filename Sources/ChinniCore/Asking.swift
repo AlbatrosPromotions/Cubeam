@@ -1,68 +1,88 @@
 import Foundation
 
-/// The way to the Trash for what only an administrator may move. Finder does it and asks for the password in its own window, once for all of them.
+/// The way to the Trash for what only an administrator may move. macOS asks for the password in its own window, once for all of them.
 /// The password goes to macOS and nowhere else. Cubeam learns only what has moved.
-/// `NSWorkspace.recycle` never asks: it just says no (tried on 2026-12-28, and so says Apple).
+/// Two other ways were tried on 2026-12-28 and are no good: `NSWorkspace.recycle` never asks and just says no,
+/// and Finder by a script erases what lies in /Library at once instead of moving it to the Trash.
 public struct Asking: Sendable {
     /// What moved, by where it was, and why the rest did not.
     public typealias Answer = (moved: [URL: URL], error: (any Error)?)
     let move: @Sendable ([URL]) async -> Answer
     init(_ move: @escaping @Sendable ([URL]) async -> Answer) { self.move = move }
 
-    /// The paths come as arguments, so nothing in a name can become a part of the script.
+    /// Runs as the administrator, so it does one thing: moves each of what it is given into the Trash, if that is still the same file on the same disk and the name there is free.
+    /// Nothing is erased or written over. The folders in it (not the files) become the person's, or the Trash could not be emptied without the password once more:
+    /// from the inside out and from within, so that nobody can slip another folder in between.
+    static let carrier = #"""
+    trash="$1" mark="$2" uid="$3"; shift 3
+    cd -P "$trash" && [ "$(/usr/bin/stat -f %d:%i .)" = "$mark" ] || exit 1
+    while [ $# -ge 3 ]; do
+        if [ "$(/usr/bin/stat -f %d:%i "$1")" = "$2" ] && [ "${2%%:*}" = "${mark%%:*}" ] && [ ! -e "./$3" ] && [ ! -L "./$3" ] && /bin/mv -n "$1" "./$3"; then
+            ( cd -P "./$3" 2>/dev/null && [ "$(/usr/bin/stat -f %d:%i .)" = "$2" ] && /usr/bin/find -x -d . -type d -exec /usr/sbin/chown -h "$uid" {} + )
+        fi
+        shift 3
+    done
+    exit 0
+    """#
+    /// All comes as arguments, so nothing in a name can become a part of a command.
     private static let script = """
     on run argv
-        set these to {}
-        repeat with p in argv
-            set end of these to (POSIX file (contents of p)) as alias
+        set told to "/bin/sh -c"
+        repeat with a in rest of argv
+            set told to told & " " & quoted form of (contents of a)
         end repeat
-        with timeout of 1800 seconds
-            tell application "Finder" to set gone to delete these
-        end timeout
-        if class of gone is not list then set gone to {gone}
-        set told to ""
-        repeat with g in gone
-            try
-                set told to told & POSIX path of ((contents of g) as alias) & linefeed
-            end try
-        end repeat
-        return told
+        do shell script told with prompt (item 1 of argv) with administrator privileges
     end run
     """
 
-    static let finder = Asking { urls in
-        // Finder would follow a link to what it names.
-        let real = urls.filter { var st = stat(); return lstat($0.path, &st) == 0 && st.st_mode & S_IFMT != S_IFLNK }, marks = real.map { FileMark($0) }
-        guard !real.isEmpty else { return ([:], nil) }
-        let (told, code) = await withCheckedContinuation { done in
-            // The window may stand open for minutes.
-            DispatchQueue.global(qos: .userInitiated).async { done.resume(returning: ask(real.map(\.path))) }
+    static let administrator = administrator { tr("Himoyalangan fayllarni Savatga köçiriş uçun parol kerak.") }
+    static func administrator(_ prompt: @escaping @Sendable () -> String) -> Asking {
+        Asking { urls in
+            await carry(urls, to: FileManager.default.homeDirectoryForCurrentUser.appending(path: ".Trash")) { run("/usr/bin/osascript", ["-e", script, prompt(), carrier, "cubeam"] + $0) }
         }
-        let trash = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".Trash")
-        return (matched(real, marks, told.map { URL(filePath: $0) }, trash: trash), code.map { NSError(domain: NSOSStatusErrorDomain, code: $0) })
     }
-    private static func ask(_ paths: [String]) -> (told: [String], error: Int?) {
-        let p = Process(), out = Pipe(), err = Pipe()
-        p.executableURL = URL(filePath: "/usr/bin/osascript"); p.arguments = ["-e", script] + paths
-        p.standardOutput = out; p.standardError = err; p.standardInput = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return ([], Int(errAEEventFailed)) }
-        // Neither of them says more than a pipe holds, but for hundreds of paths.
-        let said = out.fileHandleForReading.readDataToEndOfFile(), wrong = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    /// `run` gets what the carrier needs and gives the number of the error.
+    static func carry(_ urls: [URL], to trash: URL, _ run: @escaping @Sendable ([String]) -> Int?) async -> Answer {
+        guard let home = place(trash) else { return ([:], nil) }
+        var told = [trash.path, home, "\(getuid())"], going: [(from: URL, mark: FileMark, to: URL)] = [], taken: Set<String> = []
+        for url in urls {
+            guard let mark = FileMark(url), let at = place(url) else { continue }
+            let to = free(url.lastPathComponent, in: trash, &taken)
+            told += [url.path, at, to.lastPathComponent]; going.append((url, mark, to))
+        }
+        guard !going.isEmpty else { return ([:], nil) }
+        let all = told
+        let code = await withCheckedContinuation { done in
+            // The window may stand open for minutes.
+            DispatchQueue.global(qos: .userInitiated).async { done.resume(returning: run(all)) }
+        }
+        var moved: [URL: URL] = [:]
+        // Only the very same file counts. Something else of that name in the Trash is not ours to erase later.
+        for g in going where Remover.isGone(g.from) && FileMark(g.to) == g.mark { moved[g.from] = g.to }
+        return (moved, code.map { NSError(domain: NSOSStatusErrorDomain, code: $0) })
+    }
+    /// The disk and the number on it, as `stat` writes them.
+    private static func place(_ url: URL) -> String? { var st = stat(); return lstat(url.path, &st) == 0 ? "\(st.st_dev):\(st.st_ino)" : nil }
+    /// "Zoom.app", or "Zoom 2.app" when the Trash has one already.
+    private static func free(_ name: String, in trash: URL, _ taken: inout Set<String>) -> URL {
+        let ns = name as NSString, dot = ns.pathExtension.isEmpty ? "" : "." + ns.pathExtension
+        var to = name, n = 2
+        while taken.contains(to.lowercased()) || !Remover.isGone(trash.appending(path: to)) { to = "\(ns.deletingPathExtension) \(n)\(dot)"; n += 1 }
+        taken.insert(to.lowercased())
+        return trash.appending(path: to)
+    }
+    /// nil when all went well.
+    static func run(_ tool: String, _ arguments: [String]) -> Int? {
+        let p = Process(), err = Pipe()
+        p.executableURL = URL(filePath: tool); p.arguments = arguments
+        p.standardOutput = FileHandle.nullDevice; p.standardError = err; p.standardInput = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return Int(errAEEventFailed) }
+        let wrong = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         p.waitUntilExit()
-        return (String(decoding: said, as: UTF8.self).split(separator: "\n").map(String.init), p.terminationStatus == 0 ? nil : code(in: wrong) ?? Int(errAEEventFailed))
+        return p.terminationStatus == 0 ? nil : code(in: wrong) ?? Int(errAEEventFailed)
     }
     /// "… User canceled. (-128)": the words are in the language of the Mac, the number is not.
     static func code(in text: String) -> Int? { text.matches(of: /\((-\d+)\)/).last.flatMap { Int($0.1) } }
-
-    /// Where each of those that are gone from their place is now. What Finder told is checked by the mark of the file, where macOS lets the app look.
-    static func matched(_ from: [URL], _ marks: [FileMark?], _ told: [URL], trash: URL) -> [URL: URL] {
-        var moved: [URL: URL] = [:]
-        for (n, url) in from.enumerated() where Remover.isGone(url) {
-            moved[url] = told.first { marks[n] != nil && FileMark($0) == marks[n] } ?? (told.count == from.count ? told[n] : nil)
-                ?? told.first { $0.lastPathComponent == url.lastPathComponent } ?? trash.appending(path: url.lastPathComponent)
-        }
-        return moved
-    }
 
     /// Of a pretend Mac: as if the password had been given.
     static func pretend(in trash: URL) -> Asking {
@@ -86,8 +106,6 @@ public struct Asking: Sendable {
         return switch (e.domain, e.code) {
         // The window was closed without a password.
         case (NSCocoaErrorDomain, NSUserCancelledError), (NSOSStatusErrorDomain, -128), (NSOSStatusErrorDomain, -60006): .noPassword
-        // Somebody did not let Cubeam speak with Finder.
-        case (NSOSStatusErrorDomain, Int(errAEEventNotPermitted)): .noFinder
         default: .noPermission
         }
     }

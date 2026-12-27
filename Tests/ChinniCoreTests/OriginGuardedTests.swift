@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import ChinniCore
 
-/// Parts of an app that only an administrator may move: Finder asks for the password once, and without it nothing changes.
+/// Parts of an app that only an administrator may move: macOS asks for the password once, and without it nothing changes.
 /// Folders closed to writing stand here for those of the administrator. No window of macOS ever opens.
 @Suite struct OriginGuardedTests {
     static let id = "com.fakemaker.fakestudio", second = "net.othermaker.other"
@@ -130,18 +130,36 @@ import Testing
         #expect(went.isThere)
         open(s); try r.putBack(went); #expect(exists(s, Self.launcher(Self.id)))
     }
-    /// What Finder answers, understood in any language of the Mac.
-    @Test func whatFinderAnswers() throws {
-        #expect(Asking.code(in: "0:12: execution error: Получена ошибка от приложения «Finder»: Отменено пользователем. (-128)\n") == -128 && Asking.code(in: "no number") == nil)
+    /// What macOS answers, understood in any language of the Mac.
+    @Test func whatMacOSAnswers() {
+        #expect(Asking.code(in: "0:12: execution error: Отменено пользователем. (-128)\n") == -128 && Asking.code(in: "no number") == nil)
         func why(_ n: Int) -> SafetyError { Asking.why(NSError(domain: NSOSStatusErrorDomain, code: n)) }
-        #expect(why(-128) == .noPassword && why(-1743) == .noFinder && why(-5000) == .noPermission && Asking.why(nil) == .noPermission)
-        // Of three, two moved, one of them under another name. The third is where it was.
-        let s = try Sandbox(), from = try ["a/x.plist", "b/x.plist", "c/y"].map { try s.file($0) }, marks = from.map { FileMark($0) }, trash = s.root.appending(path: "Trash")
-        try s.fm.createDirectory(at: trash, withIntermediateDirectories: true)
-        let to = [trash.appending(path: "x.plist"), trash.appending(path: "x 00.14.plist")]
-        for n in 0...1 { try s.fm.moveItem(at: from[n], to: to[n]) }
-        #expect(Asking.matched(from, marks, [to[1], to[0]], trash: trash) == [from[0]: to[0], from[1]: to[1]])
-        // Finder told nothing, as after a cancelled move: the usual place.
-        #expect(Asking.matched([from[0]], [marks[0]], [], trash: trash) == [from[0]: to[0]])
+        #expect(why(-128) == .noPassword && why(-5000) == .noPermission && Asking.why(nil) == .noPermission)
+    }
+    /// The very command the administrator runs, run here by nobody special in a folder of its own.
+    @Test func theCarrierMovesOnlyWhatItWasGiven() async throws {
+        let s = try Sandbox(), odd = "x';\"$(touch hacked) `id`\n-rf.plist", trash = s.root.appending(path: "The Trash")
+        let from = try ["a/x.plist", "b/x.plist", "c/Big.app/Contents/Info.plist", "d/\(odd)", "e/swapped"].map { try s.file($0) }
+        var urls = from; urls[2] = s.workspace.home.appending(path: "c/Big.app")
+        try s.fm.createDirectory(at: trash, withIntermediateDirectories: true); try Data("mine".utf8).write(to: trash.appending(path: "x.plist"))
+        let link = s.root.appending(path: "f"); try s.fm.createSymbolicLink(at: link, withDestinationURL: from[0].deletingLastPathComponent()); urls.append(link)
+        let marks = urls.map { FileMark($0) }
+        let (moved, error) = await Asking.carry(urls, to: trash) { told in
+            // While the window stood open, another file came to that place.
+            try? FileManager.default.removeItem(at: from[4]); try? FileManager.default.createDirectory(at: from[4], withIntermediateDirectories: true)
+            return Asking.run("/bin/sh", ["-c", Asking.carrier, "cubeam"] + told)
+        }
+        #expect(error == nil && moved.count == 5 && moved[urls[4]] == nil && s.exists(urls[4]))
+        // Under a name of its own beside what the person has there, and the same file.
+        #expect(try Set(s.fm.contentsOfDirectory(atPath: trash.path)) == ["x.plist", "x 2.plist", "x 3.plist", "Big.app", odd, "f"])
+        #expect(try String(contentsOf: trash.appending(path: "x.plist"), encoding: .utf8) == "mine")
+        for (n, u) in urls.enumerated() where n != 4 { #expect(Remover.isGone(u) && marks[n] != nil && moved[u].flatMap { FileMark($0) } == marks[n]) }
+        #expect(!s.exists(s.root.appending(path: "hacked")) && !s.exists(trash.appending(path: "hacked")))
+        // Refused: nothing is said to have moved, though the Trash has things of those names.
+        let again = try s.file("a/x.plist"), no = await Asking.carry([again], to: trash) { _ in -128 }
+        #expect(no.moved.isEmpty && Asking.why(no.error) == .noPassword && s.exists(again))
+        // Somebody else took it away meanwhile. What lies in the Trash under its name is not it.
+        let lost = await Asking.carry([again], to: trash) { _ in try? FileManager.default.removeItem(at: again); try? Data("other".utf8).write(to: trash.appending(path: "x 4.plist")); return nil }
+        #expect(lost.moved.isEmpty)
     }
 }

@@ -619,9 +619,9 @@ Parol kiritilmadi
 Пароль не введён
 No password was entered
 
-Finderʼni boşqarişga ruxsat yöq. Tizim sozlamalarida Avtomatlaştiriş bölimiga qarang
-Нет разрешения управлять Finder. Проверьте раздел «Автоматизация» в Системных настройках
-Not allowed to control Finder. Check Automation in System Settings
+Himoyalangan fayllarni Savatga köçiriş uçun parol kerak.
+Нужен пароль, чтобы переместить защищённые файлы в Корзину.
+The password is needed to move protected files to the Trash.
 
 Himoyalangan joydan olingan, uni Finder qaytaradi
 Взято из защищённого места, вернуть его может Finder
@@ -2103,9 +2103,9 @@ parol söraladi
 нужен пароль
 asks for the password
 
-Parolingizni Finder söraydi. Cubeam uni körmaydi.
-Пароль спросит Finder. Cubeam его не увидит.
-Finder will ask for your password. Cubeam never sees it.
+macOS parolingizni söraydi. Cubeam uni körmaydi.
+macOS спросит ваш пароль. Cubeam его не увидит.
+macOS will ask for your password. Cubeam never sees it.
 
 Bu faqat ilova bilan birga öçadi
 Это удаляется только вместе с программой
@@ -3403,9 +3403,9 @@ Everything returns to where it was
 Осталось в Корзине: %1. На их месте уже есть новое
 %1 stayed in the Trash: something new is in {1:its|their} place
 
-%@ tasi Savatda qoldi. Himoyalangan joyga Finder qaytaradi: Savatda ustiga öng tugmani bosib, “Put Back” ni tanlang
-Осталось в Корзине: %1. В защищённое место возвращает Finder: нажмите в Корзине правой кнопкой и выберите «Вернуть»
-%1 stayed in the Trash. Only Finder can return things to a protected place: right-click in the Trash and choose Put Back
+%@ tasi Savatda qoldi. Himoyalangan joyga Cubeam qaytara olmaydi: Finderʼda uni Savatdan eski papkasiga sudrang
+Осталось в Корзине: %1. В защищённое место Cubeam вернуть не может: перетащите из Корзины в прежнюю папку в Finder
+%1 stayed in the Trash. Cubeam cannot return things to a protected place: in Finder, drag {1:it|them} from the Trash to the old folder
 
 %@ tasini qaytarib bölmadi, ular Savatda turibdi
 Не удалось вернуть: %1. Осталось в Корзине

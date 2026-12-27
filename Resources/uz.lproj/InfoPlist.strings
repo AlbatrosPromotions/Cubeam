@@ -5,4 +5,3 @@ NSDesktopFolderUsageDescription = "Katta fayllarni topiş uçun. Sizdan söramay
 NSDocumentsFolderUsageDescription = "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.";
 NSDownloadsFolderUsageDescription = "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.";
 NSRemovableVolumesUsageDescription = "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.";
-NSAppleEventsUsageDescription = "Himoyalangan fayllarni Savatga köçiriş uçun. Parolni Finder söraydi, Cubeam uni körmaydi.";

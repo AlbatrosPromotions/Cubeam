@@ -5,4 +5,3 @@ NSDesktopFolderUsageDescription = "To find large files. Nothing is deleted witho
 NSDocumentsFolderUsageDescription = "To find large files. Nothing is deleted without asking you.";
 NSDownloadsFolderUsageDescription = "To find large files. Nothing is deleted without asking you.";
 NSRemovableVolumesUsageDescription = "To find large files. Nothing is deleted without asking you.";
-NSAppleEventsUsageDescription = "To move protected files to the Trash. Finder asks for the password, Cubeam never sees it.";

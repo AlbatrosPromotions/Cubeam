@@ -49,7 +49,7 @@ public struct RemovalFailure: Sendable, Equatable {
     public init(item: CleanItem, _ error: any Error) {
         let canRetry = switch error as? SafetyError {
         case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken, .lockedPlace: false
-        case .appIsRunning, .noPermission, .noPassword, .noFinder, .toolFailed, .inUse, nil: true
+        case .appIsRunning, .noPermission, .noPassword, .toolFailed, .inUse, nil: true
         }
         // macOS words its own errors in its own language and speaks of file names; what it comes to is that it did not let the app.
         let isForeign = [NSCocoaErrorDomain, NSPOSIXErrorDomain, NSOSStatusErrorDomain].contains((error as NSError).domain)
@@ -136,7 +136,7 @@ public struct Remover: Sendable {
         return isAlone
     }
 
-    /// Apps and parts of apps that only an administrator may move, in one move, so that Finder asks for the password once. Nobody but macOS sees it.
+    /// Apps and parts of apps that only an administrator may move, in one move, so that macOS asks for the password once. Nobody but macOS sees it.
     /// Without the password all of them stay where they are. One answer for each, in the same order.
     public func moveToTrash(asking items: [CleanItem]) async -> [Result<Removed, any Error>] {
         var ready: [[Trace.Part]] = [], left: [[Trace.Part]] = [], why: [(any Error)?] = [], going: Set<String> = []

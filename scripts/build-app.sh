@@ -53,6 +53,6 @@ sign=(codesign --force --sign "$identity")
 "${sign[@]}" "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app"
 "${sign[@]}" "$sparkle"
 "${sign[@]}" "$menu"
-"${sign[@]}" --entitlements Resources/Cubeam.entitlements "$app"
+"${sign[@]}" "$app"
 codesign --verify --strict --deep "$app"
 du -sh "$app"

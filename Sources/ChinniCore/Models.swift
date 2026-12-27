@@ -106,10 +106,10 @@ extension CleanItem {
     /// The memory of an app that is not here any more. Whoever puts the app in again finds everything as it was, so nothing ticks this row but the person's own hand on it.
     public var needsOwnTick: Bool { if case .trace(let t) = kind { t.isGone && t.sort == .inner } else { false } }
 
-    /// Only an administrator may take it from its folder, so Finder asks for the password.
+    /// Only an administrator may take it from its folder, so macOS asks for the password.
     public var asksPassword: Bool { switch kind { case .application: OriginLeaving.isLocked(url.path); case .trace(let t): t.sort == .guarded; default: false } }
 
-    /// Finder asks once for all that needs the password. Before those go the apps that need none, as the parts of an app follow it, and after them the rest.
+    /// macOS asks once for all that needs the password. Before those go the apps that need none, as the parts of an app follow it, and after them the rest.
     public static func inOrder(_ items: [CleanItem]) -> [CleanItem] {
         let asking = Set(items.lazy.filter(\.asksPassword).map(\.id))
         func isApp(_ i: CleanItem) -> Bool { if case .application = i.kind { true } else { false } }
@@ -165,7 +165,7 @@ public struct Workspace: Sendable {
     public var temporary: URL
     public var tools = DeveloperTools()
     /// Moves to the Trash what only an administrator may move.
-    public var asking: Asking = Asking.finder
+    public var asking: Asking = .administrator
 
     public init(home: URL, applicationFolders: [URL], trashOverride: URL? = nil, tools: DeveloperTools = DeveloperTools()) {
         self.tools = tools
