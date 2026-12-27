@@ -80,7 +80,8 @@ public struct Choice: Sendable {
         }
         for a in s.apps where !s.running.contains(where: { $0.lowercased() == a.bundleID.lowercased() }) {
             // The memory of an app that is gone is never proposed: somebody may put the app in again and look for it.
-            let rows = a.parts
+            // Nor what macOS asks the password for: that belongs to the page of apps, where it is told beforehand.
+            let rows = a.parts.filter { !$0.asksPassword }
             if !rows.isEmpty, let r = Reason.of(a, now: now) { out.append(Choice(items: rows, reason: r, size: Finding.sum(rows), ease: ease(r))) }
         }
         return out.sorted { $0.size > $1.size }
