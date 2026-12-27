@@ -307,6 +307,14 @@ struct Town {
         let t = Town([], Town.usual("com.fakemaker.windy", "m1") + [Town.unit("Library/Caches/com.fakemaker.browser.helper", [0, 30], "m1"), Town.unit("Library/Caches/com.fakemaker.windy.helper", [0, 30], "m1"), Town.unit("Library/Caches/com.fakemaker.installer", [0, 30], "m1")])
         t.check("Library/Caches/com.fakemaker.browser.helper", "kept", "shared"); t.check("Library/Caches/com.fakemaker.windy.helper", "leftover"); t.check("Library/Caches/com.fakemaker.installer", "leftover")
     }
+    /// Paint is here, but nobody knows of it. Draw of the same maker signed for Paint's container too, and works in a folder Paint made.
+    @Test func whatBearsTheNameOfAnUnknownRelative() {
+        let of = "Library/Group Containers/AAAAAAAAAA.", shared = "AAAAAAAAAA.com.fakemaker.paint", place = "Library/Application Support/FakePaint"
+        let b = Town.app("com.fakemaker.draw", "Fakedraw", groups: [shared, "AAAAAAAAAA.com.fakemaker.draw"], spoken: [place])
+        let units = Town.usual("com.fakemaker.fake-paint", "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [Town.unit(of + "com.fakemaker.paint", [5, 41]), Town.unit(of + "com.fakemaker.draw", [5, 41]), Town.unit(place, [5, 41, 77], "m2")]
+        let t = Town([b], units)
+        t.check(of + "com.fakemaker.paint", "kept", "shared"); t.check(place, "kept", "shared", "leftover"); t.check(of + "com.fakemaker.draw", "app:com.fakemaker.draw")
+    }
     /// A tool for testing keeps a browser of its own in a folder that bears the browser's name. Its settings are not those of the browser in Applications.
     @Test func aCopySomebodyElseKeeps() {
         let a = Town.app("org.fakefox.fakefox", "Fakefox"), own = "Library/Preferences/org.fakefox.nightlyunofficial.plist", place = "Library/Caches/zz-playwright"

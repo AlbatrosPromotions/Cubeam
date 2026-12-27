@@ -401,7 +401,9 @@ public final class OriginJudge {
         func add(_ p: Owner, _ k: Kind, _ b: Double, _ why: Reason, _ times: Int = 1) {
             let i = place(p.end)
             switch why {
-            case .innerName, .helperName, .longerName, .crashReport, .container, .declared, .launches, .onlyServes, .samePackage, .signedPart, .namedInside, .saysAddress, .openNow, .sameName, .nameAndVersion: if b >= 3 { all[i].isTold = true }
+            // Several programs of a maker sign for one container. Whose name it bears, that one's it is.
+            case .container: if isNamedContainer(u, of: p) { all[i].isTold = true }
+            case .innerName, .helperName, .longerName, .crashReport, .declared, .launches, .onlyServes, .samePackage, .signedPart, .namedInside, .saysAddress, .openNow, .sameName, .nameAndVersion: if b >= 3 { all[i].isTold = true }
             case .teamInside: if b >= Weight.team { all[i].isTold = true }
             default: break
             }
@@ -642,6 +644,14 @@ public final class OriginJudge {
         return u.ruling!
     }
 
+    /// "TEAM.com.fakemaker.paint" bears the name of Paint, also when Draw signed for it and Paint is not known here.
+    private func isNamedContainer(_ u: Node, of p: Owner) -> Bool {
+        var n = Substring(u.name.lowercased())
+        if let t = p.team?.lowercased(), n.hasPrefix(t + ".") { n = n.dropFirst(t.count + 1) }
+        for x in ["group.", (p.team ?? "-").lowercased() + "."] where n.hasPrefix(x) { n = n.dropFirst(x.count) }
+        return !n.contains(".") || p.own.contains { n == $0 || n.hasPrefix($0 + ".") }
+    }
+
     /// Said of the thing itself, or of a folder it lies in.
     private func isTold(_ u: Node, _ c: Claim) -> Bool {
         if c.isTold || c.said[.up] != nil || isOfSeries(u, c) { return true }
@@ -660,6 +670,8 @@ public final class OriginJudge {
         if [.unsure, .alive, .fresh, .weak].contains(who.standing) { return .kept }
         if isPersons(u) { return .person }
         if isCommon(u, who) { return .shared }
+        // It goes by the name of a program that is known by its traces only, and not by this one's.
+        if !a.isNamed, a.said[.name] == nil, u.depth == 0, plain.count > 4, !InnerName.common.contains(plain), ghosts.contains(where: { g in g.end !== who && InnerName.plain(String(g.id.split(separator: ".").last ?? "")) == plain }) { return .shared }
         if who.standing == .ghost, u.depth == 0, byName[plain.trimmingCharacters(in: CharacterSet(charactersIn: "_"))] != nil { return .shared }
         if !a.isNamed, u.depth == 0, a.said[.name] == nil, ofSystem.contains(base) || ofSystem.contains(plain) { return .macOS }
         // A second one close behind: contested, so it stays.
