@@ -32,32 +32,79 @@ struct FindingTests {
 
     /// What Cubeam itself proposes to ask must never cost anything, in any language.
     @Test func proposedQuestionsAreAnsweredHere() throws {
-        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders(system: 0), .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .notFound(""), .shelf(name: "", size: 0), .which(name: "Cache", ["~/Library/Caches/Foo Bar"]), .apps(0, 0), .copies(0, 0), .trash(0), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
+        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders(system: 0), .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .room(DiskSpace(total: 200 * Self.gb, free: 90 * Self.gb), .steady), .notFound(""), .shelf(name: "", size: 0), .which(name: "Cache", ["~/Library/Caches/Foo Bar"]), .apps(0, 0), .copies(0, 0), .trash(0), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
         for q in Finding.examples + kinds.flatMap({ Finding($0).next }) { for l in Language.allCases {
             #expect(Wish.of(q.text(in: l)) != nil, "\(l): \(q.text(in: l))")
             #expect(l == .uz || q.text(in: l) != q.text(in: .uz), "\(q)")
         } }
     }
+    @Test func theMacKeepsItsShare() {
+        #expect([128, 245, 500, 995, 2000, 8000].map { RoomGoal.reserve(of: $0 * Self.gb) / Self.gb } == [15, 15, 15, 25, 50, 50])
+        let g = RoomGoal(want: 50 * Self.gb, reserve: 25 * Self.gb)
+        #expect(g.isMet(75 * Self.gb) && g.isMet(16 * Self.gb, adding: 58 * Self.gb) && !g.isMet(16 * Self.gb, adding: 50 * Self.gb))
+        #expect(g.atLeast(nil) == g && g.atLeast(.init(want: 10, reserve: 10)) == g && g.atLeast(.init(want: 70 * Self.gb, reserve: 25 * Self.gb)).whole == 95 * Self.gb)
+    }
     @Test func enoughRoomIsSaidAtOnce() throws {
+        #expect(try Self.answer("Videoga 20 GB joy kerak").kind == .enough(.init(want: 20 * Self.gb, reserve: 15 * Self.gb), free: 40 * Self.gb))
+        // 30 GB fit, but then the Mac itself would be left with ten.
         let f = try Self.answer("Videoga 30 GB joy kerak")
-        // Ten gigabytes would be left, and a Mac needs more than that for itself.
-        #expect(f.kind == .enough(goal: 30 * Self.gb, free: 40 * Self.gb, isTight: true) && f.act == .open("junk"))
-        #expect(try Self.answer("Videoga 20 GB joy kerak").kind == .enough(goal: 20 * Self.gb, free: 40 * Self.gb, isTight: false))
-        #expect(f.safe.isEmpty && f.look.isEmpty)
-        // And no list has to be read for it.
-        #expect(Wish.need(30 * Self.gb).lists(free: 40 * Self.gb).isEmpty && !Wish.need(50 * Self.gb).lists(free: 40 * Self.gb).isEmpty)
+        guard case .frees(let goal?, 40_000_000_000, _, _) = f.kind else { Issue.record("\(f.kind)"); return }
+        #expect(goal.whole == 45 * Self.gb && !f.safe.isEmpty)
+        // Where it is enough no list has to be read.
+        let disk = DiskSpace(total: 245 * Self.gb, free: 40 * Self.gb)
+        #expect(Wish.need(20 * Self.gb).lists(disk: disk).isEmpty && !Wish.need(30 * Self.gb).lists(disk: disk).isEmpty && !Wish.need(20 * Self.gb).lists(disk: nil).isEmpty)
     }
     @Test func nothingMoreThanTheWishIsProposed() throws {
         // 4,35 GB may go without a thought: two finished copies and four caches.
-        let little = try Self.answer("42 gb kerak")
-        #expect(!little.safe.isEmpty && little.safe.allSatisfy { $0.verdict == .safe } && little.look.isEmpty && little.act == nil)
-        let more = try Self.answer("47 gb kerak")
-        #expect(!more.look.isEmpty && more.look.allSatisfy { $0.verdict != .safe })
-        guard case .frees(_, let free, let safe, let look) = more.kind else { Issue.record("\(more.kind)"); return }
-        #expect(free + safe + look >= 47 * Self.gb)
+        let little = try Self.answer("29 gb kerak")
+        #expect(!little.safe.isEmpty && little.safe.allSatisfy { $0.verdict == .safe } && little.look.isEmpty && little.others.isEmpty && little.act == nil)
+        let more = try Self.answer("32 gb kerak")
+        #expect(!more.look.isEmpty && more.look.allSatisfy { $0.verdict != .safe } && more.look.count == more.choices.reduce(0) { $0 + $1.items.count })
+        guard case .frees(let goal?, let free, let safe, let look) = more.kind else { Issue.record("\(more.kind)"); return }
+        #expect(goal.isMet(free, adding: safe + look))
+        // Every one of them is needed for it.
+        for c in more.choices { #expect(!goal.isMet(free, adding: safe + look - c.size), "\(c.items.map(\.name))") }
         // What cannot be reached is not promised.
         let far = try Self.answer("200 gb kerak")
         #expect(far.act == .open("map"))
+    }
+    private static func file(_ name: String, _ size: Double, days: Double, in folder: String = "Documents") -> CleanItem {
+        CleanItem(url: SearchPhrases.home.appending(path: "\(folder)/\(name)"), kind: .largeFile, name: name, group: days > 365 ? LargeFileScanner.old : LargeFileScanner.recent, note: "", size: Int64(size * 1e9), lastUsed: .now.addingTimeInterval(-days * 86_400), verdict: .review)
+    }
+    /// The way it was on a real Mac: one old archive settled what ninety rows did not.
+    @Test func oneLargeThingBeforeManySmallOnes() {
+        var s = Finding.Source(home: SearchPhrases.home)
+        s.disk = DiskSpace(total: 995 * Self.gb, free: 16 * Self.gb)
+        let small = (0..<80).map { Self.file("eski-\($0).mov", 0.6, days: 500, in: "Movies") }
+        let big = Self.file("takeout-20261002T083045Z-1-001.zip", 53.4, days: 85), next = Self.file("takeout-20261002T083045Z-1-002.zip", 13, days: 85)
+        s.items = small + [next, big, Self.file("disk.img", 60, days: 0), Self.file("loyiha-backup.zip", 70, days: 200), Self.file("baza.sqlite", 80, days: 200)]
+        let f = Finding.of(.need(50 * Self.gb), s)
+        guard case .frees(let goal?, _, _, _) = f.kind else { Issue.record("\(f.kind)"); return }
+        #expect(goal == .init(want: 50 * Self.gb, reserve: 25 * Self.gb) && f.act == nil)
+        #expect(f.look.count <= 3 && f.look.contains { $0.name == big.name } && big.isTakeout, "\(f.look.map(\.name))")
+        // What is in use, what is kept on purpose and what nobody knows is not brought up at all.
+        #expect(!(f.look + f.others).contains { ["disk.img", "loyiha-backup.zip", "baza.sqlite"].contains($0.name) })
+        // The AI chose too little: what is missing is added, without what they have turned down.
+        let more = Finding.more(for: goal, beside: [next], s), other = Finding.more(for: goal, beside: [next], without: [big.id], s)
+        #expect(more.map(\.name) == [big.name] && !other.isEmpty && !other.contains { $0.id == big.id })
+        #expect(Finding.more(for: goal, beside: [big, next], s).isEmpty)
+    }
+    @Test func whoIsFillingItIsSaidToo() throws {
+        #expect(try Self.answer("32 gb kerak").eater == .init(.owner(.place("~/Movies")), .grown(30 * Self.gb)))
+        #expect(try Self.answer("qancha joy qoldi").eater == nil && Self.answer("qancha joy qoldi", free: 9).eater != nil)
+    }
+    @Test func moreIsSaidBesideWhatWasAsked() {
+        #expect(Wish.need(20 * Self.gb).after(.need(50 * Self.gb), "yana 20 GB kerak") == .need(70 * Self.gb))
+        #expect(Wish.need(20 * Self.gb).after(.need(50 * Self.gb), "20 GB kerak") == .need(20 * Self.gb) && Wish.need(20 * Self.gb).after(nil, "yana 20 GB kerak") == .need(20 * Self.gb))
+    }
+    /// macOS names what it lacks, not what an update takes.
+    @Test func anUpdateTakesMoreThanItSays() {
+        for q in ["macOS yangilanmayapti, joy yetmayapti deyapti", "не хватает места для обновления", "not enough space to update", "yangilanish uchun yana 8 GB kerak"] { #expect(Wish.of(q) == .need(20 * Self.gb), "\(q)") }
+    }
+    /// What they are about to do is thought through by whoever knows the world. Plain figures and plain jobs stay here, free.
+    @Test func whatIsBehindTheQuestion() {
+        for q in ["50 GB kerak", "Yangi öyin örnatmoqçiman, 50 GB ekan", "нужно 50 гб для видео", "I need 100GB for a game", "Disk to'ldi", "joy yetmayapti", "место закончилось", "macOS yangilanmayapti, joy yetmayapti deyapti"] { #expect(Wish.wantsThought(q), "\(q)") }
+        for q in ["Mac nega sekin?", "Joy qayerga ketdi?", "qancha joy qoldi", "macni tozalab ber", "nimani o'chirsam bo'ladi", "что можно удалить", "clean my mac", "salom", "Telegram qancha joy olyapti?", "Qaysi ilovalar menga kerak emas?"] { #expect(!Wish.wantsThought(q), "\(q)") }
     }
     @Test func whoHoldsTheDisk() throws {
         let f = try Self.answer("Eng köp joyni nima egallagan?")
@@ -129,10 +176,10 @@ struct FindingTests {
     /// What an open app writes to does not come free by being deleted, so it is not counted, only named.
     @Test func theCacheOfAnOpenAppIsNotPromised() throws {
         var s = Self.source()
-        let before = Finding.of(.need(47 * Self.gb), s)
+        let before = Finding.of(.need(32 * Self.gb), s)
         s.running = ["com.spotify.client"]
-        let now = Finding.of(.need(47 * Self.gb), s)
-        #expect(before.safe.contains { $0.name == "com.spotify.client" } && !(now.safe + now.look).contains { $0.name == "com.spotify.client" })
+        let now = Finding.of(.need(32 * Self.gb), s)
+        #expect(before.safe.contains { $0.name == "com.spotify.client" } && !(now.safe + now.look + now.others).contains { $0.name == "com.spotify.client" })
         #expect(now.behind?.name == "com.spotify.client" && now.behind?.size == 1_200_000_000 && before.behind == nil)
         // Nor is an app that was opened since the list was read.
         s.running = ["uz.sinov.eskiz"]
@@ -156,7 +203,7 @@ struct FindingTests {
         var s = Finding.Source(home: SearchPhrases.home)
         s.isThere = { _ in true }
         func missing(_ w: Wish) -> Finding.Missing? { Finding.of(w, s).missing(for: w, s) }
-        #expect(Wish.whose("~/.zzz").lists(free: nil).isEmpty && missing(.whose("~/.zzz")) == .owners && missing(.whose("")) == nil)
+        #expect(Wish.whose("~/.zzz").lists(disk: nil).isEmpty && missing(.whose("~/.zzz")) == .owners && missing(.whose("")) == nil)
         s.origins = OriginBook()
         #expect(missing(.whose("~/Documents/Diplom")) == nil && missing(.whose("/System/Library")) == nil)
         #expect(missing(.whose("~/.zzz")) == .lists([.junk, .developer, .agents]) && missing(.whose("~/Library/Zzz/a")) == .lists([.junk, .developer]))
