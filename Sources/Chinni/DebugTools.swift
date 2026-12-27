@@ -252,9 +252,14 @@ import SwiftUI
         model.freezer.grow(times)
     }
 
-    /// `CHINNI_LIST=all|rest|ice|chats…` opens a list of the page.
+    /// `CHINNI_LIST=all|rest|ice|chats…` opens a list of the page. On the pages that are a list it chooses the word above it: `CHINNI_LIST=month`.
     private static func openList(_ model: AppModel, _ env: [String: String]) {
         guard let word = env["CHINNI_LIST"] else { return }
+        if model.openPart?.opensAsList == true {
+            model.inside.only = Reason(rawValue: word)
+            model.inside.query = env["CHINNI_QUERY"] ?? ""
+            return
+        }
         model.inside.show(word == "all" ? .all : word == "rest" ? .rest : word == "ice" ? .ice : Reason(rawValue: word).map(InsideModel.List.reason))
         if let way = env["CHINNI_WAY"] { model.inside.way = way == "kind" ? .kind : way == "age" ? .age : .reason }
         if let query = env["CHINNI_QUERY"] { model.inside.query = query }

@@ -302,6 +302,30 @@ struct LookButton: View {
     }
 }
 
+extension EnvironmentValues {
+    /// In a long list of one kind the small buttons of a row come with the pointer, and nothing is said that would be said of every row.
+    @Entry var isQuiet = false
+}
+
+private struct ToolsInRow: ViewModifier {
+    let hovering: Bool
+    @Environment(\.isQuiet) private var isQuiet
+    func body(content: Content) -> some View { content.opacity(isQuiet && !hovering ? 0 : 1) }
+}
+
+/// Shows what belongs to a row, and turns with it.
+struct UnfoldButton: View {
+    let isOpen: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 28, height: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(.soft).accessibilityLabel(tr("Qoldiqlarni körsatiş"))
+    }
+}
+
 /// Always there, so nothing has to be found first. It only lights up under the pointer.
 private struct IconInRow: ButtonStyle {
     @State private var hovering = false
@@ -353,6 +377,7 @@ struct ItemRow: View {
                 if item.canBeSeen { LookButton(model: model, url: item.url) }
                 if !item.skipsTrash { RevealButton(url: item.url) }
             }
+            .modifier(ToolsInRow(hovering: hovering))
             // Caches are written to all the time, so there every row would only say "today".
             if model.section != .junk, let ago = Format.ago(item.lastUsed) {
                 Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
@@ -388,9 +413,10 @@ private struct OwnerIcon: View {
 
 struct NoteLine: View {
     let item: CleanItem
+    @Environment(\.isQuiet) private var isQuiet
     var body: some View {
         // Large files are always the person's choice, so a warning on every row would say nothing.
-        let warns = item.verdict != .safe && item.kind != .largeFile && !item.isOfApp
+        let warns = !isQuiet && item.verdict != .safe && item.kind != .largeFile && !item.isOfApp
         HStack(spacing: 5) {
             if warns { Image(systemName: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(Warn()).accessibilityHidden(true) }
             if case .application = item.kind { Text(tr("Ilovaning özi")) } else { Text(item.note.text) }
@@ -399,7 +425,7 @@ struct NoteLine: View {
             .foregroundStyle(.soft)
             .lineLimit(1)
             // Of a folder the end says the most, of a sentence the beginning.
-            .truncationMode(item.kind == .largeFile ? .middle : .tail)
+            .truncationMode(isQuiet || item.kind == .largeFile ? .middle : .tail)
     }
 }
 
@@ -460,14 +486,8 @@ struct AppRow: View {
                     Text(line).font(.ui(.note)).foregroundStyle(.soft)
                 }
                 Spacer(minLength: 12)
-                RevealButton(url: app.app.url)
-                if !app.leftovers.isEmpty {
-                    Button { model.unfold(app.id, !open) } label: {
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-                            .rotationEffect(.degrees(open ? 90 : 0)).frame(width: 28, height: 28).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).foregroundStyle(.soft).accessibilityLabel(tr("Qoldiqlarni körsatiş"))
-                }
+                RevealButton(url: app.app.url).modifier(ToolsInRow(hovering: hovering))
+                if !app.leftovers.isEmpty { UnfoldButton(isOpen: open) { model.unfold(app.id, !open) } }
                 // The head of the column says what day it is.
                 Text(Format.ago(app.opened) ?? "").font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
                 Text(Format.size(app.total)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
@@ -486,27 +506,34 @@ struct AppRow: View {
                 }
             }
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-            if open {
-                ForEach(app.leftovers) { item in
-                    HStack(spacing: 10) {
-                        let isFree = model.isFree(item)
-                        Tick(isOn: isFree && model.selection.contains(item.id), enabled: item.verdict != .blocked && isFree)
-                        Text(item.fullName).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
-                        Text([item.note.text, item.goesOnlyWith == nil ? nil : tr("faqat ilova bilan"), item.asksPassword ? tr("parol söraladi") : nil].compactMap { $0 }.joined(separator: ", ")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
-                        Spacer()
-                        Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
-                    }
-                    .padding(.leading, 58).padding(.trailing, 12)
-                    .frame(height: 38)
-                    .modifier(KeyMark(id: item.id))
-                    .padding(.horizontal, 8)
-                    .contentShape(Rectangle())
-                    .onTapGesture { model.toggle(item) }
-                    .contextMenu { RowMenu(model: model, item: item) }
-                }
-            }
+            if open { ForEach(app.leftovers) { LeftoverRow(model: model, item: $0) } }
         }
         .padding(.top, 2)
+    }
+}
+
+/// One purpose of what an app keeps outside itself.
+struct LeftoverRow: View {
+    let model: SectionModel
+    let item: CleanItem
+    /// Under the name of its app.
+    var inset: CGFloat = 58
+    var body: some View {
+        let isFree = model.isFree(item)
+        HStack(spacing: 10) {
+            Tick(isOn: isFree && model.selection.contains(item.id), enabled: item.verdict != .blocked && isFree)
+            Text(item.fullName).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
+            Text([item.note.text, item.goesOnlyWith == nil ? nil : tr("faqat ilova bilan"), item.asksPassword ? tr("parol söraladi") : nil].compactMap { $0 }.joined(separator: ", ")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
+            Spacer()
+            Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
+        }
+        .padding(.leading, inset).padding(.trailing, 12)
+        .frame(height: 38)
+        .modifier(KeyMark(id: item.id))
+        .padding(.horizontal, 8)
+        .contentShape(Rectangle())
+        .onTapGesture { model.toggle(item) }
+        .contextMenu { RowMenu(model: model, item: item) }
     }
 }
 

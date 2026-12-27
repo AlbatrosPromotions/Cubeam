@@ -1,6 +1,8 @@
 # Tarix
 
 ## Keyingi versiya
+- "Ilovalar" va "Katta fayllar" endi birdaniga toʻliq roʻyxat boʻlib ochiladi, oldin avval toʻrtta kub chiqardi. Sabablar roʻyxat ustidagi tugmalarda: "Bir oy oçilmagan", "Ekran va Zoom yozuvlari". Kichik kub chapda turadi, bosilsa bosh sahifaga qaytaradi. Boshqa boʻlimlar oʻzgarmadi.
+- Oʻchirilgan ilovalardan qolgan narsa "Ilovalar" tepasida bitta qatorda, ochilsa har ilova alohida belgilanadi. Savatga koʻchirilgandan keyin ham roʻyxat joyida qoladi.
 - Tugagan worktreeʼlarni oʻchirish (Sozlamalar → Worktree, odatda oʻchiq). AI agent ochgan worktreeʼning ishi GitHubʼga yetib borsa, Cubeam uni oʻchirib joy ochadi. Uch xil: joy kam qolganda aytadi, PR yuborilishi bilan menyu qatoridan soʻraydi, merge boʻlganini soʻramay oʻchiradi. Har birini alohida belgilasa boʻladi.
 - Saqlanmagan ishi bor yoki agent ichida ishlayotgan worktreeʼga tegilmaydi. `.env` kabi fayllar 30 kun saqlanadi va "Qaytariş" worktreeʼni oʻz joyida yana ochadi. Faqat shu yerda bor katta fayl boʻlsa, alohida soʻraydi.
 - Ochiq ilovani ham oʻchirsa boʻladi: qulf va "avval yoping" yoʻq. "Hozir oçiq" yozuvi ilova yopilishi bilan oʻzi yoʻqoladi. Oldin Cubeam buni tekshiruv paytida yozib qoʻyar, ilova yopilgach ham qulf turaverardi.

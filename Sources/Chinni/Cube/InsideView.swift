@@ -15,9 +15,11 @@ struct InsideView: View {
     @State private var showsFailures = false
 
     var body: some View {
-        let stage = app.stage(part), list = stage == .found ? open : nil
+        let stage = app.stage(part), isListed = app.isListed(part), list = stage == .found && (isListed || !part.opensAsList) ? open : nil
         ZStack {
-            if let list {
+            if isListed {
+                FlatListView(part: part, stage: stage, at: at).transition(.opacity)
+            } else if let list {
                 InsideList(part: part, list: list, at: at).transition(.opacity)
             } else if let facts = app.insideFacts {
                 names(facts, stage)
@@ -290,7 +292,7 @@ private struct InsideTitle: View {
 
     private func title(_ m: SectionModel) -> String {
         let o = m.outcome, f = app.freezer
-        if let list { return name(list) }
+        if let list { return part.opensAsList ? part.section?.rowTitle ?? "" : name(list) }
         switch stage {
         case .start: return tr("Tekşiruv ötkazilmagan")
         case .scanning: return m.progress.bytesFound > 0 && part != .disk ? tr("\(Format.size(m.progress.bytesFound)) topildi") : tr("Tekşirilmoqda")
@@ -331,7 +333,7 @@ private struct InsideTitle: View {
     }
 
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
-        if let list { Text(about(list)) } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word) } else {
+        if let list { if part.opensAsList, app.flat(part).near > 0 || app.lists(part).allSatisfy({ app[$0].missed == nil }) { FlatLine(part: part) } else { Text(about(list)) } } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word) } else {
             switch stage {
             case .start: Text(app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text ?? " ")
             case .scanning:

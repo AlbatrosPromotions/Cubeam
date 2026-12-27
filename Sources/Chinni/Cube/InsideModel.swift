@@ -13,6 +13,8 @@ final class InsideModel {
     private(set) var list: List?
     var query = ""
     var way = Way.reason
+    /// The word chosen above the list of the apps or of the large files, nil for all of them.
+    var only: Reason?
     /// Groups somebody has folded.
     var folded: Set<String> = []
     /// The question whether the Trash is to be emptied stands on the page.
@@ -20,8 +22,11 @@ final class InsideModel {
 
     /// Somebody who came for one folder sees it first, in the list that is parted by kind.
     func enter(_ s: Section, forFolder: Bool = false) {
-        show(forFolder ? .all : s == .copies ? .reason(.copies) : nil)
+        let isList = CubePart(s)?.opensAsList == true
+        show(forFolder || isList ? .all : nil)
         if forFolder { way = .kind }
+        // A page that is going keeps its rows until it is out of sight.
+        if isList { only = s == .copies && !forFolder ? .copies : nil }
         asks = false
     }
     func show(_ list: List?) {
@@ -32,6 +37,7 @@ final class InsideModel {
     }
 
     @ObservationIgnored fileprivate var kept: (key: RowsKey, rows: [InsideGroup])?
+    @ObservationIgnored var flat: (key: FlatKey, list: FlatList)?
 }
 
 /// What is left of one reason, as the cube shows it.
@@ -158,7 +164,7 @@ extension AppModel {
     func clean(_ p: CubePart, _ parts: [ConfirmSheet.Part]) {
         guard let s = p.section else { return }
         let items = parts.flatMap { part in part.items.filter { part.model.selection.contains($0.id) } }
-        inside.show(nil)
+        if !p.opensAsList { inside.show(nil) }
         clean(s, only: items)
     }
     /// Both lists of the large files, but only those that somebody has asked for before.
@@ -169,7 +175,7 @@ extension AppModel {
     // MARK: The cube
 
     var insideFacts: InsideFacts? {
-        guard let p = openPart else { return nil }
+        guard let p = openPart, !isListed(p) else { return nil }
         var f = InsideFacts(from: p)
         let stage = stage(p)
         if p == .disk {
@@ -189,6 +195,8 @@ extension AppModel {
         }
         f.hasRest = rest(p).size > 0
         f.isLocked = isRefused(p)
+        // There is no list yet, or macOS keeps it closed, and the piece stands alone in the middle.
+        guard !p.opensAsList else { return f }
         switch inside.list {
         case nil: break
         case .reason(let r): f.view = shelves.firstIndex { $0.id == r }.map { f.parts.indices.contains($0) ? .one(.part($0)) : .all } ?? .all
@@ -288,8 +296,7 @@ extension AppModel {
         switch p {
         // Caches are written to all the time, so there a date says nothing.
         case .junk: [.reason, .kind]
-        case .agents, .developer, .large: [.reason, .kind, .age]
-        case .apps: [.reason, .age]
+        case .agents, .developer: [.reason, .kind, .age]
         default: []
         }
     }
@@ -324,10 +331,9 @@ extension AppModel {
     private func filtered(_ g: InsideGroup, by query: String) -> InsideGroup? {
         guard !query.isEmpty else { return g.count == 0 ? nil : g }
         var g = g
-        g.items = g.items.filter { $0.fullName.localizedStandardContains(query) || $0.url.path.localizedStandardContains(query) || $0.note.text.localizedStandardContains(query) }
-        g.apps = g.apps.filter { $0.app.name.localizedStandardContains(query) || $0.leftovers.contains { $0.name.localizedStandardContains(query) } }
-        g.size = g.apps.isEmpty ? SectionModel.total(g.items) : g.apps.reduce(0) { $0 + $1.total }
-        let left = Set(g.items.map(\.id)).union(g.apps.flatMap { [$0.app.id] + $0.leftovers.map(\.id) })
+        g.items = g.items.filter { $0.matches(query) }
+        g.size = SectionModel.total(g.items)
+        let left = Set(g.items.map(\.id))
         g.quick = g.quick.filter(left.contains)
         return g.count == 0 ? nil : g
     }
@@ -335,9 +341,9 @@ extension AppModel {
     private func part(_ p: CubePart, _ list: InsideModel.List, _ way: InsideModel.Way) -> [InsideGroup] {
         func group(_ s: Shelf) -> InsideGroup? {
             guard let pile = self[s.section].piles.first(where: { $0.id == s.id }) else { return nil }
-            return InsideGroup(id: s.id.rawValue, title: s.id.title.text, section: s.section, items: p == .apps ? [] : pile.items, apps: pile.apps, size: pile.size, quick: pile.items.map(\.id))
+            return InsideGroup(id: s.id.rawValue, title: s.id.title.text, section: s.section, items: pile.items, size: pile.size, quick: pile.items.map(\.id))
         }
-        let r = main(p).rest, rest = InsideGroup(id: "rest", title: restName(p), section: p.section ?? .junk, items: p == .apps ? [] : r.items, apps: r.apps, size: r.size)
+        let m = main(p), rest = InsideGroup(id: "rest", title: restName(p), section: m.section, items: m.rest.items, size: m.rest.size)
         switch list {
         case .reason(let r): return shelves(p).filter { $0.id == r }.compactMap(group)
         case .rest: return [rest]
@@ -347,21 +353,12 @@ extension AppModel {
         switch way {
         case .reason: return shelves(p).compactMap(group) + [rest]
         case .kind:
-            // Copies are of every kind, so they stay together.
-            return lists(p).flatMap { s in
-                s == .copies ? shelves(p).filter { $0.section == s }.compactMap(group) : self[s].groups.map { g in
-                    let items = g.items.filter { !self[s].elsewhere.contains($0.id) }
-                    return InsideGroup(id: s.rawValue + g.title.text, title: g.title.text, section: s, items: items, size: SectionModel.total(items), quick: g.quick.map(\.id))
-                }
-            }
+            return m.groups.map { InsideGroup(id: $0.title.text, title: $0.title.text, section: m.section, items: $0.items, size: SectionModel.total($0.items), quick: $0.quick.map(\.id)) }
         case .age:
-            return lists(p).flatMap { s -> [InsideGroup] in
-                let m = self[s], items = s == .apps ? [] : m.piles.flatMap(\.items) + m.rest.items
-                return Age.allCases.map { a in
-                    let own = items.filter { Age($0.lastUsed) == a }, apps = m.apps.filter { Age($0.opened) == a }
-                    return InsideGroup(id: s.rawValue + "\(a)", title: s == .copies ? Reason.copies.title.text + ", " + a.title.lowercased() : a.title, section: s, items: m.order.sorted(own), apps: apps,
-                                       size: own.reduce(0) { $0 + $1.size } + apps.reduce(0) { $0 + $1.total })
-                }
+            let items = m.piles.flatMap(\.items) + m.rest.items
+            return Age.allCases.map { a in
+                let own = items.filter { Age($0.lastUsed) == a }
+                return InsideGroup(id: "\(a)", title: a.title, section: m.section, items: m.order.sorted(own), size: own.reduce(0) { $0 + $1.size })
             }
         }
     }
