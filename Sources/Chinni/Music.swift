@@ -4,27 +4,27 @@ import ChinniCore
 import Observation
 import SwiftUI
 
-/// The music of Cubeam. It follows what the app is doing, and is heard only by somebody who is here: with the app in front, its window seen and a hand on the Mac now and then.
-/// Where another app plays something or a call is on, it waits.
+/// The music of a clean-up. Without one Cubeam is silent. It begins with "Tozala", goes with the work, and reaches its light when there is really more room.
+/// Heard only by somebody who is here, with the app in front and its window seen. Where another app plays something or a call is on, it stays silent.
 @MainActor @Observable
 final class Music {
     static let shared = Music()
     private static let off = "music.off", level = "music.level"
-    /// The eye rests on a list for a while, but music for an empty chair only keeps the Mac awake.
-    private static let patience = 60.0
 
     var isOn = !UserDefaults.standard.bool(forKey: off) { didSet { UserDefaults.standard.set(!isOn, forKey: Self.off); settle() } }
     /// 0…1, as the slider has it.
     var level = UserDefaults.standard.object(forKey: level) as? Double ?? 0.75 { didSet { UserDefaults.standard.set(level, forKey: Self.level); settle() } }
-    /// Somebody else is to be heard now.
-    private(set) var isWaiting = false
+    /// The whole piece is being played, because somebody has asked for it.
+    private(set) var isListening = false
 
-    @ObservationIgnored private var moment: MusicMoment?
-    /// The light is for one clean-up: coming back to a page that still says so does not earn it twice.
-    @ObservationIgnored private var isLit = false
+    /// What is being cleaned or erased. The first one leads, if there are several.
+    private struct Work { let section: Section; var meter: EraseMeter, isErasing: Bool; let isForGood: Bool, free: Int64? }
+    @ObservationIgnored private var work: Work?
+    /// macOS gives some of the room back late, and the music waits with it.
+    @ObservationIgnored private var hope: Task<Void, Never>?
+    @ObservationIgnored private var isSounding = false
     @ObservationIgnored private var isAlone = false
-    @ObservationIgnored private var isAway = false
-    @ObservationIgnored private var changed = 0.0
+    @ObservationIgnored private var hadOthers = false
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private let player = MusicPlayer()
 
@@ -32,22 +32,75 @@ final class Music {
         for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification, NSWindow.didChangeOcclusionStateNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.settle() } }
         }
+        player.told = { [weak self] on in
+            guard let self else { return }
+            isSounding = on
+            if !on, isListening { isListening = false }
+            settle()
+        }
     }
 
-    /// nil where there is to be none.
-    func follow(_ moment: MusicMoment?) {
-        switch moment {
-        case .looking, .cleaning, .erasing: isLit = false
-        case .free where isLit: return follow(.rest)
-        case .free: isLit = true
-        default: break
+    // MARK: The work
+
+    /// Asked whenever a stretch of work begins or ends.
+    func follow(_ app: AppModel) {
+        if let w = work {
+            let next = app[w.section].meter
+            if next === w.meter { return }
+            if let next, w.isForGood, !w.isErasing {
+                // One yes for the whole way, so the erasing is the second half of the same work.
+                work?.meter = next
+                work?.isErasing = true
+                return player.goOn(next)
+            }
+            work = nil
+            end(w, app)
         }
-        self.moment = moment
-        // Whoever has only watched the erasing is there to hear how it ends.
-        (changed, isAway) = (ProcessInfo.processInfo.systemUptime, false)
-        player.follow(moment ?? .rest)
+        guard work == nil, let section = app.labour.keys.min(by: { $0.rawValue < $1.rawValue }), let meter = app[section].meter else { return settle() }
+        let model = app[section], isErasing = model.isErasing
+        hope?.cancel()
+        hope = nil
+        work = Work(section: section, meter: meter, isErasing: isErasing, isForGood: model.isForGood && !isErasing, free: DiskSpace.current(at: app.workspace.home)?.free)
+        if isListening { isListening = false }
+        player.begin(meter, isErasing: isErasing, isForGood: model.isForGood && !isErasing)
         settle()
     }
+
+    private func end(_ w: Work, _ app: AppModel) {
+        let model = app[w.section], all = model.outcome.removed
+        if w.meter.wasStopped { return player.finish(.stopped) }
+        if all.isEmpty { return player.finish(.nothing) }
+        if !w.isErasing, !w.isForGood, !model.outcome.trashed.isEmpty { return player.finish(.trash) }
+        // The light is for room that macOS really counts, as the words are. What went without the Trash has not been measured by anybody yet.
+        func hasRoom() -> Bool {
+            if model.outcome.room != nil { return model.outcome.hasMadeRoom }
+            guard let before = w.free, let now = DiskSpace.current(at: app.workspace.home)?.free else { return false }
+            return now > before && now - before >= model.outcome.cleared / 2
+        }
+        if hasRoom() { return player.finish(.free) }
+        if !w.isErasing, !model.outcome.trashed.isEmpty { return player.finish(.trash) }
+        // After an ordinary erasing the app has waited for the room already.
+        if w.isErasing, !w.isForGood { return player.finish(.nothing) }
+        hope = Task {
+            for _ in 0..<16 {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                if hasRoom() { break }
+            }
+            hope = nil
+            player.finish(hasRoom() ? .free : .nothing)
+        }
+    }
+
+    /// "Musiqani eşitiş": the whole piece, or silence again.
+    func listen() {
+        guard work == nil else { return }
+        isListening.toggle()
+        player.listen(isListening)
+        settle()
+    }
+
+    // MARK: Whether it may be heard
 
     private var isHere: Bool {
         #if DEBUG
@@ -58,18 +111,16 @@ final class Music {
     }
 
     private func settle() {
-        let wanted = isOn && level > 0 && moment != nil && isHere
+        let isBusy = work != nil || hope != nil || isSounding, isHere = isHere, wanted = isBusy && isOn && !isListening && isHere
         if wanted, watch == nil { watch = Task { [weak self] in while !Task.isCancelled, let self { await self.look(); try? await Task.sleep(for: .seconds(2), tolerance: .seconds(0.3)) } } }
         if !wanted {
             watch?.cancel()
             watch = nil
-            (isAlone, isAway) = (false, false)
+            isAlone = false
         }
-        // Work is worth hearing also while nobody touches anything.
-        let isWork = [.looking, .cleaning, .erasing].contains(moment)
-        let plays = wanted && isAlone && (!isAway || isWork)
+        let plays = isHere && (isListening || wanted && isAlone)
         // As it is heard, not as it is reckoned: half way up is about half as loud.
-        player.play(plays ? Float(level * level) : 0, leaving: !wanted ? 0.5 : 2.5)
+        player.play(plays ? Float(level * level) : 0, leaving: isHere && isOn ? 2.5 : 0.5)
     }
 
     /// Asked every two seconds, and only while there is something to play.
@@ -80,170 +131,286 @@ final class Music {
         // A short ping from a messenger does not stop what is being played.
         isAlone = !isSilent && (!isBusy || wasAlone && !hadOthers)
         hadOthers = isBusy
-        if isWaiting != (isBusy && !isAlone) { isWaiting.toggle() }
-        let wasAway = isAway
-        isAway = min(ProcessInfo.processInfo.systemUptime - changed, CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .init(rawValue: ~0)!)) > Self.patience
         #if DEBUG
-        if MusicPlayer.isMute, wasAlone != isAlone || wasAway != isAway { MusicPlayer.say("alone: \(isAlone), others: \(others), silent: \(isSilent), away: \(isAway)") }
+        if MusicPlayer.isMute, wasAlone != isAlone { MusicPlayer.say("alone: \(isAlone), others: \(others), silent: \(isSilent)") }
         #endif
         settle()
     }
-    @ObservationIgnored private var hadOthers = false
+
+    #if DEBUG
+    /// `CHINNI_MUSIC=mute:200:free|trash|nothing|stopped`: work of so many seconds that is only acted, and touches nothing. `mute:listen` presses "Musiqani eşitiş".
+    func act() {
+        guard MusicPlayer.isMute, let words = ProcessInfo.processInfo.environment["CHINNI_MUSIC"]?.split(separator: ":"), words.count > 1 else { return }
+        if words[1] == "listen" { return listen() }
+        guard let secs = Double(words[1]) else { return }
+        let how = words.count > 2 ? words[2] : "free", began = ProcessInfo.processInfo.systemUptime
+        isAlone = true
+        isSounding = true
+        player.act(secs, aim: how == "trash" ? .trash : .free)
+        settle()
+        Task {
+            try? await Task.sleep(for: .seconds(secs))
+            MusicPlayer.say("work ends after \(Int(ProcessInfo.processInfo.systemUptime - began)) s: \(how)")
+            player.finish(how == "trash" ? .trash : how == "nothing" ? .nothing : how == "stopped" ? .stopped : .free)
+        }
+    }
+    #endif
 }
 
 extension AppModel {
-    /// What the music tells of now. The page decides, and where it has nothing to say, whatever is being cleaned elsewhere.
-    var moment: MusicMoment? {
-        let model: SectionModel, stage: CubeStage
-        switch page {
-        // Nobody is greeted with music: here there is no button yet to turn it off.
-        case .welcome: return nil
-        case .home: (model, stage) = (self[.home], cubeStage)
-        case .part(let p): (model, stage) = (main(p), self.stage(p))
-        case .search, .assistant, .history:
-            model = self[current]
-            stage = work(of: model) ?? (model.phase == .scanning ? .scanning : .found)
-        }
-        switch stage {
-        case .scanning: return .looking
-        case .cleaning: return .cleaning
-        case .erasing: return .erasing
-        case .asking: return .waiting
-        case .trash: return model.outcome.removed.isEmpty ? .rest : .waiting
-        // The light is for room that macOS really counts, as the words are.
-        case .free: return model.outcome.hasMadeRoom ? .free : .rest
-        case .start, .found:
-            if sections.values.contains(where: { $0.phase == .cleaning }) { return .cleaning }
-            return sections.values.contains(where: \.isErasing) ? .erasing : .rest
-        }
-    }
+    /// Where something is being cleaned or erased. The freezer presses projects and is no clean-up.
+    var labour: [Section: ObjectIdentifier] { sections.filter { $0.key != .freezer }.compactMapValues { $0.meter.map(ObjectIdentifier.init) } }
 }
 
 struct FollowedByMusic: ViewModifier {
     @Environment(AppModel.self) private var app
     func body(content: Content) -> some View {
-        content.onChange(of: app.moment, initial: true) { Music.shared.follow(app.moment) }
+        content.onChange(of: app.labour, initial: true) { Music.shared.follow(app) }
+        #if DEBUG
+            .task { Music.shared.act() }
+        #endif
     }
 }
 
 /// Plays it, on a queue of its own. Without anything to play the loudspeaker is let go of, so that the Mac can sleep.
 final class MusicPlayer: @unchecked Sendable {
-    /// Pieces that lie ready, a little under half a second.
-    private static let ahead = 3
-    private static let piece = Double(MusicWalk.step) / MusicWalk.rate
+    /// Pieces that lie ready, a fifth of a second.
+    private static let ahead = 3, piece = MusicMixer.most
+    /// The score is asked twice in each piece.
+    private static let step = piece / 2
 
-    // All of it belongs to the queue.
+    /// A stretch of work and what part of the whole it is.
+    private struct Stretch {
+        let began = ProcessInfo.processInfo.systemUptime, look: @Sendable () -> (done: Double, wasStopped: Bool)
+        var share: MusicShare?, from = 0.0, to = 1.0
+        mutating func done() -> Double {
+            let x = look().done
+            return from + (to - from) * (share?.at(ProcessInfo.processInfo.systemUptime - began, done: x) ?? x)
+        }
+    }
+
+    /// Whether anything is being played. Set once, before the first note.
+    @MainActor var told: @MainActor (Bool) -> Void = { _ in }
+
+    // All the rest belongs to the queue.
     private let queue = DispatchQueue(label: "music", qos: .userInitiated)
-    private var walk = MusicWalk(), reader: MusicReader?
+    private var mixer: MusicMixer?, score = MusicScore()
     private var engine: AVAudioEngine?, node = AVAudioPlayerNode()
     private var buffers: [AVAudioPCMBuffer] = [], turn = 0, waiting = 0
+    /// Frames made so far. This is the clock of the music.
+    private var frame = 0
+    private var time: Double { Double(frame) / MusicScore.rate }
     /// Goes up when the loudspeaker is let go of: what the old one still has to say does not count.
     private var life = 0
     private var loud: Float = 0, aim: Float = 0, pace: Float = 0
+    private var stretch: Stretch?, isAgain = false, goal = MusicEnding.free
     private var observer: (any NSObjectProtocol)?
-    private var failures = 0
-    private var isBroken: Bool { failures > 2 }
+    /// While a long clean-up is silent, nothing is sent to the loudspeaker.
+    private var nap: (any DispatchSourceTimer)?, napped = 0.0
+    private var failures = 0, wasPlaying = false
 
     #if DEBUG
     /// `CHINNI_MUSIC=mute`: everything works, and nothing is heard. Without it a debug build has no music at all.
-    static let isMute = ProcessInfo.processInfo.environment["CHINNI_MUSIC"] == "mute"
-    fileprivate static func say(_ s: String) { FileHandle.standardError.write(Data("Music \(String(format: "%.1f", ProcessInfo.processInfo.systemUptime)): \(s)\n".utf8)) }
+    static let isMute = ProcessInfo.processInfo.environment["CHINNI_MUSIC"]?.hasPrefix("mute") == true
+    static func say(_ s: String) { FileHandle.standardError.write(Data("Music \(String(format: "%.1f", ProcessInfo.processInfo.systemUptime)): \(s)\n".utf8)) }
+    private var said = 0
+    private func tell() {
+        while said < score.way.count {
+            let to = score.way[said]
+            said += 1
+            Self.say("\(String(format: "%.1f", time)) \(to.map { "bar \($0)" } ?? "silence")")
+        }
+    }
+    func act(_ secs: Double, aim: MusicEnding) {
+        let began = ProcessInfo.processInfo.systemUptime
+        queue.async { [self] in open(Stretch(look: { (min(1, (ProcessInfo.processInfo.systemUptime - began) / secs), false) }), again: false, aim: aim) }
+    }
     #endif
 
-    /// Told once for each change: the light would begin again if it were asked for again.
-    func follow(_ moment: MusicMoment) {
-        // What nobody could hear counts only as long as it is true.
-        queue.async { [self] in if engine == nil { walk = MusicWalk(moment) } else { walk.want(moment) } }
-    }
+    // MARK: What is asked of it
 
-    func play(_ loud: Float, leaving seconds: Double) {
+    func begin(_ meter: EraseMeter, isErasing: Bool, isForGood: Bool) {
         queue.async { [self] in
-            let goal = isBroken ? 0 : loud
+            // Moving to the Trash is quick, and most of the time is taken by the erasing that follows.
+            let s = Stretch(look: { (meter.progress.done, meter.wasStopped) }, share: isErasing ? .erasing : .cleaning, to: isForGood ? 0.15 : 1)
+            open(s, again: isErasing, aim: isErasing || isForGood ? .free : .trash)
+        }
+    }
+    func goOn(_ meter: EraseMeter) {
+        queue.async { [self] in stretch = Stretch(look: { (meter.progress.done, meter.wasStopped) }, share: .erasing, from: 0.15) }
+    }
+    func finish(_ how: MusicEnding) {
+        queue.async { [self] in
+            stretch = nil
+            guard score.isWorking else { return }
+            score.finish(time, how)
+            #if DEBUG
+            if Self.isMute { Self.say("\(String(format: "%.1f", time)) \(how)\(score.light.map { String(format: ", light at %.1f", $0) } ?? "")") }
+            #endif
+            wake()
+        }
+    }
+    func listen(_ on: Bool) {
+        queue.async { [self] in
+            guard on else { return score.leave(time, 0.4) }
+            guard prepare() else { return giveUp() }
+            score.playAll(time)
+            wake()
+        }
+    }
+    func play(_ goal: Float, leaving seconds: Double) {
+        queue.async { [self] in
             guard goal != aim else { return }
-            pace = abs(goal - self.loud) / Float(max(1, (goal > 0 ? 1 : seconds) / Self.piece))
+            let isNew = aim == 0 && engine == nil
             aim = goal
-            if aim > 0, engine == nil { begin() }
+            pace = abs(goal - loud) / Float(max(1, (goal > 0 ? 0.4 : seconds) / (Double(Self.piece) / MusicScore.rate)))
+            guard isNew else { return }
+            // Joined halfway it comes in softly, but the first beat of a clean-up is not faded in.
+            if let s = stretch {
+                loud = ProcessInfo.processInfo.systemUptime - s.began < 2 ? goal : 0
+                if !score.isWorking { start() }
+            } else { loud = goal }
+            wake()
         }
     }
 
-    private func begin() {
-        do {
-            if reader == nil {
-                guard let url = Self.file else { throw CocoaError(.fileNoSuchFile) }
-                reader = try MusicReader(url)
-                buffers = (0...Self.ahead).map { _ in MusicReader.buffer() }
-            }
-            let engine = AVAudioEngine()
-            node = AVAudioPlayerNode()
-            engine.attach(node)
-            engine.connect(node, to: engine.mainMixerNode, format: MusicReader.format)
-            #if DEBUG
-            if Self.isMute { engine.mainMixerNode.outputVolume = 0 }
-            #endif
-            // Nobody waits for a sound of this kind, so the Mac is woken for it a quarter as often.
-            if let unit = engine.outputNode.audioUnit {
-                var frames: UInt32 = 2048
-                AudioUnitSetProperty(unit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0, &frames, UInt32(MemoryLayout<UInt32>.size))
-            }
-            // Headphones were put on or taken off.
-            observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
-                guard let self else { return }
-                queue.async { self.changeOver() }
-            }
-            walk.begin()
-            #if DEBUG
-            if Self.isMute { Self.say("begins at bar \(Double(walk.at) / 16)") }
-            #endif
-            loud = walk.isAtCall ? aim : 0
-            self.engine = engine
-            try engine.start()
-            feed()
-            node.play()
-        } catch {
-            // Asked again in two seconds, but not for ever.
-            failures += 1
-            aim = 0
-            end()
-        }
+    private func open(_ s: Stretch, again: Bool, aim: MusicEnding) {
+        (stretch, isAgain, goal) = (s, again, aim)
+        // Who may not be heard yet joins later, see `play`.
+        if engine != nil { start(); wake() }
     }
-
-    private func end() {
-        life += 1
+    private func start() {
+        guard prepare() else { return }
+        score.start(time, done: stretch?.done() ?? 0, again: isAgain, aim: goal)
         #if DEBUG
-        if Self.isMute { Self.say("ends") }
+        said = 0
+        if Self.isMute { Self.say("\(String(format: "%.1f", time)) begins, again: \(isAgain), aim: \(goal)") }
         #endif
+    }
+
+    // MARK: Playing
+
+    private func prepare() -> Bool {
+        if mixer != nil { return true }
+        guard failures < 3 else { return false }
+        do {
+            let m = try MusicMixer(Self.file)
+            (mixer, score, buffers) = (m, MusicScore(), (0...Self.ahead).map { _ in MusicMixer.buffer(Self.piece) })
+            return true
+        } catch {
+            failures += 1
+            return false
+        }
+    }
+
+    /// Begins to send sound, if there is any.
+    private func wake() {
+        nap?.cancel()
+        nap = nil
+        guard failures < 3 else { return giveUp() }
+        guard aim > 0, !score.isOver(time) else { return }
+        do {
+            if let engine { if !engine.isRunning { try engine.start(); node.play() } } else {
+                let engine = AVAudioEngine()
+                node = AVAudioPlayerNode()
+                engine.attach(node)
+                engine.connect(node, to: engine.mainMixerNode, format: MusicMixer.format)
+                #if DEBUG
+                if Self.isMute { engine.mainMixerNode.outputVolume = 0 }
+                #endif
+                // Nobody waits for a sound of this kind, so the Mac is woken for it a quarter as often.
+                if let unit = engine.outputNode.audioUnit {
+                    var frames: UInt32 = 2048
+                    AudioUnitSetProperty(unit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0, &frames, UInt32(MemoryLayout<UInt32>.size))
+                }
+                // Headphones were put on or taken off.
+                observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
+                    guard let self else { return }
+                    queue.async { self.changeOver() }
+                }
+                self.engine = engine
+                try engine.start()
+                node.play()
+            }
+            feed()
+        } catch {
+            failures += 1
+            letGo()
+        }
+        tellMain()
+    }
+
+    private func letGo() {
+        life += 1
+        nap?.cancel()
+        nap = nil
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
         node.stop()
         engine?.stop()
         engine = nil
         waiting = 0
-        loud = 0
+        #if DEBUG
+        if Self.isMute { Self.say("\(String(format: "%.1f", time)) lets go of the loudspeaker") }
+        #endif
     }
-
     private func changeOver() {
         guard engine != nil else { return }
-        end()
-        if aim > 0 { begin() }
+        letGo()
+        wake()
+    }
+    private func tellMain() {
+        let on = engine != nil
+        guard on != wasPlaying else { return }
+        wasPlaying = on
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.told(on) } }
+    }
+    /// Three times it did not work, so nobody waits for the music any more.
+    private func giveUp() {
+        wasPlaying = true
+        tellMain()
+    }
+
+    private func tick() {
+        guard var s = stretch else { return }
+        score.tick(time, done: s.done())
+        // The door closes when the button is pressed, not when the thing under way is done.
+        let wasStopped = s.look().wasStopped
+        stretch = wasStopped ? nil : s
+        if wasStopped { score.finish(time, .stopped) }
+        #if DEBUG
+        if Self.isMute { tell() }
+        #endif
     }
 
     private func feed() {
-        guard engine != nil, let reader else { return }
+        guard engine != nil, nap == nil, let mixer else { return }
         while waiting < Self.ahead {
-            if loud == 0, aim == 0 {
-                if waiting == 0 { end() }
+            if loud == 0 && aim == 0 || score.isOver(time) {
+                guard waiting == 0 else { return }
+                // Whoever comes back finds the work, not the music that was left.
+                score.leave(time, 0)
+                letGo()
+                self.mixer = nil
+                return tellMain()
+            }
+            if score.isQuiet, score.isStill(time) {
+                if waiting == 0 { rest() }
                 return
             }
             let next = loud < aim ? min(aim, loud + pace) : max(aim, loud - pace), buffer = buffers[turn], life = life
             turn = (turn + 1) % buffers.count
-            let piece = walk.next()
-            #if DEBUG
-            if Self.isMute, let over = piece.over, over.from == 0 { Self.say("bar \(Double(piece.at) / 16) to \(Double(over.at) / 16), loudness \(loud)") }
-            #endif
-            do { try reader.fill(buffer, with: piece, from: loud, to: next) } catch {
-                failures += 1
-                aim = 0
-                return end()
+            do {
+                for i in 0..<Self.piece / Self.step {
+                    tick()
+                    let a = Float(i * Self.step) / Float(Self.piece), z = Float((i + 1) * Self.step) / Float(Self.piece)
+                    try mixer.fill(buffer, at: i * Self.step, score, start: frame, frames: Self.step, from: loud + (next - loud) * a, to: loud + (next - loud) * z)
+                    frame += Self.step
+                }
+            } catch {
+                failures = 3
+                letGo()
+                return giveUp()
             }
             loud = next
             waiting += 1
@@ -258,10 +425,36 @@ final class MusicPlayer: @unchecked Sendable {
         }
     }
 
-    private static var file: URL? {
-        if let url = Bundle.main.url(forResource: "Cubeam", withExtension: "m4a") { return url }
+    /// The silence of a long clean-up may last minutes. The loudspeaker rests, and only the clock goes on.
+    private func rest() {
+        engine?.pause()
         #if DEBUG
-        return URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Music/Cubeam.m4a").standardizedFileURL
+        if Self.isMute { Self.say("\(String(format: "%.1f", time)) rests") }
+        #endif
+        napped = ProcessInfo.processInfo.systemUptime
+        let t = DispatchSource.makeTimerSource(queue: queue)
+        t.schedule(deadline: .now() + 0.1, repeating: 0.1, leeway: .milliseconds(20))
+        t.setEventHandler { [weak self] in
+            guard let self, nap != nil else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            frame += Int((now - napped) * MusicScore.rate)
+            napped = now
+            tick()
+            if aim == 0 {
+                score.leave(time, 0)
+                letGo()
+                mixer = nil
+                tellMain()
+            } else if !score.isQuiet { wake() }
+        }
+        nap = t
+        t.resume()
+    }
+
+    private static func file(_ name: String) -> URL? {
+        if let url = Bundle.main.url(forResource: name, withExtension: "m4a") { return url }
+        #if DEBUG
+        return URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Music/\(name).m4a").standardizedFileURL
         #else
         return nil
         #endif
@@ -273,7 +466,6 @@ struct MusicButton: View {
     @State private var music = Music.shared
     @State private var hovering = false
     var body: some View {
-        let says = music.isOn ? tr("Musiqani töxtatiş") : tr("Musiqani yoqiş")
         Button { music.isOn.toggle() } label: {
             Image(systemName: music.isOn ? "speaker.wave.2" : "speaker.slash")
                 .font(.system(size: 12, weight: .semibold))
@@ -285,8 +477,8 @@ struct MusicButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(music.isOn && music.isWaiting ? says + "\n" + tr("Boşqa ilovada ovoz aniqlandi. Musiqa töxtatib turilibdi") : says)
-        .accessibilityLabel(tr("Musiqa"))
+        .help(music.isOn ? tr("Tozalaş musiqasini öçiriş") : tr("Tozalaş musiqasini yoqiş"))
+        .accessibilityLabel(tr("Tozalaş musiqasi"))
         .accessibilityValue(music.isOn ? tr("Yoqilgan") : tr("Öçiq"))
     }
 }

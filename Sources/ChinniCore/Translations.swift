@@ -4175,25 +4175,25 @@ Internetdan köp foydalanayotgan ilova yöq
 Приложений с большим трафиком нет
 No app is using much internet
 
-Musiqa
-Музыка
-Music
+Tozalaş musiqasi
+Музыка очистки
+Clean-up music
+
+Musiqani eşitiş
+Послушать
+Listen
 
 Musiqa balandligi
 Громкость музыки
 Music volume
 
-Musiqani töxtatiş
-Выключить музыку
-Turn the music off
+Tozalaş musiqasini öçiriş
+Выключить музыку очистки
+Turn the clean-up music off
 
-Musiqani yoqiş
-Включить музыку
-Turn the music on
-
-Boşqa ilovada ovoz aniqlandi. Musiqa töxtatib turilibdi
-Звук идёт из другого приложения. Музыка приостановлена
-Another app is playing sound. The music is paused
+Tozalaş musiqasini yoqiş
+Включить музыку очистки
+Turn the clean-up music on
 
 %@ işlatilgandan keyin %@ böş qoladi.
 После использования %1 останется свободно %2.

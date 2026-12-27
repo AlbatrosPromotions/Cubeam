@@ -204,6 +204,8 @@ final class SectionModel: Identifiable {
     /// There while things from here are being moved to the Trash or erased from it.
     var meter: EraseMeter?
     var isErasing: Bool { phase == .done && meter != nil }
+    /// The cleaning under way goes on with erasing by itself, see `makeRoom`.
+    var isForGood = false
     /// While what was cleaned is on its way back.
     var isReturning = false
     /// Apps whose leftovers are shown, and copied files shown with all their places.
@@ -1105,6 +1107,7 @@ final class AppModel {
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         let meter = EraseMeter(items, at: Self.uptime)
         model.meter = meter
+        model.isForGood = forGood
         model.phase = .cleaning
         // Some things free their room at once, so it is measured before the first one goes.
         let free = forGood ? (again ? model.outcome.room?.before : nil) ?? DiskSpace.current(at: workspace.home)?.free : nil

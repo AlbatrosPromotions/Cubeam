@@ -4,131 +4,113 @@ import Testing
 @testable import ChinniCore
 
 @Suite struct MusicTests {
-    private func play(_ walk: inout MusicWalk, _ n: Int) -> [MusicWalk.Piece] { (0..<n).map { _ in walk.next() } }
-    /// Until a place is reached, counted in sixteenths.
-    private func wait(_ walk: inout MusicWalk, for at: Int, most: Int = 400) -> Int? { (0..<most).first { _ in _ = walk.next(); return walk.at == at }.map { $0 + 1 } }
-
-    @Test func darkGoesRoundUntilSomethingHappens() {
-        var w = MusicWalk()
-        let all = play(&w, 3000)
-        #expect(all.allSatisfy { (64..<192).contains($0.at) })
-        #expect(all.filter { $0.over?.from == 0 }.count == 3000 / 128)
-    }
-
-    @Test func cleaningIsCalledAtOnceAndFallsOnTheBeat() throws {
-        for before in 0..<130 {
-            var w = MusicWalk()
-            _ = play(&w, before)
-            w.want(.cleaning)
-            // One sixteenth to go over, unless a seam is just being played, eight for the three notes.
-            #expect(try #require(wait(&w, for: 320)) <= 17)
+    /// One clean-up that is only acted, looked at some thirty times a second as in the app. Work never goes quite evenly.
+    private func act(_ secs: Double, _ how: MusicEnding, again: Bool = false, seed: Int = 1) -> (score: MusicScore, end: Double) {
+        var m = MusicScore(seed: UInt64(seed * 7919)), k = 0
+        m.start(0, again: again, aim: how == .trash ? .trash : .free)
+        while true {
+            k += 1
+            let x = Double(k) / 30 / secs
+            if x >= 1 { break }
+            m.tick(Double(k) / 30, done: x + 0.035 * sin(x * .pi * 3) * (1 - x))
         }
+        m.finish(Double(k) / 30, how)
+        return (m, Double(k) / 30)
     }
 
-    @Test func dropEndsWithItsBar() throws {
-        var w = MusicWalk(.cleaning)
-        _ = play(&w, 8 + 5)
-        #expect(w.at == 325)
-        w.want(.waiting)
-        let all = play(&w, 11)
-        #expect(all.last?.at == 335 && all.last?.over?.at == 575 && w.at == 576)
-        #expect(all.dropLast().allSatisfy { $0.over == nil })
-    }
-
-    @Test func longWorkStaysInItsDrop() {
-        var w = MusicWalk(.cleaning), e = MusicWalk(.erasing)
-        #expect(play(&w, 4000).dropFirst(8).allSatisfy { (320..<576).contains($0.at) })
-        #expect(play(&e, 4000).dropFirst(8).allSatisfy { (768..<1008).contains($0.at) })
-    }
-
-    @Test func lightComesOnceAndRunsOutIntoTheDark() throws {
-        var w = MusicWalk(.erasing)
-        _ = play(&w, 50)
-        w.want(.free)
-        #expect(try #require(wait(&w, for: 1024)) <= 13)
-        // The page is left in the middle of it.
-        w.want(.rest)
-        let all = play(&w, 2000)
-        #expect(all.prefix(128).map(\.at) == Array(1024..<1152))
-        #expect(all.dropFirst(128).prefix(64).map(\.at) == Array(0..<64))
-        #expect(all.dropFirst(128).allSatisfy { $0.at < 192 })
-    }
-
-    /// The three notes come down on what is true by then, not on what was true when they began.
-    @Test func quickErasingGoesStraightToTheLight() {
-        var w = MusicWalk(.erasing)
-        _ = play(&w, 3)
-        w.want(.free)
-        let all = play(&w, 6)
-        #expect(all.map(\.at) == [763, 764, 765, 766, 767, 1024])
-        #expect(all[4].over?.at == 1023)
-    }
-
-    @Test func leavingBeforeTheLightDoesNotLoseIt() {
-        var w = MusicWalk(.free)
-        w.want(.rest)
-        w.begin()
-        #expect(w.isAtCall && play(&w, 9).last?.at == 1024)
-    }
-
-    /// Every way from every place, whatever is wanted next: never out of the music, never off the beat.
-    @Test func neverLosesItsWay() {
-        var seed: UInt64 = 7
-        func random(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int(seed >> 33) % n }
-        for _ in 0..<300 {
-            var w = MusicWalk(MusicMoment.allCases[random(6)])
-            for _ in 0..<40 {
-                w.want(MusicMoment.allCases[random(6)])
-                for p in play(&w, random(60)) {
-                    #expect((0..<MusicWalk.steps).contains(p.at))
-                    if let o = p.over {
-                        #expect((0..<MusicWalk.steps).contains(o.at) && o.from >= 0 && o.to <= 1 && o.from < o.to)
-                        if o.to == 1 { #expect((p.at + 1) % 4 == 0 || MusicWalk.Part(p.at) != .cleaning && MusicWalk.Part(p.at) != .erasing) }
-                    }
-                }
+    @Test(arguments: [2.8, 5, 14, 30, 45, 90, 200, 400]) func lightComesWhenThereIsRoomAndNotBefore(_ secs: Double) throws {
+        for seed in 1...8 {
+            for again in [false, true] {
+                let (m, end) = act(secs, .free, again: again, seed: seed)
+                #expect(m.way.allSatisfy { ($0 ?? 0) < MusicScore.light })
+                #expect(try #require(m.light) - end < 2.6)
+                #expect(m.voices.contains { $0.bar == Double(MusicScore.light) })
+                // Short work, short light.
+                #expect(m.voices.contains { $0.bar == 69 } == (!again && secs < 14))
+                #expect(m.voices.last?.sound == .last)
             }
         }
     }
 
-    private static let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Music/Cubeam.m4a").standardizedFileURL
-
-    /// A jump lands on its own frame, not on one beside it. Sample for sample it is never the same: AAC keeps no hiss, only how much of it there was,
-    /// and the decoder makes it anew in every drum hit, also without any jump.
-    @Test func jumpsLandExactly() throws {
-        let steady = try MusicReader(Self.file), jumping = try MusicReader(Self.file), a = MusicReader.buffer(), b = MusicReader.buffer()
-        for at in 0..<MusicWalk.steps {
-            try steady.fill(a, with: .init(at: at), from: 1, to: 1)
-            guard [0, 64, 312, 319, 575, 760, 1016, 1024, 1151].contains(at) else { continue }
-            try jumping.fill(b, with: .init(at: at), from: 1, to: 1)
-            for c in 0..<2 {
-                let x = a.floatChannelData![c], y = b.floatChannelData![c], inner = 8..<MusicWalk.step - 8
-                func off(by shift: Int) -> Float { inner.reduce(0) { let d = x[$1 + shift] - y[$1]; return $0 + d * d } }
-                let here = off(by: 0)
-                #expect((-8...8).allSatisfy { $0 == 0 || off(by: $0) > 2 * here })
-                #expect(here < 0.02 * inner.reduce(0) { $0 + x[$1] * x[$1] })
-            }
+    @Test(arguments: [9.0, 20, 130]) func whatWaitsInTheTrashEndsWithTheLoneVoice(_ secs: Double) throws {
+        for seed in 1...8 {
+            let (m, end) = act(secs, .trash, seed: seed), lone = try #require(m.voices.last { $0.sound == .piece })
+            #expect(lone.bar == Double(MusicScore.lone) && lone.start - end < 2.6)
+            #expect(m.light == nil && !m.voices.contains { $0.sound == .question })
+            #expect(m.isOver(lone.start + 11 * MusicScore.bar) && !m.isOver(lone.start + 7 * MusicScore.bar))
         }
     }
 
-    /// A whole clean-up as it is heard. `CHINNI_MUSIC_FILE=/path.wav` keeps it.
-    @Test func wholeCleanUpHasNoClicks() throws {
-        let reader = try MusicReader(Self.file), buffer = MusicReader.buffer()
-        let kept = ProcessInfo.processInfo.environment["CHINNI_MUSIC_FILE"].map { URL(filePath: $0) }
-        let out = try kept.map { try AVAudioFile(forWriting: $0, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: MusicWalk.rate, AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 24], commonFormat: .pcmFormatFloat32, interleaved: false) }
-        var w = MusicWalk(), last: [Float] = [0, 0], inside: Float = 0, seams: Float = 0, peak: Float = 0
-        for (moment, seconds) in [(MusicMoment.rest, 10.0), (.looking, 6), (.rest, 5), (.cleaning, 7), (.waiting, 7), (.erasing, 5), (.free, 26)] {
-            w.want(moment)
-            for _ in 0..<Int(seconds * MusicWalk.rate / Double(MusicWalk.step)) {
-                try reader.fill(buffer, with: w.next(), from: 0.5625, to: 0.5625)
-                for c in 0..<2 {
-                    let x = buffer.floatChannelData![c]
-                    seams = max(seams, abs(x[0] - last[c]))
-                    for n in 1..<MusicWalk.step { inside = max(inside, abs(x[n] - x[n - 1])); peak = max(peak, abs(x[n])) }
-                    last[c] = x[MusicWalk.step - 1]
-                }
-                try out?.write(from: buffer)
-            }
+    @Test(arguments: [(MusicEnding.stopped, MusicSound.calm), (.nothing, .unanswered)]) func withoutRoomThereIsNoLight(_ how: MusicEnding, _ last: MusicSound) throws {
+        for seed in 1...8 {
+            let (m, end) = act(40, how, seed: seed), notes = try #require(m.voices.last)
+            #expect(m.light == nil && m.door != nil)
+            #expect(notes.sound == last && !notes.isBehindDoor && notes.start - end < 2.6)
+            // The piece itself is gone by then.
+            #expect(m.voices.filter { $0.sound == .piece }.allSatisfy { $0.end <= notes.start + 0.2 })
         }
-        #expect(seams <= inside && peak < 0.9)
+    }
+
+    @Test func longCleaningHasSilenceInIt() {
+        #expect(!act(60, .free).score.way.contains(nil))
+        let way = act(400, .free).score.way
+        #expect(way.count { $0 == nil } >= 2)
+        #expect(way.contains(MusicScore.drop) && way.contains(MusicScore.drop2))
+    }
+
+    /// Only the listed ways are gone, each on a bar line, and nothing is cut off without an echo of its own.
+    @Test func goesOnlyWhereItIsAllowed() {
+        for seed in 1...20 {
+            let way = act(75, .free, seed: seed).score.way.compactMap { $0 }
+            for (a, b) in zip(way, way.dropFirst()) where b != a + 1 { #expect(MusicScore.jumps.contains { $0.from == a + 1 && $0.to == b }, "\(a + 1) → \(b)") }
+        }
+    }
+
+    @Test func shareNeverGoesBackAndKnowsTheShortestWork() {
+        var quick = MusicShare.cleaning, slow = MusicShare.cleaning
+        #expect(quick.at(0, done: 0) == 0)
+        // Done at once, and still shown for 2.8 seconds and a moment.
+        #expect(abs(quick.at(1.4, done: 1) - 1.4 / 3.45) < 1e-9)
+        let all = (1...300).map { slow.at(Double($0) / 10, done: min(1, Double($0) / 250)) }
+        #expect(zip(all, all.dropFirst()).allSatisfy { $0 <= $1 } && all.last! == 0.995)
+    }
+
+    /// All that is played besides the piece lies in one file, with a step between any two that is never played.
+    @Test func soundsLieOneAfterAnother() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Music").standardizedFileURL
+        let all: [MusicSound] = [.question, .opening, .breath, .unanswered, .calm] + MusicSound.rings.indices.map { .ring($0) } + [.last], places = all.map(\.place)
+        #expect(zip(places, places.dropFirst()).allSatisfy { $1.from - $0.from - $0.long == MusicSound.step })
+        #expect(try AVAudioFile(forReading: root.appending(path: "Cubeam-yol.m4a")).length >= places.last!.from + places.last!.long)
+        #expect(try AVAudioFile(forReading: root.appending(path: "Cubeam.m4a")).length >= MusicSound.piece.place.long)
+        #expect(MusicSound.ring(before: 21) == .ring(before: 29) && MusicSound.ring(before: 56) == .ring(before: 32) && MusicSound.ring(before: 9) == .ring(before: 8))
+    }
+
+    /// Nowhere in a clean-up is there a tick, and nothing is louder than a loudspeaker can be.
+    @Test(arguments: [(4.0, MusicEnding.free, false), (45, .free, false), (20, .trash, false), (30, .stopped, false), (30, .nothing, false), (12, .free, true), (200, .free, false)])
+    func seamsAreNotHeard(_ secs: Double, _ how: MusicEnding, _ again: Bool) throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Music").standardizedFileURL
+        let mixer = try MusicMixer { root.appending(path: $0 + ".m4a") }, step = MusicMixer.most / 2, page = MusicMixer.buffer(step)
+        var m = MusicScore(seed: 7919), frame = 0, all: [Float] = [], isDone = false
+        m.start(0, again: again, aim: how == .trash ? .trash : .free)
+        while !isDone || !m.isOver(Double(frame) / MusicScore.rate) {
+            let t = Double(frame) / MusicScore.rate
+            if !isDone { if t >= secs { m.finish(t, how); isDone = true } else { m.tick(t, done: t / secs) } }
+            try mixer.fill(page, m, start: frame, frames: step, from: 1, to: 1)
+            all += UnsafeBufferPointer(start: page.floatChannelData![0], count: step)
+            frame += step
+        }
+        #expect(all.allSatisfy { abs($0) < 0.95 })
+        // Only what is high, around 14 kHz, a millisecond at a time and against what is around it. The hardest beat of the piece stands four times over it.
+        let high = stride(from: 0, to: all.count - 54, by: 48).map { i in
+            ((i..<i + 48).reduce(Float(0)) { sum, k in
+                let (a, b, c) = (all[k] + all[k + 6], all[k + 1] + all[k + 5], all[k + 2] + all[k + 4])
+                return sum + pow(a - 2 * b - c + 4 * all[k + 3], 2)
+            } / 48).squareRoot()
+        }
+        // Under this it is some sixty decibels down, and nobody hears it.
+        for i in 60..<high.count - 60 where high[i] > 0.012 {
+            let near = max(high[i - 60..<i - 4].max()!, high[i + 5..<i + 61].max()!)
+            #expect(high[i] < near * 8, "a tick at \(Double(i) / 1000)")
+        }
     }
 }
