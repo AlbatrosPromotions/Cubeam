@@ -92,6 +92,9 @@ import Testing
         _ = try await s.remover().moveToTrash(app.app)
         let later = try await look()
         #expect(later.isGone && later.isOnlyMemory && later.leftovers.isEmpty && later.parts.isEmpty && !later.app.preselected && later.app.name == app.app.name)
+        // The assistant that looks for room proposes the rest, and never this.
+        var f = Finding.Source(home: s.workspace.home); f.apps = [app]; #expect(Choice.of(f, now: .now).map(\.items) == [[app.app]])
+        f.apps = [later]; #expect(Choice.of(f, now: .now).isEmpty)
         let went = try await s.remover().moveToTrash(later.app)
         #expect(went.refused == nil && Self.memory.allSatisfy { !exists(s, $0) } && Self.work.allSatisfy { exists(s, $0) })
     }

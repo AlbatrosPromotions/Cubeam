@@ -77,7 +77,7 @@ public struct MacFacts: Sendable, Equatable {
         func sum(_ items: [CleanItem]) -> Int64 { Finding.sum(items) }
 
         if let d = s.disk {
-            var says = ["\(Self.gb(d.free)) free of \(Self.gb(d.total))"]
+            var says = ["\(Self.gb(d.free)) free of \(Self.gb(d.total))", "the Mac should keep \(Self.gb(RoomGoal.reserve(of: d.total))) of it for itself"]
             if case .fills(let days, let perDay) = s.forecast { says.append("fills by \(Self.gb(perDay)) a day, full in \(days) days") }
             rows.append(Row(id: "disk", topic: .disk, label: "Diskdagi böş joy", place: nil, size: d.free, used: nil, target: .nothing, says: says))
         }

@@ -31,6 +31,8 @@ final class AssistantModel {
         model = Self.remembered(p ?? .claude)
         spending = Spending(UserDefaults.standard.dictionary(forKey: "ai.spent") as? [String: Double] ?? [:])
         stage = .ask
+        goesUnasked = p.map { UserDefaults.standard.bool(forKey: Self.unasked($0)) } ?? false
+        refused = Set(UserDefaults.standard.stringArray(forKey: "ai.refused") ?? [])
     }
 
     // MARK: The key
@@ -73,6 +75,7 @@ final class AssistantModel {
     func use(_ p: AIProvider, _ m: AIModel? = nil) {
         if p != provider { approved = [] }
         provider = p
+        goesUnasked = UserDefaults.standard.bool(forKey: Self.unasked(p))
         model = m ?? Self.remembered(p)
         trouble = nil
         UserDefaults.standard.set(p.rawValue, forKey: "ai.provider")
@@ -113,6 +116,18 @@ final class AssistantModel {
     private(set) var paid: Double?
     var estimate: Double { model.estimate(letters: ask.letters) }
 
+    /// They have seen what goes and said it may go from now on. Only they can turn it on, and it is one switch to turn off.
+    var goesUnasked = false {
+        didSet {
+            guard goesUnasked != oldValue, let provider else { return }
+            UserDefaults.standard.set(goesUnasked, forKey: Self.unasked(provider))
+            keepRefused()
+        }
+    }
+    private static func unasked(_ p: AIProvider) -> String { "ai.unasked.\(p.rawValue)" }
+    /// What was taken out once stays out, also in the next conversation. The names never leave this Mac.
+    private func keepRefused() { UserDefaults.standard.set(goesUnasked ? refused.sorted() : [], forKey: "ai.refused") }
+
     private func spend(_ dollars: Double) {
         spending.add(dollars)
         UserDefaults.standard.set(spending.months, forKey: "ai.spent")
@@ -139,6 +154,7 @@ final class AssistantModel {
     func toggle(_ rows: [MacFacts.Row]) {
         let names = rows.map(\.consent)
         if rows.contains(where: goes) { refused.formUnion(names) } else { refused.subtract(names) }
+        keepRefused()
     }
 
     var ask: AIAsk { AIAsk(model: model.id, rules: Plan.rules, message: AIAsk.message(question: asked, earlier: turns, rows: going, language: app?.language ?? .current)) }
@@ -150,8 +166,11 @@ final class AssistantModel {
         asked = q
         question = q
         trouble = nil
-        // What a thing is Cubeam can only weigh, so where there is an AI it is asked to explain.
-        if let wish = Wish.of(q), provider == nil || !Wish.wantsWords(q) { answer(wish) } else if provider != nil { askAI(q) } else { paid = nil; show(.unknown()) }
+        let wish = Wish.of(q)?.after(self.wish, q)
+        // What they are about to do is for a head that knows the world, and so is what a thing is: Cubeam can only weigh it.
+        // Where there is room enough already, nobody has to think.
+        let isDeep = Wish.wantsWords(q) || Wish.wantsThought(q) && !(wish.map { $0.goal(on: app?.disk) != nil && $0.lists(disk: app?.disk).isEmpty } ?? false)
+        if let wish, provider == nil || !isDeep { answer(wish) } else if provider != nil { askAI(q) } else { paid = nil; show(.unknown()) }
     }
     /// Also for what Cubeam has answered already, when the person wants to hear more.
     func askAI(_ sentence: String? = nil) {
@@ -165,6 +184,9 @@ final class AssistantModel {
         gather()
     }
 
+    /// What there should be in the end, known from the first moment and by nothing but arithmetic.
+    var aim: RoomGoal? { Wish.of(asked)?.goal(on: app?.disk) }
+
     /// From Cubeam's own figures. Only the lists this very question needs are read.
     private func answer(_ wish: Wish) {
         guard let app else { return }
@@ -172,23 +194,14 @@ final class AssistantModel {
         stage = .gather
         section.phase = .intro
         task = Task {
-            let lists = Set(wish.lists(free: app.disk?.free).compactMap { Section(rawValue: $0.rawValue) })
+            let lists = Set(wish.lists(disk: app.disk).compactMap { Section(rawValue: $0.rawValue) })
             if !lists.isEmpty { await app.readRest(for: .assistant, only: lists) }
             guard !Task.isCancelled else { return }
             section.phase = .intro
-            var s = Finding.Source(home: app.workspace.home)
-            if wish.isAboutNow { s.vitals = await lookAtMac() }
+            let vitals = wish.isAboutNow ? await lookAtMac() : nil
             guard !Task.isCancelled else { return }
-            (s.disk, s.diary, s.forecast) = (app.disk, app.history.diary, app.history.forecast)
-            @MainActor func takeLists() {
-                s.items = [Section.agents, .developer, .junk, .large].flatMap { app[$0].items }
-                s.apps = app[.apps].apps
-                s.read = app.topicsRead
-            }
-            takeLists()
-            let sets = app[.copies].groups.flatMap(\.sets)
-            if !sets.isEmpty { s.copies = (sets.count, sets.reduce(0) { $0 + $1.size }) }
-            s.running = AppModel.runningApps()
+            var s = source(app)
+            s.vitals = vitals
             // Thousands of names may have to be gone through.
             func look(_ s: Finding.Source) async -> Finding { await Task.detached(priority: .userInitiated) { Finding.of(wish, s) }.value }
             var found = await look(s)
@@ -201,7 +214,7 @@ final class AssistantModel {
                 case .lists(let all):
                     await app.readRest(for: .assistant, only: Set(all.compactMap { Section(rawValue: $0.rawValue) }))
                     section.phase = .intro
-                    takeLists()
+                    takeLists(&s, app)
                     // Whatever could not be read is not waited for twice.
                     s.read.formUnion(all)
                 }
@@ -216,7 +229,36 @@ final class AssistantModel {
             show(found.plan(isTraced: app.history.isTraced))
         }
     }
-    /// What the answer on the screen is to. nil when the AI gave it.
+    private func source(_ app: AppModel) -> Finding.Source {
+        var s = Finding.Source(home: app.workspace.home)
+        (s.disk, s.diary, s.forecast) = (app.disk, app.history.diary, app.history.forecast)
+        takeLists(&s, app)
+        let sets = app[.copies].groups.flatMap(\.sets)
+        if !sets.isEmpty { s.copies = (sets.count, sets.reduce(0) { $0 + $1.size }) }
+        s.running = AppModel.runningApps()
+        return s
+    }
+    private func takeLists(_ s: inout Finding.Source, _ app: AppModel) {
+        s.items = [Section.agents, .developer, .junk, .large].flatMap { app[$0].items }
+        s.apps = app[.apps].apps
+        s.read = app.topicsRead
+    }
+    /// The AI thinks, Cubeam counts. Its goal may be higher than what they need by the figures but never lower,
+    /// and where its choice does not add up to it, what is missing is put beside it.
+    private func weighed(_ plan: Plan) -> Plan {
+        guard let app else { return plan }
+        var plan = plan
+        plan.goal = aim?.atLeast(plan.goal) ?? plan.goal
+        plan.isForGood = plan.goal != nil
+        guard let goal = plan.goal else { return plan }
+        if plan.detail.isEmpty { (plan.answer, plan.detail) = (tr("\(Format.size(goal.whole)) böş qilamiz"), plan.answer) }
+        let more = Finding.more(for: goal, beside: plan.steps.flatMap(\.items), without: proposed, source(app))
+        if !more.isEmpty { plan.steps.append(.init(id: (plan.steps.map(\.id).max() ?? -1) + 1, kind: .clean(more), title: tr("Yetiş uçun yana şular kerak"), why: tr("Keraklisini belgilamang."))) }
+        return plan
+    }
+    /// Everything that was on a plan in this conversation. What the next one leaves out they did not want.
+    @ObservationIgnored private var proposed: Set<String> = []
+    /// What the answer on the screen is to. After an answer of the AI it is what is left of the goal, by the figures.
     @ObservationIgnored private var wish: Wish?
     /// After a clean-up for more room the same question has another answer: it fits now, or so much is still missing.
     func goOn() {
@@ -255,7 +297,7 @@ final class AssistantModel {
             let vitals = scope.load ? await lookAtMac() : nil
             guard !Task.isCancelled else { return }
             facts = collect(vitals)
-            if !approved.isEmpty, fresh == 0 { send() } else { stage = .review; section.phase = .results }
+            if goesUnasked || !approved.isEmpty && fresh == 0 { send() } else { stage = .review; section.phase = .results }
         }
     }
 
@@ -336,12 +378,13 @@ final class AssistantModel {
             }
             guard !stopped else { return }
             if let failure { fail(failure.text(provider), isKey: failure.isAboutKey); return }
-            guard let plan = Plan.read(text, offer: offer) else { fail(AIFailure.garbled.text(provider), isKey: false); return }
+            guard let read = Plan.read(text, offer: offer, disk: app?.disk) else { fail(AIFailure.garbled.text(provider), isKey: false); return }
+            let plan = weighed(read)
             paid = cost
-            wish = nil
+            wish = plan.goal.map { .need($0.want) }
             show(plan)
             // Cubeam's own answers are not told: nobody agreed to send the names in them.
-            turns.append(Asked(question: asked, answer: plan.answer, steps: plan.steps.map(\.title)))
+            turns.append(Asked(question: asked, answer: [plan.answer, plan.detail].filter { !$0.isEmpty }.joined(separator: ". "), steps: plan.steps.map(\.title)))
         }
     }
 
@@ -357,6 +400,7 @@ final class AssistantModel {
         self.plan = plan
         acts = [:]
         let items = plan.steps.flatMap(\.items), ids = Set(items.map(\.id))
+        proposed.formUnion(ids)
         // Cubeam's own rule decides what starts ticked, never the AI.
         section.show(items, apps: app[.apps].apps.filter { ids.contains($0.app.id) })
         question = ""
@@ -367,6 +411,8 @@ final class AssistantModel {
     private func fail(_ p: Phrase, isKey: Bool) {
         trouble = p
         troubleIsKey = isKey
+        // Nobody is left without an answer: Cubeam has one of its own, only a plainer one.
+        if Wish.wantsThought(asked), let wish = Wish.of(asked) { answer(wish); return }
         question = asked
         // A plan that is already on screen stays there.
         stage = plan == nil ? .ask : .plan
@@ -388,7 +434,9 @@ final class AssistantModel {
         plan = nil
         turns = []
         approved = []
-        refused = []
+        if !goesUnasked { refused = [] }
+        wish = nil
+        proposed = []
         trouble = nil
         question = ""
         asked = ""

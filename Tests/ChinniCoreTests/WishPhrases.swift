@@ -32,6 +32,7 @@ enum WishPhrases {
         // Room is wanted
         Row("Videoga 50 GB joy kerak", .need(50 * gb)), Row("50 gb kerak", .need(50 * gb)), Row("30gb joy ochib ber", .need(30 * gb)), Row("o'yin uchun yuz gigabayt kerak", .need(100 * gb)), Row("20 GB sig'adimi?", .need(20 * gb)), Row("60 gb yetadimi", .need(60 * gb)),
         Row("нужно 50 гб для видео", .need(50 * gb)), Row("освободи 20 гигабайт", .need(20 * gb)), Row("I need 100GB for a game", .need(100 * gb)), Row("free up 30 gb", .need(30 * gb)),
+        Row("Yangi öyin örnatmoqçiman, 50 GB ekan", .need(50 * gb)), Row("хочу установить игру, она 100 гб", .need(100 * gb)), Row("I want to install a game, it is 80 GB", .need(80 * gb)), Row("Telefondan 30 GB rasm kochirmoqchiman", .need(30 * gb)),
         Row("joy yo'q", .need(nil)), Row("Disk to'ldi", .need(nil)), Row("joy yetmayapti", .need(nil)), Row("macni tozalab ber", .need(nil)), Row("nimani o'chirsam bo'ladi", .need(nil)), Row("Nimani öçirsam böladi?", .need(nil)), Row("нимани ўчирса бўлади", .need(nil)),
         Row("место закончилось", .need(nil)), Row("что можно удалить", .need(nil)), Row("очисти мак", .need(nil)), Row("disk is full", .need(nil)), Row("what can I delete", .need(nil)), Row("clean my mac", .need(nil)), Row("free up space", .need(nil)), Row("keraksiz fayllarni o'chir", .need(nil)),
         // May it go

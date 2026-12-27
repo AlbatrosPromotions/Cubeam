@@ -1,6 +1,12 @@
 # Tarix
 
 ## Keyingi versiya
+- Yordamchi soʻzni emas, niyatni tushunadi. "50 GB kerak" desa, shu joy ishlatilgandan keyin Macʼning oʻziga ham joy qolishini hisoblaydi: 50 GB sizga, 15 GB Macʼning oʻziga (katta diskda koʻproq). Buni ikki boʻlakli chiziq koʻrsatadi, har belgi bilan toʻladi.
+- Yuzlab qator oʻrniga eng kam qaror: xavfsizlari bitta qatorda, yetmasa bitta-ikkita katta narsa, masalan oylab ochilmagan arxiv, sababi bilan. Oldin roʻyxatga faqat "keraksiz" deb topilganlari kirardi, 50 GB lik eski arxiv esa koʻrinmasdi. Oldindan belgilanmaydi.
+- Joyni nima yeyayotganini soʻralmasdan aytadi: "Joyni eng köp «Xcode» olyapti", oxirgi 7 kunda qancha.
+- AI kaliti bor odamda joy va reja haqidagi savolni endi AI oʻylaydi: 3 soatlik 4K video, yangi oʻyin yoki macOS yangilanishi aslida qancha joy olishini biladi, keyingi gapga qarab rejani oʻzgartiradi. Hamma raqam, belgi va oʻchirish xavfsizligi Cubeamʼning oʻz hisobida qoladi. AI javob bermasa, Cubeam oʻzi javob beradi.
+- "Keyingi savollarda söramay yubor": yuborishdan oldingi sahifa har safar chiqmaydi. Odatda oʻchiq.
+- "yana 20 GB" desa, oldingi savolga qoʻshib hisoblaydi.
 - Ilova bilan birga uning ichki maʼlumoti ham ketadi: yozishmalar tarixi, brauzer profili, kirish yozuvlari, oʻz bazasi. U "Ilovalar"da alohida qator, belgisini olib tashlasa boʻladi, faqat Savatga tushadi. Loyiha, hujjat va videolar avvalgidek joyida qoladi. Ilova allaqachon ketgan boʻlsa, qator oʻzi belgilanmaydi.
 - Savatga oddiy tashlab oʻchirilgan ilovaning qoldigʻi endi topiladi: Cubeam ilovani turganida eslab qoladi va ochiq roʻyxatdan (Homebrew, 3 600 ilova) nomini taniydi. Oldin papkasi ichki nomi bilan atalmagan ilovaning (Notion, Discord, Signal) deyarli hammasi egasiz qolardi.
 - Qoladigan ilova begona papkaga qoʻygan faylga tegilmaydi (Bitwardenʼning Brave papkasidagi fayli).

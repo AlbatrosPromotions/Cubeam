@@ -9,6 +9,7 @@ import Foundation
         p.isOwn = true
         write(&p, isTraced)
         p.bars = lines
+        p.eater = eater.map { .init(name: name($0.label), figure: figure($0.amount), share: 1) }
         if let act { p.steps.append(step(act, p.steps.count)) }
         p.followups = next.map(\.text)
         return p
@@ -54,9 +55,10 @@ import Foundation
         case .much(let who, let size, let grown):
             p.answer = "\(name(who)): \(Format.size(size))"
             p.detail = grown >= 200_000_000 ? tr("Oxirgi 7 kunda \(Format.size(grown)) qöşildi.") : grown <= -200_000_000 ? tr("Oxirgi 7 kunda \(Format.size(-grown)) kamaydi.") : ""
-        case .enough(let goal, let free, let isTight):
+        case .enough(let goal, let free):
+            p.goal = goal
             p.answer = tr("Joy yetadi: \(Format.size(free)) böş")
-            p.detail = isTight ? tr("Lekin keyin atigi \(Format.size(free - goal)) qoladi, bu Macʼga kam. Oldin bir oz tozalab olgan maʼqul.") : tr("\(Format.size(goal)) işlatsangiz, yana \(Format.size(free - goal)) qoladi. Heç narsa öçiriş şart emas.")
+            p.detail = tr("\(Format.size(goal.want)) işlatsangiz, yana \(Format.size(free - goal.want)) qoladi. Heç narsa öçiriş şart emas.")
         case .frees(let goal, let free, let safe, let look): room(&p, goal, free, safe, look)
         case .may(let j, let called, let size): judge(&p, j, called, size)
         case .whose(let a, let called, let share, _): tell(&p, a, called, share)
@@ -101,20 +103,42 @@ import Foundation
         }
     }
 
-    private func room(_ p: inout Plan, _ goal: Int64?, _ free: Int64, _ safe: Int64, _ look: Int64) {
+    private func room(_ p: inout Plan, _ goal: RoomGoal?, _ free: Int64, _ safe: Int64, _ look: Int64) {
         let all = safe + look
         if let goal {
+            let own = Format.size(goal.reserve), want = Format.size(goal.want)
             p.goal = goal
-            p.answer = free + safe >= goal ? tr("\(Format.size(goal)) çiqadi, bemalol") : free + all >= goal ? tr("\(Format.size(goal)) çiqadi, bir qismini özingiz tanlaysiz") : tr("Hozirça \(Format.size(free + all)) çiqadi, \(Format.size(goal)) emas")
-            p.detail = tr("Hozir \(Format.size(free)) böş, yana \(Format.size(goal - free)) kerak.")
             p.isForGood = true
+            if goal.isMet(free, adding: all) {
+                p.answer = tr("\(Format.size(goal.whole)) böş qilamiz")
+                p.detail = tr("\(want) sizga, \(own) Macʼning öziga: joyi qolmasa, u sekinlaşadi va yangilana olmaydi.")
+            } else if free + all >= goal.want {
+                p.answer = tr("\(want) siğadi, lekin Macʼga kam qoladi")
+                p.detail = tr("Keyin \(Format.size(free + all - goal.want)) qoladi, Macʼning öziga esa \(own) kerak.")
+            } else {
+                p.answer = tr("Hozirça \(Format.size(free + all)) çiqadi, \(want) emas")
+                p.detail = tr("Qolganini disk xaritasidan özingiz tanlaysiz.")
+            }
         } else {
             p.answer = safe > 0 ? tr("\(Format.size(safe)) bemalol böşaydi") : look > 0 ? tr("\(Format.size(look)) böşaşi mumkin") : tr("Ortiqça narsa topmadim")
             p.detail = safe > 0 && look > 0 ? tr("Yana \(Format.size(look)) bor, uni özingiz körib çiqasiz.") : ""
         }
         if let behind { p.detail += (p.detail.isEmpty ? "" : " ") + tr("\(behind.name)ʼni yopsangiz, yana \(Format.size(behind.size)) çiqadi.") }
         if !self.safe.isEmpty { p.steps.append(clean(0, tr("Bemalol tozalasa böladi"), tr("Ilovalar özi qayta yaratadi yoki serverda turibdi."), self.safe)) }
-        if !self.look.isEmpty { p.steps.append(clean(1, tr("Özingiz körib çiqing"), tr("Uzoq oçilmagan. Keraklisini belgilamang."), self.look)) }
+        // A few decisions stand each for itself, with what speaks for it. More than that is a list.
+        if goal != nil, (1...4).contains(choices.count) {
+            for c in choices { p.steps.append(clean(p.steps.count, c.items[0].fullName, Self.why(c), c.items)) }
+        } else if !self.look.isEmpty {
+            p.steps.append(clean(p.steps.count, tr("Özingiz körib çiqing"), tr("Uzoq oçilmagan. Keraklisini belgilamang."), self.look))
+        }
+        if !others.isEmpty { p.steps.append(Self.instead(p.steps.count, others)) }
+    }
+    static func instead(_ id: Int, _ items: [CleanItem]) -> Plan.Step { .init(id: id, kind: .clean(items), title: tr("Örniga şulardan tanlasa ham böladi"), isExtra: true) }
+    /// What speaks for letting it go, or what to think of before.
+    private static func why(_ c: Choice) -> String {
+        if c.items[0].isTakeout { return tr("Googleʼdan yuklab olingan nusxa. Asli hisobingizda turgan bölsa, ortiqça.") }
+        if c.reason == .halfYear || c.reason == .month { return tr("Maʼlumotlari bilan ketadi, ilovani keyin qayta örnatsa böladi.") }
+        return c.reason.map { $0.why.text + "." } ?? tr("Katta va ançadan beri oçilmagan. Kerakmi, özingiz bilasiz.")
     }
 
     private func judge(_ p: inout Plan, _ j: Judgement, _ called: String, _ size: Int64) {

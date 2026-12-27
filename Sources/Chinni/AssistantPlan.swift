@@ -13,8 +13,9 @@ struct PlanView: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(a.asked).font(.ui(.body)).foregroundStyle(.soft).lineLimit(1).truncationMode(.tail)
-                    Text(plan?.answer ?? "").display(plan?.isOwn == true ? .medium : .small).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    Text(plan?.answer ?? "").display(plan?.isOwn == true || plan?.detail.isEmpty == false ? .medium : .small).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                     if let detail = plan?.detail, !detail.isEmpty { Text(detail).font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
+                    if let goal = plan?.goal { RoomLine(goal: goal, free: app.disk?.free ?? 0, picked: model.selectedSize, offered: offered(plan)).padding(.top, 13) }
                 }
                 .frame(maxWidth: 640, alignment: .leading)
                 .padding(.horizontal, 20)
@@ -25,8 +26,9 @@ struct PlanView: View {
                         VStack(spacing: 0) {
                             ForEach(plan.steps) { step in
                                 StepRow(model: model, step: step)
-                                if step.id != plan.steps.last?.id { Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.horizontal, 20) }
+                                if step.id != plan.steps.last?.id || plan.eater != nil { Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.horizontal, 20) }
                             }
+                            if let eater = plan.eater { EaterRow(eater: eater).padding(.horizontal, 8).padding(.vertical, 4) }
                             if plan.ignored > 0 {
                                 Text(tr("Reja röyxatda yöq \(plan.ignored) ta narsani ham tilga oldi. Cubeam ularni olib taşladi."))
                                     .font(.ui(.note)).foregroundStyle(.soft).padding(.horizontal, 20).padding(.vertical, 12)
@@ -45,40 +47,96 @@ struct PlanView: View {
             .padding(.bottom, hasItems ? at.size.height - at.button + 40 : at.size.height - at.button - 18)
             .position(x: (at.size.width + list.left - list.right) / 2, y: at.size.height / 2)
             if hasItems {
-                if let goal = plan?.goal { GoalMeter(goal: goal, free: app.disk?.free ?? 0, picked: model.selectedSize).frame(width: 228).position(x: at.small.x, y: at.small.y + 156) }
                 CleanFoot(model: model, at: at, isForGood: plan?.isForGood ?? false, confirm: confirm)
             }
         }
         .frame(width: at.size.width, height: at.size.height)
     }
+
+    /// Everything the plan proposes and that is still there, ticked or not.
+    private func offered(_ plan: Plan?) -> Int64 {
+        let here = Set(model.items.map(\.id))
+        return Finding.sum((plan?.steps ?? []).filter { !$0.isExtra }.flatMap(\.items).filter { here.contains($0.id) })
+    }
 }
 
-/// Free room now, the room the ticked rows would add, and the mark to reach.
-private struct GoalMeter: View {
-    let goal: Int64, free: Int64, picked: Int64
+/// What will be free in the end, in two shares: what they are about to fill, and what the Mac keeps for itself. It fills with every tick,
+/// and a pale trace shows how far the whole plan would reach.
+struct RoomLine: View {
+    let goal: RoomGoal, free: Int64
+    var picked: Int64 = 0, offered: Int64 = 0
 
     var body: some View {
-        let isEnough = free + picked >= goal
-        VStack(spacing: 8) {
-            Text(isEnough ? tr("Maqsadga yetadi") : tr("Yana \(Format.size(goal - free - picked)) kerak"))
-                .font(.ui(.strong, .semibold, digits: true)).foregroundStyle(isEnough ? CubeInk.mark : CubeInk.strong)
+        let isEnough = goal.isMet(free, adding: picked), then = free + picked
+        VStack(spacing: 9) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(tr("Hozir \(Format.size(free)) böş")).font(.ui(.body, digits: true)).foregroundStyle(.soft)
+                Spacer(minLength: 12)
+                if picked > 0 || isEnough {
+                    if isEnough { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(CubeInk.mark) }
+                    Text(picked > 0 ? tr("\(Format.size(then)) böladi") : tr("Yetadi")).font(.ui(.strong, .semibold, digits: true)).foregroundStyle(isEnough ? CubeInk.mark : CubeInk.strong)
+                }
+                if !isEnough { Text(tr("yana \(Format.size(goal.whole - then)) kerak")).font(.ui(.body, digits: true)).foregroundStyle(.soft) }
+            }
             GeometryReader { geo in
-                let whole = geo.size.width, now = whole * min(1, Double(free) / Double(max(1, goal))), more = whole * min(1, Double(free + picked) / Double(max(1, goal)))
-                ZStack(alignment: .leading) {
-                    Capsule().fill(CubeInk.soft).opacity(0.22)
-                    Capsule().fill(CubeInk.mark).opacity(0.45).frame(width: max(6, more))
-                    Capsule().fill(CubeInk.mark).frame(width: max(6, now))
+                let gap: CGFloat = goal.want > 0 && goal.reserve > 0 ? 4 : 0, room = geo.size.width - gap, first = room * share(goal.want)
+                HStack(spacing: gap) {
+                    if goal.want > 0 { part(first, from: 0, goal.want) }
+                    if goal.reserve > 0 { part(room - first, from: goal.want, goal.reserve) }
                 }
             }
-            .frame(height: 6)
-            Text(tr("Hozir \(Format.size(free)) böş, maqsad \(Format.size(goal))")).font(.ui(.note, digits: true)).foregroundStyle(.soft)
+            .frame(height: 12)
+            HStack(spacing: 12) {
+                if goal.want > 0 { legend(tr("Sizga"), goal.want) }
+                Spacer(minLength: 0)
+                if goal.reserve > 0 { legend(tr("Macʼning öziga"), goal.reserve) }
+            }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
         .contentTransition(.numericText())
-        .animation(.spring(duration: 0.5), value: picked)
-        .animation(.spring(duration: 0.5), value: free)
+        .animation(.spring(duration: 0.6, bounce: 0.08), value: picked)
+        .animation(.spring(duration: 0.6, bounce: 0.08), value: free)
         .accessibilityElement(children: .combine)
+    }
+
+    private func share(_ b: Int64) -> CGFloat { CGFloat(Double(b) / Double(max(1, goal.whole))) }
+    private func part(_ width: CGFloat, from start: Int64, _ size: Int64) -> some View {
+        func filled(_ to: Int64) -> CGFloat { width * CGFloat(min(1, max(0, Double(to - start) / Double(max(1, size))))) }
+        // Within a hair of the goal it is reached, and then it looks reached.
+        func reached(_ more: Int64) -> CGFloat { goal.isMet(free, adding: more) ? width : filled(free + more) }
+        return ZStack(alignment: .leading) {
+            Rectangle().fill(CubeInk.soft).opacity(0.2)
+            Rectangle().fill(CubeInk.mark).opacity(0.16).frame(width: reached(max(offered, picked)))
+            Rectangle().fill(CubeInk.mark).opacity(0.55).frame(width: reached(picked))
+            Rectangle().fill(CubeInk.mark).frame(width: filled(free))
+        }
+        .frame(width: max(0, width))
+        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+    }
+    private func legend(_ whose: String, _ size: Int64) -> some View {
+        HStack(spacing: 5) {
+            Text(whose).foregroundStyle(.soft)
+            Text(Format.size(size)).fontWeight(.semibold)
+        }
+        .font(.ui(.note, digits: true)).fixedSize()
+    }
+}
+
+/// Room that is opened today is full again soon while this goes on.
+private struct EaterRow: View {
+    let eater: Plan.Bar
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        HStack(alignment: .center, spacing: 13) {
+            Image(systemName: "chart.line.uptrend.xyaxis").font(.system(size: 13, weight: .medium)).foregroundStyle(.soft).frame(width: 19)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(tr("Joyni eng köp «\(eater.name)» olyapti")).font(.ui(.strong, .semibold)).lineLimit(2)
+                Text(tr("Oxirgi 7 kunda \(eater.figure). Töxtatilmasa, joy yana tugaydi.")).font(.ui(.note, digits: true)).foregroundStyle(.soft)
+            }
+            Spacer(minLength: 12)
+            Button(tr("Tarixni köriş")) { app.open(.history) }.buttonStyle(QuietButtonStyle())
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
     }
 }
 
@@ -101,7 +159,7 @@ private struct StepRow: View {
         self.step = step
         // Whatever needs the person's own eyes is laid open from the start.
         let look = step.items.count { $0.verdict == .review }
-        _isOpen = State(initialValue: look > 0 && look <= 8 && step.items.count > 1)
+        _isOpen = State(initialValue: !step.isExtra && look > 0 && look <= 8 && step.items.count > 1)
     }
 
     private var units: [Unit] {
@@ -148,7 +206,7 @@ private struct StepRow: View {
         .accessibilityAddTraits(on > 0 ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { flip(quick) }
         if units.count == 1, case .item(let only) = units[0] {
-            ItemName(item: only)
+            ItemName(item: only, isNamed: step.title == only.fullName)
         } else if isOpen {
             ForEach(units) { u in
                 switch u {
@@ -197,9 +255,11 @@ private struct StepRow: View {
 /// For a step about a single thing: its real name, which the AI never saw if it is a file.
 private struct ItemName: View {
     let item: CleanItem
+    /// The step is called by it already.
+    let isNamed: Bool
     var body: some View {
         HStack(spacing: 8) {
-            Text(item.fullName).font(.ui(.note, .medium)).lineLimit(1).truncationMode(.middle)
+            if !isNamed { Text(item.fullName).font(.ui(.note, .medium)).lineLimit(1).truncationMode(.middle) }
             NoteLine(item: item)
             Spacer(minLength: 8)
             if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(.note)).foregroundStyle(.soft).fixedSize() }
@@ -308,13 +368,15 @@ struct AnswerView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer(minLength: 20)
                 Text(a.asked).font(.ui(.strong)).foregroundStyle(.soft).lineLimit(2)
-                // The AI answers in a sentence or two; that is no headline.
-                Text(plan.answer).display(plan.isOwn ? .large : .medium).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                // An answer without a headline is a sentence or two, and that is none.
+                Text(plan.answer).display(plan.isOwn || !plan.detail.isEmpty ? .large : .medium).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                     .accessibilityAddTraits(.isHeader).padding(.top, 8)
                 if !plan.detail.isEmpty {
                     Text(plan.detail).font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.top, 10)
                 }
+                if let goal = plan.goal { RoomLine(goal: goal, free: app.disk?.free ?? 0).frame(maxWidth: 440).padding(.top, 22) }
                 if !plan.bars.isEmpty { Bars(title: plan.barsTitle, bars: plan.bars).padding(.top, 22) }
+                if let eater = plan.eater { EaterRow(eater: eater).padding(.horizontal, -12).frame(maxWidth: 480).padding(.top, 14) }
                 if plan.isOwn {
                     if let step = plan.steps.first { MainAct(step: step).padding(.top, 24) }
                     else if asks { Button(a.askLabel) { a.askAI() }.buttonStyle(CubeButtonStyle()).padding(.top, 24) }
