@@ -88,12 +88,13 @@ public struct FinishedJudge: Sendable {
             return WorktreeScanner.isAgentMade(url) && SafetyGuard.isInside(url, workspace.home) && FileManager.default.fileExists(atPath: w.path)
         }
         guard !listed.isEmpty else { return [] }
-        let names = listed.map { branches(of: $0, in: repository) }
+        let sent = Sent(repository, git: git), names = listed.map { branches(of: $0, sent, in: repository) }
         let settled = known.filter { $0.state == .merged }
         var pulls = known, missing = Set(names.indices.filter { i in !settled.contains { $0.head == listed[i].head } }.flatMap { names[$0] })
         if asks, let github, !missing.isEmpty {
             missing.subtract(settled.filter { p in listed.contains { $0.head == p.head } }.map(\.branch))
-            let new = try github.pulls(of: missing, heads: Set(listed.map(\.head)), in: repository, git: git)
+            // Most of them were never sent anywhere, and GitHub is not asked about each of those by name.
+            let new = try github.pulls(of: missing, sent: sent.names.union(known.map(\.branch)), heads: Set(listed.map(\.head)), in: repository, git: git)
             pulls = known.filter { !missing.contains($0.branch) } + new
         }
         let isAlone = !asks || github == nil, trunk = isAlone ? self.trunk(of: repository) : nil
@@ -117,12 +118,25 @@ public struct FinishedJudge: Sendable {
         ["refs/remotes/origin/HEAD", "refs/remotes/origin/main", "refs/remotes/origin/master"].first { (try? git.run(["rev-parse", "-q", "--verify", $0], in: repository)) != nil }
     }
 
+    /// What git remembers of the branches that were sent: those the server had at the last look, and under which name each goes there.
+    private struct Sent {
+        var names: Set<String>, targets: [String: String] = [:]
+        init(_ repository: URL, git: Git) {
+            names = Set(((try? git.run(["for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes"], in: repository)) ?? "").split(separator: "\n").map(String.init))
+            for line in ((try? git.run(["config", "--get-regexp", "^branch\\..*\\.merge$"], in: repository)) ?? "").split(separator: "\n") {
+                let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+                guard parts.count == 2, parts[1].hasPrefix("refs/heads/") else { continue }
+                targets[String(parts[0].dropFirst(7).dropLast(6))] = String(parts[1].dropFirst(11))
+            }
+            names.formUnion(targets.values)
+        }
+    }
     /// The names its commits may have on GitHub. An agent may push under another one, or work without any.
-    private func branches(of w: Git.Listed, in repository: URL) -> Set<String> {
+    private func branches(of w: Git.Listed, _ sent: Sent, in repository: URL) -> Set<String> {
         var out = Set<String>()
         if let b = w.branch {
             out.insert(b)
-            if let up = try? git.run(["config", "branch.\(b).merge"], in: repository).trimmingCharacters(in: .whitespacesAndNewlines), up.hasPrefix("refs/heads/") { out.insert(String(up.dropFirst(11))) }
+            if let target = sent.targets[b] { out.insert(target) }
         } else {
             let there = (try? git.run(["for-each-ref", "--points-at", w.head, "--format=%(refname:lstrip=3)", "refs/remotes"], in: repository)) ?? ""
             out.formUnion(there.split(separator: "\n").map(String.init))

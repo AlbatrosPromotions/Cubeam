@@ -39,13 +39,13 @@ public struct GitHub: Sendable {
         return env
     }
 
-    /// The last hundred of a project, and one question more for each branch that is not among them.
+    /// The last hundred of a project, and one question more for each branch that went to the server and is not among them.
     /// Throws when GitHub did not answer: not knowing is never the same as "there is none".
-    func pulls(of branches: Set<String>, heads: Set<String> = [], in repository: URL, git: Git) throws -> [Pull] {
+    func pulls(of branches: Set<String>, sent: Set<String>, heads: Set<String> = [], in repository: URL, git: Git) throws -> [Pull] {
         guard !branches.isEmpty else { return [] }
         let place = try self.place(of: repository, git: git)
-        var found = branches.count > 3 ? try ask(["--limit", "100"], place, repository) : []
-        for b in branches.subtracting(found.map(\.branch)).sorted().prefix(40) { found += try ask(["--head", b, "--limit", "10"], place, repository) }
+        var found = branches.count > 2 || !branches.isSubset(of: sent) ? try ask(["--limit", "100"], place, repository) : []
+        for b in branches.intersection(sent).subtracting(found.map(\.branch)).sorted().prefix(40) { found += try ask(["--head", b, "--limit", "10"], place, repository) }
         return found.filter { branches.contains($0.branch) || heads.contains($0.head) }
     }
 

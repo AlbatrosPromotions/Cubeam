@@ -413,7 +413,8 @@ extension Sandbox {
     }
 
     @Test func onlyWhatMovesABranchIsHeard() {
-        #expect(["/p/.git", "/p/.git/", "/p/.git/refs/heads/", "/p/.git/refs/remotes/origin", "/p/.git/worktrees/a", "/p/.git/logs/refs/remotes"].allSatisfy(RepoEvents.matters))
-        #expect(!RepoEvents.matters("/p/.git/objects/ab") && !RepoEvents.matters("/p/src"))
+        #expect(["/p/.git", "/p/.git/worktrees/a", "/p/.git/worktrees/a/HEAD", "/p/.git/worktrees/a/logs/HEAD"].allSatisfy { RepoEvents.kind($0) == .local })
+        #expect(["/p/.git/refs/remotes/origin/b", "/p/.git/logs/refs/remotes/origin/b", "/p/.git/packed-refs"].allSatisfy { RepoEvents.kind($0) == .server })
+        #expect(["/p/.git/objects/ab", "/p/.git/worktrees/a/index", "/p/.git/worktrees/a/HEAD.lock", "/p/.git/refs/heads/b", "/p/src"].allSatisfy { RepoEvents.kind($0) == nil })
     }
 }

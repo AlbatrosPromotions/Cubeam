@@ -43,19 +43,39 @@ enum FinishedDebug {
                 case "undo": say("undo"); g.undo()
                 case "click": say("click on the icon"); g.bringBack()
                 case "sh": say("$ " + step.dropFirst().joined(separator: " ")); _ = OwnName.run("/bin/sh", ["-c", step.dropFirst().joined(separator: " ")], limit: 60)
-                case "watch": try? await Task.sleep(for: .seconds(number))
+                case "report": await report(store)
+                case "watch":
+                    let end = Date.now.addingTimeInterval(number)
+                    while Date.now < end { try? await Task.sleep(for: .seconds(min(300, max(1, end.timeIntervalSinceNow)))); spent() }
                 default: say("? \(step[0])")
                 }
             }
             ticking.cancel()
-            var own = rusage(), children = rusage()
-            getrusage(RUSAGE_SELF, &own); getrusage(RUSAGE_CHILDREN, &children)
-            func seconds(_ r: rusage) -> Double { Double(r.ru_utime.tv_sec + r.ru_stime.tv_sec) + Double(r.ru_utime.tv_usec + r.ru_stime.tv_usec) / 1e6 }
-            say(String(format: "processor: %.1f s here, %.1f s in the main program and git", seconds(own), seconds(children)))
+            spent()
             exit(0)
         }
         RunLoop.main.run()
         exit(0)
+    }
+
+    private static func spent() {
+        var own = rusage(), children = rusage()
+        getrusage(RUSAGE_SELF, &own); getrusage(RUSAGE_CHILDREN, &children)
+        func seconds(_ r: rusage) -> Double { Double(r.ru_utime.tv_sec + r.ru_stime.tv_sec) + Double(r.ru_utime.tv_usec + r.ru_stime.tv_usec) / 1e6 }
+        say(String(format: "processor: %.1f s here, %.1f s in the main program and git; memory %d MB here, at most %d MB there", seconds(own), seconds(children), own.ru_maxrss >> 20, children.ru_maxrss >> 20))
+    }
+    /// What is there and what each of the three ways would do with it. Nothing is erased, and names stay on this Mac.
+    @MainActor private static func report(_ store: FinishedStore) async {
+        guard let look: FinishedDesk.Look = await FinishedWords.ask(.look, store.repositories) else { return say("no answer") }
+        say("\(store.repositories.count) projects, \(look.pulls.count) with worktrees of agents, \(look.silent.count) not known to GitHub; \(look.works.count) worktrees")
+        let judged: [FinishedWork] = await FinishedWords.ask(.judge, look.works, limit: 1800) ?? []
+        for w in judged.sorted(by: { ($0.repository, $0.name) < ($1.repository, $1.name) }) {
+            say("  \(URL(filePath: w.repository).lastPathComponent)/\(w.name): \(w.stage.map { "\($0)" } ?? "not sent") PR \(w.pull.map { "\($0.number)" } ?? "-"), stays: \(w.stay.map { "\($0)" } ?? "-"), quiet \(Int(w.quiet(at: .now) / 60)) min, only here \(w.onlyHere.count) (\(Format.size(w.onlyHere.reduce(0) { $0 + $1.size })))")
+        }
+        for way in [FinishedWay.listed, .asked, .merged] { say("\(way): \(judged.filter { way.allows($0) && (way != .merged || $0.stage == .merged) }.count)") }
+        guard let o: RoomOffer = await FinishedWords.ask(.room, FinishedWords.Room(works: look.works, goal: 500_000_000_000), limit: 1800) else { return }
+        say("offer: \(o.works.count) worktrees, \(Format.size(o.sizes.freed(Set(o.works.map(\.path))))) (each alone \(Format.size(o.sizes.own.values.reduce(0, +)))), caches \(Format.size(o.cacheBytes)) [\(FinishedText.names(o.caches))]")
+        for w in o.unfinished { say("  left alone: \(w.name) \(Format.size(w.size ?? 0)), \(FinishedText.why(w))") }
     }
 
     private static func kind(_ s: FinishedGuard.Scene?) -> String {
@@ -102,11 +122,11 @@ enum FinishedDebug {
         let scenes: [(String, FinishedGuard.Scene, Bool)] = [
             ("joy-1", .room(.low, free: gb(13), low), false), ("joy-2-royxat", .room(.low, free: gb(13), low), true), ("joy-3-kesh", .room(.low, free: gb(13), short), true),
             ("joy-4-tez", .room(.fast(lost: gb(6)), free: gb(19), low), false), ("joy-5-tang", .room(.tight, free: gb(4.6), offer(three, shared: 0.9, cache: 7.5)), false),
-            ("joy-6-keyin", .done(made), false), ("joy-7-uşlangan", .done(held), false),
-            ("pr-1", .ask([work("login-fix", 128, .sent, 3.6)]), false), ("pr-2-uçta", .ask(three), false), ("pr-3-merge", .ask([three[0]]), false), ("pr-4-fayl", .onlyHere(alone), false),
+            ("joy-6-keyin", .done(made), false), ("joy-7-held", .done(held), false),
+            ("pr-1", .ask([work("login-fix", 128, .sent, 3.6)]), false), ("pr-2-three", .ask(three), false), ("pr-3-merge", .ask([three[0]]), false), ("pr-4-fayl", .onlyHere(alone), false),
             ("pr-5-band", .busy(isBack: false), false), ("pr-6-qaytdi", .back(["login-fix"]), false), ("pr-7-uzun", .ask([work("zealous-hopper-81adc9-mobile-onboarding", 128, .sent, 3.6)]), false)]
-        for look in ["yoruğ", "qoronği"] {
-            let appearance = NSAppearance(named: look == "yoruğ" ? .aqua : .darkAqua)!, ground = look == "yoruğ" ? Color(hex: 0xa2bbe8) : Color(hex: 0x26355a)
+        for look in ["light", "dark"] {
+            let appearance = NSAppearance(named: look == "light" ? .aqua : .darkAqua)!, ground = look == "light" ? Color(hex: 0xa2bbe8) : Color(hex: 0x26355a)
             func shoot(_ name: String, _ view: some View, _ width: CGFloat) {
                 let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 900), styleMask: [.borderless], backing: .buffered, defer: true)
                 window.appearance = appearance
@@ -130,7 +150,7 @@ enum FinishedDebug {
             let app = AppModel()
             let list = [gone("login-fix", "shop-api", 3.6, 0), gone("search-filter", "shop-api", 2.3, 0), gone("dark-theme", "shop-api", 1.4, 0, back: true), gone("onboarding", "mobile-app", 2.6, 1), gone("price-table", "landing", 4.8, 4)]
             let pages: [(String, (FinishedChoice) -> Void)] = [
-                ("sozlama-1-öçiq", { $0.pretend(isOn: false, asks: false, merged: false, limit: 15, always: [], gone: [], link: .ready) }),
+                ("sozlama-1-off", { $0.pretend(isOn: false, asks: false, merged: false, limit: 15, always: [], gone: [], link: .ready) }),
                 ("sozlama-2-yoqildi", { $0.pretend(isOn: true, asks: false, merged: false, limit: 15, always: [], gone: [], link: .ready) }),
                 ("sozlama-3-hammasi", { $0.pretend(isOn: true, asks: true, merged: true, limit: 20, always: ["/x/shop-api", "/x/landing"], gone: list, link: .ready) }),
                 ("sozlama-4-gh", { $0.pretend(isOn: true, asks: true, merged: false, limit: 15, always: [], gone: [], link: .missing) })]
@@ -144,9 +164,9 @@ enum FinishedDebug {
             let projects = [many("shop-api", 7, .merged, 18.4), many("mobile-app", 4, .sent, 10.2), many("landing", 1, .merged, 2.8)], all = projects.flatMap(\.works)
             choice.pretend(isOn: true, asks: false, merged: false, limit: 15, always: [], gone: list, link: .ready,
                            pile: .init(projects: projects, sizes: TogetherSize(own: Dictionary(uniqueKeysWithValues: all.map { ($0.path, $0.size!) })), chosen: Set(projects.map(\.path)), unfinished: 5))
-            shoot("birinçi", PileSheet().environment(choice).background(.dialog), 520)
-            shoot("öçirilganlar", GoneSheet().environment(choice).background(.dialog), 520)
-            shoot("ulaş", ConnectingGitHub(link: .missing).background(.dialog), 340)
+            shoot("first", PileSheet().environment(choice).background(.dialog), 520)
+            shoot("gone", GoneSheet().environment(choice).background(.dialog), 520)
+            shoot("github", ConnectingGitHub(link: .missing).background(.dialog), 340)
         }
         exit(0)
     }

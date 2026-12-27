@@ -112,9 +112,13 @@ final class FinishedGuard {
         works = works.filter { all.contains($0.value.repository) }
         events = RepoEvents(all) { [weak self] hit in Task { @MainActor in self?.heard(hit) } }
     }
-    private func heard(_ hit: Set<String>) {
-        for r in hit { paces[r] = 0; next[r] = .now }
+    private func heard(_ hit: [String: RepoEvents.Kind]) {
+        for (r, kind) in hit {
+            // A commit alone changes nothing on GitHub, and an agent makes many of them.
+            if kind == .server { paces[r] = 0; next[r] = .now } else { next[r] = min(next[r] ?? .distantFuture, .now + 20) }
+        }
         look(.now)
+        schedule()
     }
 
     /// A pull request leaves no trace on this Mac, so after a push GitHub is asked a few times, further apart each time.
@@ -187,7 +191,9 @@ final class FinishedGuard {
                 }
                 // Soon again while an agent is about to finish; later when something in it has to change first.
                 let tries = d.tries + 1, soon = min(300, 8 * pow(1.7, Double(tries)))
-                let wait: Double = w.isFinished ? (d.way == .asked ? max(5, 121 - w.quiet(at: now)) : max(60, d.way.quietTime - w.quiet(at: now))) : w.stay == .working && d.way == .asked ? soon : 600
+                let quiet = d.way == .asked ? 121 : d.way.quietTime
+                // Quiet long enough and still not allowed: a file of its own, or a program inside. Going through all the files again is dear.
+                let wait: Double = w.stay == .working && d.way == .asked ? soon : !w.isFinished ? 600 : w.quiet(at: now) < quiet ? max(5, quiet - w.quiet(at: now)) : w.onlyHere.isEmpty ? 600 : 21_600
                 due[w.path] = (now.addingTimeInterval(wait), d.way, tries)
             }
             if !questions.isEmpty { ask(questions) }
