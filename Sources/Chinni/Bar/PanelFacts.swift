@@ -4,7 +4,8 @@ import SwiftUI
 
 /// What the line at the top says, and which page it is about.
 struct PanelSay: Equatable {
-    var title: String, page: BarModel.Page?
+    var title: String
+    var page: BarModel.Page? = nil
     /// Somebody is waiting for this right now, so it does not wait for its turn.
     var isUrgent = false
 }
@@ -134,7 +135,7 @@ extension BarModel {
 
     /// Everything that can be joined or has a charge, those that are here first.
     var gear: [Gadget] {
-        let all = gadgets.filter { $0.kind != .disk && ($0.isConnected ? $0.charge != nil || $0.canJoin : true) }.sorted { ($0.isConnected ? 0 : 1, Self.rank($0)) < ($1.isConnected ? 0 : 1, Self.rank($1)) }
+        let all = gadgets.filter { $0.kind != .disk && ($0.isConnected ? $0.charge != nil || $0.canJoin : true) }.sorted { (Self.rank($0), $0.id) < (Self.rank($1), $1.id) }
         return all.filter(\.isConnected) + all.filter { !$0.isConnected }.prefix(3)
     }
 
@@ -146,7 +147,7 @@ extension BarModel {
         out += all.sorted { Self.rank($0) < Self.rank($1) }.prefix(3 - out.count).map { g in PanelCharge(id: g.id, name: g.name, signs: DeviceSigns.of(g), charge: g.isConnected ? g.charge : nil, isLow: g.isConnected && g.isLow) }
         return out
     }
-    static func rank(_ g: Gadget) -> (Int, String) { ([.headphones: 0, .mouse: 1, .trackpad: 2, .keyboard: 3, .phone: 4][g.kind] ?? 5, g.id) }
+    static func rank(_ g: Gadget) -> Int { [.headphones: 0, .mouse: 1, .trackpad: 2, .keyboard: 3, .phone: 4][g.kind] ?? 5 }
 
     // MARK: Projects
 
@@ -167,7 +168,7 @@ extension BarModel {
                 out[i].servers.append(l)
             } else { out.append(PanelProject(id: "servers:" + (l.project ?? l.id), name: l.project ?? BarText.name(l), memory: l.memory, servers: [l], heads: [l.process], isShared: l.project == nil, hasDatabase: l.tool == .database)) }
         }
-        return out.filter { p in !p.heads.contains(where: closing.contains) }.sorted { ($0.isShared ? 1 : 0, -$0.memory, $0.id) < ($1.isShared ? 1 : 0, -$1.memory, $1.id) }
+        return out.filter { p in !p.heads.contains { closing.contains($0) } }.sorted { ($0.isShared ? 1 : 0, -$0.memory, $0.id) < ($1.isShared ? 1 : 0, -$1.memory, $1.id) }
     }
 
     // MARK: The internet

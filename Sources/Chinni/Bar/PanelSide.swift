@@ -64,14 +64,14 @@ struct SideBoxes<Content: View>: View {
 }
 
 /// An app at work, with the cross that closes it. Those of macOS and of projects have none.
-struct AppRow: View {
+struct BusyRow: View {
     let program: Program, value: String
     var number = 0.0, sub = "", height: CGFloat = 34
     @Environment(BarModel.self) private var model
     var body: some View {
         let now = model.running(program), name = BarText.name(program)
         PanelRow(id: "app-\(program.id.pid)", name: name, value: value, number: number, sub: sub, ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), height: height,
-                 stop: tr("\(name)ʼni yopiş"), run: now.map { p in { model.quit(p) } }) { ProgramIcon(program: program, size: 20) }
+                 stop: tr("\(name)ʼni yopiş"), run: now.map { p in { @MainActor in model.quit(p) } }) { ProgramIcon(program: program, size: 20) }
     }
 }
 
@@ -94,10 +94,10 @@ struct ProcessorPage: View {
         PastLine().frame(width: 280, height: 124).padding(.top, 12)
         HStack { Text(model.stretch == .minutes ? tr("5 daqiqa oldin") : BarText.time(model.now.addingTimeInterval(-3600))); Spacer(); Text(tr("hozir")) }.font(.panelText).paint(.soft).line().padding(.top, 5).padding(.bottom, 7)
         if let past = model.past, model.pin != nil {
-            ForEach(past.busiest { $0.isSystem ? 0 : $0.cpu }.prefix(5)) { p in AppRow(program: p, value: BarText.percent(p.cpu / Measure.cores)) }
+            ForEach(past.busiest { $0.isSystem ? 0 : $0.cpu }.prefix(5)) { p in BusyRow(program: p, value: BarText.percent(p.cpu / Measure.cores)) }
             own(past.programs.filter(\.isSystem).reduce(0) { $0 + $1.cpu } / Measure.cores * 100)
         } else {
-            ForEach(model.ordered) { p in let v = model.live.loads[p.id] ?? 0; AppRow(program: p, value: "\(Int(v.rounded()))%", number: v) }
+            ForEach(model.ordered) { p in let v = model.live.loads[p.id] ?? 0; BusyRow(program: p, value: "\(Int(v.rounded()))%", number: v) }
             own(model.vitals?.programs.filter(\.isSystem).reduce(0) { $0 + (model.live.loads[$1.id] ?? 0) } ?? 0)
         }
         SideRule()
@@ -177,7 +177,7 @@ struct HourLine: View {
     let strip: Strip?, mark: Second?
     @Environment(BarModel.self) private var model
     @Environment(\.self) private var environment
-    static let top = 28.0
+    nonisolated static let top = 28.0
     var body: some View {
         let icons = icons
         ZStack(alignment: .topLeading) {
@@ -239,7 +239,7 @@ struct MemoryPage: View {
         SideNote(tr("Jami \(Int((Measure.room / 1_073_741_824).rounded())) \(BarText.gb)")).padding(.bottom, 8)
         ForEach(model.ordered) { p in
             let v = model.live.sizes[p.id] ?? 0
-            AppRow(program: p, value: "\(BarText.tenths(v)) \(BarText.gb)", number: v, sub: model.story(p), height: 42)
+            BusyRow(program: p, value: "\(BarText.tenths(v)) \(BarText.gb)", number: v, sub: model.story(p), height: 42)
         }
         SideRule()
         PanelFact(name: "Swap", value: "\(BarText.tenths(model.live.swap)) \(BarText.gb)", number: model.live.swap) {
@@ -298,7 +298,7 @@ struct DiskPage: View {
         if model.week.count > 1 || !model.growers.isEmpty {
             SidePart(title: tr("Şu hafta qöşildi"))
             if model.week.count > 1 { WeekLine().padding(.top, 2).padding(.bottom, 6) }
-            ForEach(model.growers.prefix(3)) { g in PanelRow(id: "grower-\(g.id)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net)) { OwnerIcon(owner: g.owner) } }
+            ForEach(model.growers.prefix(3)) { g in PanelRow(id: "grower-\(g.id)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net)) { OwnerSign(owner: g.owner) } }
         }
         SideRule()
         ForEach(model.gadgets.filter { $0.kind == .disk }) { g in
@@ -351,11 +351,11 @@ struct WeekLine: View {
     }
 }
 /// Who a part of the disk belongs to.
-struct OwnerIcon: View {
+struct OwnerSign: View {
     let owner: DiskOwner
     var body: some View {
         if case .program(let name) = owner {
-            let known: [String: [String]] = ["Claude": Tool.claude.apps, "VS Code": ["com.microsoft.VSCode"], "Xcode": Tool.xcode.apps, "Docker": Tool.docker.apps]
+            let known: [String: [String]] = ["Claude": Tool.claude.picture.ids, "VS Code": ["com.microsoft.VSCode"], "Xcode": Tool.xcode.picture.ids, "Docker": Tool.docker.picture.ids]
             AppPicture(source: PictureSource(bundles: ["/Applications/\(name).app", "/System/Applications/\(name).app", NSHomeDirectory() + "/Applications/\(name).app"], ids: known[name] ?? [], symbol: ""), size: 20) { sign("app.dashed") }
         } else { sign(BarText.symbol(owner)) }
     }
@@ -401,7 +401,7 @@ struct DevicesPage: View {
             SidePart(title: tr("Batareyani eng köp sarflayotgani"), value: model.vitals?.sensors.watts.map { "\(Int($0.rounded())) \(tr("W"))" } ?? "")
             ForEach(model.ordered.prefix(4)) { p in
                 let share = p.power / max(all, model.vitals?.sensors.watts ?? 0) * 100
-                AppRow(program: p, value: "\(Int(share.rounded()))%", number: share)
+                BusyRow(program: p, value: "\(Int(share.rounded()))%", number: share)
             }
         }
         if let c = model.slow?.health?.capacity {

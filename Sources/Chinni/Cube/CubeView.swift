@@ -281,5 +281,3 @@ final class CubeCanvas: CubeSurface {
         return body.isStanding && inside.isResting ? .still : isResting ? .breathing : .moving
     }
 }
-
-}

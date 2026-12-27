@@ -23,11 +23,13 @@ struct PanelRoot: View {
             Color.clear
             if let page = model.page {
                 PanelSide(page: page)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in model.reshaped?() }
                     .transition(isCalm ? .identity : .asymmetric(insertion: .opacity.combined(with: .offset(x: isSideLeft ? 6 : -6)), removal: .identity))
             }
         }
         .frame(width: PanelSize.side)
         .animation(.easeOut(duration: 0.2), value: model.page == nil)
+        .onChange(of: model.page == nil) { model.reshaped?() }
     }
 }
 
@@ -84,7 +86,7 @@ struct PanelHead: View {
             }
             .buttonStyle(.plain).disabled(s.page == nil)
             .animation(.default, value: s.title)
-            .place("say", corner: 8, run: s.page.map { p in { model.go(p) } })
+            .place("say", corner: 8, run: s.page.map { p in { @MainActor in model.go(p) } })
             .accessibilityAddTraits(.updatesFrequently)
             Button { BarControl.openMain("") } label: {
                 Image(nsImage: Self.own).resizable().interpolation(.high).frame(width: 36, height: 36)
@@ -440,7 +442,7 @@ struct ProjectsBlock: View {
             Caption(tr("Loyihalar")).at(14, 12)
             Text(all.isEmpty ? model.isWhole ? BarText.no : BarText.none : tr("\(all.count) ta")).font(.panelFigure(22)).tracking(-0.2).paint(.text).frame(height: 30).at(14, 30)
             VStack(alignment: .leading, spacing: 8) {
-                if sessions > 0 { line(tr("\(sessions) ta Claude")) { AppPicture(source: PictureSource(bundles: [], ids: Tool.claude.apps, symbol: Tool.claude.symbol), size: 18) { Sign(name: Tool.claude.symbol, box: 18) } } }
+                if sessions > 0 { line(tr("\(sessions) ta Claude")) { AppPicture(source: Tool.claude.picture, size: 18) { Sign(name: Tool.claude.picture.symbol, box: 18) } } }
                 if servers > 0 { line(tr("\(servers) ta server")) { Sign(name: "server.rack", box: 18) } }
             }
             .frame(height: 112, alignment: .bottomLeading).at(14, 13)

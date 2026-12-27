@@ -102,6 +102,8 @@ final class BarModel {
     /// The apps that were closed to free memory, and how much that gave.
     private(set) var relieved: (freed: Int64, apps: [Program])?
     private(set) var isRelieving = false
+    /// Asked to close a moment ago: their rows are gone already, and come back if they refuse.
+    private(set) var closing: Set<Running.ID> = []
     /// Somebody who has just taken much memory.
     private(set) var taker: (program: Program, bytes: Int64, at: Date)?
 
@@ -302,7 +304,7 @@ final class BarModel {
             Task { [weak self] in
                 let found = await Task.detached(priority: .utility) { let d = DiaryWork.keeper(in: .live).load(); return (FillWatch.growers(d), d.owners) }.value
                 self?.growers = found.0
-                self?.count(found.1.map { ($0.key, $0.value) })
+                self?.count(found.1)
             }
         }
         if page == .network { lookOutside() }
@@ -576,33 +578,25 @@ final class BarModel {
 
     func quit(_ p: Program) {
         guard p.canClose else { return }
-        let name = BarText.name(p), load = load, memory = vitals?.memory.used ?? 0
+        let name = BarText.name(p)
         hold(nil)
-        say(tr("\(name) yopilmoqda"), "", .busy)
+        closing.insert(p.id)
         Task {
+            defer { closing.remove(p.id) }
             #if DEBUG
             if isPretending {
                 try? await Task.sleep(for: .milliseconds(500))
                 if ProcessInfo.processInfo.environment["CHINNI_BAR_STUCK"] != nil { stuck(p); return }
                 pretend(without: [p.id])
-                tell(p, load: load, memory: memory)
                 return
             }
             #endif
             guard let app = send(away: p) else { say(tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi"), .trouble); return }
             for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
             guard app.isTerminated else { stuck(p); return }
-            say(tr("\(name) yopildi"), deeds: [reopen([p])], for: 14)
+            // The row that is gone says it all.
             await lookAgain()
-            if note?.title == tr("\(name) yopildi") { tell(p, load: load, memory: memory) }
         }
-    }
-    /// What closing it really changed, measured and never guessed.
-    private func tell(_ p: Program, load: Double, memory: Int64) {
-        settle(atOnce: true)
-        let freed = memory - (vitals?.memory.used ?? memory)
-        let line = load - self.load > 0.15 ? tr("Protsessor \(BarText.percent(load)) dan \(BarText.percent(self.load)) ga tuşdi") : freed > 50_000_000 ? tr("\(Format.memory(freed)) xotira böşadi") : ""
-        say(tr("\(BarText.name(p)) yopildi"), line, deeds: [reopen([p])], for: 14)
     }
     private func stuck(_ p: Program) {
         refused = p
@@ -696,20 +690,22 @@ final class BarModel {
     }
 
     private func end(_ ids: [Running.ID], _ name: String) async {
+        closing.formUnion(ids)
+        defer { closing.subtract(ids) }
         let done = name.isEmpty ? tr("Töxtadi") : tr("\(name) töxtatildi")
         #if DEBUG
-        if isPretending { pretend(without: ids); say(done); return }
+        if isPretending { pretend(without: ids); return }
         #endif
         let answers = await Task.detached { Stopper.ask(ids) }.value
         guard answers.contains(where: { $0 == .asked || $0 == .rested }) else {
-            answers.allSatisfy { $0 == .gone } ? say(done) : say(tr("Töxtamadi"), tr("macOS ruxsat bermadi"), .trouble)
+            if !answers.allSatisfy({ $0 == .gone }) { say(tr("Töxtamadi"), tr("macOS ruxsat bermadi"), .trouble) }
             return
         }
-        say(tr("Töxtatilmoqda"), name, .busy)
         for _ in 0..<12 {
             try? await Task.sleep(for: .milliseconds(250))
             if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value {
-                say(done, answers.contains(.rested) ? tr("Mac qayta yonganda avtomatik işga tuşadi") : "")
+                if answers.contains(.rested) { say(done, tr("Mac qayta yonganda avtomatik işga tuşadi")) }
+                await lookAgain()
                 return
             }
         }
@@ -763,6 +759,9 @@ final class BarModel {
         recorder.networks?.rename(id, to: name)
         readBook()
     }
+
+    /// The panel has another shape now.
+    @ObservationIgnored var reshaped: (() -> Void)?
 
     // MARK: The sentence at the top
 

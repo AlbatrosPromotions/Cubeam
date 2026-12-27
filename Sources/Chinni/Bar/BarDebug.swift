@@ -39,7 +39,7 @@ enum BarDebug {
         let panel = BarPanel(model: model)
         panel.level = .normal
         // All but its last point beyond the edge of the screens: nobody has to look at it, and `screencapture -l` still takes the whole of it.
-        panel.setFrameOrigin(NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - BarFrame.size.width + 1, y: 200))
+        panel.setFrameOrigin(NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - PanelSize.window.width + 1, y: 200))
         // The real pointer may be resting there and would light up a row in the picture.
         panel.ignoresMouseEvents = env["CHINNI_BAR_PLAY"] == nil
         panel.pretended = NSPoint(x: -100, y: -100)
@@ -54,10 +54,15 @@ enum BarDebug {
             for (i, stop) in tour.enumerated() {
                 if i > 0 { try? await Task.sleep(for: .seconds(4)) }
                 if stop.count > 1 { NSApp.appearance = NSAppearance(named: stop[1] == "dark" ? .darkAqua : .aqua) }
-                // A plus shows everything on that page.
-                let isAll = stop[0].hasSuffix("+"), page = BarModel.Page(rawValue: isAll ? String(stop[0].dropLast()) : stop[0])
-                model.go(page, all: isAll ? true : nil)
-                if stop.count > 2, stop[2] == "week" { model.stretch = .week }
+                model.go(BarModel.Page(rawValue: stop[0]))
+                if stop.count > 2 {
+                    switch stop[2] {
+                    case "hour": model.stretch = .hour
+                    case "days": model.calendar.show(.days)
+                    case "months": model.calendar.show(.months)
+                    default: break
+                    }
+                }
                 if tour.count > 1 { FileHandle.standardError.write(Data("tour \(stop.joined(separator: "-"))\n".utf8)) }
             }
             if let film = env["CHINNI_BAR_PLAY"] { await Hand(panel: panel, model: model).play(film) }
@@ -109,11 +114,11 @@ enum BarDebug {
             let spot = NSCursor.arrow.hotSpot
             // The hosting view counts from the top.
             arrow.setFrameOrigin(NSPoint(x: at.x - spot.x, y: at.y - spot.y))
-            panel.pretended = NSPoint(x: at.x, y: BarFrame.size.height - at.y)
+            panel.pretended = NSPoint(x: at.x, y: PanelSize.window.height - at.y)
             BarHand.shared.at = at
         }
         private func send(_ type: NSEvent.EventType) {
-            let place = NSPoint(x: at.x, y: BarFrame.size.height - at.y)
+            let place = NSPoint(x: at.x, y: PanelSize.window.height - at.y)
             guard let e = NSEvent.mouseEvent(with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0) else { return }
             if type == .mouseMoved { panel.contentView?.mouseMoved(with: e) } else { panel.sendEvent(e) }
         }

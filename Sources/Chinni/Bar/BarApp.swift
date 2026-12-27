@@ -120,10 +120,12 @@ final class BarApp: NSObject, NSApplicationDelegate {
     }
 
     private func open() {
-        guard let button = item?.button, let at = corner(width: BarFrame.size.width) else { return }
-        let panel = BarPanel(model: model)
+        guard let button = item?.button, let at = corner(width: PanelSize.main.width) else { return }
+        // The page of a block opens to the left, where the icons of the menu bar leave room, or to the right when there is none.
+        let beside = PanelSize.window.width - PanelSize.main.width, isLeft = at.x - beside >= (button.window?.screen ?? NSScreen.main)?.visibleFrame.minX ?? 0
+        let panel = BarPanel(model: model, isSideLeft: isLeft)
         panel.onClose = { [weak self] in self?.close() }
-        panel.setFrameOrigin(NSPoint(x: at.x, y: at.y - BarFrame.size.height))
+        panel.setFrameOrigin(NSPoint(x: isLeft ? at.x - beside : at.x, y: at.y - PanelSize.window.height))
         self.panel = panel
         model.open()
         button.highlight(true)
@@ -149,9 +151,9 @@ final class BarPanel: NSPanel {
     var onClose: (() -> Void)?
     private let model: BarModel
 
-    init(model: BarModel) {
+    init(model: BarModel, isSideLeft: Bool = true) {
         self.model = model
-        super.init(contentRect: NSRect(origin: .zero, size: BarFrame.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        super.init(contentRect: NSRect(origin: .zero, size: PanelSize.window), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         level = .popUpMenu
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
         isOpaque = false
@@ -160,9 +162,19 @@ final class BarPanel: NSPanel {
         isReleasedWhenClosed = false
         animationBehavior = .none
         wear()
-        let view = BarView(rootView: AnyView(BarRoot().environment(model)))
+        let view = BarView(rootView: AnyView(PanelRoot(isSideLeft: isSideLeft).environment(model)))
         view.sizingOptions = []
         contentView = view
+        model.reshaped = { [weak self] in self?.castShadow() }
+    }
+    /// macOS draws the shadow after the shape of what is there, and has to be told that it has changed.
+    private func castShadow() {
+        for wait in [0, 60, 240] {
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(wait))
+                self?.invalidateShadow()
+            }
+        }
     }
     override var canBecomeKey: Bool { true }
 

@@ -107,7 +107,7 @@ struct SignButton: View {
             Image(systemName: sign).font(.system(size: size, weight: .regular)).foregroundStyle(hovering && !isOff ? .text : ink)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: box, height: box)
-                .background(hovering && !isOff ? Ink.cell : .none.opacity(0), in: RoundedRectangle(cornerRadius: box > 24 ? 8 : 6, style: .continuous))
+                .background { if hovering, !isOff { RoundedRectangle(cornerRadius: box > 24 ? 8 : 6, style: .continuous).fill(Ink.cell) } }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(isOff).opacity(isOff ? 0.3 : 1)
@@ -115,7 +115,6 @@ struct SignButton: View {
         .place(id, corner: 8, gap: 1, run: isOff ? nil : run)
     }
 }
-extension Ink { func opacity(_ o: Double) -> some ShapeStyle { AnyShapeStyle(self as any ShapeStyle).opacity(o) } }
 /// A word that does something.
 struct WordButton: View {
     let title: String, id: String

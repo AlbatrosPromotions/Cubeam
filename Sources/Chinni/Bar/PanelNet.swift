@@ -145,7 +145,7 @@ struct NetNow: View {
 struct Hop: Identifiable {
     var id: String { name }
     let name: String, sign: String, value: String, isDead: Bool, isUnknown: Bool
-    static func all(_ o: Outage, _ k: LinkKind) -> [Hop] {
+    @MainActor static func all(_ o: Outage, _ k: LinkKind) -> [Hop] {
         let isPhone = k == .iPhone || k == .hotspot, at = switch o { case .link: 0; case .router: 1; case .provider: 2; case .unknown: 3 }
         let steps = [(BarText.name(k), k == .cable ? "cable.connector" : isPhone ? "iphone" : "wifi", tr("Uzilgan")),
                      (isPhone ? tr("Modem rejimi") : tr("Router"), isPhone ? "personalhotspot" : "wifi.router", tr("Javob bermayapti")),
@@ -172,7 +172,7 @@ struct UserRow: View {
     var body: some View {
         let p = canStop && !user.isSystem ? model.vitals?.programs.first { $0.name == user.name && $0.bundle == user.bundle }.flatMap(model.running) : nil
         let name = user.isSystem ? tr("macOS özi") : p.map(BarText.name) ?? user.tool.flatMap(Tool.init).map { $0 == .other ? user.name : BarText.name($0) } ?? user.name, id = "user-\(user.name)"
-        PanelRow(id: id, name: name, value: BarText.traffic(bytes), number: Double(bytes), ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), stop: tr("\(name)ʼni yopiş"), run: p.map { p in { model.quit(p) } }) {
+        PanelRow(id: id, name: name, value: BarText.traffic(bytes), number: Double(bytes), ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), stop: tr("\(name)ʼni yopiş"), run: p.map { p in { @MainActor in model.quit(p) } }) {
             AppPicture(source: user.picture, size: 20) { Sign(name: user.picture.symbol, box: 20, size: 13).paint(.soft) }
         }
     }
