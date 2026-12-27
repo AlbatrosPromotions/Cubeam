@@ -100,6 +100,17 @@ extension Trace {
         try s.remover().putBack(went)
         #expect(files.places.allSatisfy { s.fm.fileExists(atPath: $0) })
     }
+    /// What shows that a browser worked in a folder goes to the Trash first. The small things after it go too, in one row or in several.
+    @Test(arguments: [true, false]) func theLastThingsOfABrowserGoToo(isHere: Bool) async throws {
+        let s = try town(isHere: isHere), place = "Library/Application Support/\(Self.id)/User Data", bookmarks = place + "/Default/Bookmarks"
+        let small = ["Last Version", "Variations", "First Run", "Local State"].map { "\(place)/\($0)" }, large = ["\(place)/Crashpad/completed/1.dmp", "\(place)/Crashpad/reports.log", "\(place)/Default/GPUCache/data_0", "\(place)/BrowserMetrics/a.pma"]
+        for (n, x) in (small + large).enumerated() { try put(s, x, String(repeating: "x", count: n < small.count ? 90 : 40_000 * n)) }
+        try put(s, bookmarks, "xatçöplar"); try age(s)
+        let l = try #require(OriginLeaving.of(Self.id, judge: OriginJudge(try await OriginReader(s.workspace).read())))
+        for i in isHere ? l.items() : [l.whole!] { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(r.refused?.item.places ?? [])") }
+        for x in small + large { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
+        #expect(s.exists(s.workspace.home.appending(path: bookmarks)))
+    }
     /// Another program holds one of the files open at that moment.
     @Test func whatIsWrittenToRightNowStays() async throws {
         let s = try town(isHere: true), judge = OriginJudge(try await OriginReader(s.workspace).read()), logs = try #require(OriginLeaving.of(Self.id, judge: judge)?.items().first { $0.places.contains { $0.hasSuffix("/a.txt") } })

@@ -11,16 +11,18 @@ public struct Trace: Sendable, Equatable, Codable {
     public let isGone: Bool
     let team: String?, ids: [String], packages: [String]
     var parts: [Part]
+    /// Folders in which a browser engine worked when the list was made. What tells it goes to the Trash too, and the last things of it would look like nobody's.
+    var engines: [String] = []
     public var count: Int { parts.count }
     var id: String { "/traces/\(bundleID)/\(sort.rawValue)" }
 
     func owner() -> OriginContents.Owner { OriginContents.Owner(team: team, ids: Set(ids), packages: Set(packages)) }
     /// The last look: all of it still has to be something that comes back.
-    static func confirm(_ url: URL, of owner: OriginContents.Owner, in w: Workspace) throws {
-        let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false).pieces
+    func confirm(_ url: URL, of owner: OriginContents.Owner, in w: Workspace) throws {
+        let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false, engines: engines).pieces
         guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable }) else { throw SafetyError.changedSinceScan("Içida qayta tiklanmaydigan narsa bor") }
     }
-    func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts) }
+    func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts, engines: engines) }
 }
 
 /// What happens to everything a program left when it goes: a part goes along, the rest stays and is counted.
@@ -105,7 +107,8 @@ public struct OriginLeaving: Sendable {
     private func item(_ pieces: [OriginContents.Piece], _ sort: Trace.Sort, _ title: String, _ isOpen: Bool) -> CleanItem? {
         let parts = pieces.filter { !Self.isLocked($0.path) }.sorted { ($1.bytes, $0.path) < ($0.bytes, $1.path) }.map { Trace.Part(path: $0.path, size: $0.bytes) }
         guard let first = parts.first else { return nil }
-        return CleanItem(url: URL(filePath: first.path), kind: .trace(trace.with(parts, sort)), name: title, group: .plain(name), note: "\(parts.count) ta joyda", size: parts.reduce(0) { $0 + $1.size },
+        var listed = trace.with(parts, sort); listed.engines = OriginContents.engines(above: parts.map(\.path))
+        return CleanItem(url: URL(filePath: first.path), kind: .trace(listed), name: title, group: .plain(name), note: "\(parts.count) ta joyda", size: parts.reduce(0) { $0 + $1.size },
                          verdict: isOpen ? .blocked : .review)
     }
     /// Only an administrator could take it from its folder.

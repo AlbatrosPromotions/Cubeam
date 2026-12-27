@@ -185,7 +185,7 @@ public struct Remover: Sendable {
             let url = URL(filePath: part.path)
             if Self.isGone(url) { continue }
             do {
-                try Trace.confirm(url, of: owner, in: workspace)
+                try trace.confirm(url, of: owner, in: workspace)
                 if OpenFiles.recent(for: url).workOn(url), await OpenFiles.isWorkedOn(url) { throw SafetyError.inUse }
                 moves.append(.init(from: url, to: try await trash(url)))
                 gone.append(part)
