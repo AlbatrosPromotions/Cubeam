@@ -6,11 +6,14 @@ public struct OriginContents: Sendable {
     public enum Kind: String, Sendable { case renewable, work, unknown }
     public enum Reason: String, Sendable, CaseIterable {
         /// Proof that it comes back by itself.
-        case cache, log, temporary, settings, session, launcher, ownCode, ownPackage, gallery, empty
+        /// `cache`, `temporary` and `log` lie where macOS or the engine of a browser says so. `cacheByName` only has the name: songs saved for the way can be called so too.
+        case cache, log, temporary, settings, session, launcher, ownCode, ownPackage, gallery, empty, cacheByName
         /// Signs of the person's own.
         case handMade, document, database, repository, secret, licence
         case none
-        var isProof: Bool { [.cache, .log, .temporary, .settings, .session, .launcher, .ownCode, .ownPackage, .gallery, .empty].contains(self) }
+        var isProof: Bool { [.cache, .log, .temporary, .settings, .session, .launcher, .ownCode, .ownPackage, .gallery, .empty, .cacheByName].contains(self) }
+        /// An app that stays does not miss it: no sign-in, no setting and nothing saved is lost with it. The rest comes back only for one that is put in anew.
+        var goesAlone: Bool { [.cache, .log, .temporary].contains(self) }
     }
     public struct Piece: Sendable { public let path: String; public let kind: Kind; public var reason: Reason; public var bytes: Int64; public var files: Int }
     /// The program all this goes with.
@@ -57,6 +60,8 @@ public struct OriginContents: Sendable {
             // What the folders above it are for holds for it as well.
             var above = path.hasPrefix(home + "/") ? home : "", given: Reason?
             for part in (path as NSString).deletingLastPathComponent.dropFirst(above.count).split(separator: "/") { above += "/" + part; given = purpose(of: above, given); given = engines(path, in: above, given) }
+            // A part of such a set.
+            if given == .cache, path.hasPrefix(home + "/.cache/"), above != home + "/.cache" { given = .cacheByName }
             if st.st_mode & S_IFMT == S_IFDIR { return folder(path, purpose(of: path, given), 0) }
             return file(path, st, given, isInDatabase: Self.isDatabase(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? []))).map { [$0] } ?? [Piece(path: path, kind: .renewable, reason: .empty, bytes: 0, files: 1)]
         }
@@ -82,14 +87,22 @@ public struct OriginContents: Sendable {
             var pieces: [Piece] = [], bare: Int64 = 0, bareCount = 0
             for (n, isFolder) in inside.sorted(by: { $0.name < $1.name }) {
                 let p = path + "/" + n
-                if isFolder { pieces += folder(p, isEngine && given == nil && Self.engineOwn.contains(n) ? .session : purpose(of: p, given), level + 1); continue }
-                if let x = file(p, stats[n]!, isEngine && given == nil && Self.engineOwn.contains(n) ? .session : given, isInDatabase: isDatabase) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
+                let own = isEngine && given == nil ? Self.engineReason(n) : nil
+                if isFolder { pieces += folder(p, own ?? purpose(of: p, given), level + 1); continue }
+                if let x = file(p, stats[n]!, own ?? given, isInDatabase: isDatabase) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
             }
             // All of one kind: the folder itself is.
             let kinds = Set(pieces.map(\.kind))
-            guard kinds.count <= 1 else { return pieces }
-            var by: [Reason: Int64] = [:]; for p in pieces { by[p.reason, default: 0] += p.bytes + 1 }
-            return [Piece(path: path, kind: pieces.first?.kind ?? .renewable, reason: by.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? .empty, bytes: pieces.reduce(bare) { $0 + $1.bytes }, files: pieces.reduce(bareCount) { $0 + $1.files })]
+            guard kinds.count <= 1 else {
+                // Whole sets of tools live there, and half of one is worse than none for an app that stays. macOS's own caches may lose any part at any time.
+                guard given == .cache, path.hasPrefix(home + "/.cache/") else { return pieces }
+                return pieces.map { var p = $0; if p.reason == given { p.reason = .cacheByName }; return p }
+            }
+            // One sign-in among a thousand cached pictures, and the folder is no cache: it goes only with its app.
+            let isAlone = given?.goesAlone == true || pieces.allSatisfy { $0.reason == .log } && !pieces.isEmpty && bareCount == 0 && ["log", "logs"].contains((path as NSString).lastPathComponent.lowercased())
+            var by: [Reason: Int64] = [:]; for p in pieces where isAlone || !p.reason.goesAlone { by[p.reason, default: 0] += p.bytes + 1 }
+            let reason = by.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? (isAlone ? given! : pieces.isEmpty ? .empty : .cacheByName)
+            return [Piece(path: path, kind: pieces.first?.kind ?? .renewable, reason: reason, bytes: pieces.reduce(bare) { $0 + $1.bytes }, files: pieces.reduce(bareCount) { $0 + $1.files })]
         }
 
         /// nil: it says nothing by itself and goes the way of its folder.
@@ -106,7 +119,7 @@ public struct OriginContents: Sendable {
             if isInDatabase { return say(.unknown, .none) }
             // One with a name somebody typed is a record of something, not of the program.
             if Self.isLog(low), !Self.isTalk(path), Self.isAmongLogs(path) || !HandMade.isNamed(name) { return say(.renewable, .log) }
-            if ["tmp", "temp", "lock", "pid", "sock", "dmp", "ips", "crash"].contains(ending) || low == "lock" { return say(.renewable, .temporary) }
+            if ["tmp", "temp", "lock", "pid", "sock", "dmp", "ips", "crash"].contains(ending) || low == "lock" { return say(.renewable, .cacheByName) }
             if let d = owner.packaged[path], Double(st.st_mtimespec.tv_sec) <= d.timeIntervalSince1970 + 60 { return say(.renewable, .ownPackage) }
             if Self.settingNames.contains((low as NSString).deletingPathExtension) || Self.settingNames.contains(low), ["", "json", "plist", "xml", "ini", "yaml", "yml", "toml", "cfg", "conf", "config"].contains(ending) { return settings(path, st, say) }
             if st.st_size > 4096, st.st_mode & 0o111 != 0 || ["dylib", "so", "node"].contains(ending), Self.isCode(path), let s = Signature.read(URL(filePath: path)), owner.made(s) { return say(.renewable, .ownCode) }
@@ -121,9 +134,11 @@ public struct OriginContents: Sendable {
 
         /// What the engine of a browser makes anew in the folder `above`, when `path` leads through it.
         private func engines(_ path: String, in above: String, _ given: Reason?) -> Reason? {
-            guard given == nil, let n = path.dropFirst(above.count + 1).split(separator: "/").first.map(String.init), Self.engineOwn.contains(n) else { return given }
-            return known.contains(above) || Self.isEngine(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? [])) ? .session : nil
+            guard given == nil, let n = path.dropFirst(above.count + 1).split(separator: "/").first.map(String.init), let own = Self.engineReason(n) else { return given }
+            return known.contains(above) || Self.isEngine(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? [])) ? own : nil
         }
+        /// Sign-ins and the window as it was lie next to real caches there.
+        private static func engineReason(_ name: String) -> Reason? { engineCaches.contains(name) ? .cache : engineOwn.contains(name) ? .session : nil }
         static func isEngine(_ names: Set<String>) -> Bool { names.intersection(engine).count >= 2 || names.contains("Local State") && !names.isDisjoint(with: ["Crashpad", "Default", "BrowserMetrics", "ShaderCache", "GrShaderCache"]) }
         static func isDatabase(_ names: Set<String>) -> Bool { names.contains("CURRENT") && names.contains { $0.hasPrefix("MANIFEST-") } }
 
@@ -156,8 +171,8 @@ public struct OriginContents: Sendable {
             if name == "com.apple.LSSharedFileList.ApplicationRecentDocuments" { return .session }
             // macOS itself may empty its own folder for caches. For any other there is only the name.
             if owner.isCourier { return nil }
-            if ["cache", "caches"].contains(where: low.hasSuffix) || Self.cacheNames.contains(low) { return .cache }
-            if ["tmp", "temp"].contains(low) { return .temporary }
+            if ["cache", "caches"].contains(where: low.hasSuffix) || Self.cacheNames.contains(low) { return .cacheByName }
+            if ["tmp", "temp"].contains(low) { return parent == "Data" && path.hasPrefix(home + "/Library/Containers/") ? .temporary : .cacheByName }
             return nil
         }
 
@@ -166,6 +181,8 @@ public struct OriginContents: Sendable {
         static let settingNames: Set<String> = ["settings", "preferences", "prefs", "config", "configuration", "options", "window-state", "windowstate", "window_state"]
         /// A browser engine at work: it is inside of every other program today. `engineOwn` it makes anew; bookmarks, passwords and what pages have stored are not among them.
         static let engine: Set<String> = ["Local Storage", "Session Storage", "Network Persistent State", "TransportSecurity", "GPUCache", "Local State", "IndexedDB", "Code Cache", "Cookies", "blob_storage", "Shared Dictionary", "Service Worker", "DIPS"]
+        /// Pictures, pages and compiled code that the engine fetches or makes once more. What a page itself has put aside (`CacheStorage`) is not among them.
+        static let engineCaches: Set<String> = ["Cache", "Code Cache", "GPUCache", "ShaderCache", "GrShaderCache", "GraphiteDawnCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "CachedData", "component_crx_cache", "extensions_crx_cache"]
         static let engineOwn: Set<String> = ["Session Storage", "Network Persistent State", "TransportSecurity", "Trust Tokens", "Trust Tokens-journal", "Reporting and NEL", "Reporting and NEL-journal", "SharedStorage", "SharedStorage-wal", "DIPS", "DIPS-wal", "Shared Dictionary",
             "blob_storage", "VideoDecodeStats", "GCM Store", "shared_proto_db", "Site Characteristics Database", "Segmentation Platform", "Safe Browsing", "Safe Browsing Network", "SafetyTips", "ZxcvbnData", "hyphen-data", "WidevineCdm", "Subresource Filter", "CertificateRevocation",
             "OriginTrials", "FileTypePolicies", "MEIPreload", "Crowd Deny", "TrustTokenKeyCommitments", "Cookies", "Cookies-journal", "QuotaManager", "QuotaManager-journal", "Local State", "Preferences", "Secure Preferences", "Variations", "Last Version", "Last Browser", "First Run",

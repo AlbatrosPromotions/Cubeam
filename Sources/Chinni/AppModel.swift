@@ -382,10 +382,15 @@ final class SectionModel: Identifiable {
         return items.reduce(0) { $1.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
     }
 
-    var selected: [CleanItem] { items.filter { selection.contains($0.id) } }
+    var selected: [CleanItem] { items.filter { selection.contains($0.id) && isFree($0) } }
+    /// The sign-ins, settings and parts of an app are ticked only while the app itself is: one that stays needs them.
+    func isFree(_ item: CleanItem) -> Bool {
+        guard let id = item.goesOnlyWith else { return true }
+        return apps.contains { $0.bundleID.lowercased() == id && selection.contains($0.app.id) }
+    }
 
     func toggle(_ item: CleanItem) {
-        guard item.verdict != .blocked else { return }
+        guard item.verdict != .blocked, isFree(item) else { return }
         if section == .copies, !groups.contains(where: { $0.sets.contains { $0.extras.contains { $0.id == item.id } } }) { return }
         var next = selection
         if next.remove(item.id) == nil {

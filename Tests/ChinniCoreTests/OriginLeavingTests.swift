@@ -72,8 +72,10 @@ extension Trace {
         let judge = OriginJudge(try await OriginReader(s.workspace).read()), l = try #require(OriginLeaving.of(Self.id, judge: judge)), rows = l.items()
         #expect(l.goes.count >= 6 && !l.stays.isEmpty && l.isGone == !isHere)
         // Few rows, and together they are all that goes.
-        #expect(rows.count <= 4 && Set(rows.flatMap(\.places)) == Set(l.goes.map(\.path)) && Set(rows.map(\.id)).count == rows.count)
+        #expect(rows.count <= 5 && Set(rows.flatMap(\.places)) == Set(l.goes.map(\.path)) && Set(rows.map(\.id)).count == rows.count)
         var removed: [Removed] = []
+        // The app itself goes first: most of the rows only go with it.
+        if isHere { try s.fm.removeItem(at: s.root.appending(path: "Applications/Fakestudio.app")) }
         for i in rows { removed.append(try await s.remover().moveToTrash(i)) }
         #expect(removed.allSatisfy { $0.refused == nil })
         for x in Self.persons { #expect(contents(s, [x.path])[x.path] == before[x.path], "lost: \(x.what)") }
@@ -107,9 +109,51 @@ extension Trace {
         for (n, x) in (small + large).enumerated() { try put(s, x, String(repeating: "x", count: n < small.count ? 90 : 40_000 * n)) }
         try put(s, bookmarks, "xatçöplar"); try age(s)
         let l = try #require(OriginLeaving.of(Self.id, judge: OriginJudge(try await OriginReader(s.workspace).read())))
+        if isHere { try s.fm.removeItem(at: s.root.appending(path: "Applications/Fakestudio.app")) }
         for i in isHere ? l.items() : [l.whole!] { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(r.refused?.item.places ?? [])") }
         for x in small + large { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
         #expect(s.exists(s.workspace.home.appending(path: bookmarks)))
+    }
+    /// Released in 0.13.0: "temporary files" of an app that stays held its sign-ins too. Everything here is something a person would miss while they go on using the app.
+    static let missed: [(what: String, path: String)] = [
+        ("sign-ins", "Library/Application Support/\(id)/User Data/Default/Cookies"), ("sign-ins, new place", "Library/Application Support/\(id)/User Data/Default/Network/Cookies"),
+        ("sign-ins of the system's kind", "Library/HTTPStorages/\(id)/httpstorages.sqlite"), ("sign-ins of a web view", "Library/HTTPStorages/\(id).binarycookies"),
+        ("sign-ins in an older place", "Library/Cookies/\(id).binarycookies"), ("passwords", "Library/Application Support/\(id)/User Data/Default/Login Data"),
+        ("sign-ins at the top", "Library/Application Support/\(id)/User Data/Cookies"), ("their newest entries", "Library/Application Support/\(id)/User Data/Cookies-journal"), ("trust", "Library/Application Support/\(id)/User Data/Trust Tokens"),
+        ("sign-ins of a second user", "Library/Application Support/\(id)/User Data/Partitions/ikkinchi/Network/Cookies"), ("store of a page", "Library/Application Support/\(id)/User Data/Partitions/ikkinchi/Local Storage/leveldb/000005.ldb"), ("settings of a second user", "Library/Application Support/\(id)/User Data/Partitions/ikkinchi/Preferences"),
+        ("list of profiles", "Library/Application Support/\(id)/User Data/Local State"), ("settings of a page", "Library/Application Support/\(id)/User Data/Default/Preferences"),
+        ("open pages", "Library/Application Support/\(id)/User Data/Default/Session Storage/000004.log"), ("what a page has put aside", "Library/Application Support/\(id)/User Data/Default/Service Worker/CacheStorage/a/1"),
+        ("store of a page", "Library/Application Support/\(id)/User Data/Default/Local Storage/leveldb/000005.ldb"), ("songs saved for the way", "Library/Application Support/\(id)/PersistentCache/1.file"),
+        ("window as it was", "Library/Saved Application State/\(id).savedState/windows.plist"), ("settings", "Library/Preferences/\(id).plist"),
+        ("list of the last documents", "Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/\(id).sfl4"),
+        ("tools an app keeps among caches", ".cache/\(id)/runtime/lib/tool.py"),
+        ("sign-ins in a box", "Library/Containers/\(id)/Data/Library/HTTPStorages/\(id)/httpstorages.sqlite"), ("settings in a box", "Library/Containers/\(id)/Data/Library/Preferences/\(id).plist"),
+    ]
+    @Test func anAppThatStaysKeepsItsSignIns() async throws {
+        let s = try town(isHere: true), user = "Library/Application Support/\(Self.id)/User Data", plist = #"<?xml version="1.0"?><plist version="1.0"><dict><key>theme</key><string>dark</string></dict></plist>"#
+        for x in Self.missed { try put(s, x.path, x.path.hasSuffix(".plist") ? plist : "x \(x.what)") }
+        let goes = ["Cache/data_1", "Default/Code Cache/js/1", "Default/GPUCache/data_0", "DawnCache/data_0", "Partitions/ikkinchi/Code Cache/js/1", "Partitions/ikkinchi/GPUCache/data_0", "ShaderCache/data_1", "Crashpad/completed/1.dmp"].map { "\(user)/\($0)" } + ["Library/Caches/\(Self.id)/Cache.db", "Library/Logs/\(Self.id)/a.txt"]
+        for x in goes { try put(s, x, String(repeating: "x", count: 90_000)) }
+        // Of this cache a part would have to stay, and half a set of tools is worse than none.
+        try put(s, ".cache/\(Self.id)/runtime/Diplom ishi.docx", "PK")
+        try age(s)
+        let before = contents(s, Self.missed.map(\.path)), app = try #require(try await apps(s).first { $0.bundleID == Self.id }), alone = app.leftovers.filter { $0.goesOnlyWith == nil }, bound = app.leftovers.filter { $0.goesOnlyWith != nil }
+        #expect(!alone.isEmpty && !bound.isEmpty && bound.allSatisfy { $0.goesOnlyWith == Self.id })
+        for x in Self.missed { let p = s.workspace.home.appending(path: x.path).path; #expect(!alone.flatMap(\.places).contains { p == $0 || p.hasPrefix($0 + "/") }, "offered alone: \(x.what)") }
+        // Everything one can tick while the app stays, and everything one cannot.
+        for i in bound { await #expect(throws: SafetyError.changedSinceScan(Trace.onlyWithItsApp)) { try await s.remover().moveToTrash(i) } }
+        var removed: [Removed] = []
+        for i in alone { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(r.refused?.item.places ?? [])"); removed.append(r) }
+        #expect(contents(s, Self.missed.map(\.path)) == before && s.exists(app.app.url))
+        for x in goes { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
+        // A row as 0.13.0 made it: the last look before the Trash does not believe it.
+        let old = CleanItem(url: s.workspace.home.appending(path: Self.missed[0].path), kind: .trace(Trace(Self.id, Self.missed.map { s.workspace.home.appending(path: $0.path).path })), name: "x", group: "Ilovalar", size: 1, verdict: .review)
+        await #expect(throws: SafetyError.self) { try await s.remover().moveToTrash(old) }
+        #expect(contents(s, Self.missed.map(\.path)) == before)
+        // With the app they go, except for what nobody can vouch for.
+        for r in removed.reversed() { try s.remover().putBack(r) }
+        for i in [app.app] + app.leftovers { removed.append(try await s.remover().moveToTrash(i)) }
+        for x in Self.missed where !["store of a page", "passwords"].contains(x.what) { #expect(!s.exists(s.workspace.home.appending(path: x.path)), "left behind: \(x.what)") }
     }
     /// An editor that was thrown away and left nothing with its inner name: its logs and compiled code say where it ran. What it opened for the person says nothing.
     @Test func aGoneEditorKnownByItsOwnLogs() async throws {
