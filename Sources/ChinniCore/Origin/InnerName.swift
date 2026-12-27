@@ -21,6 +21,8 @@ enum InnerName {
     /// The inner name in the name of a file: "2BUA8C4S2C.com.maker.app.plist" is about com.maker.app.
     static func core(_ file: String) -> String {
         var s = Substring(file)
+        // What the parts of Safari's engine keep for one app: "com.apple.WebKit.GPU+com.maker.app".
+        if s.hasPrefix("com.apple.WebKit."), let plus = s.firstIndex(of: "+") { s = s[s.index(after: plus)...] }
         for end in [".plist", ".savedState", ".binarycookies"] where s.hasSuffix(end) { s = s.dropLast(end.count) }
         func tail() -> Substring? { s.lastIndex(of: ".").map { s[s.index(after: $0)...] } }
         if let t = tail(), isMachine(t) { s = s.dropLast(37) }

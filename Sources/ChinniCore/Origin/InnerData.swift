@@ -161,7 +161,7 @@ enum InnerData {
 
     // MARK: What was delivered
 
-    private static let parts: Set<String> = ["", "js", "mjs", "cjs", "jsx", "ts", "tsx", "json", "map", "css", "scss", "html", "htm", "wasm", "node", "dylib", "asar", "md", "txt", "toml", "yml", "yaml", "plist", "strings", "scm", "svg", "png", "ico", "icns", "gif", "jpg", "jpeg", "webp", "woff", "woff2", "ttf", "otf", "lock", "xml", "xcu", "py", "pyc", "lua", "crx", "pak", "dat", "bin", "fingerprint", "cur", "properties"]
+    private static let parts: Set<String> = ["", "js", "mjs", "cjs", "jsx", "ts", "tsx", "json", "map", "css", "scss", "sass", "less", "vue", "svelte", "html", "htm", "wasm", "node", "dylib", "asar", "md", "txt", "toml", "yml", "yaml", "plist", "strings", "scm", "svg", "png", "ico", "icns", "gif", "jpg", "jpeg", "webp", "woff", "woff2", "ttf", "otf", "lock", "xml", "xcu", "py", "pyc", "lua", "crx", "pak", "dat", "bin", "fingerprint", "tflite", "cur", "properties"]
     /// Its paper says where everybody can take it from.
     static func isPublished(_ folder: String, _ names: Set<String>) -> Bool {
         for n in ["package.json", "manifest.json", "Info.json"] where names.contains(n) {
@@ -185,7 +185,8 @@ enum InnerData {
                 let p = f + "/" + n
                 guard lstat(p, &st) == 0 else { return false }
                 if Double(st.st_birthtimespec.tv_sec) > came { return false }
-                if st.st_mode & S_IFMT == S_IFDIR { queue.append(p); continue }
+                // Another program inside of it is a part as a whole, and nobody keeps papers in one.
+                if st.st_mode & S_IFMT == S_IFDIR { if n.hasSuffix(".app") || n.hasSuffix(".framework") { count += 1 } else { queue.append(p) }; continue }
                 count += 1
                 if Double(st.st_mtimespec.tv_sec) > came || !parts.contains((n.lowercased() as NSString).pathExtension) || OriginWitness.isSecret(p, n) { return false }
             }

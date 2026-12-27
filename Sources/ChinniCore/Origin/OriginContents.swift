@@ -148,6 +148,8 @@ public struct OriginContents: Sendable {
                 let p = path + "/" + n
                 let own = given != nil && given != .profile ? nil : isEngine ? Self.engineReason(n) : isGecko ? InnerData.geckoReason(n) : nil
                 if isFolder { pieces += folder(p, own ?? purpose(of: p, given), level + 1, isClosed); continue }
+                // The engine leaves an empty file beside a database that is gone by now: its name says whose it is.
+                if own != nil, stats[n]!.st_mode & S_IFMT == S_IFREG, stats[n]!.st_size == 0 { pieces.append(Piece(path: p, kind: own == .profile ? .inner : .renewable, reason: own!, bytes: 0, files: 1)); continue }
                 if let x = file(p, stats[n]!, own ?? given, isClosed, isInDatabase: isDatabase) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
             }
             // What holds nothing would be all that is left of the folder.
@@ -205,7 +207,7 @@ public struct OriginContents: Sendable {
         }
         /// Sign-ins and the window as it was lie next to real caches there.
         private static func engineReason(_ name: String) -> Reason? { engineCaches.contains(name) ? .cache : engineOwn.contains(name) || InnerData.isComponent(name) ? .session : InnerData.isStore(name) ? .profile : nil }
-        static func isEngine(_ names: Set<String>) -> Bool { names.intersection(engine).count >= 2 || names.contains("Local State") && !names.isDisjoint(with: ["Crashpad", "Default", "BrowserMetrics", "ShaderCache", "GrShaderCache"]) }
+        static func isEngine(_ names: Set<String>) -> Bool { names.intersection(engine).count >= 2 || names.intersection(engineStores).count >= 3 || names.contains("Local State") && !names.isDisjoint(with: ["Crashpad", "Default", "BrowserMetrics", "ShaderCache", "GrShaderCache"]) }
         static func isDatabase(_ names: Set<String>) -> Bool { names.contains("CURRENT") && names.contains { $0.hasPrefix("MANIFEST-") } }
 
         /// What macOS and everybody who writes programs keep in a folder of this name.
@@ -249,6 +251,8 @@ public struct OriginContents: Sendable {
         static let settingNames: Set<String> = ["settings", "preferences", "prefs", "config", "configuration", "options", "window-state", "windowstate", "window_state"]
         /// A browser engine at work: it is inside of every other program today. `engineOwn` it makes anew; bookmarks, passwords and what pages have stored are not among them.
         static let engine: Set<String> = ["Local Storage", "Session Storage", "Network Persistent State", "TransportSecurity", "GPUCache", "Local State", "IndexedDB", "Code Cache", "Cookies", "blob_storage", "Shared Dictionary", "Service Worker", "DIPS"]
+        /// What is left of a profile when all of that has been cleaned already.
+        static let engineStores: Set<String> = ["History", "Login Data", "Web Data", "Favicons", "Top Sites", "Shortcuts", "Network Action Predictor", "Affiliation Database", "Account Web Data"]
         /// Pictures, pages and compiled code that the engine fetches or makes once more. What a page itself has put aside (`CacheStorage`) is not among them.
         static let engineCaches: Set<String> = ["Cache", "Code Cache", "GPUCache", "ShaderCache", "GrShaderCache", "GraphiteDawnCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "CachedData", "component_crx_cache", "extensions_crx_cache"]
         static let engineOwn: Set<String> = ["Session Storage", "Network Persistent State", "TransportSecurity", "Trust Tokens", "Trust Tokens-journal", "Reporting and NEL", "Reporting and NEL-journal", "SharedStorage", "SharedStorage-wal", "DIPS", "DIPS-wal", "Shared Dictionary",

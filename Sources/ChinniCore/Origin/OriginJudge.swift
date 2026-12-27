@@ -103,6 +103,8 @@ public final class OriginJudge {
         /// macOS makes these by itself for every app, and for a program of the terminal hardly ever.
         var isMadeForApps: Bool { isTemporary && folder.hasSuffix("/C") || ["HTTPStorages", "WebKit", "Containers", "Application Scripts", "Saved Application State", "Preferences", "Cookies"].contains(folderName) }
         var isPlist: Bool { name.hasSuffix(".plist") || name.hasSuffix(".savedState") }
+        /// Left in the folder of a browser, so that it can find the program. The program itself wrote it, and it is about nothing else.
+        var isNote: Bool { folderName == "NativeMessagingHosts" && name.hasSuffix(".json") }
         /// Programs that brought it, except for macOS itself.
         var agents: [String] { unit.agents.keys.filter { !$0.lowercased().hasPrefix("com.apple") } }
     }
@@ -217,6 +219,8 @@ public final class OriginJudge {
 
     private func isApple(_ u: Node) -> Bool {
         let n = u.name.lowercased(), c = u.core
+        // What Safari's engine keeps for an app is the app's.
+        if n.hasPrefix("com.apple.webkit."), n.contains("+") { return c.hasPrefix("com.apple.") }
         return c.hasPrefix("com.apple.") || c.hasPrefix("is.workflow.") || c.hasPrefix("systemgroup.com.apple") || c == "com.apple" || n.contains(".com.apple.") || n.hasPrefix("com.apple.") || n.hasPrefix("apple")
     }
 
@@ -459,6 +463,9 @@ public final class OriginJudge {
         }
         let x = u.unit, everyone = apps + ghosts, n = log2(count)
         for p in proofs(u) { add(p.who, .proof, p.bits, p.why) }
+        if u.isNote, x.speaksOf.isEmpty, x.pointsAt.count == 1, let to = x.pointsAt.first {
+            for n in units where n.depth == 0 && n !== u && (to == n.place || to.hasPrefix(n.place + "/")) { if let o = n.taught { add(o, .proof, Weight.launch, .launches) } }
+        }
         if let r = report(u) { for g in ghosts where g.said.contains(where: { $0.lowercased() == r }) || r.count > 4 && g.names.contains(InnerName.plain(r)) { add(g, .proof, Weight.part, .crashReport) } }
         if let g = u.ghost ?? ghostNamed[u.core] { if u.unit.runsFrom[g.was ?? ""] != nil { add(g, .proof, Weight.launch, .runsFrom) } else { add(g, .proof, Weight.own, isKin(g) ? .innerName : .cameAlong) } }
 

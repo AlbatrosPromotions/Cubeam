@@ -159,7 +159,17 @@ import Testing
         func kinds(_ id: String) -> [OriginContents.Kind] { OriginContents.read(release, owner: .init(team: nil, ids: [id]), home: home).pieces.map(\.kind) }
         #expect(kinds("com.apple.true") == [.renewable] && kinds(Self.id) != [.renewable])
         try s.fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 3 * Self.day)], ofItemAtPath: core); #expect(kinds("com.apple.true") != [.renewable])
-        try s.fm.setAttributes([.modificationDate: Date()], ofItemAtPath: core); try put(s, "\(Self.place)/app-0.0.429/Diplom.docx", "PK"); #expect(kinds("com.apple.true") != [.renewable])
+        try put(s, "\(Self.place)/app-0.0.429/Fake.app/Contents/x.nib", "x"); try s.fm.setAttributes([.modificationDate: Date()], ofItemAtPath: core); #expect(kinds("com.apple.true") == [.renewable])
+        try put(s, "\(Self.place)/app-0.0.429/Diplom.docx", "PK"); #expect(kinds("com.apple.true") != [.renewable])
+    }
+    /// Cleaned once already, a profile is still one; an empty file beside a database that is gone goes with it.
+    @Test func whatACleaningLeftOfAProfile() throws {
+        let s = try Sandbox(), home = s.workspace.home.path, p = "\(Self.place)/Default"
+        for f in ["History", "Login Data", "Web Data", "Favicons"] { try base(s, "\(p)/\(f)", ["zz"]) }
+        try put(s, "\(p)/Trust Tokens-journal", ""); try put(s, "\(p)/empty", ""); try put(s, "\(p)/essay", "mine")
+        let pieces = OriginContents.read("\(home)/\(Self.place)", owner: .init(team: nil, ids: [Self.id]), home: home).pieces
+        func kind(_ x: String) -> OriginContents.Kind? { pieces.first { "\(home)/\(p)/\(x)".isAt($0.path) }?.kind }
+        #expect(kind("History") == .inner && kind("Web Data") == .inner && kind("Trust Tokens-journal") == .renewable && kind("empty") == nil && kind("essay") == .unknown)
     }
     /// Added to a program and to be had from everybody again. Written there by the person, it is not.
     @Test func whatWasDelivered() throws {
@@ -232,5 +242,7 @@ import Testing
         let units = Town.usual(paint.id, "m1"), copy = "\(Town.home)/Library/Application Support/\(paint.id)/0.0.3/Fakepaint.app"
         gone(1, paint, units) { $0.elsewhere[paint.id] = copy }.check("Library/Application Support/\(paint.id)", "leftover")
         gone(1, paint, units) { $0.elsewhere[paint.id] = "\(Town.home)/Desktop/Fakepaint.app" }.check("Library/Application Support/\(paint.id)", "app:\(paint.id)")
+        // Spotlight finds that copy too: nobody moved the app there.
+        #expect(!OwnCode.isOfPerson(copy, home: Town.home) && !OwnCode.isOfPerson("\(Town.home)/.Trash/Fakepaint.app", home: Town.home) && OwnCode.isOfPerson("\(Town.home)/Desktop/Fakepaint.app", home: Town.home))
     }
 }
