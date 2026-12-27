@@ -111,6 +111,31 @@ extension Trace {
         for x in small + large { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
         #expect(s.exists(s.workspace.home.appending(path: bookmarks)))
     }
+    /// An editor that was thrown away and left nothing with its inner name: its logs and compiled code say where it ran. What it opened for the person says nothing.
+    @Test func aGoneEditorKnownByItsOwnLogs() async throws {
+        let s = try Sandbox(), place = "Library/Application Support/Fakewriter", inside = "/Applications/Fakewriter.app/Contents/Resources/app/out"
+        let goes = ["CachedData/4a5b/chrome/js/a_0", "CachedData/4a5b/chrome/js/b_0", "CachedProfilesData/default/extensions.builtin.cache", "logs/20260101/main.log", "logs/20260102/window1/host/x.log", "GPUCache/data_1"].map { "\(place)/\($0)" }
+        let stays = ["User/History/1/salom.txt", "User/globalStorage/state.vscdb", "IndexedDB/file_0.indexeddb.leveldb/000003.ldb"].map { "\(place)/\($0)" }
+        for x in goes { try put(s, x, "\u{0}\(inside)/main.js\u{0}") }
+        for x in stays { try put(s, x, "/Applications/Fakepaint.app/Contents/MacOS/Fakepaint") }
+        // Another folder of the kind, whose projects speak of the gone one.
+        let other = "Library/Application Support/Othercode/User/workspaceStorage/1/workspace.json"; try put(s, other, "{\"folder\":\"\(inside)\"}"); try put(s, "Library/Application Support/Othercode/logs/main.log", "started")
+        try age(s)
+        let app = try #require(try await apps(s).first { $0.isGone })
+        #expect(app.app.name == "Fakewriter" && app.bundleID == "fakewriter")
+        let went = try await s.remover().moveToTrash(app.app)
+        #expect(went.refused == nil)
+        for x in goes { #expect(!s.exists(s.workspace.home.appending(path: x)), "left behind: \(x)") }
+        for x in stays + [other, "Library/Application Support/Othercode/logs/main.log"] { #expect(s.exists(s.workspace.home.appending(path: x)), "lost: \(x)") }
+        #expect(try await !apps(s).contains(where: \.isGone))
+        // Put back at its place between the list and the click.
+        try s.remover().putBack(went)
+        guard case .trace(var t) = app.app.kind else { return }
+        #expect(t.was == "/Applications/Fakewriter.app")
+        t.was = s.root.path
+        let back = CleanItem(url: app.app.url, kind: .trace(t), name: "x", group: "Ilovalar", size: 1, verdict: .review)
+        await #expect(throws: SafetyError.changedSinceScan("Ilova yana örnatilgan")) { try await s.remover().moveToTrash(back) }
+    }
     /// Another program holds one of the files open at that moment.
     @Test func whatIsWrittenToRightNowStays() async throws {
         let s = try town(isHere: true), judge = OriginJudge(try await OriginReader(s.workspace).read()), logs = try #require(OriginLeaving.of(Self.id, judge: judge)?.items().first { $0.places.contains { $0.hasSuffix("/a.txt") } })

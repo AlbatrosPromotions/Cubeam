@@ -86,7 +86,7 @@ public struct Remover: Sendable {
         case .trace(let trace):
             if runningApps().contains(where: { $0.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.appIsRunning }
             // Somebody who took it away and put it in again wants it as it is.
-            if trace.isGone, AppScanner.bundles(in: workspace).contains(where: { $0.1.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.changedSinceScan("Ilova yana örnatilgan") }
+            if trace.isGone, trace.was.map(FileManager.default.fileExists) == true || AppScanner.bundles(in: workspace).contains(where: { $0.1.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.changedSinceScan("Ilova yana örnatilgan") }
             return try await trash(item, trace)
         case .developer:
             let owners = DeveloperScanner.place(of: item.url, in: workspace)?.owners ?? []

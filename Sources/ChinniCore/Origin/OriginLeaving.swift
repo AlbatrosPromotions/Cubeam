@@ -12,17 +12,19 @@ public struct Trace: Sendable, Equatable, Codable {
     let team: String?, ids: [String], packages: [String]
     var parts: [Part]
     /// Folders in which a browser engine worked when the list was made. What tells it goes to the Trash too, and the last things of it would look like nobody's.
-    var engines: [String] = []
+    var engines: [String]?
+    /// Where the app was, for one whose inner name nobody wrote down.
+    var was: String?
     public var count: Int { parts.count }
     var id: String { "/traces/\(bundleID)/\(sort.rawValue)" }
 
     func owner() -> OriginContents.Owner { OriginContents.Owner(team: team, ids: Set(ids), packages: Set(packages)) }
     /// The last look: all of it still has to be something that comes back.
     func confirm(_ url: URL, of owner: OriginContents.Owner, in w: Workspace) throws {
-        let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false, engines: engines).pieces
+        let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false, engines: engines ?? []).pieces
         guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable }) else { throw SafetyError.changedSinceScan("Içida qayta tiklanmaydigan narsa bor") }
     }
-    func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts, engines: engines) }
+    func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts, engines: engines, was: was) }
 }
 
 /// What happens to everything a program left when it goes: a part goes along, the rest stays and is counted.
@@ -56,7 +58,7 @@ public struct OriginLeaving: Sendable {
                 guard [.app, .leftover, .person, .kept].contains(r.verdict) || r.verdict == .unknown && its.contains(up(r)) else { continue }
                 places.append((r.path, [.app, .leftover].contains(r.verdict)))
             }
-            return Errand(trace: Trace(bundleID: id, sort: .all, isGone: all.contains { $0.verdict == .leftover }, team: p?.team, ids: (p?.ids ?? []).union([id]).sorted(), packages: (p?.packages ?? []).sorted(), parts: []),
+            return Errand(trace: Trace(bundleID: id, sort: .all, isGone: all.contains { $0.verdict == .leftover }, team: p?.team, ids: (p?.ids ?? []).union([id]).sorted(), packages: (p?.packages ?? []).sorted(), parts: [], was: all.compactMap { $0.owner!.was }.first),
                           name: p?.name ?? AppNames.spelled(id, all[0].owner!.name, in: places.map(\.0)), isHere: p != nil, places: places)
         }.sorted { $0.trace.bundleID < $1.trace.bundleID }
     }

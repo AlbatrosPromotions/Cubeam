@@ -12,6 +12,8 @@ public struct OriginFacts: Codable, Sendable {
     public var lostTools: [String: String] = [:]
     /// Inner names of apps that macOS knows of outside the folders for apps, with their places.
     public var elsewhere: [String: String] = [:]
+    /// Apps some folder names as its own that are not at their place any more, but somewhere else.
+    public var moved: Set<String> = []
     /// Places the person's own settings for the terminal speak of, from the home folder on.
     public var shell: [String] = []
     /// Databases and disks of virtual machines, by the unit they lie in: a person's own data, whoever wrote it.
@@ -60,6 +62,8 @@ public struct OriginFacts: Codable, Sendable {
         public var births: Set<Int> = [], changes: Set<Int> = []
         /// Apps its small files name by a place where nothing is any more.
         public var gone: Set<String> = []
+        /// Apps from whose inside it ran, as its own logs and compiled code say, with the hours in which they said so.
+        public var runsFrom: [String: [Date]] = [:]
         /// Who signed the programs that lie in it: "team" and "team/inner name".
         public var signers: Set<String> = []
         /// Apps named by their place, and inner names, inside its small files.
