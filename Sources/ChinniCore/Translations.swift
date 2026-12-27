@@ -615,6 +615,14 @@ macOS ruxsat bermadi
 macOS не разрешила
 macOS did not allow it
 
+Parol kiritilmadi
+Пароль не введён
+No password was entered
+
+Himoyalangan joydan olingan, uni Finder qaytaradi
+Взято из защищённого места, вернуть его может Finder
+Taken from a protected place, Finder can put it back
+
 %@ kundan beri tegilmagan
 Не трогали %1 {1:день|дня|дней}
 Untouched for %1 {1:day|days}
@@ -2083,6 +2091,18 @@ faqat ilova bilan
 только с программой
 only with the app
 
+Himoyalangan qismlari
+Защищённые части
+Protected parts
+
+parol söraladi
+нужен пароль
+asks for the password
+
+macOS parolingizni söraydi. Cubeam uni körmaydi.
+macOS спросит ваш пароль. Cubeam его не увидит.
+macOS will ask for your password. Cubeam never sees it.
+
 Bu faqat ilova bilan birga öçadi
 Это удаляется только вместе с программой
 This only goes together with its app
@@ -3378,6 +3398,10 @@ Everything returns to where it was
 %@ tasi Savatda qoldi: örnida yangisi paydo bölgan
 Осталось в Корзине: %1. На их месте уже есть новое
 %1 stayed in the Trash: something new is in {1:its|their} place
+
+%@ tasi Savatda qoldi. Himoyalangan joyga Finder qaytaradi: Savatda ustiga öng tugmani bosib, “Put Back” ni tanlang
+Осталось в Корзине: %1. В защищённое место возвращает Finder: нажмите в Корзине правой кнопкой и выберите «Вернуть»
+%1 stayed in the Trash. Only Finder can return things to a protected place: right-click in the Trash and choose Put Back
 
 %@ tasini qaytarib bölmadi, ular Savatda turibdi
 Не удалось вернуть: %1. Осталось в Корзине
