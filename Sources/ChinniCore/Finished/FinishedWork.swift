@@ -13,7 +13,10 @@ public struct FinishedWork: Sendable, Equatable, Codable, Identifiable {
         case working, locked, unsaved(Int), onlyCommits(Int), unfinishedMerge, nested, noPull, unreadable
     }
     /// A file or a folder that is nowhere else and too large to be laid aside in passing.
-    public struct OnlyHere: Sendable, Equatable, Codable { public let path: String, size: Int64; public var isFolder = false }
+    public struct OnlyHere: Sendable, Equatable, Codable {
+        public let path: String, size: Int64, isFolder: Bool
+        public init(path: String, size: Int64, isFolder: Bool = false) { self.path = path; self.size = size; self.isFolder = isFolder }
+    }
 
     public var id: String { path }
     public let path: String, repository: String

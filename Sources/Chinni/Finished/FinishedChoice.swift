@@ -40,6 +40,9 @@ final class FinishedChoice {
 
     /// What the menu bar or another window has changed meanwhile.
     func read() {
+        #if DEBUG
+        if isPretended { return }
+        #endif
         if isOn != store.isOn { isOn = store.isOn }
         always = store.always
         let workspace = FinishedWords.workspace()
@@ -134,56 +137,15 @@ final class FinishedChoice {
     }
 
     #if DEBUG
+    @ObservationIgnored private var isPretended = false
     func pretend(isOn: Bool, asks: Bool, merged: Bool, limit: Int, always: [String], gone: [GoneWorktree], link: GitHub.Link, pile: Pile? = nil) {
-        store.hasOffered = true
+        (store.hasOffered, isPretended) = (true, true)
         (self.isOn, self.asks, self.goesWhenMerged, self.limit, self.always, self.gone, self.link, self.pile) = (isOn, asks, merged, limit, always, gone, link, pile)
     }
     #endif
 }
 
 // MARK: Pieces of the page
-
-/// What will be seen in the menu bar: a word about space, a question about work that has been sent.
-struct FinishedScene: View {
-    let room: Bool, pull: Bool
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 7) {
-            HStack(spacing: 12) {
-                Spacer()
-                Image(nsImage: BarGlyph.image(isApart: room || pull)).padding(.horizontal, 6).frame(height: 20).background(.white.opacity(room || pull ? 0.32 : 0), in: Capsule())
-                Image(systemName: "wifi")
-                Image(systemName: "battery.75percent")
-                Text(verbatim: "14:20").monospacedDigit()
-            }
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .frame(height: 26)
-            .background(.black.opacity(0.22))
-            HStack(spacing: 10) {
-                if room { mini("internaldrive") }
-                if pull { mini("arrow.triangle.pull") }
-            }
-            .padding(.trailing, 62)
-        }
-        .animation(.snappy(duration: 0.3), value: room)
-        .animation(.snappy(duration: 0.3), value: pull)
-    }
-    private func mini(_ symbol: String) -> some View {
-        VStack(spacing: 7) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(Color(hex: 0x1c4fd6))
-            Capsule().fill(Color(hex: 0x0f1c3f, 0.7)).frame(width: 62, height: 5)
-            HStack(spacing: 5) {
-                Capsule().fill(Color(hex: 0x1c4fd6)).frame(width: 36, height: 10)
-                Capsule().fill(.white.opacity(0.7)).frame(width: 24, height: 10)
-            }
-        }
-        .frame(width: 112, height: 72)
-        .background(LinearGradient(colors: [Color(hex: 0xdfe8fb), Color(hex: 0xa9bfec)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .shadow(color: Color(hex: 0x14285a, 0.22), radius: 6, y: 4)
-        .transition(.move(edge: .top).combined(with: .opacity))
-    }
-}
 
 /// Two lines for the Terminal, so that nobody has to look for them.
 struct ConnectingGitHub: View {

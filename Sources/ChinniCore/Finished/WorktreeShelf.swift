@@ -26,7 +26,15 @@ public struct GoneWorktree: Sendable, Equatable, Codable, Identifiable {
     public var name: String { (path as NSString).lastPathComponent }
     public var project: String { (repository as NSString).lastPathComponent }
     public func daysLeft(at now: Date = .now) -> Int { max(0, WorktreeShelf.days - Calendar30.days(from: at, to: now)) }
-    public var canComeBack: Bool { state == .gone }
+    #if DEBUG
+    /// For pictures.
+    public static func pretend(path: String, repository: String, size: Int64, at: Date, isBack: Bool) -> GoneWorktree {
+        var g = GoneWorktree(id: UUID(), path: path, repository: repository, branch: nil, head: "", pull: nil, stage: .merged, way: .asked, size: size, at: at, mark: nil)
+        g.state = isBack ? .back : .gone
+        g.files = [.init(path: ".env", size: 100, link: nil)]
+        return g
+    }
+    #endif
 }
 
 /// Days as a calendar counts them.

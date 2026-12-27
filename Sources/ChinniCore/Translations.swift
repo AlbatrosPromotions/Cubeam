@@ -5277,7 +5277,7 @@ Ask again in this project
 
 Qayta yaratiladigan keş %@.
 Восстановимый кэш: %1.
-Caches that rebuild themselves: %1.
+Rebuildable caches: %1.
 
 Tugagan %@ ta worktree va keş %@.
 {1:Законченный|Законченные|Законченные} %1 worktree и кэш: %2.
@@ -5301,7 +5301,7 @@ Without the ticked ones it will be %1
 
 Qayta yaratiladigan keş öçsa, %@ böladi
 Без восстановимого кэша станет %1
-Without caches that rebuild themselves it will be %1
+Without rebuildable caches it will be %1
 
 %@ ta worktree va qayta yaratiladigan keş öçsa, %@ böladi
 Без %1 worktree и восстановимого кэша станет %2
@@ -5505,7 +5505,7 @@ Freed only when all of them go
 
 Qayta yaratiladigan keş
 Восстановимый кэш
-Caches that rebuild themselves
+Rebuildable caches
 
 Tugamagan, tegilmaydi
 Не закончены, их не трогаем

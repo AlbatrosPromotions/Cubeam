@@ -10,7 +10,7 @@ enum FinishedText {
         if case .fast(let lost) = word, !isList {
             let room = Format.size(freed)
             let offer = n == 0 ? tr("Qayta yaratiladigan keş \(room).") : hasCaches ? tr("Tugagan \(n) ta worktree va keş \(room).") : tr("Tugagan \(n) ta worktree \(room).")
-            return (tr("Joy tez kamayyapti"), tr("\(Format.size(free)) qoldi, oxirgi soatda \(Format.size(lost)) ketdi.") + " " + offer, freed)
+            return (tr("Joy tez kamayyapti"), tr("\(Format.size(free)) qoldi, oxirgi soatda \(Format.size(lost)) ketdi.") + "\n" + offer, freed)
         }
         let line = isList ? tr("Belgilangani öçsa, \(after) böladi")
             : n == 0 ? tr("Qayta yaratiladigan keş öçsa, \(after) böladi")
@@ -21,14 +21,14 @@ enum FinishedText {
 
     static func ask(_ works: [FinishedWork]) -> Words {
         guard works.count == 1, let w = works.first else { return (tr("\(works.count) ta iş yakunlandi"), tr("PRʼlari yuborildi. Worktreeʼlarini öçiraymi?")) }
-        let isMerged = w.stage == .merged, room = w.size.map { " " + tr("\(Format.size($0)) böşaydi.") } ?? ""
+        let isMerged = w.stage == .merged, room = w.size.map { (isMerged ? " " : "\n") + tr("\(Format.size($0)) böşaydi.") } ?? ""
         return (isMerged ? tr("\(w.name) merge böldi") : tr("\(w.name) işi yakunlandi"), (isMerged ? tr("Endi worktreeʼni öçiraymi?") : tr("PR yuborildi. Worktreeʼni öçiraymi?")) + room)
     }
 
     static func onlyHere(_ w: FinishedWork) -> Words {
         let first = w.onlyHere.first, n = w.onlyHere.count, size = Format.size(w.onlyHere.reduce(0) { $0 + $1.size }), name = ((first?.path ?? "") as NSString).lastPathComponent
         let what = n > 1 ? tr("\(w.name) içidagi \(name) va yana \(n - 1) tasi, \(size).") : tr("\(w.name) içidagi \(name), \(size).")
-        return (n > 1 ? tr("\(n) ta narsa faqat şu yerda") : first?.isFolder == true ? tr("Bitta papka faqat şu yerda") : tr("Bitta fayl faqat şu yerda"), what + " " + tr("Gitʼda ham, boşqa joyda ham yöq."))
+        return (n > 1 ? tr("\(n) ta narsa faqat şu yerda") : first?.isFolder == true ? tr("Bitta papka faqat şu yerda") : tr("Bitta fayl faqat şu yerda"), what + "\n" + tr("Gitʼda ham, boşqa joyda ham yöq."))
     }
 
     /// The figures are measured after the erasing. Space that macOS still holds is never called free.
@@ -41,7 +41,7 @@ enum FinishedText {
             if n > 0 { lines.append(tr("Branch va PRʼlar joyida.")) }
         } else { lines.append(out.isHeld ? tr("Joyi hali böşamadi: Time Machine nusxasi uni bir kungaça uşlab turadi") : tr("macOS bu joyni hali böş deb hisoblamayapti")) }
         if !out.failed.isEmpty { lines.append(tr("\(out.failed.count) tasi joyida qoldi.")) }
-        return (out.hasMadeRoom ? tr("Endi \(Format.size(out.after)) böş") : tr("\(Format.size(out.erased)) öçdi"), lines.joined(separator: " "))
+        return (out.hasMadeRoom ? tr("Endi \(Format.size(out.after)) böş") : tr("\(Format.size(out.erased)) öçdi"), lines.joined(separator: "\n"))
     }
 
     static func back(_ names: [String]) -> Words {

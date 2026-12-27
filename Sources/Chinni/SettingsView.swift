@@ -29,6 +29,11 @@ struct SettingsView: View {
         .environment(\.locale, app.language.locale)
     }
 
+    #if DEBUG
+    /// For pictures.
+    static var worktreesPage: some View { VStack(spacing: 14) { Worktrees() }.padding(20).frame(width: 520).fixedSize(horizontal: false, vertical: true) }
+    #endif
+
     private func page(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(spacing: 14, content: content)
             .padding(20)
@@ -95,7 +100,7 @@ private struct Row<End: View>: View {
                 Text(title).font(.ui(.body, .medium)).lineLimit(1)
                 if !note.isEmpty { Text(note).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: note.isEmpty ? 8 : 0)
             end
         }
         .padding(.horizontal, 14).padding(.vertical, note.isEmpty ? 0 : 10)
@@ -410,7 +415,6 @@ private struct Worktrees: View {
     var body: some View {
         @Bindable var finished = finished
         let knows = finished.link == .ready
-        Scene(height: 116) { FinishedScene(room: finished.isOn && finished.tellsRoom, pull: finished.isOn && knows && (finished.asks || finished.goesWhenMerged)) }
         Card {
             Row(symbol: "arrow.triangle.branch", title: tr("Tugagan worktreeʼlarni öçiriş"), isOn: finished.isOn, note: tr("Faqat AI agent oçgan va işi GitHubʼga yetib borgan bölsa")) {
                 if finished.isLooking { ProgressView().controlSize(.small) }
