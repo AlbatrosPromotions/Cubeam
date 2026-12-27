@@ -6,9 +6,10 @@ enum Command {
 
     @discardableResult
     static func run(_ executable: URL, _ arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment,
-                    timeout: TimeInterval) throws -> Data {
+                    folder: URL? = nil, timeout: TimeInterval) throws -> Data {
         let process = Process()
         process.executableURL = executable
+        if let folder { process.currentDirectoryURL = folder }
         process.arguments = arguments
         process.environment = environment
         let out = Pipe()
@@ -23,6 +24,23 @@ enum Command {
         killer.cancel()
         guard process.terminationStatus == 0 else { throw Failure(status: process.terminationStatus) }
         return data
+    }
+
+    /// Only whether it went well. What it prints is not even read, for it may be a secret.
+    static func succeeds(_ executable: URL, _ arguments: [String], environment: [String: String], timeout: TimeInterval) -> Bool {
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        process.environment = environment
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return false }
+        let killer = DispatchWorkItem { if process.isRunning { process.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
+        process.waitUntilExit()
+        killer.cancel()
+        return process.terminationStatus == 0
     }
 }
 

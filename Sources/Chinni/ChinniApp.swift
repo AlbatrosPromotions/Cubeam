@@ -29,6 +29,9 @@ enum Start {
         }
         if let word = ProcessInfo.processInfo.environment["CHINNI_WATCH"] { return Watch.trial(word) }
         #endif
+        #if DEBUG
+        if let play = FinishedDebug.play { MainActor.assumeIsolated { FinishedDebug.run(play) } }
+        #endif
         if BarControl.isHelper { MainActor.assumeIsolated { BarApp.run() } }
         ChinniApp.main()
     }
@@ -62,6 +65,8 @@ struct ChinniApp: App {
                     updates.start()
                     watch.open = { $0 == .filling ? model.showHistory() : model.showWorktrees() }
                     BarControl.show()
+                    // A worktree that a lost battery has left half-way goes back to its place.
+                    await Task.detached(priority: .utility) { FinishedWords.desk()?.tidy() }.value
                 }
                 .onOpenURL { model.follow($0) }
                 #if DEBUG

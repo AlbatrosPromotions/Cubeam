@@ -97,6 +97,9 @@ public struct WorktreeScanner: Sendable {
 
     // MARK: Deciding what is safe
 
+    /// What git leaves in its own folder while something is half done.
+    static let unfinished = ["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG"]
+
     struct State { var verdict: Verdict; var note: Phrase; var lastActivity: Date; var caches: [URL] = [] }
 
     /// Fresh look at one worktree, also used right before it is removed.
@@ -127,7 +130,7 @@ public struct WorktreeScanner: Sendable {
             if changed > 0 { return state(.review, "Saqlanmagan özgarişlar: \(changed) ta fayl") }
 
             let gitFolder = URL(filePath: try git.run(["rev-parse", "--absolute-git-dir"], in: url).trimmingCharacters(in: .newlines))
-            for unfinished in ["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG"]
+            for unfinished in Self.unfinished
             where FileManager.default.fileExists(atPath: gitFolder.appending(path: unfinished).path) {
                 return state(.review, "Tugallanmagan merge yoki rebase bor")
             }
@@ -181,7 +184,7 @@ public struct WorktreeScanner: Sendable {
         default: return false
         }
     }
-    private static func isToolFile(_ name: String) -> Bool {
+    static func isToolFile(_ name: String) -> Bool {
         toolFiles.contains(name) || [".log", ".tsbuildinfo", ".pyc"].contains { name.hasSuffix($0) }
     }
 
@@ -225,7 +228,7 @@ public struct WorktreeScanner: Sendable {
     }
 
     /// Latest of: checkout, commit, top-level edit, Claude conversation in that folder.
-    private func lastActivity(_ url: URL) -> Date {
+    func lastActivity(_ url: URL) -> Date {
         func modified(_ u: URL) -> Date {
             ((try? FileManager.default.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date) ?? .distantPast
         }

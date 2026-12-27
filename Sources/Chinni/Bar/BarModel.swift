@@ -120,6 +120,8 @@ final class BarModel {
 
     /// The icon has to be drawn anew.
     @ObservationIgnored var changed: (() -> Void)?
+    /// The disk was looked at, which it is all the time, also with the panel closed.
+    @ObservationIgnored var looked: ((_ free: Int64?) -> Void)?
     @ObservationIgnored let store: BarStore
     @ObservationIgnored private let monitor = Monitor()
     @ObservationIgnored private let recorder = Recorder()
@@ -228,6 +230,7 @@ final class BarModel {
             keepDiary()
         }
         changed?()
+        looked?(glance.disk?.free)
     }
 
     @ObservationIgnored private var isKeeping = false

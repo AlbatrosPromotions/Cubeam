@@ -327,7 +327,7 @@ public struct Remover: Sendable {
         settle(removed)
     }
 
-    private static let erasing = NSLock()
+    static let erasing = NSLock()
 
     private func isInTrash(_ url: URL) -> Bool {
         if let folder = workspace.trashOverride { return SafetyGuard.isInside(url, folder) }

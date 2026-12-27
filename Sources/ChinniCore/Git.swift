@@ -18,12 +18,14 @@ public struct Git: Sendable {
         env["GIT_OPTIONAL_LOCKS"] = "0"
         env["GIT_TERMINAL_PROMPT"] = "0"
         env["LC_ALL"] = "C"
+        // A project with large files needs `git-lfs` beside git, and an app started by macOS knows only the system's folders.
+        env["PATH"] = (env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin") + ":/opt/homebrew/bin:/usr/local/bin"
         let data = try Command.run(executable, ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", folder.path] + arguments,
                                    environment: env, timeout: timeout)
         return String(decoding: data, as: UTF8.self)
     }
 
-    struct Listed { var path: String; var branch: String?; var locked: Bool }
+    struct Listed { var path: String; var branch: String?; var locked: Bool; var head = "" }
 
     /// Linked worktrees only; the main checkout, always first, is dropped.
     func linkedWorktrees(of repository: URL) throws -> [Listed] {
@@ -32,6 +34,7 @@ public struct Git: Sendable {
             var w = Listed(path: "", branch: nil, locked: false)
             for line in block.split(separator: "\0") {
                 if line.hasPrefix("worktree ") { w.path = String(line.dropFirst(9)) }
+                if line.hasPrefix("HEAD ") { w.head = String(line.dropFirst(5)) }
                 if line.hasPrefix("branch refs/heads/") { w.branch = String(line.dropFirst(18)) }
                 if line == "locked" || line.hasPrefix("locked ") { w.locked = true }
             }
