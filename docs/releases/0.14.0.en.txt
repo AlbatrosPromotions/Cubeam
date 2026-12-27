@@ -1,0 +1,5 @@
+Ask the assistant "Whose folder is this, can I delete it?": it says which app it belongs to, what proves it and whether it can go. Free and without AI
+Drop the folder on the window, pick it or type its path. When there is no proof, it says so plainly
+"I need 50 GB" is now carried through to the end: a plan, one question, the clean-up and how much room there really is afterwards
+One question erases for good only caches that apps make again by themselves. If there is a sign-in or a document inside, it stays in the Trash
+Temporary files of an open app are left out of the plan. If room is still short, it says which app to close and how much that gives
