@@ -148,6 +148,11 @@ extension Trace {
         #expect(contents(s, kept + Self.programs) == before)
     }
     /// Two copies of one app share their files; one that is open keeps them; what Cubeam and its trial copies write is nobody's rubbish.
+    /// Its own shortcut calls it "Fake Games Launcher", its folder does not know spaces.
+    @Test func aGoneAppsNameIsSpelledAsPeopleReadIt() {
+        #expect(AppNames.spelled("com.fakemaker.fakegameslauncher", "Fake Games Launcher", in: ["/x/Fakemaker/FakeGamesLauncher"]) == "Fake Games Launcher")
+        #expect(AppNames.spelled("com.fakemaker.fakeresolve", "fakeresolve", in: ["/x/Fake Resolve/logs"]) == "Fake Resolve")
+    }
     /// A part of a folder is read as a place of its own too. It is told and removed once.
     @Test func aPlaceReadTwiceIsToldOnce() {
         let a = Town.app("com.fakemaker.paint", "Fakepaint"), twice = Town.unit("Library/Caches/com.fakemaker.paint", [0, 30, 90], "m1")

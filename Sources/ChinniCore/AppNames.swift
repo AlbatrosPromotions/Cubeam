@@ -32,7 +32,7 @@ public struct AppNames: Sendable {
         func plain(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
         let core = id.split(separator: ".").map(String.init).last { !empty.contains($0.lowercased()) } ?? id
         let wanted = Set([name, core].map(plain).filter { $0.count > 2 && !empty.contains($0) })
-        let found = Set(places.flatMap { $0.split(separator: "/").map(String.init) }).filter { wanted.contains(plain($0)) && $0.contains(where: \.isUppercase) && !$0.contains(".") }
+        let found = Set(places.flatMap { $0.split(separator: "/").map(String.init) } + (name.contains(" ") ? [name] : [])).filter { wanted.contains(plain($0)) && $0.contains(where: \.isUppercase) && !$0.contains(".") }
         if let best = found.max(by: { ($0.count, $1) < ($1.count, $0) }) { return best }
         if let known = known[id] ?? (name.contains(where: \.isUppercase) ? name : nil) { return known }
         return (empty.contains(plain(name)) ? core : name).split { $0 == "-" || $0 == "_" }.joined(separator: " ").capitalizedFirst
