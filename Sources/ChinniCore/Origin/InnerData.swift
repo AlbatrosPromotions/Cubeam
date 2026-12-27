@@ -45,7 +45,8 @@ enum InnerData {
     /// Money that lies in a browser: whoever loses the store loses it, unless the words were written down.
     private static let wallets: Set<String> = ["nkbihfbeogaeaoehlefnkodbefgpgknn", "bfnaelmomeimhlpmgjnjophhpkkoljpa", "hnfanknocfeofbddgcijnmhnfnkdnaad", "fhbohimaelbohpjbbldcngcnapndodjp", "egjidjbpglichdcondbcbdnbeeppgdph", "ibnejdfjmmkpcnlpebklmnkoeoihofec", "fnjhmkhhmkbjkkabndcnnogagogbneec",
         "mcohilncbfahbmgdjkbpemcciiolgcge", "acmacodkjbdgmoleebolmdjonilkdbch", "dmkamcknogkgcdfhhbddcghachkejeap", "aholpfdialjgjfhomihkjbmgjidlcdno", "bhhhlbepdkbapadjdnnojkbgioiodbic", "opcgpfmipidbgpenhmajoajpbobppdil", "omaabbefbmiijedngplfjmnooppbclkk", "fldfpgipfncgndfolcbkdeeknbbbnhcc"]
-    static func isWallet(_ path: String) -> Bool { path.split(separator: "/").contains { p in p.lowercased().contains("wallet") || wallets.contains { p.contains($0) } } }
+    /// One name, not a whole way: it is asked of every file.
+    static func isWallet(_ name: some StringProtocol) -> Bool { name.range(of: "wallet", options: .caseInsensitive) != nil || name.utf8.count >= 32 && wallets.contains { name.contains($0) } }
 
     // MARK: Words
 
@@ -168,9 +169,13 @@ enum InnerData {
     /// A part of the program, or one that was added to it: all of it came in one minute, with a paper that says what it is, and never changed since. Nobody writes anything that way.
     static func isDelivered(_ folder: String, _ names: Set<String>) -> Bool {
         guard !names.isDisjoint(with: ["package.json", "manifest.json", "Info.json", "extension.toml"]) else { return false }
-        var queue = [folder], count = 0, st = stat()
+        var st = stat()
         guard lstat(folder, &st) == 0 else { return false }
-        let came = Double(st.st_birthtimespec.tv_sec) + 60
+        return isOfParts(folder, by: Double(st.st_birthtimespec.tv_sec) + 60)
+    }
+    /// Nothing but what programs are made of. `by`: and all of it there by then.
+    static func isOfParts(_ folder: String, by came: Double = .infinity) -> Bool {
+        var queue = [folder], count = 0, st = stat()
         while let f = queue.popLast() {
             for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] where n != ".DS_Store" {
                 if n == ".git" { return false }
@@ -190,7 +195,9 @@ enum InnerData {
     /// What a program that stays has put into the folder of one that goes: the two talk with each other through it.
     /// It bears the name of the other one, or leads into it.
     static func isGuest(_ path: String, _ owner: OriginContents.Owner) -> Bool {
-        let name = (path as NSString).lastPathComponent, isHost = ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent == "NativeMessagingHosts"
+        let cut = path.lastIndex(of: "/") ?? path.startIndex, name = String(path[cut...].dropFirst()), isHost = path[..<cut].hasSuffix("/NativeMessagingHosts")
+        // Asked of every file, and hardly one of them is called after a program.
+        guard isHost || InnerName.tops.contains(String(name.lowercased().prefix { $0 != "." })) else { return false }
         if isHost, let d = FileManager.default.contents(atPath: path), let to = (try? JSONSerialization.jsonObject(with: d) as? [String: Any])?["path"] as? String, FileManager.default.fileExists(atPath: to) { return !owner.holds(to) }
         var id = name
         for end in [".json", ".plist", ".savedState", ".sock", ".log", ".db"] where id.hasSuffix(end) { id = String(id.dropLast(end.count)) }

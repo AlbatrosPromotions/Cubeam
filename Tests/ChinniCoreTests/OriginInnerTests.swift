@@ -151,6 +151,16 @@ import Testing
         #expect(kind("key4.db") == .inner && kind("cache2/entries/A1") == .renewable && kind("storage/default/https+++x.uz/ls/data.sqlite") == .inner)
         #expect(kind("Mail/Local Folders/Inbox") == .unknown && kind("ImapMail/x/Sent") == .unknown)
     }
+    /// The new release an app fetched for itself: half of it is signed, the other half only text. A file changed in it is somebody's.
+    @Test func aFetchedReleaseGoesWhole() throws {
+        let s = try Sandbox(), home = s.workspace.home.path, release = "\(home)/\(Self.place)/app-0.0.429", core = release + "/modules/core-1/core/index.js"
+        try put(s, "\(Self.place)/app-0.0.429/modules/core-1/core/index.js", "main()"); try put(s, "\(Self.place)/app-0.0.429/modules/voice-1/voice/package.json", "{}")
+        let code = release + "/modules/voice-1/voice/voice.node"; try s.fm.copyItem(atPath: "/usr/bin/true", toPath: code)
+        func kinds(_ id: String) -> [OriginContents.Kind] { OriginContents.read(release, owner: .init(team: nil, ids: [id]), home: home).pieces.map(\.kind) }
+        #expect(kinds("com.apple.true") == [.renewable] && kinds(Self.id) != [.renewable])
+        try s.fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 3 * Self.day)], ofItemAtPath: core); #expect(kinds("com.apple.true") != [.renewable])
+        try s.fm.setAttributes([.modificationDate: Date()], ofItemAtPath: core); try put(s, "\(Self.place)/app-0.0.429/Diplom.docx", "PK"); #expect(kinds("com.apple.true") != [.renewable])
+    }
     /// Added to a program and to be had from everybody again. Written there by the person, it is not.
     @Test func whatWasDelivered() throws {
         let s = try Sandbox(), home = s.workspace.home.path, plugin = "\(Self.place)/plugins/io.other.subs"

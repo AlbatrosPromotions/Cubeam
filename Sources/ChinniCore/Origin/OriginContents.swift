@@ -120,6 +120,7 @@ public struct OriginContents: Sendable {
             func whole(_ kind: Kind, _ reason: Reason) -> [Piece] { let s = Self.size(path); return [Piece(path: path, kind: kind, reason: reason, bytes: s.bytes, files: s.files)] }
             let names = Set(all)
             if names.contains(".git") || names.isSuperset(of: ["HEAD", "refs", "objects"]) { return whole(.work, .repository) }
+            if !isPassing(given), InnerData.isWallet((path as NSString).lastPathComponent) { return whole(.work, .secret) }
             if Treasure.isDatabase(names) { return whole(.work, .database) }
             // A signed bundle of the owner, or an extension that lies in a public gallery under its number.
             if Self.bundles.contains((path as NSString).pathExtension.lowercased()), let s = Signature.read(URL(filePath: path)), owner.made(s) { return whole(.renewable, .ownCode) }
@@ -129,6 +130,8 @@ public struct OriginContents: Sendable {
             if names.contains("lib"), Published.isInShop(path) { return whole(.renewable, .gallery) }
             // A whole release of the owner as it was unpacked: its engine carries the owner's signature, and nothing was touched since.
             if names.count >= 4, let engine = all.first(where: { !$0.contains(".") && Self.isRunnable(path + "/" + $0) }), let s = Signature.read(URL(filePath: path + "/" + engine)), let team = owner.team, s.team == team, Gallery.isUntouched(path) { return whole(.renewable, .ownCode) }
+            // A folder called after a version, with the owner's signed code in it, and nothing touched since: the program fetched a new release of its parts.
+            if given == nil, (path as NSString).lastPathComponent.contains(/\d+\.\d+/), Gallery.isUntouched(path), InnerData.isOfParts(path), holdsOwnCode(path) { return whole(.renewable, .ownCode) }
             if given == nil, InnerData.isDelivered(path, names) {
                 if holdsOwnCode(path) { return whole(.renewable, .ownCode) }
                 if InnerData.isPublished(path, names) { return whole(.inner, .delivered) }
@@ -173,7 +176,7 @@ public struct OriginContents: Sendable {
             if Treasure.isDisk(name, st) { return say(.work, .database) }
             if owner.guests.contains(path) || !owner.strangers.isEmpty && Marks.origin(path).map(owner.strangers.contains) == true || InnerData.isGuest(path, owner) { return say(.unknown, .guest) }
             if given == .log, Self.isTalk(path) { return say(.unknown, .none) }
-            if InnerData.isWallet(path) { return say(.work, .secret) }
+            if InnerData.isWallet(name) { return say(.work, .secret) }
             if let given { return given == .settings ? settings(path, st, say) : say(given == .profile ? .inner : .renewable, given) }
             // Inside a database a file called .log holds the newest entries.
             if isInDatabase { return !isClosed && InnerData.isMemory((path as NSString).deletingLastPathComponent, home: home, owner) ? say(.inner, .innerBase) : say(.unknown, .none) }
@@ -253,14 +256,15 @@ public struct OriginContents: Sendable {
             "OriginTrials", "FileTypePolicies", "MEIPreload", "Crowd Deny", "TrustTokenKeyCommitments", "Cookies", "Cookies-journal", "QuotaManager", "QuotaManager-journal", "Local State", "Preferences", "Secure Preferences", "Variations", "Last Version", "Last Browser", "First Run",
             "SingletonLock", "SingletonCookie", "SingletonSocket", "PKIMetadata", "SSLErrorAssistant", "OptimizationHints", "OnDeviceHeadSuggestModel", "AutofillStates", "component_crx_cache", "BrowserMetrics", "Network", "heavy_ad_intervention_opt_out.db", "PersistentOriginTrials", "WasmTtsEngine", "LOG", "LOG.old", "LOCK", "README"]
 
+        private func isPassing(_ given: Reason?) -> Bool { given == .cache || given == .temporary || given == .log }
         /// Somewhere in it lies code with the owner's signature.
         private func holdsOwnCode(_ folder: String) -> Bool {
             var queue = [(folder, 0)], seen = 0, st = stat()
-            while let (f, level) = queue.popLast(), seen < 400 {
+            while let (f, level) = queue.popLast(), seen < 4000 {
                 for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] {
                     let p = f + "/" + n; seen += 1
                     guard lstat(p, &st) == 0 else { continue }
-                    if st.st_mode & S_IFMT == S_IFDIR { if level < 4 { queue.append((p, level + 1)) } } else if ["node", "dylib", "so"].contains((n as NSString).pathExtension.lowercased()) || st.st_mode & 0o111 != 0, st.st_size > 4096, Self.isCode(p), let s = Signature.read(URL(filePath: p)), owner.made(s) { return true }
+                    if st.st_mode & S_IFMT == S_IFDIR { if level < 5 { queue.append((p, level + 1)) } } else if ["node", "dylib", "so"].contains((n as NSString).pathExtension.lowercased()) || st.st_mode & 0o111 != 0, st.st_size > 4096, Self.isCode(p), let s = Signature.read(URL(filePath: p)), owner.made(s) { return true }
                 }
             }
             return false

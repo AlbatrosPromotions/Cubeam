@@ -1,5 +1,11 @@
 # Tarix
 
+## Keyingi versiya
+- Ilova bilan birga uning ichki maʼlumoti ham ketadi: yozishmalar tarixi, brauzer profili, kirish yozuvlari, oʻz bazasi. U "Ilovalar"da alohida qator, belgisini olib tashlasa boʻladi, faqat Savatga tushadi. Loyiha, hujjat va videolar avvalgidek joyida qoladi. Ilova allaqachon ketgan boʻlsa, qator oʻzi belgilanmaydi.
+- Savatga oddiy tashlab oʻchirilgan ilovaning qoldigʻi endi topiladi: Cubeam ilovani turganida eslab qoladi va ochiq roʻyxatdan (Homebrew, 3 600 ilova) nomini taniydi. Oldin papkasi ichki nomi bilan atalmagan ilovaning (Notion, Discord, Signal) deyarli hammasi egasiz qolardi.
+- Qoladigan ilova begona papkaga qoʻygan faylga tegilmaydi (Bitwardenʼning Brave papkasidagi fayli).
+- Boʻsh qolgan papkalar ham yigʻishtiriladi.
+
 ## 0.14.0 (2026-12-27)
 - Yordamchi "Bu papka nimaniki, oʻchirsam boʻladimi?" ga aniq javob beradi: qaysi ilovaniki, buni nima isbotlaydi va oʻchirsa boʻladimi. AIʼsiz, tekin. Yoʻlini yozsa, papkani oynaga tashlasa yoki tanlab bersa boʻladi. Isbot boʻlmasa, shuni ochiq aytadi.
 - "50 GB kerak" endi oxirigacha bajariladi: reja, bitta savol, tozalash, keyin rostdan qancha joy ochilgani va yetgan-yetmagani. Bitta savol bilan faqat ilovalar oʻzi qayta yaratadigan kesh butunlay oʻchadi; ichidan kirish yozuvi yoki hujjat chiqqani va qolgan hamma narsa Savatda oʻz savolini kutadi.
