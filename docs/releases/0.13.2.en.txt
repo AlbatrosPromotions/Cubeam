@@ -1,0 +1,2 @@
+Clearing only the temporary files of an installed app no longer signs you out: your sign-in data stays where it is
+Sign-ins, settings and parts of an app now go only together with the app itself

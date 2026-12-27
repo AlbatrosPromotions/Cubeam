@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.13.2 (2026-12-27)
 - "Ilovalar"da ilovaning oʻzi qolsa, undan faqat chinakam vaqtincha fayl va ish yozuvini alohida oʻchirsa boʻladi. 0.13.0 va 0.13.1 da "Vaqtinça fayllar" qatoriga saytlarga kirish yozuvlari (Cookies) va dastur holati ham tushib qolgan edi: Chrome, VS Code yoki Postman turganda shu qator oʻchirilsa, odam akkauntlaridan chiqib ketishi mumkin edi.
 - Kirish yozuvlari, holat, sozlama va ilovaning oʻz qismlari endi faqat ilova bilan birga oʻchadi: ilova belgilanmaguncha ularni belgilab boʻlmaydi, yonida "faqat ilova bilan" deb yozilgan.
 
