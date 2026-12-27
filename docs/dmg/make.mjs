@@ -17,7 +17,7 @@ try {
     page.on('pageerror', e => { throw e; });
     await page.route('http://dmg.local/**', async route => {
       const name = new URL(route.request().url()).pathname, file = path.join(tmp, name);
-      if (name === '/site/cube.js') return route.fulfill({ contentType: 'text/javascript', body: process.env.SITE ? fs.readFileSync(path.join(process.env.SITE, 'cube.js')) : await (await fetch('https://albatrospromotions.github.io/chinni/cube.js')).text() });
+      if (name === '/site/cube.js') return route.fulfill({ contentType: 'text/javascript', body: process.env.SITE ? fs.readFileSync(path.join(process.env.SITE, 'cube.js')) : await (await fetch('https://albatrospromotions.github.io/Cubeam/cube.js')).text() });
       if (name.endsWith('.png')) run('sips', '-s', 'format', 'png', '-Z', '256', name === '/app.png' ? path.join(repo, 'Resources/icon.png') : folder, '--out', file);
       return route.fulfill({ path: name.endsWith('.png') ? file : path.join(here, 'art.html') });
     });

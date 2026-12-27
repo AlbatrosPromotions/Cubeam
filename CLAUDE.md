@@ -1,7 +1,7 @@
 # Cubeam
 
 macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+, faqat M chipli Mac: Intel va Windows haqida oʻylanmaydi, M1 asos). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha. Ruscha va inglizcha tarjimasi bor: yangi matn `tr("…")` ichida va `Translations.swift` da uch tilda.
-Nomi hamma tilda "Cubeam" (2026-12-26 gacha "Çinni"), fayl `Cubeam.app`. Ichki nomlar eskicha: bundle id `uz.chinni.app`, dastur, papka va turlar `Chinni`, repo `chinni`. Ularni oʻzgartirma: yangilanish, ruxsatlar va saqlangan sozlamalar shunga bogʻliq (`docs/architecture.md`, "Nomi").
+Nomi hamma tilda "Cubeam" (2026-12-26 gacha "Çinni"), fayl `Cubeam.app`. Ichki nomlar eskicha: bundle id `uz.chinni.app`, dastur, papka va turlar `Chinni`. Ularni oʻzgartirma: yangilanish, ruxsatlar va saqlangan sozlamalar shunga bogʻliq (`docs/architecture.md`, "Nomi"). Repo 2026-12-28 dan `Cubeam`; `chinni` nomli yangi repo ochma va `SUFeedURL` ga tegma: eski nusxalar yangilanishni eski manzildan yoʻnaltirish orqali oladi.
 Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitta: moviy.
 
 ## Buyruqlar

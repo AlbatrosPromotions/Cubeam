@@ -4,6 +4,8 @@
 - Tozalagandan keyin joy toʻliq boʻshamasa, sababi aytiladi: "8 GB ni macOS nusxasi uşlab turibdi, keyin özi böşaydi". Faqat har fayl boʻyicha isbotlangani yoziladi, katta son esa rostdan ochilgan joy.
 - Disk sahifasida macOS nusxalari (snapshot) alohida koʻrinadi: nechta va eng yangisi qachon. Hajmi yozilmaydi, chunki macOS uni ilovalarga aytmaydi. Cubeam ularni oʻchirmaydi.
 - Finder bilan farq bitta qatorda: "Finder 96 GB deydi, 18 GB ini macOS hali böşatmagan".
+
+## 0.16.0 (2026-12-27)
 - Yordamchining katta yozuvi rostini aytadi: reja maqsadga yetmasa, "75 GB böş qilamiz" emas, "Hozirça 16 GB çiqadi, 60 GB emas" deyiladi. Oldin AIʼdan soʻralganda sarlavha maqsadni, ostidagi chiziq esa haqiqatni aytardi.
 - Ilova bilan birga uning ichki maʼlumoti ham ketadi: yozishmalar tarixi, brauzer profili, kirish yozuvlari, oʻz bazasi. U "Ilovalar"da alohida qator, belgisini olib tashlasa boʻladi, faqat Savatga tushadi. Loyiha, hujjat va videolar avvalgidek joyida qoladi. Ilova allaqachon ketgan boʻlsa, qator oʻzi belgilanmaydi.
 - Savatga oddiy tashlab oʻchirilgan ilovaning qoldigʻi endi topiladi: Cubeam ilovani turganida eslab qoladi va ochiq roʻyxatdan (Homebrew, 3 600 ilova) nomini taniydi. Oldin papkasi ichki nomi bilan atalmagan ilovaning (Notion, Discord, Signal) deyarli hammasi egasiz qolardi.

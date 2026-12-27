@@ -11,7 +11,7 @@ version="${1:?version}"
 [[ "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "version must look like 0.4.0"; exit 1; }
 notes="${NOTES:-docs/releases/$version.txt}"
 [[ -s "$notes" ]] || { echo "missing $notes"; exit 1; }
-base="${BASE_URL:-https://github.com/AlbatrosPromotions/chinni/releases/download/v$version}"
+base="${BASE_URL:-https://github.com/AlbatrosPromotions/Cubeam/releases/download/v$version}"
 tools=.build/artifacts/sparkle/Sparkle/bin
 key=(--account chinni); [[ -n "${KEY_FILE:-}" ]] && key=(--ed-key-file "$KEY_FILE")
 
@@ -71,6 +71,6 @@ if [[ "${2:-}" == "--publish" ]]; then
   done
   # Links to the newest version that people already have ask for the old name.
   cp "$out/Cubeam.zip" "$out/Chinni.zip"
-  gh release create "v$version" "$out/Cubeam.dmg" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/chinni \
+  gh release create "v$version" "$out/Cubeam.dmg" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/Cubeam \
     --target "$(git rev-parse HEAD)" --title "Cubeam $version" --notes-file "$page"
 fi
