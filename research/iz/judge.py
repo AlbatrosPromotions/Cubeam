@@ -434,7 +434,7 @@ class Judge:
                 if pv in("app","shared","leftover") and ps and not strong:
                     top=ps[0]; inherit="proof" in top[2] and top[2]["proof"][0]>=W["declared"]
                     if inherit or not s or s[0][0]<5: s=[(top[0],top[1],{"up":(W["inherit"],"uning papkasida")})]+[x for x in s if x[1] is not top[1] and False]
-            top=[x for x in s if x[0]>=5 and ("proof" in x[2] or "up" in x[2] or sum(1 for y in x[2].values() if y[0]>=2)>=2 and any(y in x[2] and x[2][y][0]>=2 for y in("trace","inside","name","open")))]
+            top=[x for x in s if x[0]>=5 and ("proof" in x[2] or "up" in x[2] or j.series(u,x) or sum(1 for y in x[2].values() if y[0]>=2)>=2 and any(y in x[2] and x[2][y][0]>=2 for y in("trace","inside","name","open")))]
             top=[x for x in top if top[0][0]-x[0]<14]
             if u.get("held") and (not top or top[0][1] is not u["held"]): j.memo[id(u)]=("shared",s); return j.memo[id(u)]
             if top:
@@ -523,6 +523,18 @@ class Judge:
                     if i.count(".")>1 and len(j.byteam.get(t,()))>1 and not any(i==p or i.startswith(p+".") for p in j.byteam[t]): j.commons.add(i)
         own=u["c"]==p.id or u["c"].startswith(p.id+".")
         return any(u["c"]==i or u["c"].startswith(i+".") or not own and "id:"+i in u.get("leadsTo",[]) for i in j.commons)
+    def series(j,u,x):
+        """The folder of an older version: named and numbered like one beside it that more than the name proves."""
+        if x[2].get("name",(0,""))[1]!="nomi va versiyasi": return False
+        m=re.compile(r"(.{4,}?)[ _\-]?v?\d+(\.\d+)+"); base=m.fullmatch(u["name"])
+        if not base: return False
+        for v in (u["up"]["parts"] if u["up"] is not None else j.units):
+            if v is u or v["up"] is not u["up"] or os.path.dirname(v["path"])!=os.path.dirname(u["path"]): continue
+            n=m.fullmatch(v["name"])
+            if not n or n[1]!=base[1]: continue
+            w=j.weigh(v)
+            if w and w[0][1] is x[1] and w[0][0]>=5 and sum(1 for y in w[0][2].values() if y[0]>=2)>=2: return True
+        return False
     def writes(j,u,t):
         """Who wrote it is not yet whose it is: a place that bears nobody's name may be a library's or an extension's, and serve others too."""
         p=t[1]
@@ -582,7 +594,7 @@ class Judge:
         n=norm(u["name"]); named=[p for p in j.apps+list(j.ghosts.values()) if n in p.names and len(n)>4]
         top=own.most_common(2); lead=named or ([top[0][0]] if top and top[0][1]>=2 and (len(top)<2 or top[0][1]>=2*top[1][1]) else [])
         for c,v,s in vs:
-            if lead and s[0][1] not in lead and not any(k in s[0][2] and s[0][2][k][0]>=4 and not s[0][2][k][1].startswith("bitta oʻrnatish") and not (s[0][2][k][1] in("ichida uning imzoli qismi","ichida shu muallif imzosi") and any(p.maker==s[0][1].maker for p in lead)) for k in("proof","inside","name")): j.forget(c); j.memo[id(c)]=("shared",s)
+            if lead and s[0][1] not in lead and not j.bears(c,s[0][1]) and not any(k in s[0][2] and s[0][2][k][0]>=4 and not s[0][2][k][1].startswith("bitta oʻrnatish") and not (s[0][2][k][1] in("ichida uning imzoli qismi","ichida shu muallif imzosi") and any(p.maker==s[0][1].maker for p in lead)) for k in("proof","inside","name")): j.forget(c); j.memo[id(c)]=("shared",s)
     def persons(j,u):
         """Where a person keeps their own work no mark of a program makes it the program's."""
         t=u["r"].split("/")[0]

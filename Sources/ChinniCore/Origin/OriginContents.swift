@@ -61,6 +61,7 @@ public struct OriginContents: Sendable {
             // A signed bundle of the owner, or an extension that lies in a public gallery under its number.
             if Self.bundles.contains((path as NSString).pathExtension.lowercased()), let s = Signature.read(URL(filePath: path)), owner.made(s) { return whole(.renewable, .ownCode) }
             if names.contains("package.json") || names.contains("manifest.json"), Gallery.has(path, names) { return whole(.renewable, .gallery) }
+            if names.contains("lib"), Published.isInShop(path) { return whole(.renewable, .gallery) }
             // A whole release of the owner as it was unpacked: its engine carries the owner's signature, and nothing was touched since.
             if names.count >= 4, let engine = all.first(where: { !$0.contains(".") && Self.isRunnable(path + "/" + $0) }), let s = Signature.read(URL(filePath: path + "/" + engine)), let team = owner.team, s.team == team, Gallery.isUntouched(path) { return whole(.renewable, .ownCode) }
             var inside: [(name: String, isFolder: Bool)] = [], stats: [String: stat] = [:]
@@ -99,6 +100,7 @@ public struct OriginContents: Sendable {
             if let d = owner.packaged[path], Double(st.st_mtimespec.tv_sec) <= d.timeIntervalSince1970 + 60 { return say(.renewable, .ownPackage) }
             if Self.settingNames.contains((low as NSString).deletingPathExtension) || Self.settingNames.contains(low), ["", "json", "plist", "xml", "ini", "yaml", "yml", "toml", "cfg", "conf", "config"].contains(ending) { return settings(path, st, say) }
             if st.st_size > 4096, st.st_mode & 0o111 != 0 || ["dylib", "so", "node"].contains(ending), Self.isCode(path), let s = Signature.read(URL(filePath: path)), owner.made(s) { return say(.renewable, .ownCode) }
+            if ending == "pkg" && Published.isInstaller(path, of: owner.team) || ending == "tgz" && Published.isPackage(path, of: owner.ids) { return say(.renewable, .ownPackage) }
             return say(.unknown, .none)
         }
         /// Settings come back as they were at first. A key the person paid for does not, and what is too long for settings holds something else.
@@ -157,7 +159,7 @@ public struct OriginContents: Sendable {
         static let engineOwn: Set<String> = ["Session Storage", "Network Persistent State", "TransportSecurity", "Trust Tokens", "Trust Tokens-journal", "Reporting and NEL", "Reporting and NEL-journal", "SharedStorage", "SharedStorage-wal", "DIPS", "DIPS-wal", "Shared Dictionary",
             "blob_storage", "VideoDecodeStats", "GCM Store", "shared_proto_db", "Site Characteristics Database", "Segmentation Platform", "Safe Browsing", "Safe Browsing Network", "SafetyTips", "ZxcvbnData", "hyphen-data", "WidevineCdm", "Subresource Filter", "CertificateRevocation",
             "OriginTrials", "FileTypePolicies", "MEIPreload", "Crowd Deny", "TrustTokenKeyCommitments", "Cookies", "Cookies-journal", "QuotaManager", "QuotaManager-journal", "Local State", "Preferences", "Secure Preferences", "Variations", "Last Version", "Last Browser", "First Run",
-            "SingletonLock", "SingletonCookie", "SingletonSocket", "PKIMetadata", "SSLErrorAssistant", "OptimizationHints", "OnDeviceHeadSuggestModel", "AutofillStates", "component_crx_cache", "BrowserMetrics", "Network", "heavy_ad_intervention_opt_out.db", "PersistentOriginTrials", "LOG", "LOG.old", "LOCK", "README"]
+            "SingletonLock", "SingletonCookie", "SingletonSocket", "PKIMetadata", "SSLErrorAssistant", "OptimizationHints", "OnDeviceHeadSuggestModel", "AutofillStates", "component_crx_cache", "BrowserMetrics", "Network", "heavy_ad_intervention_opt_out.db", "PersistentOriginTrials", "WasmTtsEngine", "LOG", "LOG.old", "LOCK", "README"]
 
         static func isLog(_ low: String) -> Bool { low.hasSuffix(".log") || low.contains(".log.") }
         /// Programs to talk with keep the talks in files of the same ending.

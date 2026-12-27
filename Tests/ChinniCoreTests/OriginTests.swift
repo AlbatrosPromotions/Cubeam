@@ -96,6 +96,13 @@ struct Town {
         let folder = Town.unit(place, [0, 30, 90], "m1") { u in u.parts = [Town.unit(u.path + "/Logs", [0, 30], "m1"), Town.unit(u.path + "/Panel.app", [5]) { $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.panel"] }] }
         Town([b], Town.usual("com.fakemaker.fakeeditor", "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [folder]).check(place + "/Panel.app", "shared", "unknown", "kept", "leftover")
     }
+    /// An old version's folder has nothing but its name to show; the one beside it, of the version in use, speaks for it. A name and a number alone still prove nothing.
+    @Test func theFoldersOfOlderVersions() {
+        let place = "Library/Application Support/Fakepaint", old = Town.unit(place + "2.1", [-3000]), new = Town.unit(place + "3.0", [0, 30, 90], "m1")
+        Town([paint], both + [old, new]).check(place + "2.1", "app:com.fakemaker.paint")
+        Town([paint], both + [old]).check(place + "2.1", "unknown", "shared", "kept")
+    }
+
     // MARK: Who wrote it is not yet whose it is
 
     /// An editor writes for the extensions it runs, and another editor may run the same one. What bears the editor's own name is still its own.

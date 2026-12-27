@@ -570,7 +570,7 @@ public final class OriginJudge {
                 }
             }
             // Enough bits, and unless it is named, at least two kinds of traces, of which one is more than the code and the hour.
-            var top = s.filter { c in c.score >= 5 && (c.said[.proof] != nil || c.said[.up] != nil || c.said.values.count { $0.bits >= 2 } >= 2 && [.trace, .inside, .name, .open].contains { c[$0] >= 2 }) }
+            var top = s.filter { c in c.score >= 5 && (c.said[.proof] != nil || c.said[.up] != nil || isOfSeries(u, c) || c.said.values.count { $0.bits >= 2 } >= 2 && [.trace, .inside, .name, .open].contains { c[$0] >= 2 }) }
             if let best = top.first?.score { top = top.filter { best - $0.score < 14 } }
             if let held = u.held, top.first?.who !== held { u.ruling = (.shared, s); return u.ruling! }
             v = top.isEmpty ? decideUnclaimed(u) : decide(u, s, top)
@@ -649,7 +649,7 @@ public final class OriginJudge {
             if let a = top.first, a.value >= 2, top.count < 2 || a.value >= 2 * top[1].value { lead = [a.key] }
         }
         guard !lead.isEmpty else { return }
-        for (c, s) in all where !lead.contains(s[0].who) && ![.proof, .inside, .name].contains(where: { k in
+        for (c, s) in all where !lead.contains(s[0].who) && !bears(c, s[0].who) && ![.proof, .inside, .name].contains(where: { k in
             // The maker's own signature does not tell which of its programs.
             s[0][k] >= 4 && s[0].said[k]!.why != .samePackage && !([.signedPart, .teamInside].contains(s[0].said[k]!.why) && lead.contains { $0.maker == s[0].who.maker })
         }) { forget(c); c.ruling = (.shared, s) }
@@ -697,6 +697,16 @@ public final class OriginJudge {
             let i = s[s.index(after: cut)...].lowercased()
             if i.count(where: { $0 == "." }) > 1, !kin.contains(where: { i == $0 || i.hasPrefix($0 + ".") }) { commons.insert(i) }
         } }
+    }
+
+    /// The folder of an older version: named and numbered like one beside it that more than the name proves.
+    private func isOfSeries(_ u: Node, _ c: Claim) -> Bool {
+        func base(_ n: String) -> Substring? { n.wholeMatch(of: /(.{4,}?)[ _\-]?v?\d+(\.\d+)+/)?.1 }
+        guard c.said[.name]?.why == .nameAndVersion, let name = base(u.name) else { return false }
+        return (u.up?.parts ?? units.filter { $0.depth == 0 && $0.folder == u.folder }).contains { v in
+            guard v !== u, base(v.name) == name, let best = claims(v).first else { return false }
+            return best.who === c.who && best.score >= 5 && best.said.values.count { $0.bits >= 2 } >= 2
+        }
     }
 
     // MARK: Who wrote it is not yet whose it is

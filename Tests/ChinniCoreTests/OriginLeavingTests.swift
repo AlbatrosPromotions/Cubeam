@@ -109,6 +109,22 @@ import Testing
         try put(s, place + "/pending/fakestudio-2.zip", "PK"); if isUpdate { try put(s, place + "/pending/update-info.json", "{}") }
         #expect(OriginContents.read(home + "/" + place, owner: OriginContents.Owner(team: nil, ids: [Self.id]), home: home).pieces.map(\.kind) == [isUpdate ? .renewable : .unknown])
     }
+    /// What the shop's own list names comes back; what somebody wrote or changed does not, whatever it is called.
+    @Test(arguments: ["listed", "own", "changed"]) func aPlugInOfAnEditor(_ how: String) throws {
+        let s = try Sandbox(), place = "Library/Application Support/Fakemaker/Fakestudio1.2", home = s.workspace.home.path, plugin = home + "/" + place + "/plugins/Chorus", id = how == "own" ? "uz.ali.chorus" : "com.othermaker.chorus"
+        try put(s, place + "/plugins/Chorus/META-INF/plugin.xml", "<idea-plugin><id>\(id)</id></idea-plugin>"); try put(s, place + "/plugins/Chorus/lib/a.txt", "x")
+        try put(s, place + "/updatedBrokenPlugins.db", "\u{0}\u{5}1.2.3\u{0}\u{15}com.othermaker.chorus")
+        let zip = Process(); zip.executableURL = URL(filePath: "/usr/bin/tar"); zip.currentDirectoryURL = URL(filePath: plugin); zip.arguments = ["--format", "zip", "-cf", "lib/chorus.jar", "META-INF"]; try zip.run(); zip.waitUntilExit()
+        try s.fm.removeItem(atPath: plugin + "/META-INF")
+        if how == "changed" { try s.fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 9000)], ofItemAtPath: plugin + "/lib/a.txt") }
+        #expect(OriginContents.read(plugin, owner: OriginContents.Owner(team: nil, ids: [Self.id]), home: home, isPlace: false).pieces.map(\.kind) == [how == "listed" ? .renewable : .unknown])
+    }
+    /// An installer or a package without its maker's seal may be the only one there is.
+    @Test func whatNobodySealedStays() throws {
+        let s = try Sandbox(), place = "Library/Application Support/\(Self.id)", home = s.workspace.home.path
+        try put(s, place + "/old/setup.pkg", "xar! no seal here, only a name of the right kind"); try put(s, place + "/old/com.fakemaker.template-1.0.0.tgz", "packed by hand")
+        #expect(OriginContents.read(home + "/" + place, owner: OriginContents.Owner(team: "AAAAAAAAAA", ids: [Self.id]), home: home).pieces.map(\.kind) == [.unknown])
+    }
     /// An extension comes back from the gallery only as it was there.
     @Test func anExtensionTheyChangedStays() throws {
         let s = try Sandbox(), place = "Library/Application Support/\(Self.id)/extensions", home = s.workspace.home.path, owner = OriginContents.Owner(team: nil, ids: [Self.id])
