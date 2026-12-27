@@ -304,7 +304,7 @@ private struct AskView: View {
                 }
                 if blank {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(a.provider == nil ? tr("Öz sözingiz bilan yozing. Javobni Cubeam şu Macʼni ölçab topadi, tekin.") : tr("Öz sözingiz bilan yozing. Avval Cubeam özi javob beradi, bilmasa AIʼdan söraydi."))
+                        Text(a.provider == nil ? tr("Öz sözingiz bilan yozing. Javobni Cubeam şu Macʼni ölçab topadi, tekin.") : tr("Öz sözingiz bilan yozing. Sonlarni Cubeam ölçaydi, qolganini AI öylaydi."))
                             .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 14).padding(.bottom, 16)
@@ -376,6 +376,7 @@ private struct ModelLine: View {
                     }
                 }
                 Divider()
+                Toggle(tr("Keyingi savollarda söramay yubor"), isOn: Binding(get: { a.goesUnasked }, set: { a.goesUnasked = $0 }))
                 Button(tr("Kalit qöşiş…")) { a.addKey() }
                 ForEach(a.connected) { p in Button(tr("\(p.name) kalitini öçiriş…"), role: .destructive) { parting = p } }
             } label: {
@@ -407,18 +408,22 @@ private struct AnswerComing: View {
     var body: some View {
         let a = app.assistant, d = a.draft
         VStack(alignment: .leading, spacing: 0) {
+            // By arithmetic alone it is known at once what this will take.
+            if let aim = a.aim { RoomLine(goal: aim, free: app.disk?.free ?? 0).frame(maxWidth: 440).padding(.bottom, 24) }
             if a.stage == .gather {
-                status(model.phase == .scanning ? tr("Cubeam avval Macʼni körib çiqyapti") : tr("Ölçayapman"))
+                status(model.phase == .scanning ? a.aim == nil ? tr("Cubeam avval Macʼni körib çiqyapti") : tr("Joy qidiryapman") : tr("Ölçayapman"))
                 if model.phase == .scanning {
                     CubeFigure(Format.size(model.progress.bytesFound)).padding(.top, 8)
                 }
-            } else if d.answer.isEmpty {
+            } else if d.answer.isEmpty, d.headline.isEmpty {
                 TimelineView(.periodic(from: a.began, by: 1)) { t in
                     let s = Int(t.date.timeIntervalSince(a.began))
                     status(s < 4 ? tr("\(a.provider?.name ?? "") öylayapti") : tr("\(a.provider?.name ?? "") öylayapti, \(s) soniya"))
                 }
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             } else {
                 // New words just appear. Faded in, each piece would show the old and the new text on top of each other.
+                if !d.headline.isEmpty { Text(d.headline).display(.medium).fixedSize(horizontal: false, vertical: true).transaction { $0.animation = nil }.geometryGroup().padding(.bottom, 10) }
                 Text(d.answer).font(.ui(.lead)).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
                     .transaction { $0.animation = nil }
                     .geometryGroup()
@@ -454,7 +459,7 @@ private struct ReviewView: View {
     var body: some View {
         let a = app.assistant, going = a.going.count, list = at.list, top = at.title + 48
         // Words stand on both sides of the button here, so the rows end above it.
-        let bottom = at.button - 32
+        let bottom = at.button - 66
         return ZStack {
             CubeHeading(text: tr("\(a.provider?.name ?? "")ʼga \(going) ta qator ketadi")) {
                 Text(a.fresh > 0 ? tr("Oldin körsatilmagan \(a.fresh) ta yangi qator bor. Keraksizini belgidan çiqaring.")
@@ -479,6 +484,7 @@ private struct ReviewView: View {
             .mask(ListFade(foot: 30))
             .frame(width: at.size.width - list.left - list.right, height: bottom - top)
             .position(x: (at.size.width + list.left - list.right) / 2, y: (bottom + top) / 2)
+            StandingYes().position(x: at.middle, y: at.button - 44)
             Button(tr("Yuboriş")) { a.send() }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.defaultAction).position(x: at.middle, y: at.button)
             HStack(spacing: CubeButtonStyle.width + 24) {
                 ModelLine(price: a.estimate).frame(maxWidth: .infinity, alignment: .trailing)
@@ -486,6 +492,23 @@ private struct ReviewView: View {
             }
             .position(x: at.middle, y: at.button)
         }
+    }
+}
+
+/// Off until they turn it on. Then the next questions go straight to the AI, without what was taken out here.
+private struct StandingYes: View {
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        let a = app.assistant
+        Button { a.goesUnasked.toggle() } label: {
+            HStack(spacing: 9) {
+                Tick(isOn: a.goesUnasked)
+                Text(tr("Keyingi savollarda söramay yubor")).font(.ui(.body)).foregroundStyle(.soft)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(a.goesUnasked ? .isSelected : [])
     }
 }
 

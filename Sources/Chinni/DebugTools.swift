@@ -108,7 +108,7 @@ import SwiftUI
             s.diary = diary
             if let disk = s.disk { s.forecast = BarStore().history.forecast(total: disk.total) }
             // Only what the questions need, as in the app.
-            if questions.contains(where: { q in Wish.of(q).map { !$0.lists(free: s.disk?.free).isEmpty } ?? MacFacts.scope(of: q).space }) {
+            if questions.contains(where: { q in Wish.of(q).map { !$0.lists(disk: s.disk).isEmpty } ?? MacFacts.scope(of: q).space }) {
                 async let agents = AgentScanner(w, runningApps: running).scan { _ in }
                 async let developer = DeveloperScanner(w, runningApps: running).scan { _ in }
                 async let junk = JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
@@ -580,6 +580,13 @@ import SwiftUI
             a.send()
             guard step != "send" else { return }
             await wait(.plan)
+        }
+        // `CHINNI_THEN` goes on with the conversation.
+        if let then = env["CHINNI_THEN"]?.replacing("_", with: " ") {
+            try? await Task.sleep(for: .seconds(1))
+            a.start(then)
+            for _ in 0..<1200 where ![.review, .plan].contains(a.stage) { try? await Task.sleep(for: .milliseconds(50)) }
+            if a.stage == .review { a.send(); await wait(.plan) }
         }
         guard step != "plan" else { return }
         try? await Task.sleep(for: .seconds(1.6))

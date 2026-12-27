@@ -19,7 +19,9 @@ public struct Plan: Sendable, Equatable {
         public let id: Int
         public let kind: Kind
         public let title: String, why: String
-        public init(id: Int, kind: Kind, title: String, why: String = "") { self.id = id; self.kind = kind; self.title = title; self.why = why }
+        /// Not needed for the goal, only there to choose from. It stays shut.
+        public let isExtra: Bool
+        public init(id: Int, kind: Kind, title: String, why: String = "", isExtra: Bool = false) { self.id = id; self.kind = kind; self.title = title; self.why = why; self.isExtra = isExtra }
         public var items: [CleanItem] { if case .clean(let i) = kind { i } else { [] } }
     }
 
@@ -35,19 +37,21 @@ public struct Plan: Sendable, Equatable {
     public var bars: [Bar] = []
     /// What the lines count, where the answer does not say it.
     public var barsTitle = ""
+    /// Who filled the disk most in the last week, and by how much.
+    public var eater: Bar?
     /// Cubeam knew it by itself: nothing was sent and nothing was paid.
     public var isOwn = false
     /// It says that it does not know.
     public var isUnsure = false
-    /// Free space the person asked for, in bytes.
-    public var goal: Int64?
+    /// What should be free in the end, when it is room they are after.
+    public var goal: RoomGoal?
     /// Room is what they want, and nothing in the Trash gives any. So one yes covers the whole way.
     public var isForGood = false
     public var steps: [Step]
     public var followups: [String]
     /// Pointers that led nowhere. Such a thing was never offered, so it was left out.
     public var ignored: Int
-    public init(answer: String, goal: Int64? = nil, steps: [Step] = [], followups: [String] = [], ignored: Int = 0) {
+    public init(answer: String, goal: RoomGoal? = nil, steps: [Step] = [], followups: [String] = [], ignored: Int = 0) {
         self.answer = answer; self.goal = goal; self.steps = steps; self.followups = followups; self.ignored = ignored
     }
 
@@ -57,10 +61,16 @@ public struct Plan: Sendable, Equatable {
     // MARK: Reading the answer
 
     /// nil when it is not the shape that was asked for.
-    public static func read(_ text: String, offer: [MacFacts.Row]) -> Plan? {
+    /// Its goal is taken as a wish, and only when there is a disk to hold it against. What the ticks add up to is counted here, never there.
+    public static func read(_ text: String, offer: [MacFacts.Row], disk: DiskSpace? = nil) -> Plan? {
         guard let j = JSON(text), let answer = j["answer"]?.string, case .array(let raw)? = j["steps"] else { return nil }
         let targets = Dictionary(offer.map { ($0.id, $0.target) }, uniquingKeysWith: { a, _ in a })
-        var plan = Plan(answer: tidy(answer, 900))
+        let head = headline(j)
+        var plan = Plan(answer: head.isEmpty ? tidy(answer, 900) : head)
+        if !head.isEmpty { plan.detail = tidy(answer, 900) }
+        if let disk, let gb = j["goal_gb"]?.number { plan.goal = RoomGoal.of(gigabytes: gb, disk) }
+        plan.isForGood = plan.goal != nil
+        plan.followups = Array((j["next"]?.array ?? []).compactMap(\.string).map { tidy($0, 48) }.filter { !$0.isEmpty }.prefix(3))
 
         var taken: Set<String> = []
         // A worktree goes whole or only its caches do, whichever was named first.
@@ -112,15 +122,22 @@ public struct Plan: Sendable, Equatable {
 
     /// The part that can be shown while the rest is still being written.
     public struct Draft: Sendable, Equatable {
-        public var answer = "", titles: [String] = []
+        public var headline = "", answer = "", titles: [String] = []
         public init() {}
     }
     public static func draft(_ text: String) -> Draft {
         var d = Draft()
         guard let j = JSON.partial(text) else { return d }
+        d.headline = headline(j)
         d.answer = tidy(j["answer"]?.string ?? "", 900)
         d.titles = (j["steps"]?.array ?? []).prefix(8).compactMap { $0["title"]?.string }.map { tidy($0, 90) }.filter { !$0.isEmpty }
         return d
+    }
+
+    /// The large words. Where room is wanted an amount in them would be the AI's own sum, and sums are made here: such a headline is left out.
+    private static func headline(_ j: JSON) -> String {
+        let s = tidy(j["headline"]?.string ?? "", 90)
+        return (j["goal_gb"]?.number ?? 0) > 0 && s.contains(/[0-9]\s?(GB|MB|TB|ГБ|МБ|ТБ|Гб|gigabyte|гигабайт)/.ignoresCase()) ? "" : s
     }
 
     /// Plain words: no marks of formatting, no hidden letters, and the old spelling of ö and ğ brought to the new one.
@@ -130,6 +147,9 @@ public struct Plan: Sendable, Equatable {
             for mark in ["ʻ", "‘", "'", "`", "’", "ʼ"] {
                 for (old, new) in [("o", "ö"), ("O", "Ö"), ("g", "ğ"), ("G", "Ğ")] { t = t.replacingOccurrences(of: old + mark, with: new) }
             }
+            // "Google'da", "Mac-da"
+            let mark = "\u{02BC}"
+            t = t.replacing(/(\p{L})['’‘ʻ](?=\p{L})/) { String($0.1) + mark }.replacing(/\b(Mac|Google|iCloud|Xcode|Docker)-(?=(da|dan|ga|ni|ning|dagi)\b)/) { String($0.1) + mark }
         }
         return MacFacts.tidy(t, limit: limit)
     }

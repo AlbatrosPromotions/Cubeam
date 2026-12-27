@@ -48,8 +48,10 @@ public enum Wish: Sendable, Equatable {
                 || e.has(["lag", "lags", "stuck", "hangs", "ram", "cpu"]) || e.starts(["operativ", "protsess", "processor"]) { return .slow }
         }
 
+        // macOS says how much it lacks, never how much an update really takes.
+        if e.isUpdate, e.isOfRoom || e.amount != nil, e.denies || e.starts(["yetma", "kerak", "nujn", "nuje", "need", "xvat"]) { return .need(max(e.amount ?? 0, RoomGoal.update)) }
         let amount = e.amount, takes = e.takes, isFull = e.isFull, asksAmount = e.asksAmount
-        let wants = e.starts(["kerak", "nujn", "nuje", "need", "bosha", "osvobo", "siga", "yetadi", "yetarmi", "xvatit", "fit"]) || e.has(["nado", "ochib", "och", "enough", "free", "clear"])
+        let wants = e.starts(["kerak", "nujn", "nuje", "need", "bosha", "osvobo", "siga", "yetadi", "yetarmi", "xvatit", "fit"]) || e.has(["nado", "ochib", "och", "enough", "free", "clear"]) || e.plansToPut
         if let amount, wants, !why { return .need(amount) }
 
         if removes {
@@ -86,11 +88,35 @@ public enum Wish: Sendable, Equatable {
         return e.isWhat || e.has(["nima"]) || e.says("chto", "takoe") || e.says("what", "is") || e.starts(Ear.breaking)
     }
 
+    /// Behind it stands something they are about to do, and what that takes only somebody who knows the world can think through.
+    /// Cubeam has an answer of its own, for whoever has no AI.
+    public static func wantsThought(_ sentence: String) -> Bool {
+        let e = Ear(sentence)
+        return switch of(sentence) {
+        case .need(.some): true
+        // "Clean my Mac" is a job for Cubeam. "The disk is full" wants a way out.
+        case .need(nil): e.tellsMore || !e.asksWhat && (e.isFull || e.denies || e.starts(["yetma"]))
+        case .room, .grew, .holders, .files, .apps, .much, .projects: e.tellsMore || e.asksCounsel
+        case .slow, .heat, .battery: e.asksCounsel
+        default: false
+        }
+    }
+
+    /// "20 GB more" is said beside what was asked before.
+    public func after(_ before: Wish?, _ sentence: String) -> Wish {
+        guard case .need(let more?) = self, case .need(let had?) = before, Ear(sentence).has(["yana", "ustiga", "esho", "eshche", "esce", "more", "another"]) else { return self }
+        return .need(had + more)
+    }
+    /// What should be free in the end. nil when it is not about room, or there is plenty.
+    public func goal(on disk: DiskSpace?) -> RoomGoal? {
+        if let disk, case .need(let want) = self { RoomGoal.of(want, disk) } else { nil }
+    }
+
     /// Lists that have to be read before there is an answer.
-    public func lists(free: Int64?) -> [MacFacts.Topic] {
+    public func lists(disk: DiskSpace?) -> [MacFacts.Topic] {
         switch self {
         // There is room for it already, so nothing has to be looked for.
-        case .need(let goal?): (free ?? 0) >= goal ? [] : [.junk, .agents, .developer, .large, .apps]
+        case .need(.some) where disk.flatMap { d in goal(on: d).map { d.free >= $0.whole } } ?? false: []
         case .need: [.junk, .agents, .developer, .large, .apps]
         case .may(let name): name.isEmpty || Finding.isSystem(name) ? [] : [.junk, .agents, .developer, .large, .apps]
         case .apps: [.apps]
@@ -180,6 +206,19 @@ private struct Ear {
     }
     var isFull: Bool {
         starts(["toldi", "tolib", "tolgan", "tolay", "tolyap", "toladi", "zapoln", "zabit", "zabil", "zakonch", "zakanch", "tugadi", "tugab", "tugay", "qolma"]) || has(["full", "tola"]) || says("out", "of")
+    }
+    var isUpdate: Bool { starts(["yangilan", "yangilay", "yangilash", "obnov", "update", "updating", "upgrade"]) }
+    /// "I want to install a game, it is 50 GB": nobody says that they need room, but they do.
+    var plansToPut: Bool { starts(["ornat", "yuklamoq", "yuklab", "kochirmoq", "ustanov", "skach", "zagruz", "perenes", "instal"]) || has(["download", "copy", "put"]) }
+    /// A plan, a day, a condition: more than the bare question.
+    var tellsMore: Bool {
+        isUpdate || plansToPut || starts(["sotmoq", "sotaman", "sotish", "prodat", "prodayu", "prodaj", "safar", "poezd", "montaj", "montir", "syomk", "suratga", "yozmoq", "tortmoq", "olmoqchi"])
+            || has(["agar", "esli", "if", "ertaga", "indin", "zavtra", "tomorrow", "soat", "soatlik", "chas", "chasa", "chasov", "hour", "hours", "siqadimi", "sigadimi", "yetadimi", "xvatit", "enough", "fit", "sell", "selling", "trip", "oyin", "oyinga", "igra", "igru", "igri", "game", "games", "keyin", "potom", "then"])
+    }
+    /// "What shall I do": figures alone are no answer to that.
+    var asksCounsel: Bool {
+        says("nima", "qilay") || says("nima", "qilsam") || says("nima", "qilish") || says("chto", "delat") || says("chto", "mne") || says("should", "i") || says("to", "do")
+            || starts(["maslahat", "sovet", "posovet", "advice", "advise", "recommend"])
     }
     var denies: Bool { has(["yoq", "emas", "net", "no", "ne", "not", "dont"]) || starts(["kerakmas"]) }
     var isOfRoom: Bool { starts(["joy", "disk", "xotira", "mest", "pamyat", "space", "storage", "xard", "vinchest", "ssd"]) && !starts(["operativ"]) }

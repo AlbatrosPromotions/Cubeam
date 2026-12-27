@@ -300,7 +300,7 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         // What the person may not remove is not offered either.
         #expect(!sent.contains("band"))
         #expect(f.row("w1")?.text.contains("Unsaved changes: 3 files") == true, "\(f.row("w1")?.text ?? "")")
-        #expect(f.row("disk")?.text == "disk: 31 GB free of 500 GB")
+        #expect(f.row("disk")?.text == "disk: 31 GB free of 500 GB, the Mac should keep 15 GB of it for itself")
         #expect(f.row("a1")?.text.contains(#"app "Figma" with its data, 1.5 GB, unused 200 days"#) == true, "\(f.row("a1")?.text ?? "")")
         // What may go without a thought is one line, whatever is in it.
         #expect(f.row("j_safe")?.text == "j_safe: temporary files and logs of apps, 2 together, 3.2 GB, safe")
@@ -480,6 +480,30 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         #expect(p.answer == "Salom rm -rf yoq")
         #expect(p.steps.map(\.kind) == [.advice, .open("history")])
         #expect(Plan.read("not json", offer: []) == nil && Plan.read(#"{"answer":"x"}"#, offer: []) == nil)
+    }
+
+    /// How much there should be is the AI's thought; what it means on this disk is worked out here.
+    @Test func theGoalIsHeldAgainstTheDisk() throws {
+        let disk = DiskSpace(total: 995_000_000_000, free: 16_000_000_000)
+        func goal(_ gb: String, on d: DiskSpace? = disk) -> RoomGoal? { Plan.read(#"{"goal_gb":\#(gb),"answer":"A","steps":[],"next":["Öyin uçun","",3,"Video uçun","Bilmayman"]}"#, offer: [], disk: d)?.goal }
+        #expect(goal("95") == .init(want: 70_000_000_000, reserve: 25_000_000_000) && goal("20") == .init(want: 0, reserve: 20_000_000_000))
+        for bad in ["0", "-5", "1200", "1e40", "\"75\""] { #expect(goal(bad) == nil, "\(bad)") }
+        #expect(goal("95", on: nil) == nil)
+        let p = try #require(Plan.read(#"{"goal_gb":75,"answer":"A","steps":[],"next":["Öyin uçun","",3,"Video uçun"]}"#, offer: [], disk: disk))
+        #expect(p.followups == ["Öyin uçun", "Video uçun"] && p.isForGood && Plan.read(answer(""), offer: [], disk: disk)?.isForGood == false)
+    }
+
+    /// The decision stands large, the reason under it. An answer without a headline is shown whole.
+    @Test func theDecisionComesFirst() throws {
+        let p = try #require(Plan.read(#"{"goal_gb":65,"headline":"**Videoga** ham yetadi","answer":"Arxiv Google'da ham bor.","steps":[],"next":[]}"#, offer: []))
+        #expect(p.answer == "Videoga ham yetadi" && p.detail == "Arxiv Googleʼda ham bor.")
+        let plain = try #require(Plan.read(#"{"headline":" ","answer":"Arxiv nusxa ekan.","steps":[]}"#, offer: []))
+        #expect(plain.answer == "Arxiv nusxa ekan." && plain.detail.isEmpty)
+        // The AI's own sums are not shown large.
+        for h in ["97 GB böş böladi", "Будет 97 ГБ", "97gb free"] {
+            #expect(Plan.read(#"{"goal_gb":65,"headline":"\#(h)","answer":"A","steps":[]}"#, offer: [])?.detail == "" && Plan.draft(#"{"goal_gb":65,"headline":"\#(h)"#).headline == "")
+        }
+        #expect(Plan.draft(#"{"goal_gb":0,"headline":"Xcode 30 GB ol"#).headline == "Xcode 30 GB ol")
     }
 
     /// The strict mode of all three providers refuses a schema with an optional field or an open object.

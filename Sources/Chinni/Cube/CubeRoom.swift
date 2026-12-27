@@ -151,9 +151,9 @@ enum CubeWords {
         return o.hasMadeRoom ? tr("\(Format.size(o.cleared)) böşadi") : tr("\(Format.size(o.cleared)) öçirildi")
     }
     /// Beside what they wanted.
-    static func room(_ o: Outcome, goal: Int64?) -> String {
-        guard let goal, let r = o.room, o.hasMadeRoom else { return room(o) }
-        return r.after >= goal ? tr("Endi \(Format.size(r.after)) böş, \(Format.size(goal)) bemalol siğadi") : tr("Endi \(Format.size(r.after)) böş, yana \(Format.size(goal - r.after)) kerak")
+    static func room(_ o: Outcome, goal: RoomGoal?) -> String {
+        guard let goal, goal.want > 0, let r = o.room, o.hasMadeRoom else { return room(o) }
+        return goal.isMet(r.after) ? tr("Endi \(Format.size(r.after)) böş, \(Format.size(goal.want)) bemalol siğadi") : tr("Endi \(Format.size(r.after)) böş, yana \(Format.size(goal.whole - r.after)) kerak")
     }
 }
 
