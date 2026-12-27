@@ -12,7 +12,7 @@ struct Town {
     static func app(_ id: String, _ name: String, team: String = "AAAAAAAAAA", path: String? = nil, ids: [String] = [], names: [String] = [], groups: Set<String> = [], packages: Set<String> = [], spoken: Set<String> = [], words: Set<String> = []) -> Program {
         Program(id: id, name: name, path: path ?? "/Applications/\(name).app", team: team, ids: Set([id] + ids), groups: groups, names: Set([name.lowercased()] + names), spoken: spoken, words: words, packages: packages)
     }
-    static func other(_ id: String, _ name: String, path: String? = nil, ids: [String] = [], names: [String] = []) -> Program { app(id, name, team: "BBBBBBBBBB", path: path, ids: ids, names: names) }
+    static func other(_ id: String, _ name: String, path: String? = nil, ids: [String] = [], names: [String] = [], spoken: Set<String> = [], words: Set<String> = []) -> Program { app(id, name, team: "BBBBBBBBBB", path: path, ids: ids, names: names, spoken: spoken, words: words) }
 
     /// `at`: the hours in which something in it came to be, counted from one common beginning.
     static func unit(_ place: String, _ at: [Int] = [0], _ mark: String? = nil, file: Bool = false, _ more: (inout Unit) -> Void = { _ in }) -> Unit {
@@ -95,6 +95,38 @@ struct Town {
         let b = Town.app("com.fakemaker.player", "Fakeplayer"), place = "Library/Application Support/Fakeeditor"
         let folder = Town.unit(place, [0, 30, 90], "m1") { u in u.parts = [Town.unit(u.path + "/Logs", [0, 30], "m1"), Town.unit(u.path + "/Panel.app", [5]) { $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.panel"] }] }
         Town([b], Town.usual("com.fakemaker.fakeeditor", "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [folder]).check(place + "/Panel.app", "shared", "unknown", "kept", "leftover")
+    }
+    // MARK: Who wrote it is not yet whose it is
+
+    /// An editor writes for the extensions it runs, and another editor may run the same one. What bears the editor's own name is still its own.
+    @Test(arguments: [true, false]) func whatAnExtensionKeeps(isAnotherEditorHere: Bool) {
+        let a = Town.app("com.fakemaker.editor", "Fakeeditor"), b = Town.other("com.othermaker.writer", "Fakewriter")
+        func extensions(_ of: String, _ mark: String, _ at: [Int]) -> OriginFacts.Unit { Town.unit(of, at, mark) { u in u.parts = [Town.unit(u.path + "/extensions", at, mark) { $0.marks = [mark: 40] }] } }
+        var units = Town.usual(a.id, "m1") + [extensions(".fakeeditor", "m1", [0, 30, 90]), Town.unit(".zzhelper", [0, 30, 90], "m1"), Town.unit(".cache/zz-tools-mcp", [0, 30, 90], "m1"), Town.unit(".cache/fakeeditor-runtimes", [0, 30, 90], "m1")]
+        if isAnotherEditorHere { units += Town.usual(b.id, "m2", [5, 41, 77]) + [extensions(".fakewriter", "m2", [5, 41, 77])] }
+        let town = Town(isAnotherEditorHere ? [a, b] : [a], units)
+        for place in [".zzhelper", ".cache/zz-tools-mcp"] { if isAnotherEditorHere { town.check(place, "shared") } else { town.check(place, "app:com.fakemaker.editor") } }
+        town.check(".cache/fakeeditor-runtimes", "app:com.fakemaker.editor"); town.check(".fakeeditor", "app:com.fakemaker.editor")
+    }
+    /// A library writes under its own name for every program that carries it.
+    @Test func whatALibraryKeepsForSeveral() {
+        let a = Town.app("com.fakemaker.paint", "Fakepaint", words: ["io.zzreport", "zzasync.log"]), b = Town.other("com.othermaker.writer", "Fakewriter", words: ["io.zzreport", "zzasync.log"])
+        let units = Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [Town.unit("Library/Caches/io.zzreport", [0, 30, 90], "m1")]
+        Town([a, b], units).check("Library/Caches/io.zzreport", "shared")
+        Town([a], units.filter { !$0.path.contains(b.id) }).check("Library/Caches/io.zzreport", "app:com.fakemaker.paint")
+    }
+    /// Another program's own code speaks of the folder this one wrote.
+    @Test func whatAnotherProgramSpeaksOf() {
+        let a = Town.app("com.fakemaker.paint", "Fakepaint"), b = Town.other("com.othermaker.writer", "Fakewriter", spoken: [".zzshared"])
+        Town([a, b], Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [Town.unit(".zzshared", [0, 30, 90], "m1")]).check(".zzshared", "shared", "unknown")
+    }
+    /// A gone editor went by another name than its inner one says: its own profile tells it, and the rest of its things are found by that name.
+    @Test func theOtherNameOfAGoneEditor() {
+        let b = Town.other("com.othermaker.writer", "Fakewriter"), at = [0, 30, 90]
+        func extensions(_ of: String, _ mark: String, _ at: [Int]) -> OriginFacts.Unit { Town.unit(of, at, mark) { u in u.parts = [Town.unit(u.path + "/extensions", at, mark) { $0.marks = [mark: 40] }] } }
+        let profile = Town.unit("Library/Application Support/Zzrenamed", at, "m1", Town.parts(("Local State", at, "m1"), ("Preferences", at, "m1"), ("GPUCache", at, "m1"), ("Cookies", at, "m1")))
+        let town = Town([b], Town.usual("com.fakemaker.editor", "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [profile, extensions(".fakewriter", "m2", [5, 41, 77]), extensions(".zzrenamed", "m1", at), Town.unit(".zzrenamed-shared", at, "m1"), Town.unit(".zzhelper", at, "m1")])
+        town.check("Library/Application Support/Zzrenamed", "leftover"); town.check(".zzrenamed", "leftover"); town.check(".zzrenamed-shared", "leftover"); town.check(".zzhelper", "shared")
     }
     @Test func anUpdaterThatServesOne() {
         let a = Town.app("com.fakemaker.web", "Fakeweb", ids: ["com.fakemaker.updater"]), place = "Library/Application Support/Fakemaker Updater"

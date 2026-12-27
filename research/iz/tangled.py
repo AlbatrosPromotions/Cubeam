@@ -1,5 +1,5 @@
 """Deliberately tangled cases, put among the facts of a real Mac. Nothing is on the disk: only facts are made up."""
-from o import *
+from judge import *
 from multiprocessing import Pool
 T0=1_775_000_000
 def prog(id,name,maker_team="AAAAAAAAAA",**k): return dict(id=id,name=name,path=k.pop("path",f"/Applications/{name}.app"),team=maker_team,ids=[id]+k.pop("ids",[]),names=[name.lower()]+k.pop("names",[]),**k)

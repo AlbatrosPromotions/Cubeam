@@ -16,6 +16,7 @@ def core(n):
 INNER=re.compile(r"^[a-z][a-z0-9\-]*(\.[a-z0-9\-_ ]+){2,}$")
 BADEND=re.compile(r"\.(json|js|txt|log|db|sqlite\w*|lock|yml|toml|sh|conf|cfg|ips|diag|framework|component|driver|bundle|app|kext|zip|dmg|pkg|sock|tmp|py|md|xml|html|dat|bin|asar|node|dylib)$")
 EDITIONS=set("beta nightly canary dev alpha preview snapshot insiders edge ce ee pro lite express origin for stable eap global intl cn teams professional readonly isolated next staging debug test trial free setapp mas enterprise community".split())
+PROFILE={'Local State','Preferences','Cookies','GPUCache','Code Cache','Local Storage','Session Storage','IndexedDB','Network Persistent State','DawnWebGPUCache','blob_storage'}
 COMMON=HELP|set("cache caches data app apps settings config desktop mac macos client browser electron emulator storage network logs log temp tmp test main core server shared common default support local java python node web store files file media home user users update downloads documents music photos".split())
 def maker(i):
     p=i.split("."); m=".".join(p[:2]); return ".".join(p[:3]) if m in HOSTS else m
@@ -457,6 +458,7 @@ class Judge:
                 elif not certain(top[0]) and top[0][2].get("name",(0,))[0]<8 and j.serves(u,top[0][1]): res=("shared",s)
                 elif not certain(top[0]) and not(top[0][2].get("name",(0,))[0]>=8 and any(top[0][2].get(k,(0,))[0]>=4 for k in("trace","inside","code"))) and any(x==u["r"] or x.startswith(u["r"]+"/") for x in j.f.get("shell",[])): res=("shared",s)
                 elif len(holders)>1 and not any("proof" in x[2] and x[2]["proof"][0]>=W["part"] for x in top[:1]): res=("shared",s)
+                elif j.writes(u,top[0]): res=("shared",s)
                 elif a and not ("proof" in top[0][2] and top[0][2]["proof"][0]>=W["part"]) and j.tool(u): res=("shared",s)
                 elif a: res=("app" if len({x[1].id for x in a})==1 and not g else "shared",s)
                 else: res=("leftover",s)
@@ -521,6 +523,52 @@ class Judge:
                     if i.count(".")>1 and len(j.byteam.get(t,()))>1 and not any(i==p or i.startswith(p+".") for p in j.byteam[t]): j.commons.add(i)
         own=u["c"]==p.id or u["c"].startswith(p.id+".")
         return any(u["c"]==i or u["c"].startswith(i+".") or not own and "id:"+i in u.get("leadsTo",[]) for i in j.commons)
+    def writes(j,u,t):
+        """Who wrote it is not yet whose it is: a place that bears nobody's name may be a library's or an extension's, and serve others too."""
+        p=t[1]
+        if any(k in t[2] and t[2][k][0]>=4 and not t[2][k][1].startswith("ichidagi") for k in("proof","name","inside","up")) or j.profile(u) or j.bears(u,p): return False
+        x=u["up"]
+        while x is not None:
+            if j.bears(x,p) or any(q is p and any(k in e and e[k][0]>=4 for k in("proof","name")) for _,q,e in j.weigh(x)): return False
+            x=x["up"]
+        top=u
+        while top["up"] is not None: top=top["up"]
+        living=[q for q in j.apps if q.kind=="app" and q is not p and (getattr(q,"into",None) or q) is not p]
+        # Somebody else's code speaks of the place.
+        if any(y==top["r"] or y.startswith(top["r"]+"/") for q in living for y in q.spoken): return True
+        # The name of a library that several carry.
+        several=lambda n: len(n)>4 and any(n in q.words for q in living)
+        if several(u["name"]) or u["up"] is not None and several(u["up"]["name"]) and j.df.get(u["name"],0): return True
+        # A program that runs other people's extensions writes for them, and they live in others of its kind too.
+        h=j.hosting(); return p in h and any(q in h for q in living)
+    def profile(j,u):
+        """The folder a program built on a browser keeps its own state in: no library and no extension has one."""
+        return len({c["name"] for c in u.get("parts",[])}&PROFILE)>=3
+    def learnt(j):
+        """A program may go by another name than its inner one says: its own profile teaches that name."""
+        if not hasattr(j,"_learnt"):
+            j._learnt=collections.defaultdict(set)
+            for u in j.units:
+                if u["depth"] or not u["r"].startswith("Library/Application Support/") or j.apple(u) or not j.profile(u): continue
+                n=norm(u["name"]).strip("_"); s=j.weigh(u)
+                if len(n)<5 or n in COMMON or not s or s[0][0]<5 or len(s)>1 and s[0][0]-s[1][0]<5: continue
+                if all(s[0][2].get(k,(0,))[0]>=2 for k in("trace","time")): j._learnt[s[0][1]].add(n)
+        return j._learnt
+    def bears(j,u,p):
+        """Its name, also short, with more behind it or split over two folders; the maker's only when they have one program here."""
+        n=norm(u["name"]).strip("_"); two=norm(u["up"]["name"]+u["name"]) if u["up"] is not None else n
+        names=p.names|j.learnt().get(p,set())|({p.id.split(".")[-1]} if p.id.count(".")>1 and len(p.id.split(".")[-1])>4 else set())
+        if n in names or two in names or any(len(x)>4 and n.startswith(x) for x in names): return True
+        m=p.maker.split(".")[-1]
+        return len(m)>3 and p.maker not in HOSTS and n.startswith(m) and len([q for q in j.bymaker.get(p.maker,[]) if q.kind=="app"])<2
+    def hosting(j):
+        if not hasattr(j,"hosts"):
+            j.hosts=set()
+            for u in j.units:
+                if u["name"].lower() not in("extensions","plugins") or not u.get("marks"): continue
+                m=max(u["marks"],key=lambda k:(u["marks"][k],k)); w=j.mark.get(m)
+                if w and u["marks"][m]>4: q=max(w,key=lambda k:(w[k],k.id)); j.hosts.add(getattr(q,"into",None) or q)
+        return j.hosts
     def twin(j,s):
         """Another program of the same maker whose mark fits as well or better: which of the two is not told by the hour alone."""
         t=s[0]; mine=t[2].get("trace",(0,))[0]

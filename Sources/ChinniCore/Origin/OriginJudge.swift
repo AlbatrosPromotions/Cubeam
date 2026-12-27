@@ -616,6 +616,7 @@ public final class OriginJudge {
         if !a.isCertain, !(name >= 8 && [.trace, .inside, .code].contains { a[$0] >= 4 }), facts.shell.contains(where: { $0 == u.place || $0.hasPrefix(u.place + "/") }) { return .shared }
         let isProven = (a.said[.proof]?.bits ?? 0) >= Weight.part
         if !isProven, (byBorrowed[u.core]?.count ?? 0) > 1 { return .shared }
+        if isOnlyWritten(u, a) { return .shared }
         let here = Set(top.filter { $0.who.isHere }.map(\.who.id))
         if here.isEmpty { return .leftover }
         if !isProven, isTools(u) { return .shared }
@@ -697,6 +698,62 @@ public final class OriginJudge {
             if i.count(where: { $0 == "." }) > 1, !kin.contains(where: { i == $0 || i.hasPrefix($0 + ".") }) { commons.insert(i) }
         } }
     }
+
+    // MARK: Who wrote it is not yet whose it is
+
+    /// A place that bears nobody's name may be a library's or an extension's, and serve others too.
+    private func isOnlyWritten(_ u: Node, _ a: Claim) -> Bool {
+        let p = a.who
+        if [Kind.proof, .name, .inside, .up].contains(where: { a[$0] >= 4 && a.said[$0]!.why != .partsAgree }) || isProfile(u) || bears(u, p) { return false }
+        var top = u
+        while let up = top.up {
+            if bears(up, p) || claims(up).contains(where: { $0.who === p && ($0[.proof] >= 4 || $0[.name] >= 4) }) { return false }
+            top = up
+        }
+        let living = apps.filter { $0.standing == .app && $0 !== p && $0.end !== p }
+        // Somebody else's code speaks of the place.
+        if living.contains(where: { $0.spoken.contains { $0 == top.place || $0.hasPrefix(top.place + "/") } }) { return true }
+        // The name of a library that another one carries too.
+        func isOthers(_ n: String) -> Bool { n.count > 4 && living.contains { $0.words.contains(n) } }
+        if isOthers(u.name) || u.up.map({ isOthers($0.name) }) ?? false && wordCount[u.name] != nil { return true }
+        // A program that runs other people's extensions writes for them, and they live in others of its kind too.
+        return hosting.contains(p) && living.contains(where: hosting.contains)
+    }
+
+    /// Its name, also short, with more behind it or split over two folders; the maker's only when they have one program here.
+    private func bears(_ u: Node, _ p: Owner) -> Bool {
+        let n = InnerName.plain(u.name).trimmingCharacters(in: CharacterSet(charactersIn: "_")), last = p.id.split(separator: ".").last.map(String.init) ?? ""
+        var names = p.names.union(otherNames[p] ?? [])
+        if last.count > 4, p.id.count(where: { $0 == "." }) > 1 { names.insert(last) }
+        if names.contains(n) || u.up.map({ names.contains(InnerName.plain($0.name + u.name)) }) ?? false || names.contains(where: { $0.count > 4 && n.hasPrefix($0) }) { return true }
+        let m = p.maker.split(separator: ".").last.map(String.init) ?? ""
+        return m.count > 3 && !InnerName.hosts.contains(p.maker) && n.hasPrefix(m) && (byMaker[p.maker] ?? []).count { $0.standing == .app } < 2
+    }
+
+    /// The folder a program built on a browser keeps its own state in: no library and no extension has one.
+    private func isProfile(_ u: Node) -> Bool { Set(u.parts.map(\.name)).intersection(Self.profile).count >= 3 }
+    private static let profile: Set = ["Local State", "Preferences", "Cookies", "GPUCache", "Code Cache", "Local Storage", "Session Storage", "IndexedDB", "Network Persistent State", "DawnWebGPUCache", "blob_storage"]
+
+    /// A program may go by another name than its inner one says: its own profile teaches that name.
+    private lazy var otherNames: [Owner: Set<String>] = {
+        var out: [Owner: Set<String>] = [:]
+        for u in units where u.depth == 0 && u.place.hasPrefix("Library/Application Support/") && !isApple(u) && isProfile(u) {
+            let n = InnerName.plain(u.name).trimmingCharacters(in: CharacterSet(charactersIn: "_")), s = claims(u)
+            guard n.count > 4, !InnerName.common.contains(n), let a = s.first, a.score >= 5, s.count < 2 || a.score - s[1].score >= 5, a[.trace] >= 2, a[.time] >= 2 else { continue }
+            out[a.who, default: []].insert(n)
+        }
+        return out
+    }()
+
+    /// Programs that run extensions other people wrote.
+    private lazy var hosting: Set<Owner> = {
+        var out: Set<Owner> = []
+        for u in units where ["extensions", "plugins"].contains(u.name.lowercased()) {
+            guard let m = u.unit.marks.max(by: { ($0.value, $0.key) < ($1.value, $1.key) }), m.value > 4, let p = marks[m.key]?.max(by: { ($0.value, $0.key.id) < ($1.value, $1.key.id) }) else { continue }
+            out.insert(p.key.end)
+        }
+        return out
+    }()
 
     /// Another program of the same maker whose mark fits as well or better: which of the two is not told by the hour alone.
     private func hasTwin(_ s: [Claim]) -> Bool {
