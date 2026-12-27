@@ -1339,21 +1339,21 @@ Ulangan
 Подключено
 Connected
 
-Bu Wi‑Fi himoyalangan (%@).
-Этот Wi‑Fi защищён (%1).
-This Wi‑Fi is protected (%1).
+Bu Wi‑Fi himoyalangan (%@). Parolini bilmagan odam yuborgan narsangizni öqiy olmaydi.
+Этот Wi‑Fi защищён (%1). Кто не знает пароля, не прочтёт то, что вы отправляете.
+This Wi‑Fi is protected (%1). Nobody without the password can read what you send.
 
-Bu Wi‑Fi himoyasi eskirgan (%@). Router sozlamalarida WPA2 yoki WPA3 tanlaniş kerak.
-Защита этого Wi‑Fi устарела (%1). В настройках роутера нужен WPA2 или WPA3.
-This Wi‑Fi uses outdated protection (%1). The router should be set to WPA2 or WPA3.
+Bu Wi‑Fi himoyasi eskirgan (%@). Router sozlamasidan WPA2 yoki WPA3 ni tanlang.
+Защита этого Wi‑Fi устарела (%1). Выберите WPA2 или WPA3 в настройках роутера.
+This Wi‑Fi uses outdated protection (%1). Choose WPA2 or WPA3 in the router settings.
 
-Bu Wi‑Fi himoyasiz. Parol va tölovlar uçun VPN yoki mobil internet kerak.
-Этот Wi‑Fi без защиты. Для паролей и платежей нужен VPN или мобильный интернет.
-This Wi‑Fi is not protected. Passwords and payments need a VPN or mobile internet.
+Bu Wi‑Fi himoyasiz. Parol va tölovlarni VPN orqali yoki telefon internetida qiling.
+Этот Wi‑Fi без защиты. Пароли и платежи лучше через VPN или мобильный интернет.
+This Wi‑Fi is not protected. Use a VPN or your phone’s internet for passwords and payments.
 
-Bu Wi‑Fi himoyasi aniqlanmadi.
-Защиту этого Wi‑Fi определить не удалось.
-The protection of this Wi‑Fi was not identified.
+macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi.
+macOS не сообщила о защите этого Wi‑Fi.
+macOS did not say how this Wi‑Fi is protected.
 
 %@ ta Claude
 Claude: %1

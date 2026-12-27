@@ -239,10 +239,10 @@ import Foundation
     }
     static func protection(_ n: NetworkState) -> String {
         switch n.security {
-        case .good: tr("Bu Wi‑Fi himoyalangan (\(n.securityName ?? "WPA2")).")
-        case .old: tr("Bu Wi‑Fi himoyasi eskirgan (\(n.securityName ?? "WPA")). Router sozlamalarida WPA2 yoki WPA3 tanlaniş kerak.")
-        case .open: tr("Bu Wi‑Fi himoyasiz. Parol va tölovlar uçun VPN yoki mobil internet kerak.")
-        case .unknown: tr("Bu Wi‑Fi himoyasi aniqlanmadi.")
+        case .good: tr("Bu Wi‑Fi himoyalangan (\(n.securityName ?? "WPA2")). Parolini bilmagan odam yuborgan narsangizni öqiy olmaydi.")
+        case .old: tr("Bu Wi‑Fi himoyasi eskirgan (\(n.securityName ?? "WPA")). Router sozlamasidan WPA2 yoki WPA3 ni tanlang.")
+        case .open: tr("Bu Wi‑Fi himoyasiz. Parol va tölovlarni VPN orqali yoki telefon internetida qiling.")
+        case .unknown: tr("macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi.")
         }
     }
     static func detail(_ b: Bench) -> String? {
