@@ -2083,6 +2083,14 @@ Kiriş va holat yozuvlari
 Данные входа и состояния
 Sign-ins and state
 
+Içki maʼlumoti: yozişmalar, tarix, profil
+Внутренние данные: переписка, история, профиль
+Its own data: chats, history, profile
+
+Ilovaning özi yöq, içki maʼlumoti qolgan
+Самого приложения нет, остались его внутренние данные
+The app is gone, its own data is still here
+
 faqat ilova bilan
 только с программой
 only with the app
@@ -5006,6 +5014,10 @@ It is named after the app’s maker
 Ilovaning özida şu papka yozilgan
 Эта папка записана в самой программе
 The app itself mentions this folder
+
+Oçiq röyxatda bu papka şu ilovaniki deb yozilgan
+В открытом списке эта папка указана как папка этой программы
+A public list names this folder as the app’s
 
 Ilova uni hozir işlatyapti
 Программа использует её прямо сейчас

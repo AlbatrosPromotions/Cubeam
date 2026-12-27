@@ -103,6 +103,9 @@ extension CleanItem {
     /// The app this may only go together with: its sign-ins, settings and parts. nil for what an app that stays does not miss.
     public var goesOnlyWith: String? { if case .trace(let t) = kind, !t.isGone, !t.sort.goesAlone { t.bundleID.lowercased() } else { nil } }
 
+    /// The memory of an app that is not here any more. Whoever puts the app in again finds everything as it was, so nothing ticks this row but the person's own hand on it.
+    public var needsOwnTick: Bool { if case .trace(let t) = kind { t.isGone && t.sort == .inner } else { false } }
+
     /// What an app left lies in many places, and some of them may go by another way, as a cache does. nil when nothing is left of it.
     public func without(_ gone: Set<String>, lyingIn folders: Set<String>) -> CleanItem? {
         guard case .trace(let t) = kind else { return self }
@@ -110,6 +113,7 @@ extension CleanItem {
         guard parts.count < t.count else { return self }
         return parts.isEmpty ? nil : with(parts, of: t)
     }
+    func named(_ name: String) -> CleanItem { CleanItem(url: url, kind: kind, name: name, group: group, note: note, size: size, lastUsed: lastUsed, verdict: verdict) }
     func with(_ parts: [Trace.Part], of t: Trace) -> CleanItem {
         CleanItem(url: URL(filePath: parts.first?.path ?? url.path), kind: .trace(t.with(parts)), name: name, group: group, note: "\(parts.count) ta joyda", size: parts.reduce(0) { $0 + $1.size }, lastUsed: lastUsed, verdict: verdict, preselected: preselected)
     }

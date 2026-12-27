@@ -14,6 +14,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Framewor
 cp "$products/Chinni" "$app/Contents/MacOS/Chinni"
 cp -R Resources/Cubeam.icns Resources/Assets.car Resources/Music/Cubeam.m4a Resources/{uz,ru,en}.lproj "$app/Contents/Resources/"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
+cp docs/licenses/homebrew-cask.txt "$app/Contents/Resources/homebrew-cask-LICENSE.txt"
 sed "s/@VERSION@/$VERSION/" "${INFO:-Resources/Info.plist}" > "$app/Contents/Info.plist"
 # macOS brings an ordinary app forward before its first line runs, and a test copy must never come forward (`StayBehind`).
 if [[ "${CONFIG:-release}" == debug && -z "${CHINNI_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$app/Contents/Info.plist"; fi

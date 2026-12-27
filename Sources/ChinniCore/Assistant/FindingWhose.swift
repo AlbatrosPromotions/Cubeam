@@ -90,7 +90,7 @@ extension Finding {
         case .app, .gone:
             // Only what is proven to come back, and of an app that stays only what it does not miss.
             let rows = s.apps.filter { $0.bundleID.lowercased() == a.id }.flatMap { [$0.app] + $0.leftovers }
-            let mine = rows.filter { $0.goesOnlyWith == nil }.compactMap { $0.lying(in: a.paths) }, ready = mine.filter { $0.verdict != .blocked }
+            let mine = rows.filter { $0.goesOnlyWith == nil && !$0.needsOwnTick }.compactMap { $0.lying(in: a.paths) }, ready = mine.filter { $0.verdict != .blocked }
             let isOpen = s.running.contains { $0.lowercased() == a.id }
             if mine.isEmpty { return said(.none) }
             if ready.isEmpty || isOpen { return said(.closed) }

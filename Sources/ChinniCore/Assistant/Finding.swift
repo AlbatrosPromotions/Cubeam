@@ -301,7 +301,7 @@ public struct Finding: Sendable {
         let safe = s.items.filter { $0.verdict == .safe && $0.size > 0 && !open.contains($0.id) }, ready = sum(safe)
         let apps = s.apps.filter { a in Reason.of(a, now: now) != nil && !s.running.contains { $0.lowercased() == a.bundleID.lowercased() } }
         var unsure = s.items.filter { $0.verdict == .review && $0.size >= 50_000_000 && Reason.of($0) != nil }.map { ($0.size, [$0]) }
-        unsure += apps.map { ($0.total, [$0.app] + $0.leftovers) }
+        unsure += apps.map(\.parts).filter { !$0.isEmpty }.map { (sum($0), $0) }
         unsure.sort { $0.0 > $1.0 }
         // No longer a list than the wish asks for.
         var look: [CleanItem] = [], more: Int64 = 0
@@ -385,7 +385,7 @@ public struct Finding: Sendable {
         if let app = first.app {
             guard app.app.verdict != .blocked else { return said(.no(app.app.note), app.total, app.app.name) }
             var f = said(.app(app.opened), app.total, app.app.name)
-            f.look = [app.app] + app.leftovers
+            f.look = app.parts
             return f
         }
         let own = hits.filter { $0.isNamed && $0.app == nil }.map(\.item)

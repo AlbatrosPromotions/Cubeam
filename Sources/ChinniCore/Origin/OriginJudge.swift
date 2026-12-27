@@ -32,7 +32,7 @@ public struct OriginTrace: Sendable {
         case namedInside, partsAgree, teamInside, saysAddress
         case mark, agent, markAgainst
         case sameName, nameAndVersion, likeName, makerName
-        case speaksPlace, speaksName, openNow, workedTogether, sameMaker, inItsFolder, cameAlong
+        case speaksPlace, listed, speaksName, openNow, workedTogether, sameMaker, inItsFolder, cameAlong
     }
     public let kind: Kind, bits: Double, reason: Reason, times: Int
 }
@@ -59,6 +59,8 @@ public final class OriginJudge {
         let packages: Set<String>
         // Of a program known only by its traces.
         var units: [Node] = [], said: Set<String> = [], into: Owner?, scores: [(bits: Double, who: Owner, isHard: Bool)] = [], places: Set<String> = [], isWhole = false, wasApp = false, last: Double?, was: String?, ran: Double?
+        /// Folders everybody knows it by.
+        var listed: [String] = []
 
         init(_ id: String, _ name: String, _ standing: Standing, path: String? = nil, from d: OriginFacts.Program? = nil, ids more: [String] = []) {
             self.id = id; self.name = name; self.standing = standing; self.path = path ?? d?.path; team = d?.team
@@ -78,6 +80,8 @@ public final class OriginJudge {
         static func == (a: Owner, b: Owner) -> Bool { a === b }
         func hash(into h: inout Hasher) { h.combine(ObjectIdentifier(self)) }
         var isHere: Bool { standing == .app || standing == .elsewhere }
+        /// It was seen here, and everything about it is known as if it still were.
+        var isRemembered = false
         /// The one that answers for it.
         var end: Owner { into ?? self }
         /// The name to show: the way other files spelled it, when they did.
@@ -115,7 +119,9 @@ public final class OriginJudge {
         var isCertain: Bool { said[.proof].map { $0.bits >= Weight.package } ?? false }
     }
 
-    let facts: OriginFacts, now: Double
+    let facts: OriginFacts, now: Double, atlas: Atlas
+    /// An update takes the old app away before the new one is in its place.
+    static let moment = 600.0
     var apps: [Owner] = [], ghosts: [Owner] = [], units: [Node] = []
     private var byOwn: [String: [Owner]] = [:], byBorrowed: [String: [Owner]] = [:], byMaker: [String: [Owner]] = [:], byTeam: [String: Set<String>] = [:], byName: [String: [Owner]] = [:]
     private var wordCount: [String: Int] = [:], placeCount: [String: Int] = [:], homes: [String] = [], commons: Set<String> = [], ofSystem: Set<String> = [], systemMakers: Set<String> = [], ghostNamed: [String: Owner] = [:]
@@ -123,8 +129,8 @@ public final class OriginJudge {
     private var marks: [String: [Owner: Int]] = [:], agents: [String: [Owner: Int]] = [:], births: [(at: Double, who: Owner, of: Node)] = [], minutes: [Int: [(who: Owner, of: Node)]] = [:]
     private var leaves: [Owner: Double] = [:], meetings: [Owner: Int] = [:], meetsOwn = 0.5, sittingCount = 0, count = 2.0
 
-    public init(_ facts: OriginFacts) {
-        self.facts = facts; now = facts.at.timeIntervalSince1970
+    public init(_ facts: OriginFacts, atlas: Atlas = .known) {
+        self.facts = facts; self.atlas = atlas; now = facts.at.timeIntervalSince1970
         gather(); index(); join(); index(); findCommons(); findGhosts(); learn(); resolve(); learn()
     }
 
@@ -139,7 +145,14 @@ public final class OriginJudge {
         }
         // Apps macOS knows of in other places; the parts of one bundle belong together.
         var outer: [String: [String]] = [:], order: [String] = []
-        for (id, path) in facts.elsewhere.sorted(by: { ($0.value.count, $0.value, $0.key) < ($1.value.count, $1.value, $1.key) }) where !id.hasPrefix("com.apple.") {
+        let departed = facts.departed ?? [], remembered = Set(departed.flatMap { $0.program.ids.union([$0.program.id]) }.map { $0.lowercased() })
+        // A copy of itself that a program keeps among its own things goes with them: it does not make the program be here.
+        func isOwnCopy(_ id: String, _ path: String) -> Bool {
+            guard path.hasPrefix(facts.home + "/Library/") else { return false }
+            let place = path.dropFirst(facts.home.count + 1).lowercased()
+            return remembered.contains(id) || atlas.entry(for: [id])?.places.contains { place.hasPrefix($0 + "/") } == true
+        }
+        for (id, path) in facts.elsewhere.sorted(by: { ($0.value.count, $0.value, $0.key) < ($1.value.count, $1.value, $1.key) }) where !id.hasPrefix("com.apple.") && !isOwnCopy(id, path) {
             let top = path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" } ?? path
             if outer[top] == nil { order.append(top) }
             outer[top, default: []].append(id)
@@ -148,6 +161,14 @@ public final class OriginJudge {
             let ids = outer[top]!, id = ids.min { ($0.count, $0) < ($1.count, $1) }!
             apps.append(Owner(id, String((top as NSString).lastPathComponent.dropLast(4)), .elsewhere, path: top, ids: ids))
         }
+        let known = Set(apps.flatMap(\.own))
+        for d in departed where byID[d.program.id] == nil && !known.contains(d.program.id) && !facts.moved.contains(d.program.path ?? "") {
+            // While an app is being replaced by its new version it is nowhere for a moment.
+            let o = Owner(d.program.id, d.program.name, now - d.since.timeIntervalSince1970 < Self.moment ? .fresh : .ghost, from: d.program)
+            o.isWhole = true; o.wasApp = true; o.was = d.program.path; o.said = [d.program.name]; o.isRemembered = true
+            byID[o.id] = o; apps.append(o)
+        }
+        for o in apps { o.listed = atlas.entry(for: [o.id])?.places ?? [] }
         ofSystem = Set(facts.ofSystem.map { $0.lowercased() })
         systemMakers = Set(ofSystem.filter { $0.utf8.count(where: { $0 == 46 }) > 1 && !$0.hasPrefix("com.apple") }.map(InnerName.maker))
         homes = (Array(facts.tools.values) + facts.lostTools.values).filter { $0.hasPrefix("/") }
@@ -281,6 +302,10 @@ public final class OriginJudge {
             if known == nil || !g.units.contains(where: { InnerName.isInner($0.core) }) { g.units.append(u) }
             g.was = x; g.ran = max(g.ran ?? 0, hours.max()!.timeIntervalSince1970); g.names.insert(n); g.said.insert(t); u.ghost = g
         }
+        for g in ghosts {
+            guard let e = atlas.entry(for: g.own.union(g.units.map(\.core))) else { continue }
+            g.listed = e.places; g.names.formUnion(e.names.map(InnerName.plain).filter { !living.contains($0) })
+        }
     }
 
     // MARK: What is certain
@@ -397,6 +422,15 @@ public final class OriginJudge {
         let own = u != nil && u!.taught === p ? 1 : 0, any = u?.taught.map { t[$0] != nil } ?? false ? 1 : 0
         return (Double(max(0, (t[p] ?? 0) - own)) + 0.5 / count) / (Double(max(0, t.values.reduce(0, +) - any)) + 0.5)
     }
+    /// Marks that hardly anybody leaves but programs which stay. What carries one of them in the folder of `id` was put there by another.
+    func strangers(to id: String) -> [String] {
+        let own = apps.first { $0.id == id }
+        return marks.filter { _, t in
+            let all = t.values.reduce(0, +)
+            guard all >= 3, !t.keys.contains(where: { $0.end.id == id || own != nil && ($0.end.maker == own!.maker || $0.end.team != nil && $0.end.team == own!.team) }), let best = t.max(by: { ($0.value, $1.key.id) < ($1.value, $0.key.id) }) else { return false }
+            return best.key.end.isHere && Double(best.value) >= 0.95 * Double(all)
+        }.keys.sorted()
+    }
     private func near(_ b: Double, but me: Node) -> Set<Owner> {
         var low = 0, high = births.count
         while low < high { let mid = (low + high) / 2; if births[mid].at < b - 15 { low = mid + 1 } else { high = mid } }
@@ -469,6 +503,8 @@ public final class OriginJudge {
         }
         weighName(u, everyone, add)
         if let k = placeCount[u.place] { for p in apps where p.spoken.contains(u.place) { add(p, .code, min(Weight.spoken, n - log2(Double(k)) + 2), .speaksPlace) } }
+        let place = u.place.lowercased(), listed = u.depth < 3 ? everyone.filter { !$0.listed.isEmpty && Atlas.has($0.listed, place) } : []
+        for p in listed { add(p, .code, min(Weight.spoken, n - log2(Double(listed.count)) + 2), .listed) }
         if let k = wordCount[u.name], u.name.count > 4 { for p in apps where p.words.contains(u.name) { add(p, .code, min(Weight.word, n - log2(Double(k)) - 1), .speaksName) } }
         for t in x.signers where !t.contains("/") {
             let same = apps.filter { $0.team == t && (x.packages.isEmpty || x.packages.isSubset(of: $0.packages)) }
@@ -483,8 +519,8 @@ public final class OriginJudge {
         let plain = InnerName.plain(u.name)
         if u.depth < 2, plain.count > 4, !InnerName.common.contains(plain) { for i in all.indices where all[i].who.id.split(separator: ".").count > 2 && InnerName.plain(String(all[i].who.id.split(separator: ".").last!)) == plain { all[i].isTold = true } }
         // A folder with the app's name and no trace of it: anybody may have made it.
-        for i in all.indices where all[i].said[.name]?.why == .sameName && all[i].said[.code]?.why != .speaksPlace && !Kind.allCases.contains(where: { $0 != .name && $0 != .code && all[i][$0] > 0 }) { all[i].isTold = false }
-        for i in all.indices where all[i].said[.code]?.why == .speaksPlace && all[i][.code] >= 4 && all[i][.trace] >= 4 { all[i].isTold = true }
+        for i in all.indices where all[i].said[.name]?.why == .sameName && ![.speaksPlace, .listed].contains(all[i].said[.code]?.why) && !Kind.allCases.contains(where: { $0 != .name && $0 != .code && all[i][$0] > 0 }) { all[i].isTold = false }
+        for i in all.indices where [.speaksPlace, .listed].contains(all[i].said[.code]?.why) && all[i][.code] >= 4 && all[i][.trace] >= 4 { all[i].isTold = true }
         for i in all.indices { all[i].score = -n - 1 + Kind.allCases.reduce(0) { $0 + all[i][$1] } }
         u.claims = all.sorted { ((-$0.score * 1e6).rounded(), $0.who.id) < ((-$1.score * 1e6).rounded(), $1.who.id) }
         return u.claims!
@@ -536,7 +572,7 @@ public final class OriginJudge {
         // The kit parts of a gone program: a ghost whose traces all point to another ghost.
         for g in ghosts where g.standing == .ghost || g.standing == .weak {
             guard let o = g.scores.first(where: { $0.who.standing == .ghost && $0.who !== g && $0.bits + ($0.who.maker == g.maker && !InnerName.hosts.contains(g.maker) ? 4 : 0) >= 8 })?.who else { continue }
-            if o.units.count >= g.units.count, o.into == nil { g.into = o; g.standing = .ghostpart }
+            if o.isRemembered || o.units.count >= g.units.count, o.into == nil { g.into = o; g.standing = .ghostpart }
         }
         for g in ghosts { while let further = g.into?.into { g.into = further } }
     }
@@ -693,7 +729,7 @@ public final class OriginJudge {
         if isCommon(u, who) { return .shared }
         // It goes by the name of a program that is known by its traces only, and not by this one's.
         if !a.isNamed, a.said[.name] == nil, u.depth == 0, plain.count > 4, !InnerName.common.contains(plain), ghosts.contains(where: { g in g.end !== who && InnerName.plain(String(g.id.split(separator: ".").last ?? "")) == plain }) { return .shared }
-        if who.standing == .ghost, u.depth == 0, byName[plain.trimmingCharacters(in: CharacterSet(charactersIn: "_"))] != nil { return .shared }
+        if who.standing == .ghost, u.depth == 0, byName[plain.trimmingCharacters(in: CharacterSet(charactersIn: "_"))]?.contains(where: { $0.standing != .ghost }) == true { return .shared }
         if !a.isNamed, u.depth == 0, a.said[.name] == nil, ofSystem.contains(base) || ofSystem.contains(plain) { return .macOS }
         // A second one close behind: contested, so it stays.
         if !a.isNamed, s.count > 1, s[1].score > 0, a.score - s[1].score < 5 { return .shared }
@@ -706,8 +742,8 @@ public final class OriginJudge {
         if !isProven, (byBorrowed[u.core]?.count ?? 0) > 1 { return .shared }
         if isOnlyWritten(u, a) { return .shared }
         let here = Set(top.filter { $0.who.isHere }.map(\.who.id))
-        if here.isEmpty { return .leftover }
         if !isProven, isTools(u) { return .shared }
+        if here.isEmpty { return .leftover }
         return here.count == 1 && !top.contains { $0.who.standing == .ghost } ? .app : .shared
     }
 
@@ -870,7 +906,7 @@ public final class OriginJudge {
 
     private func ruling(_ u: Node) -> OriginRuling {
         let (v, s) = decide(u), a = s.first
-        return OriginRuling(path: u.path, verdict: v, owner: a.map { OriginOwner(id: $0.who.id, name: $0.who.shown, path: $0.who.path, was: $0.who.was) }, score: a?.score ?? 0, traces: Kind.allCases.compactMap { k in a?.said[k].map { OriginTrace(kind: k, bits: $0.bits, reason: $0.why, times: $0.times) } })
+        return OriginRuling(path: u.path, verdict: v, owner: a.map { OriginOwner(id: $0.who.id, name: $0.who.shown, path: $0.who.isRemembered ? nil : $0.who.path, was: $0.who.was) }, score: a?.score ?? 0, traces: Kind.allCases.compactMap { k in a?.said[k].map { OriginTrace(kind: k, bits: $0.bits, reason: $0.why, times: $0.times) } })
     }
 
     /// One answer for each thing that would go or stay as a whole: those of mixed ones for their parts.
@@ -883,5 +919,5 @@ public final class OriginJudge {
     /// Every unit and part, also those that go with the whole. For checking.
     public func everything() -> [OriginRuling] { units.map(ruling) }
     /// Programs known only by their traces, and what they were taken for.
-    public func known() -> [(owner: OriginOwner, standing: String, into: String?)] { ghosts.map { (OriginOwner(id: $0.id, name: $0.shown, path: nil), $0.standing.rawValue, $0.into?.id) } }
+    public func known() -> [(owner: OriginOwner, standing: String, into: String?)] { (ghosts + apps.filter(\.isRemembered)).map { (OriginOwner(id: $0.id, name: $0.shown, path: nil), $0.standing.rawValue, $0.into?.id) } }
 }
