@@ -138,13 +138,13 @@ import Testing
     }
     /// The very command the administrator runs, run here by nobody special in a folder of its own.
     @Test func theCarrierMovesOnlyWhatItWasGiven() async throws {
-        let s = try Sandbox(), odd = "x';\"$(touch hacked) `id`\n-rf.plist", trash = s.root.appending(path: "The Trash")
+        let s = try Sandbox(), odd = "x';\"$(touch hacked) `id`\n-rf.plist", trash = s.root.appending(path: "The Trash"), hall = s.root.appending(path: "hall")
         let from = try ["a/x.plist", "b/x.plist", "c/Big.app/Contents/Info.plist", "d/\(odd)", "e/swapped"].map { try s.file($0) }
         var urls = from; urls[2] = s.workspace.home.appending(path: "c/Big.app")
         try s.fm.createDirectory(at: trash, withIntermediateDirectories: true); try Data("mine".utf8).write(to: trash.appending(path: "x.plist"))
         let link = s.root.appending(path: "f"); try s.fm.createSymbolicLink(at: link, withDestinationURL: from[0].deletingLastPathComponent()); urls.append(link)
         let marks = urls.map { FileMark($0) }
-        let (moved, error) = await Asking.carry(urls, to: trash) { told in
+        let (moved, error) = await Asking.carry(urls, through: hall, to: trash) { told in
             // While the window stood open, another file came to that place.
             try? FileManager.default.removeItem(at: from[4]); try? FileManager.default.createDirectory(at: from[4], withIntermediateDirectories: true)
             return Asking.run("/bin/sh", ["-c", Asking.carrier, "cubeam"] + told)
@@ -154,12 +154,17 @@ import Testing
         #expect(try Set(s.fm.contentsOfDirectory(atPath: trash.path)) == ["x.plist", "x 2.plist", "x 3.plist", "Big.app", odd, "f"])
         #expect(try String(contentsOf: trash.appending(path: "x.plist"), encoding: .utf8) == "mine")
         for (n, u) in urls.enumerated() where n != 4 { #expect(Remover.isGone(u) && marks[n] != nil && moved[u].flatMap { FileMark($0) } == marks[n]) }
+        #expect(!s.exists(hall) && !s.exists(hall.appending(path: "hacked")))
         #expect(!s.exists(s.root.appending(path: "hacked")) && !s.exists(trash.appending(path: "hacked")))
         // Refused: nothing is said to have moved, though the Trash has things of those names.
-        let again = try s.file("a/x.plist"), no = await Asking.carry([again], to: trash) { _ in -128 }
+        let again = try s.file("a/x.plist"), no = await Asking.carry([again], through: hall, to: trash) { _ in -128 }
         #expect(no.moved.isEmpty && Asking.why(no.error) == .noPassword && s.exists(again))
         // Somebody else took it away meanwhile. What lies in the Trash under its name is not it.
-        let lost = await Asking.carry([again], to: trash) { _ in try? FileManager.default.removeItem(at: again); try? Data("other".utf8).write(to: trash.appending(path: "x 4.plist")); return nil }
+        let lost = await Asking.carry([again], through: hall, to: trash) { _ in try? FileManager.default.removeItem(at: again); try? Data("other".utf8).write(to: trash.appending(path: "x 4.plist")); return nil }
         #expect(lost.moved.isEmpty)
+        // Cut short between the two moves: next time it goes on into the Trash.
+        try s.fm.createDirectory(at: hall, withIntermediateDirectories: true); try Data("left".utf8).write(to: hall.appending(path: "x.plist"))
+        Asking.sweep(hall, to: trash)
+        #expect(try String(contentsOf: trash.appending(path: "x 5.plist"), encoding: .utf8) == "left" && !s.exists(hall))
     }
 }

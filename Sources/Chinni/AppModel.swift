@@ -560,6 +560,7 @@ final class AppModel {
         }
         assistant.app = self
         ledger = TrashLedger.load(TrashLedger.file(in: workspace, id: BarControl.mainID))
+        if workspace.trashOverride == nil { Task.detached { Asking.finishMoving() } }
         refresh()
         Task { await openHistory() }
         Task { await openLooks() }

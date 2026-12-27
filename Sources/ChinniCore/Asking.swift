@@ -10,12 +10,13 @@ public struct Asking: Sendable {
     let move: @Sendable ([URL]) async -> Answer
     init(_ move: @escaping @Sendable ([URL]) async -> Answer) { self.move = move }
 
-    /// Runs as the administrator, so it does one thing: moves each of what it is given into the Trash, if that is still the same file on the same disk and the name there is free.
+    /// Runs as the administrator, so it does one thing: moves each of what it is given into a folder of Cubeam, if that is still the same file on the same disk and the name there is free.
     /// Nothing is erased or written over. The folders in it (not the files) become the person's, or the Trash could not be emptied without the password once more:
     /// from the inside out and from within, so that nobody can slip another folder in between.
+    /// Into the Trash Cubeam takes them itself: macOS lets an app erase there only what the app has put there (tried on 2026-12-28).
     static let carrier = #"""
-    trash="$1" mark="$2" uid="$3"; shift 3
-    cd -P "$trash" && [ "$(/usr/bin/stat -f %d:%i .)" = "$mark" ] || exit 1
+    hall="$1" mark="$2" uid="$3"; shift 3
+    cd -P "$hall" && [ "$(/usr/bin/stat -f %d:%i .)" = "$mark" ] || exit 1
     while [ $# -ge 3 ]; do
         if [ "$(/usr/bin/stat -f %d:%i "$1")" = "$2" ] && [ "${2%%:*}" = "${mark%%:*}" ] && [ ! -e "./$3" ] && [ ! -L "./$3" ] && /bin/mv -n "$1" "./$3"; then
             ( cd -P "./$3" 2>/dev/null && [ "$(/usr/bin/stat -f %d:%i .)" = "$2" ] && /usr/bin/find -x -d . -type d -exec /usr/sbin/chown -h "$uid" {} + )
@@ -35,19 +36,35 @@ public struct Asking: Sendable {
     end run
     """
 
+    private static let trash = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".Trash")
+    /// Where they stand for a moment between their place and the Trash. Not in Application Support: macOS guards that for the app, and the command does not count as the app.
+    private static let hall = FileManager.default.temporaryDirectory.appending(path: "\(Bundle.main.bundleIdentifier ?? "uz.chinni.app").moving")
     static let administrator = administrator { tr("Himoyalangan fayllarni Savatga köçiriş uçun parol kerak.") }
-    static func administrator(_ prompt: @escaping @Sendable () -> String) -> Asking {
-        Asking { urls in
-            await carry(urls, to: FileManager.default.homeDirectoryForCurrentUser.appending(path: ".Trash")) { run("/usr/bin/osascript", ["-e", script, prompt(), carrier, "cubeam"] + $0) }
-        }
+    static func administrator(through hall: URL = hall, _ prompt: @escaping @Sendable () -> String) -> Asking {
+        Asking { urls in await carry(urls, through: hall, to: trash) { run("/usr/bin/osascript", ["-e", script, prompt(), carrier, "cubeam"] + $0) } }
     }
+    /// What Cubeam was cut short over the last time goes on into the Trash.
+    public static func finishMoving() { sweep(hall, to: trash) }
+    static func sweep(_ hall: URL, to trash: URL) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: hall.path)) ?? [] { _ = bring(hall.appending(path: name), to: trash) }
+        rmdir(hall.path)
+    }
+    private static func bring(_ url: URL, _ name: String? = nil, to trash: URL) -> URL? {
+        var none: Set<String> = []
+        let to = free(name ?? url.lastPathComponent, in: trash, &none)
+        return renamex_np(url.path, to.path, UInt32(RENAME_EXCL)) == 0 ? to : nil
+    }
+
     /// `run` gets what the carrier needs and gives the number of the error.
-    static func carry(_ urls: [URL], to trash: URL, _ run: @escaping @Sendable ([String]) -> Int?) async -> Answer {
-        guard let home = place(trash) else { return ([:], nil) }
-        var told = [trash.path, home, "\(getuid())"], going: [(from: URL, mark: FileMark, to: URL)] = [], taken: Set<String> = []
+    static func carry(_ urls: [URL], through hall: URL, to trash: URL, _ run: @escaping @Sendable ([String]) -> Int?) async -> Answer {
+        sweep(hall, to: trash)
+        try? FileManager.default.createDirectory(at: hall, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        defer { rmdir(hall.path) }
+        guard let at = place(hall) else { return ([:], nil) }
+        var told = [hall.path, at, "\(getuid())"], going: [(from: URL, mark: FileMark, to: URL)] = [], taken: Set<String> = []
         for url in urls {
             guard let mark = FileMark(url), let at = place(url) else { continue }
-            let to = free(url.lastPathComponent, in: trash, &taken)
+            let to = free(url.lastPathComponent, in: hall, &taken)
             told += [url.path, at, to.lastPathComponent]; going.append((url, mark, to))
         }
         guard !going.isEmpty else { return ([:], nil) }
@@ -58,18 +75,18 @@ public struct Asking: Sendable {
         }
         var moved: [URL: URL] = [:]
         // Only the very same file counts. Something else of that name in the Trash is not ours to erase later.
-        for g in going where Remover.isGone(g.from) && FileMark(g.to) == g.mark { moved[g.from] = g.to }
+        for g in going where Remover.isGone(g.from) && FileMark(g.to) == g.mark { moved[g.from] = bring(g.to, g.from.lastPathComponent, to: trash) }
         return (moved, code.map { NSError(domain: NSOSStatusErrorDomain, code: $0) })
     }
     /// The disk and the number on it, as `stat` writes them.
     private static func place(_ url: URL) -> String? { var st = stat(); return lstat(url.path, &st) == 0 ? "\(st.st_dev):\(st.st_ino)" : nil }
     /// "Zoom.app", or "Zoom 2.app" when the Trash has one already.
-    private static func free(_ name: String, in trash: URL, _ taken: inout Set<String>) -> URL {
+    private static func free(_ name: String, in folder: URL, _ taken: inout Set<String>) -> URL {
         let ns = name as NSString, dot = ns.pathExtension.isEmpty ? "" : "." + ns.pathExtension
         var to = name, n = 2
-        while taken.contains(to.lowercased()) || !Remover.isGone(trash.appending(path: to)) { to = "\(ns.deletingPathExtension) \(n)\(dot)"; n += 1 }
+        while taken.contains(to.lowercased()) || !Remover.isGone(folder.appending(path: to)) { to = "\(ns.deletingPathExtension) \(n)\(dot)"; n += 1 }
         taken.insert(to.lowercased())
-        return trash.appending(path: to)
+        return folder.appending(path: to)
     }
     /// nil when all went well.
     static func run(_ tool: String, _ arguments: [String]) -> Int? {
