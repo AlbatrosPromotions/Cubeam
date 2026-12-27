@@ -79,6 +79,8 @@ extension View {
 /// The button of the panel, and the softer one beside it.
 struct BarDeedStyle: ButtonStyle {
     var isSoft = false
+    /// Three of them stand side by side in the small window.
+    var isNarrow = false
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
     func makeBody(configuration: Configuration) -> some View {
@@ -86,8 +88,8 @@ struct BarDeedStyle: ButtonStyle {
             .font(.ui(fitting: 15.5, .semibold))
             .foregroundStyle(isSoft ? AnyShapeStyle(CubeInk.strong) : AnyShapeStyle(BarInk.onButton))
             .lineLimit(1).minimumScaleFactor(0.75)
-            .padding(.horizontal, 24)
-            .frame(minWidth: isSoft ? 0 : 150).frame(height: 42)
+            .padding(.horizontal, isNarrow && isSoft ? 18 : 24)
+            .frame(minWidth: isSoft ? 0 : isNarrow ? 124 : 150).frame(height: 42)
             .background(isSoft ? AnyShapeStyle(hovering ? BarInk.lit : BarInk.cell) : AnyShapeStyle(BarInk.button), in: Capsule())
             .overlay { if !isSoft, hovering { Capsule().fill(.white.opacity(0.10)) } }
             .opacity(isEnabled ? 1 : 0.4)

@@ -135,6 +135,7 @@ import ServiceManagement
             exit(0)
         }
         if a.contains(DiaryWork.argument) { DiaryWork.keepAndQuit() }
+        if let i = a.firstIndex(of: FinishedWords.argument) { FinishedWords.answerAndQuit(Array(a[(i + 1)...])) }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
         let service = SMAppService.loginItem(identifier: mainID + suffix)
         UserDefaults.standard.set(a[i + 1] == "on" ? mainApp.path : nil, forKey: BarStore.place)
@@ -199,9 +200,13 @@ import ServiceManagement
     nonisolated static func keepDiary() async { _ = await ask([DiaryWork.argument], limit: 960) }
 
     /// Runs the main program for one short answer, answering for itself before macOS rather than for the menu bar.
-    nonisolated private static func ask(_ words: [String], limit: Double = 30) async -> String? {
-        guard isBundled else { return nil }
-        let program = mainApp.appending(path: "Contents/MacOS/Chinni").path
+    nonisolated static func ask(_ words: [String], limit: Double = 30) async -> String? {
+        var program = mainApp.appending(path: "Contents/MacOS/Chinni").path
+        #if DEBUG
+        // A trial runs the bare binary.
+        if !isBundled, FinishedDebug.play != nil { program = Bundle.main.executablePath ?? program }
+        #endif
+        guard FileManager.default.isExecutableFile(atPath: program) else { return nil }
         return await withCheckedContinuation { c in
             DispatchQueue.global(qos: .utility).async { c.resume(returning: OwnName.run(program, words, limit: limit)) }
         }

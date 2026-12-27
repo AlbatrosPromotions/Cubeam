@@ -4,18 +4,21 @@ import SwiftUI
 /// Everything that can be set, in one window (⌘,). A picture shows what a setting does and a blue square that it is on; the words are only names.
 /// The longer explanation is under the pointer, and beside the same switches elsewhere in the app.
 struct SettingsView: View {
-    enum Room: String, CaseIterable { case general, bar, notices, assistant }
+    enum Room: String, CaseIterable { case general, bar, notices, worktrees, assistant }
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     @State private var room = Room.first
+    @State private var finished = FinishedChoice()
 
     var body: some View {
         TabView(selection: $room) {
             Tab(tr("Asosiy"), systemImage: "gearshape", value: Room.general) { page { General() } }
             Tab(tr("Menyu qatori"), systemImage: "menubar.rectangle", value: Room.bar) { page { MenuBar() } }
             Tab(tr("Ogohlantiriş"), systemImage: "bell", value: Room.notices) { page { Notices() } }
+            if app.showsDeveloper { Tab("Worktree", systemImage: "arrow.triangle.branch", value: Room.worktrees) { page { Worktrees() } } }
             Tab(tr("Yordamçi"), systemImage: Section.assistant.symbol, value: Room.assistant) { page { Keys() } }
         }
+        .environment(finished)
         .font(.ui(.body))
         .toggleStyle(.switch)
         .tint(Palette.mark(scheme))
@@ -82,16 +85,21 @@ private struct Row<End: View>: View {
     var isOn = true
     /// The whole explanation, for whoever waits over the row.
     var help = ""
+    /// A second line, only where the name alone would leave a doubt.
+    var note = ""
     @ViewBuilder let end: End
     var body: some View {
         HStack(spacing: 12) {
             SettingTile(symbol: symbol, isOn: isOn)
-            Text(title).font(.ui(.body, .medium)).lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.ui(.body, .medium)).lineLimit(1)
+                if !note.isEmpty { Text(note).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
+            }
             Spacer(minLength: 8)
             end
         }
-        .padding(.horizontal, 14)
-        .frame(height: 54)
+        .padding(.horizontal, 14).padding(.vertical, note.isEmpty ? 0 : 10)
+        .frame(minHeight: 54)
         .contentShape(Rectangle())
         .help(help)
     }
@@ -135,7 +143,7 @@ private struct Scene<Content: View>: View {
     }
 }
 
-// MARK: The four pages
+// MARK: The five pages
 
 private struct General: View {
     @Environment(AppModel.self) private var app
@@ -383,6 +391,123 @@ private struct Notices: View {
         .opacity(isOn ? 1 : 0.62)
         .scaleEffect(isOn ? 1 : 0.97)
         .animation(.snappy(duration: 0.3), value: isOn)
+    }
+}
+
+/// Worktrees whose work is on GitHub. Three modes that do not depend on each other, and one switch over them all.
+private struct Worktrees: View {
+    @Environment(AppModel.self) private var app
+    @Environment(FinishedChoice.self) private var finished
+    @Environment(\.colorScheme) private var scheme
+    @State private var isBarOn = BarStore().wanted
+    @State private var startsAtLogin = BarStore().startsAtLogin
+    @State private var explains = false
+    @State private var showsGone = false
+    /// Without the menu bar there is nobody to ask, and one that is not opened at login is gone after a restart.
+    private var needsBar: Bool { !isBarOn || finished.isOn && !startsAtLogin }
+    private func look() { let store = BarStore(); (isBarOn, startsAtLogin) = (store.wanted, store.startsAtLogin) }
+
+    var body: some View {
+        @Bindable var finished = finished
+        let knows = finished.link == .ready
+        Scene(height: 116) { FinishedScene(room: finished.isOn && finished.tellsRoom, pull: finished.isOn && knows && (finished.asks || finished.goesWhenMerged)) }
+        Card {
+            Row(symbol: "arrow.triangle.branch", title: tr("Tugagan worktreeʼlarni öçiriş"), isOn: finished.isOn, note: tr("Faqat AI agent oçgan va işi GitHubʼga yetib borgan bölsa")) {
+                if finished.isLooking { ProgressView().controlSize(.small) }
+                Toggle(tr("Tugagan worktreeʼlarni öçiriş"), isOn: $finished.isOn).labelsHidden()
+            }
+            mode($finished.tellsRoom, tr("Joy kam qolganda ayt"), tr("Böş joy çegaradan kamaysa, nimani öçirsa bölişini körsatadi")) {
+                HStack(spacing: 12) {
+                    Text(verbatim: "5").font(.ui(.note)).foregroundStyle(.soft).accessibilityHidden(true)
+                    Slider(value: Binding(get: { Double(finished.limit) }, set: { finished.limit = Int($0.rounded()) }), in: 5...50).controlSize(.small).accessibilityLabel(tr("Çegara")).accessibilityValue(Format.size(finished.limitBytes))
+                    Text(verbatim: "50").font(.ui(.note)).foregroundStyle(.soft).accessibilityHidden(true)
+                    Text(Format.size(finished.limitBytes)).font(.ui(.strong, .semibold, digits: true)).frame(minWidth: 52, alignment: .trailing)
+                }
+                .disabled(!finished.tellsRoom)
+                .padding(.top, 9)
+                if let free = app.disk?.free {
+                    Text(tr("Hozir \(Format.size(free)) böş. Finder köproq körsatadi: u tozalanadigan joyni ham qöşadi.")).font(.ui(.small)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 5)
+                }
+            }
+            mode($finished.asks, tr("PR yuborilişi bilan söra"), tr("Hamma commit GitHubʼda bölişi bilan bitta savol çiqadi"), isPossible: knows) {}
+            mode($finished.goesWhenMerged, tr("Merge bölganini söramay öçir"), tr("Bir soat heç kim tegmagan bölsa, jimgina öçiradi"), isPossible: knows) {}
+        }
+        Card {
+            Row(symbol: "key", title: "GitHub", isOn: knows, note: knows ? tr("PR va mergeʼni gh dasturi orqali biladi") : finished.link == .missing ? tr("gh topilmadi. Usiz faqat joy kam qolganda aytadi") : tr("gh hisobga kirmagan. Usiz faqat joy kam qolganda aytadi")) {
+                if knows { Given(text: tr("Ulangan")) } else {
+                    Button(tr("Qanday ulanadi?")) { explains = true }
+                        .popover(isPresented: $explains, arrowEdge: .bottom) { ConnectingGitHub(link: finished.link) }
+                }
+            }
+            if needsBar {
+                Row(symbol: "menubar.rectangle", title: tr("Menyu qatori"), isOn: false, note: tr("Savollar şu yerdan çiqadi. Mac bilan birga oçiladi")) {
+                    Button(tr("Yoqiş")) {
+                        if !isBarOn { BarControl.set(true) }
+                        Task { _ = await BarControl.setLoginHere(true); look() }
+                    }
+                }
+            }
+            if !finished.always.isEmpty {
+                HStack(spacing: 12) {
+                    SettingTile(symbol: "folder")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(tr("Söramay öçiriladigan loyihalar")).font(.ui(.body, .medium))
+                        Wrapping(spacing: 6) { ForEach(finished.always, id: \.self) { p in chip(p) } }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 12)
+            }
+            Row(symbol: "clock.arrow.circlepath", title: tr("Öçirilganlar"), isOn: !finished.gone.isEmpty, note: finished.gone.isEmpty ? tr("Hali heç narsa öçmagan") : tr("\(finished.gone.count) ta, 30 kun içida qaytarsa böladi")) {
+                if !finished.gone.isEmpty { Button(tr("Körsatiş…")) { showsGone = true } }
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: finished.always)
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Image(systemName: "lock").font(.system(size: 12, weight: .medium)).accessibilityHidden(true)
+            Text(tr("Butunlay öçadi, Savatga tuşmaydi. .env kabi fayllar 30 kun şu Macʼda saqlanadi.")).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .font(.ui(.note)).foregroundStyle(.soft).padding(.horizontal, 4)
+        .onAppear { look(); finished.read() }
+        // The person may come back from the Terminal with GitHub connected.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in finished.read() }
+        .onReceive(DistributedNotificationCenter.default().publisher(for: BarControl.changed).receive(on: DispatchQueue.main)) { _ in look(); finished.read() }
+        .sheet(isPresented: $showsGone) { GoneSheet().environment(finished).presentationBackground(.dialog) }
+        .sheet(isPresented: Binding(get: { finished.pile != nil }, set: { if !$0 { finished.leavePile() } })) { PileSheet().environment(finished).presentationBackground(.dialog) }
+    }
+
+    private func mode(_ isOn: Binding<Bool>, _ title: String, _ note: String, isPossible: Bool = true, @ViewBuilder more: () -> some View) -> some View {
+        HStack(alignment: .top, spacing: 17) {
+            Button { isOn.wrappedValue.toggle() } label: { SquareTick(isOn: isOn.wrappedValue) }.buttonStyle(.plain)
+                .accessibilityLabel(title).accessibilityHint(note).accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(.ui(.body, .medium))
+                    Text(note).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { isOn.wrappedValue.toggle() }
+                .accessibilityHidden(true)
+                more()
+            }
+        }
+        .padding(EdgeInsets(top: 13, leading: 19, bottom: 13, trailing: 14))
+        .opacity(finished.isOn && isPossible ? 1 : 0.42)
+        .disabled(!finished.isOn || !isPossible)
+    }
+
+    private func chip(_ path: String) -> some View {
+        let name = (path as NSString).lastPathComponent
+        return HStack(spacing: 7) {
+            Text(name).font(.ui(.note, .medium)).lineLimit(1)
+            Button { finished.always.removeAll { $0 == path } } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(.soft).contentShape(Rectangle().inset(by: -6)) }
+                .buttonStyle(.plain).help(tr("Bu loyihada yana söralsin")).accessibilityLabel(tr("\(name): yana söralsin"))
+        }
+        .padding(.horizontal, 10).frame(height: 26)
+        .background(.primary.opacity(0.055), in: Capsule())
+        .help(path)
     }
 }
 

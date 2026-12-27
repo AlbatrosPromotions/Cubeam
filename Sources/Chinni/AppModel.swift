@@ -588,7 +588,7 @@ final class AppModel {
 
     /// Sections for people who code are shown where there is a sign of it, or where the person asked for them.
     private(set) var showsDeveloper = true
-    static let developerKey = "developer.shown"
+    nonisolated static let developerKey = "developer.shown"
     func showDeveloper(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.developerKey)
         lookForDeveloper()

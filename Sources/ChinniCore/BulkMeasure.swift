@@ -159,4 +159,16 @@ enum Clones {
             return (at(4, Int64.self), at(12, UInt64.self), at(20, UInt64.self) & UInt64(EF_MAY_SHARE_BLOCKS) != 0)
         }
     }
+
+    /// How many files have all of their blocks in common with this one, itself among them. nil when the disk does not count them; then nobody knows who else holds on to them.
+    static func references(_ path: String) -> Int? {
+        var list = attrlist()
+        list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        list.forkattr = attrgroup_t(ATTR_CMNEXT_CLONE_REFCNT)
+        return withUnsafeTemporaryAllocation(byteCount: 16, alignment: 8) { b in
+            guard getattrlistat(AT_FDCWD, path, &list, b.baseAddress!, 16, UInt(FSOPT_ATTR_CMN_EXTENDED | FSOPT_NOFOLLOW)) == 0 else { return nil }
+            let n = Int(b.baseAddress!.loadUnaligned(fromByteOffset: 4, as: UInt32.self))
+            return n > 0 ? n : nil
+        }
+    }
 }

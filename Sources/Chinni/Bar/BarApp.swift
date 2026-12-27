@@ -10,6 +10,9 @@ final class BarApp: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem?
     private(set) var panel: BarPanel?
     private var clicks: Any?
+    /// Finished worktrees and space that runs short; see `FinishedGuard`.
+    let finished = FinishedGuard()
+    private var small: FinishedPanel?
 
     static func run() -> Never {
         let app = NSApplication.shared
@@ -53,11 +56,17 @@ final class BarApp: NSObject, NSApplicationDelegate {
         item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
         self.item = item
         model.changed = { [weak self] in self?.draw() }
+        finished.changed = { [weak self] in self?.draw() }
+        finished.show = { [weak self] in self?.showSmall() }
+        finished.hide = { [weak self] in self?.hideSmall() }
+        finished.isPointed = { [weak self] in self?.small.map { $0.frame.contains(NSEvent.mouseLocation) } ?? false }
+        finished.isCovered = { [weak self] in self?.panel != nil }
+        model.looked = { [weak self] in self?.finished.tick(free: $0) }
         BarControl.hasFailed = { [weak self] why in self?.model.say(tr("Cubeam oçilmadi"), why, .trouble) }
         draw()
         model.rest()
         DistributedNotificationCenter.default().addObserver(forName: BarControl.changed, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model.readSettings(); self?.panel?.wear(); self?.draw() }
+            MainActor.assumeIsolated { self?.model.readSettings(); self?.panel?.wear(); self?.small?.wear(); self?.finished.reload(); self?.draw() }
         }
         #if DEBUG
         BarDebug.tryOut(self, item)
@@ -68,7 +77,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         // Chinni was thrown away while this went on running.
         if !FileManager.default.fileExists(atPath: Bundle.main.bundlePath) { NSApp.terminate(nil) }
         guard let button = item?.button else { return }
-        button.image = BarGlyph.image(isApart: model.hasTrouble)
+        button.image = BarGlyph.image(isApart: model.hasTrouble || finished.isApart)
         button.imagePosition = .imageLeading
         let load = model.vitals.flatMap { panel == nil ? nil : $0.load.total } ?? model.glance.load
         let text: String? = switch model.beside {
@@ -85,17 +94,34 @@ final class BarApp: NSObject, NSApplicationDelegate {
 
     // MARK: The panel
 
-    @objc private func toggle() { panel == nil ? open() : close() }
+    /// A question that waits comes before the panel, and the next click opens the panel as always.
+    @objc private func toggle() {
+        if panel != nil { close() } else if finished.isWaiting { finished.bringBack() } else { finished.putAside(); open() }
+    }
+
+    /// Under the icon and wholly on the screen. The upper left corner of a window that wide.
+    private func corner(width: CGFloat) -> NSPoint? {
+        guard let button = item?.button, let bar = button.window else { return nil }
+        let place = bar.convertToScreen(button.convert(button.bounds, to: nil)), room = (bar.screen ?? NSScreen.main)?.visibleFrame ?? .zero
+        return NSPoint(x: min(max(place.midX - width / 2, room.minX + 8), room.maxX - width - 8), y: place.minY - 6)
+    }
+
+    private func showSmall() {
+        guard small == nil, let at = corner(width: FinishedPanel.width) else { return }
+        let small = FinishedPanel(finished)
+        self.small = small
+        small.appear(under: at)
+    }
+    private func hideSmall() {
+        small?.vanish()
+        small = nil
+    }
 
     private func open() {
-        guard let button = item?.button, let bar = button.window else { return }
-        let place = bar.convertToScreen(button.convert(button.bounds, to: nil))
-        let screen = bar.screen ?? NSScreen.main
-        let room = screen?.visibleFrame ?? .zero, size = BarFrame.size
-        let x = min(max(place.midX - size.width / 2, room.minX + 8), room.maxX - size.width - 8)
+        guard let button = item?.button, let at = corner(width: BarFrame.size.width) else { return }
         let panel = BarPanel(model: model)
         panel.onClose = { [weak self] in self?.close() }
-        panel.setFrameOrigin(NSPoint(x: x, y: place.minY - size.height - 6))
+        panel.setFrameOrigin(NSPoint(x: at.x, y: at.y - BarFrame.size.height))
         self.panel = panel
         model.open()
         button.highlight(true)
@@ -112,6 +138,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         model.close()
         panel.vanish()
         draw()
+        finished.comeForward()
     }
 }
 
@@ -188,6 +215,6 @@ final class BarPanel: NSPanel {
 }
 
 /// The first click already counts, also while the panel is still taking the keys over.
-private final class BarView: NSHostingView<AnyView> {
+final class BarView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

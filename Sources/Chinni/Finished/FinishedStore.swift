@@ -1,0 +1,104 @@
+import ChinniCore
+import Foundation
+
+/// What the person has set about finished worktrees, and what was already asked. Kept with the main app's own settings, so both programs see the same.
+struct FinishedStore {
+    nonisolated(unsafe) private let d: UserDefaults
+    init() {
+        #if DEBUG
+        // A trial has settings of its own: a bare binary would write into those of the real app.
+        if let name = ProcessInfo.processInfo.environment["CHINNI_STORE"], let own = UserDefaults(suiteName: name) { d = own; return }
+        #endif
+        d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard
+    }
+
+    private func bool(_ key: String, _ usual: Bool) -> Bool { d.object(forKey: "finished." + key) as? Bool ?? usual }
+    private func read<T: Decodable>(_ key: String) -> T? { d.data(forKey: "finished." + key).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
+    private func write(_ value: some Encodable, _ key: String) { d.set(try? JSONEncoder().encode(value), forKey: "finished." + key) }
+
+    /// Nothing is watched and nothing goes until this is on.
+    var isOn: Bool { get { bool("on", false) && d.object(forKey: AppModel.developerKey) as? Bool ?? true } nonmutating set { d.set(newValue, forKey: "finished.on") } }
+    var tellsRoom: Bool { get { bool("room", true) } nonmutating set { d.set(newValue, forKey: "finished.room") } }
+    var asks: Bool { get { bool("asks", false) } nonmutating set { d.set(newValue, forKey: "finished.asks") } }
+    var goesWhenMerged: Bool { get { bool("merged", false) } nonmutating set { d.set(newValue, forKey: "finished.merged") } }
+    /// In whole GB, as the slider shows it.
+    var limit: Int { get { min(50, max(5, d.object(forKey: "finished.limit") as? Int ?? 15)) } nonmutating set { d.set(newValue, forKey: "finished.limit") } }
+    var limitBytes: Int64 { Int64(limit) * 1_000_000_000 }
+    /// Projects where nobody has to be asked any more, by path.
+    var always: [String] { get { d.stringArray(forKey: "finished.always") ?? [] } nonmutating set { d.set(newValue, forKey: "finished.always") } }
+    /// The heap that had gathered before was offered once.
+    var hasOffered: Bool { get { bool("offered", false) } nonmutating set { d.set(newValue, forKey: "finished.offered") } }
+
+    var rule: RoomRule { get { read("rule") ?? RoomRule() } nonmutating set { write(newValue, "rule") } }
+    var book: AskBook { get { read("book") ?? AskBook() } nonmutating set { write(newValue, "book") } }
+    var pulls: [String: [Pull]] { get { read("pulls") ?? [:] } nonmutating set { write(newValue, "pulls") } }
+
+    /// Found by the last look through the home folder, the same list the daily watch uses.
+    var repositories: [String] { get { d.stringArray(forKey: "watch.repositories") ?? [] } nonmutating set { d.set(newValue, forKey: "watch.repositories"); d.set(Date.now, forKey: "finished.searched") } }
+    var searched: Date? { d.object(forKey: "finished.searched") as? Date }
+}
+
+/// `Chinni --worktrees <word>`: the main program does the work with its own rights and without a window; the menu bar only asks and shows.
+/// Full Disk Access belongs to the main app, and everything that is erased passes the same `Remover`.
+enum FinishedWords {
+    static let argument = "--worktrees"
+    enum Word: String { case look, judge, room, erase, back, tidy, find }
+    struct Room: Codable { var works: [FinishedWork], goal: Int64 }
+
+    static func workspace() -> Workspace {
+        #if DEBUG
+        if let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] { return .sandbox(URL(filePath: path)) }
+        #endif
+        return .live
+    }
+    static func desk(_ w: Workspace = workspace()) -> FinishedDesk? { FinishedDesk(w, id: BarControl.mainID, runningApps: { AppModel.runningApps() }) }
+
+    static func answerAndQuit(_ words: [String]) -> Never {
+        TreeWalker.forbidCloudDownloads()
+        guard let word = words.first.flatMap(Word.init), let desk = desk() else { exit(1) }
+        let data = Data((words.dropFirst().first ?? "").utf8)
+        // Erasing is waited for; everything else gives way to whatever the person is doing.
+        let priority: TaskPriority = [.erase, .back].contains(word) ? .userInitiated : .utility
+        Task.detached(priority: priority) {
+            func say(_ v: some Encodable) -> Never {
+                FileHandle.standardOutput.write((try? JSONEncoder().encode(v)) ?? Data())
+                exit(0)
+            }
+            func ask<T: Decodable>(_ t: T.Type) -> T { if let v = try? JSONDecoder().decode(t, from: data) { v } else { exit(1) } }
+            switch word {
+            case .look:
+                let store = FinishedStore(), some = ask([String].self)
+                let look = await desk.look(some.map { URL(filePath: $0) }, known: store.pulls)
+                store.pulls = store.pulls.merging(look.pulls) { $1 }
+                say(look)
+            case .judge: say(await desk.judged(ask([FinishedWork].self)))
+            case .room: let r = ask(Room.self); say(await desk.room(r.works, goal: r.goal))
+            case .erase:
+                let order = ask(FinishedOrder.self)
+                #if DEBUG
+                // Only looks and tells, for a trial on a Mac somebody works on.
+                if ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] == nil { exit(1) }
+                #endif
+                say(await desk.erase(order))
+            case .back: say(desk.bringBack(ask([UUID].self)))
+            case .tidy: desk.tidy(); say(true)
+            // Without full access the walk could raise a question of macOS out of nowhere.
+            case .find:
+                guard AppModel.hasFullAccess() else { exit(1) }
+                FinishedStore().repositories = await desk.repositories().map(\.path)
+                say(true)
+            }
+        }
+        dispatchMain()
+    }
+
+    /// From the menu bar. nil when the main program did not answer.
+    static func ask<T: Decodable>(_ word: Word, _ value: some Encodable, limit: Double = 300) async -> T? {
+        #if DEBUG
+        let began = Date.now
+        defer { if FinishedDebug.play != nil { FinishedDebug.say(String(format: "%@ took %.1f s", word.rawValue, Date.now.timeIntervalSince(began))) } }
+        #endif
+        guard let data = try? JSONEncoder().encode(value), let answer = await BarControl.ask([argument, word.rawValue, String(decoding: data, as: UTF8.self)], limit: limit) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: Data(answer.utf8))
+    }
+}

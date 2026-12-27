@@ -5122,5 +5122,485 @@ Endi %@ böş, %@ bemalol siğadi
 Endi %@ böş, yana %@ kerak
 Теперь свободно %1, нужно ещё %2
 %1 is free now, %2 more to go
+
+Tugagan worktreeʼlarni öçiriş
+Удалять законченные worktree
+Remove finished worktrees
+
+Faqat AI agent oçgan va işi GitHubʼga yetib borgan bölsa
+Только открытые ИИ-агентом, работа из которых уже на GitHub
+Only those an AI agent opened, once their work is on GitHub
+
+Joy kam qolganda ayt
+Сказать, когда мало места
+Tell me when space runs low
+
+Böş joy çegaradan kamaysa, nimani öçirsa bölişini körsatadi
+Если свободного места меньше порога, покажет, что можно удалить
+Below the limit, it shows what can be removed
+
+Çegara
+Порог
+Limit
+
+Hozir %@ böş. Finder köproq körsatadi: u tozalanadigan joyni ham qöşadi.
+Сейчас свободно %1. Finder показывает больше: он прибавляет очищаемое место.
+%1 is free now. Finder shows more because it adds purgeable space.
+
+PR yuborilişi bilan söra
+Спросить, как только отправлен PR
+Ask once the PR is sent
+
+Hamma commit GitHubʼda bölişi bilan bitta savol çiqadi
+Один вопрос, как только все коммиты на GitHub
+One question as soon as every commit is on GitHub
+
+Merge bölganini söramay öçir
+Удалять слитые без вопроса
+Remove merged ones without asking
+
+Bir soat heç kim tegmagan bölsa, jimgina öçiradi
+Молча удалит, если час никто не трогал
+Quietly, after an hour in which nobody touched it
+
+PR va mergeʼni gh dasturi orqali biladi
+Узнаёт о PR и слиянии через программу gh
+Learns about PRs and merges through the gh tool
+
+gh topilmadi. Usiz faqat joy kam qolganda aytadi
+gh не найден. Без него скажет только, когда мало места
+gh was not found. Without it, only low space is reported
+
+gh hisobga kirmagan. Usiz faqat joy kam qolganda aytadi
+gh не вошёл в аккаунт. Без него скажет только, когда мало места
+gh is not signed in. Without it, only low space is reported
+
+Qanday ulanadi?
+Как подключить?
+How to connect?
+
+Savollar şu yerdan çiqadi. Mac bilan birga oçiladi
+Вопросы появляются отсюда. Открывается вместе с Mac
+Questions appear from here. Opens together with the Mac
+
+Yoqiş
+Включить
+Turn on
+
+Söramay öçiriladigan loyihalar
+Проекты, где удаляется без вопроса
+Projects cleaned without asking
+
+Öçirilganlar
+Удалённые
+Removed
+
+Hali heç narsa öçmagan
+Пока ничего не удалено
+Nothing has been removed yet
+
+%@ ta, 30 kun içida qaytarsa böladi
+%1, можно вернуть в течение 30 дней
+%1, can be brought back within 30 days
+
+Körsatiş…
+Показать…
+Show…
+
+Butunlay öçadi, Savatga tuşmaydi. .env kabi fayllar 30 kun şu Macʼda saqlanadi.
+Удаляются насовсем, мимо Корзины. Файлы вроде .env хранятся 30 дней на этом Mac.
+Removed for good, not to the Trash. Files like .env are kept on this Mac for 30 days.
+
+Bu loyihada yana söralsin
+Снова спрашивать в этом проекте
+Ask again in this project
+
+%@: yana söralsin
+%1: снова спрашивать
+%1: ask again
+
+Qayta yaratiladigan keş %@.
+Восстановимый кэш: %1.
+Caches that rebuild themselves: %1.
+
+Tugagan %@ ta worktree va keş %@.
+{1:Законченный|Законченные|Законченные} %1 worktree и кэш: %2.
+%1 finished {1:worktree|worktrees} and caches: %2.
+
+Tugagan %@ ta worktree %@.
+{1:Законченный|Законченные|Законченные} %1 worktree: %2.
+%1 finished {1:worktree|worktrees}: %2.
+
+Joy tez kamayyapti
+Место быстро уходит
+Space is going fast
+
+%@ qoldi, oxirgi soatda %@ ketdi.
+Осталось %1, за последний час ушло %2.
+%1 left, %2 went in the last hour.
+
+Belgilangani öçsa, %@ böladi
+Без отмеченного станет %1
+Without the ticked ones it will be %1
+
+Qayta yaratiladigan keş öçsa, %@ böladi
+Без восстановимого кэша станет %1
+Without caches that rebuild themselves it will be %1
+
+%@ ta worktree va qayta yaratiladigan keş öçsa, %@ böladi
+Без %1 worktree и восстановимого кэша станет %2
+Without %1 {1:worktree|worktrees} and rebuildable caches it will be %2
+
+Tugagan %@ ta worktree bor, öçirsak %@ böladi
+Есть {1:законченный|законченные|законченные} %1 worktree, без них станет %2
+%1 finished {1:worktree|worktrees} could go, then it will be %2
+
+%@ joy qoldi
+Осталось %1
+%1 left
+
+%@ ta iş yakunlandi
+{1:Закончена|Закончены|Закончено} %1 {1:работа|работы|работ}
+%1 {1:job is|jobs are} done
+
+PRʼlari yuborildi. Worktreeʼlarini öçiraymi?
+Их PR отправлены. Удалить их worktree?
+Their PRs are sent. Remove their worktrees?
+
+%@ böşaydi.
+Освободится %1.
+Frees %1.
+
+%@ merge böldi
+%1: слито
+%1 is merged
+
+%@ işi yakunlandi
+%1: работа закончена
+%1 is done
+
+Endi worktreeʼni öçiraymi?
+Удалить теперь worktree?
+Remove the worktree now?
+
+PR yuborildi. Worktreeʼni öçiraymi?
+PR отправлен. Удалить worktree?
+The PR is sent. Remove the worktree?
+
+%@ içidagi %@ va yana %@ tasi, %@.
+%2 и ещё %3 в %1, %4.
+%2 and %3 more in %1, %4.
+
+%@ içidagi %@, %@.
+%2 в %1, %3.
+%2 in %1, %3.
+
+%@ ta narsa faqat şu yerda
+%1 {1:вещь есть|вещи есть|вещей есть} только здесь
+%1 {1:thing is|things are} only here
+
+Bitta papka faqat şu yerda
+Одна папка есть только здесь
+One folder is only here
+
+Bitta fayl faqat şu yerda
+Один файл есть только здесь
+One file is only here
+
+Gitʼda ham, boşqa joyda ham yöq.
+Ни в Git, ни где-то ещё его нет.
+It is neither in Git nor anywhere else.
+
+Keş öçdi, %@ böşadi.
+Кэш удалён, освободилось %1.
+The caches are gone, %1 is free again.
+
+%@ ta worktree va keş öçdi, %@ böşadi.
+Удалено %1 worktree и кэш, освободилось %2.
+%1 {1:worktree|worktrees} and caches are gone, %2 is free again.
+
+%@ ta worktree öçdi, %@ böşadi.
+Удалено %1 worktree, освободилось %2.
+%1 {1:worktree is|worktrees are} gone, %2 is free again.
+
+Branch va PRʼlar joyida.
+Ветки и PR на месте.
+Branches and PRs are still there.
+
+Joyi hali böşamadi: Time Machine nusxasi uni bir kungaça uşlab turadi
+Место ещё не освободилось: копия Time Machine держит его до суток
+The space is not free yet: a Time Machine snapshot holds it for up to a day
+
+%@ tasi joyida qoldi.
+%1 осталось на месте.
+%1 stayed in place.
+
+Endi %@ böş
+Теперь свободно %1
+%1 is free now
+
+%@ öçdi
+Удалено %1
+%1 removed
+
+%@ qaytdi
+%1 снова на месте
+%1 is back
+
+%@ ta worktree qaytdi
+Возвращено %1 worktree
+%1 worktrees are back
+
+Öz joyida turibdi, saqlangan fayllari ham
+Стоит на прежнем месте, вместе с сохранёнными файлами
+In its old place, with its kept files
+
+merge bölgan
+слит
+merged
+
+yuborilgan
+отправлен
+sent
+
+Agent hozir işlayapti
+Агент сейчас работает
+An agent is working in it
+
+Git uni qulflagan
+Заблокирован в Git
+Locked in Git
+
+%@ ta fayl saqlanmagan
+%1 {1:файл не сохранён|файла не сохранены|файлов не сохранены}
+%1 {1:file is|files are} not saved
+
+%@ ta commit faqat şu yerda
+%1 {1:коммит|коммита|коммитов} только здесь
+%1 {1:commit is|commits are} only here
+
+Merge yarim yölda
+Слияние не завершено
+A merge is half done
+
+Içida boşqa loyiha bor
+Внутри есть другой проект
+Another project is inside
+
+Öqib bölmadi
+Не удалось прочитать
+Could not be read
+
+PR hali yuborilmagan
+PR ещё не отправлен
+No PR yet
+
+Hozirgina işlatilgan
+Только что использовался
+Used just now
+
+%@ ta fayl faqat şu yerda
+%1 {1:файл|файла|файлов} только здесь
+%1 {1:file is|files are} only here
+
+Işi hali tugamagan
+Работа ещё не закончена
+Its work is not finished yet
+
+Qaytarilmoqda…
+Возвращаем…
+Bringing back…
+
+Tozalanmoqda…
+Очищаем…
+Cleaning…
+
+Qaytmadi
+Не вернулось
+It did not come back
+
+Öçmadi
+Не удалилось
+It was not removed
+
+Tozala · %@
+Очистить · %1
+Clean · %1
+
+Tozala
+Очистить
+Clean
+
+Ikkalasiga umumiy fayllar
+Общие файлы обоих
+Files both share
+
+Uçalasiga umumiy fayllar
+Общие файлы всех трёх
+Files all three share
+
+%@ tasiga umumiy fayllar
+Общие файлы всех %1
+Files all %1 share
+
+Hammasi birga öçsa böşaydi
+Освободятся, если удалить все
+Freed only when all of them go
+
+Qayta yaratiladigan keş
+Восстановимый кэш
+Caches that rebuild themselves
+
+Tugamagan, tegilmaydi
+Не закончены, их не трогаем
+Not finished, left alone
+
+Ha, öçir
+Да, удалить
+Yes, remove
+
+Hozir emas
+Не сейчас
+Not now
+
+Bu loyihada doim ha
+В этом проекте всегда да
+Always yes in this project
+
+Ha, öçir · %@
+Да, удалить · %1
+Yes, remove · %1
+
+Joyida qolsin
+Оставить
+Keep it
+
+Baribir öçir
+Всё равно удалить
+Remove anyway
+
+çegara %@
+порог %1
+limit %1
+
+hozir %@
+сейчас %1
+now %1
+
+keyin %@
+потом %1
+then %1
+
+GitHubʼga ulaş
+Подключить GitHub
+Connect GitHub
+
+Cubeam PR va mergeʼni GitHubʼning öz dasturi gh orqali biladi. Parol yoki kalit Cubeamʼga berilmaydi.
+Cubeam узнаёт о PR и слиянии через gh, программу самого GitHub. Пароль и ключ Cubeam не получает.
+Cubeam learns about PRs and merges through gh, GitHub’s own tool. It never gets your password or key.
+
+Terminalda ghʼni örnating
+Установите gh в Терминале
+Install gh in Terminal
+
+GitHub hisobingizga kiring
+Войдите в свой аккаунт GitHub
+Sign in to your GitHub account
+
+Keyin şu oynaga qayting, Cubeam özi tanib oladi.
+Потом вернитесь в это окно, Cubeam сам всё увидит.
+Then come back to this window. Cubeam will notice by itself.
+
+Homebrew bölmasa: cli.github.com
+Если нет Homebrew: cli.github.com
+Without Homebrew: cli.github.com
+
+Nusxalaş
+Копировать
+Copy
+
+%@ ta tugagan worktree yiğilib qolgan
+{1:Накопился|Накопились|Накопилось} %1 {1:законченный|законченных|законченных} worktree
+%1 finished {1:worktree has|worktrees have} piled up
+
+Bir marta tozalab olsak, %@ böşaydi. Keyin Cubeam özi kuzatib boradi.
+Если очистить один раз, освободится %1. Дальше Cubeam следит сам.
+Cleaning them once frees %1. After that Cubeam keeps watch by itself.
+
+Yana %@ tasining işi tugamagan, ularga tegilmaydi.
+Ещё %1 не закончены, их не трогаем.
+%1 more {1:is|are} not finished and will be left alone.
+
+Butunlay öçadi, Savatga tuşmaydi.
+Удаляются насовсем, мимо Корзины.
+Removed for good, not to the Trash.
+
+%@ ta .env kabi fayl 30 kun saqlanadi.
+%1 {1:файл|файла|файлов} вроде .env {1:хранится|хранятся|хранятся} 30 дней.
+%1 {1:file|files} like .env {1:is|are} kept for 30 days.
+
+1 ta, merge bölgan
+1, слит
+1, merged
+
+%@ ta, hammasi merge bölgan
+%1, все слиты
+%1, all merged
+
+%@ ta, PR yuborilgan
+%1, PR отправлен
+%1, PR sent
+
+%@ ta, %@ tasi merge bölgan
+%1, из них слито %2
+%1, %2 of them merged
+
+Öçirilgan worktreeʼlar
+Удалённые worktree
+Removed worktrees
+
+Qaytarsangiz, git uni öşa joyda yana oçadi va .env kabi fayllar joyiga qöyiladi. node_modules kabilar qayta yuklanadi.
+Если вернуть, git снова откроет его на том же месте, а файлы вроде .env встанут обратно. node_modules и подобное скачается заново.
+Bring one back and git opens it again in the same place, with files like .env. Things like node_modules are downloaded again.
+
+Saqlangan fayllarni hozir öçiriş…
+Удалить сохранённые файлы сейчас…
+Delete the kept files now…
+
+Saqlangan fayllar butunlay öçirilsinmi?
+Удалить сохранённые файлы насовсем?
+Delete the kept files for good?
+
+Öçir
+Удалить
+Delete
+
+Worktreeʼni keyin ham qaytarsa böladi, faqat .env kabi fayllarisiz.
+Worktree можно будет вернуть и потом, но уже без файлов вроде .env.
+Worktrees can still be brought back, only without files like .env.
+
+%@ kun qoldi
+{1:остался|осталось|осталось} %1 {1:день|дня|дней}
+%1 {1:day|days} left
+
+Qaytdi
+Возвращён
+Back
+
+bugun %@
+сегодня %1
+today %1
+
+keça %@
+вчера %1
+yesterday %1
+
+Faqat şu yerda bor: %@
+Есть только здесь: %1
+Found only here: %1
+
+Yana özgarmoqda
+Всё ещё меняется
+Still changing
 """#
 }

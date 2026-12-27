@@ -23,7 +23,7 @@ public struct Git: Sendable {
         return String(decoding: data, as: UTF8.self)
     }
 
-    struct Listed { var path: String; var branch: String?; var locked: Bool }
+    struct Listed { var path: String; var branch: String?; var locked: Bool; var head = "" }
 
     /// Linked worktrees only; the main checkout, always first, is dropped.
     func linkedWorktrees(of repository: URL) throws -> [Listed] {
@@ -32,6 +32,7 @@ public struct Git: Sendable {
             var w = Listed(path: "", branch: nil, locked: false)
             for line in block.split(separator: "\0") {
                 if line.hasPrefix("worktree ") { w.path = String(line.dropFirst(9)) }
+                if line.hasPrefix("HEAD ") { w.head = String(line.dropFirst(5)) }
                 if line.hasPrefix("branch refs/heads/") { w.branch = String(line.dropFirst(18)) }
                 if line == "locked" || line.hasPrefix("locked ") { w.locked = true }
             }

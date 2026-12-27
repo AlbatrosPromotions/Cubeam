@@ -29,6 +29,9 @@ enum Start {
         }
         if let word = ProcessInfo.processInfo.environment["CHINNI_WATCH"] { return Watch.trial(word) }
         #endif
+        #if DEBUG
+        if let play = FinishedDebug.play { MainActor.assumeIsolated { FinishedDebug.run(play) } }
+        #endif
         if BarControl.isHelper { MainActor.assumeIsolated { BarApp.run() } }
         ChinniApp.main()
     }
