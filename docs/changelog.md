@@ -1,5 +1,8 @@
 # Tarix
 
+## Keyingi versiya
+- Yordamchining katta yozuvi rostini aytadi: reja maqsadga yetmasa, "75 GB böş qilamiz" emas, "Hozirça 16 GB çiqadi, 60 GB emas" deyiladi. Oldin AIʼdan soʻralganda sarlavha maqsadni, ostidagi chiziq esa haqiqatni aytardi.
+
 ## 0.15.0 (2026-12-27)
 - Yordamchi soʻzni emas, niyatni tushunadi. "50 GB kerak" desa, shu joy ishlatilgandan keyin Macʼning oʻziga ham joy qolishini hisoblaydi: 50 GB sizga, 15 GB Macʼning oʻziga (katta diskda koʻproq). Buni ikki boʻlakli chiziq koʻrsatadi, har belgi bilan toʻladi.
 - Yuzlab qator oʻrniga eng kam qaror: xavfsizlari bitta qatorda, yetmasa bitta-ikkita katta narsa, masalan oylab ochilmagan arxiv, sababi bilan. Oldin roʻyxatga faqat "keraksiz" deb topilganlari kirardi, 50 GB lik eski arxiv esa koʻrinmasdi. Oldindan belgilanmaydi.

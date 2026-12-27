@@ -109,14 +109,12 @@ import Foundation
             let own = Format.size(goal.reserve), want = Format.size(goal.want)
             p.goal = goal
             p.isForGood = true
+            p.answer = goal.headline(free, adding: all)
             if goal.isMet(free, adding: all) {
-                p.answer = tr("\(Format.size(goal.whole)) böş qilamiz")
                 p.detail = tr("\(want) sizga, \(own) Macʼning öziga: joyi qolmasa, u sekinlaşadi va yangilana olmaydi.")
             } else if free + all >= goal.want {
-                p.answer = tr("\(want) siğadi, lekin Macʼga kam qoladi")
                 p.detail = tr("Keyin \(Format.size(free + all - goal.want)) qoladi, Macʼning öziga esa \(own) kerak.")
             } else {
-                p.answer = tr("Hozirça \(Format.size(free + all)) çiqadi, \(want) emas")
                 p.detail = tr("Qolganini disk xaritasidan özingiz tanlaysiz.")
             }
         } else {
