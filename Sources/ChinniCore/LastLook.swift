@@ -53,6 +53,7 @@ public struct LastLook: Sendable, Equatable {
             switch item.kind {
             // No file of their own to look at. They are asked about again before anything is removed.
             case .tool, .pieces: true
+            case .trace(let t): t.parts.contains { FileMark(URL(filePath: $0.path)) != nil }
             case .largeFile, .copy: page.stamps[item.id].map { $0 == Stamp(item.url) } ?? false
             default: FileMark(item.url) != nil
             }

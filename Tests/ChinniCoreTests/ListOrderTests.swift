@@ -28,8 +28,4 @@ import Testing
                                            ("a.dmg", .image), ("a.iso", .image), ("a.pdf", .document), ("a.utm", .app), ("a", .other), ("a.qwertyu", .other)]
         for (name, sort) in kinds { #expect(FileSort.of(URL(filePath: "/x/" + name)) == sort, "\(name)") }
     }
-
-    @Test func leftoversSpeakPlainly() {
-        #expect(AppScanner.what("Preferences") == "Ilova sozlamalari" && AppScanner.what("Containers") == "Ilovada saqlangan maʼlumotlar" && AppScanner.what("Caches") == "Vaqtinça fayllar")
-    }
 }

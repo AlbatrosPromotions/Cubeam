@@ -8,10 +8,14 @@ import Testing
         CleanItem(url: URL(filePath: path), kind: kind, name: "", group: "", size: size, verdict: .review)
     }
 
-    @Test func aThingInTwoListsIsCountedOnce() {
-        let cache = item("/h/Library/Caches/com.foo", .junk), left = item("/h/Library/Caches/com.foo", .leftover(bundleID: "com.foo"))
+    @Test func aThingInTwoListsIsCountedOnce() throws {
+        let cache = item("/h/Library/Caches/com.foo", .junk), left = item("/h/Library/Caches/com.foo", .trace(Trace("com.foo", ["/h/Library/Caches/com.foo"])))
         let app = item("/h/Applications/Foo.app", .application(bundleID: "com.foo")), big = item("/h/Applications/Foo.app", .largeFile)
         #expect(CleanItem.once([cache, big, app, left]) == [cache, big])
+        // What an app left in many places loses only those that are named already, also when they lie inside something named.
+        let many = item("/h/a", .trace(Trace("com.foo", ["/h/Library/Caches/com.foo/x", "/h/Library/Logs/Foo", "/h/Library/Caches/com.foo2"], size: 7)), size: 21)
+        let rest = try #require(CleanItem.once([cache, many]).last)
+        #expect(rest.places == ["/h/Library/Logs/Foo", "/h/Library/Caches/com.foo2"] && rest.size == 14 && rest.id == many.id)
         // The film goes with the worktree it lies in, whichever was named first. A name that only begins alike is another folder.
         let tree = item("/h/code/shop-wt", .worktree(repository: URL(filePath: "/h/code/shop"))), film = item("/h/code/shop-wt/a/film.mov", .largeFile), other = item("/h/code/shop-wt2/film.mov", .largeFile)
         #expect(CleanItem.once([film, other, tree]) == [other, tree])
@@ -29,6 +33,20 @@ import Testing
         await #expect(throws: SafetyError.appIsRunning) { try await s.remover(running: ["com.foo"]).moveToTrash(cache) }
         #expect(s.exists(cache.url))
         #expect(s.exists(try await s.remover(running: ["com.foobar"]).moveToTrash(cache).trashed))
+    }
+
+    /// A log moved while a service writes into it goes on growing in the Trash, and emptying the Trash frees nothing.
+    @Test func aLogStillBeingWrittenStays() async throws {
+        let s = try Sandbox()
+        try s.file("Library/Logs/quiet/a.log", bytes: 1_500_000)
+        let log = try s.file("Library/Logs/service/web.log", bytes: 1_500_000), service = try FileHandle(forUpdating: log)
+        let items = try await JunkScanner(s.workspace, runningApps: []).scan { _ in }
+        let quiet = try #require(items.first { $0.url.lastPathComponent == "quiet" }), busy = try #require(items.first { $0.url.lastPathComponent == "service" })
+        #expect(quiet.preselected && !busy.preselected && busy.verdict == .review)
+        await #expect(throws: SafetyError.inUse) { try await s.remover().moveToTrash(busy) }
+        #expect(s.exists(log))
+        #expect(s.exists(try await s.remover().moveToTrash(quiet).trashed))
+        try service.close()
     }
 
     @Test func itsOwnFilesAreNotOffered() async throws {

@@ -224,22 +224,6 @@ final class Sandbox {
         #expect(items.allSatisfy { !$0.preselected })
     }
 
-    @Test func leftoversMatchOnlyTheirOwnApp() async throws {
-        #expect(AppScanner.belongs("com.foo.app.plist", to: "com.foo.app", installed: ["com.foo.app"]))
-        #expect(!AppScanner.belongs("com.foo.application", to: "com.foo.app", installed: ["com.foo.app"]))
-        #expect(!AppScanner.belongs("com.foo.app.helper.plist", to: "com.foo.app", installed: ["com.foo.app", "com.foo.app.helper"]))
-        let s = try Sandbox()
-        let app = s.workspace.applicationFolders[0].appending(path: "Foo.app")
-        try s.file("Contents/x", in: app)
-        try (["CFBundleIdentifier": "com.foo.app"] as NSDictionary).write(to: app.appending(path: "Contents/Info.plist"))
-        try s.file("Library/Preferences/com.foo.app.plist"); try s.file("Library/Application Support/Foo/data")
-        let found = try #require(try await AppScanner(s.workspace, runningApps: []).scan { _ in }.first)
-        #expect(found.leftovers.map(\.name) == ["com.foo.app.plist"])
-        await #expect(throws: SafetyError.appIsRunning) { try await s.remover(running: ["com.foo.app"]).moveToTrash(found.app) }
-        for i in [found.app] + found.leftovers { _ = try await s.remover().moveToTrash(i) }
-        #expect(!s.exists(app) && s.exists(s.workspace.library.appending(path: "Application Support/Foo/data")))
-    }
-
     @Test func guardRefusesEverythingOutsideItsArea() throws {
         let s = try Sandbox(), g = SafetyGuard(s.workspace)
         let outside = try s.file("outside.txt", in: s.root)

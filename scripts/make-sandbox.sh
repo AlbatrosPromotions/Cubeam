@@ -34,6 +34,16 @@ for a in Eskiz:18 Taqvim:9; do n=${a%:*}; id=uz.sinov.${n:l}
   fill $root/Applications/$n.app/Contents/MacOS/$n ${a#*:}000000
   plutil -create xml1 $root/Applications/$n.app/Contents/Info.plist; plutil -insert CFBundleIdentifier -string $id $root/Applications/$n.app/Contents/Info.plist
   fill $h/Library/Preferences/$id.plist 900; fill $h/Library/Caches/$id/c 3000000; done
+# What apps keep all over the disk, some of it the person's own work. Zefir was dragged to the Trash long ago.
+kept() { local s="$h/Library/Application Support/$1"
+  fill "$s/Cache/data_0" ${2}000000; fill "$s/Code Cache/js/1" 2400000; fill "$s/logs/main.log" 700000; print '{}' > "$s/window-state.json"; fill "$s/holat.bin" 1300000
+  fill $h/Library/HTTPStorages/$1/httpstorages.sqlite 90000; fill $h/Library/Logs/$1/a.txt 300000; fill "$h/Library/Saved Application State/$1.savedState/windows.plist" 40000
+  plutil -create xml1 $h/Library/Preferences/$1.plist; plutil -insert theme -string dark $h/Library/Preferences/$1.plist; }
+aged() { local t=$(date -v-$2d +%Y%m%d%H%M); find "$1" -exec touch -h -t $t {} +; }
+kept uz.sinov.eskiz 12; fill "$h/Library/Application Support/uz.sinov.eskiz/Exports/Bino rejasi.docx" 6000000
+kept net.sinov.zefir 14; fill $h/Library/Caches/net.sinov.zefir/Cache.db 8000000
+# As if used until last month: what was written today would mean that somebody is still at work there.
+for f in $h/Library/*/{uz.sinov.eskiz,net.sinov.zefir}*; do aged "$f" 40; done
 # Developer junk, with a pretend simctl and docker that only write down what they are told.
 d=$h/Library/Developer; sim=$d/CoreSimulator/Devices; mkdir -p $root/bin
 fill $d/Xcode/DerivedData/Dokon-abcdefghijklmnopqrstuvwxyzab/Build/x 52000000; fill $d/Xcode/DerivedData/ModuleCache.noindex/x 21000000
@@ -47,7 +57,6 @@ print "{\"devices\":{\"$r.iOS-26-5\":[{\"udid\":\"$u1\",\"name\":\"iPhone 17\",\
 print "{\"a\":{\"identifier\":\"44444444-4444-4444-8444-444444444444\",\"version\":\"27.1\",\"build\":\"24B79\",\"runtimeIdentifier\":\"$r.iOS-27-1\",\"sizeBytes\":64000000,\"deletable\":true}}" > $root/bin/runtimes
 print '{"Images":[{"Repository":"<none>","Containers":"0","UniqueSize":"41MB"}],"BuildCache":[{"InUse":"false","Shared":"false","Size":"27MB"}]}' > $root/bin/docker-df
 # What AI agents leave behind, some of it long ago.
-aged() { local t=$(date -v-$2d +%Y%m%d%H%M); find "$1" -exec touch -h -t $t {} +; }
 c=$h/.claude/projects; q="$h/Library/Application Support"; tmp=$root/tmp/claude-$(id -u)
 chat() { local d=$c/${${1}//[^A-Za-z0-9]/-} id=$(uuidgen | tr A-Z a-z); mkdir -p $d; print "{\"type\":\"user\",\"cwd\":\"$1\"}" > $d/$id.jsonl
   head -c $3 /dev/urandom | base64 >> $d/$id.jsonl; fill $d/$id/subagents/agent-a.jsonl $4; aged $d/$id.jsonl $2; aged $d/$id $2; }

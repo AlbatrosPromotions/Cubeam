@@ -167,10 +167,6 @@ Bexatarlarini tanlaş
 Выбрать безопасные
 Select safe ones
 
-Qoldiq topilmadi
-Остатков нет
-No leftovers
-
 %@ ta qoldiq, %@
 %1 {1:остаток|остатка|остатков}, %2
 %1 {1:leftover|leftovers}, %2
@@ -2863,6 +2859,10 @@ Uninstall %1?
 Удалить приложения: %1?
 Uninstall %1 apps?
 
+Savatga köçadi, u yerdan qaytarsa böladi.
+Переедет в Корзину, оттуда можно вернуть.
+It moves to the Trash. You can put it back from there.
+
 Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.
 Приложение и его остатки переедут в Корзину, оттуда их можно вернуть.
 The app and its leftovers move to the Trash. You can put them back from there.
@@ -2894,6 +2894,14 @@ Activity logs
 Özi işga tuşadigan qismi
 Часть, которая запускается сама
 Part that starts by itself
+
+Ilovaning öz qismlari
+Части самой программы
+Parts of the app itself
+
+Içida qayta tiklanmaydigan narsa bor
+Внутри есть то, что не восстановить
+Something inside could not be brought back
 
 Ilovaning özi
 Само приложение
@@ -3718,6 +3726,26 @@ One of each stays where it is
 Ilovasi allaqaçon örnatilgan
 Программа уже установлена
 The app is installed already
+
+Öçirilgan ilovalardan qolgan
+Осталось от удалённых программ
+Left by removed apps
+
+Ilovaning özi bu Macʼda yöq
+Самой программы на этом Mac уже нет
+The app itself is no longer on this Mac
+
+Ilovaning özi yöq, %@ ta qoldiği bor
+Программы уже нет, {1:остался|осталось|осталось} %1 {1:остаток|остатка|остатков}
+The app is gone, %1 {1:leftover|leftovers} still here
+
+%@ ta joyda
+В %1 {1:месте|местах|местах}
+In %1 {1:place|places}
+
+Ilova yana örnatilgan
+Программа снова установлена
+The app has been installed again
 
 Oxirgi oçilgan kuniga qarab
 По дню последнего открытия

@@ -55,7 +55,7 @@ extension Reason {
         case .scratch: .glass
         case .builds: .build
         case .packages: .pack
-        case .deadSimulators: .dead
+        case .deadSimulators, .orphans: .dead
         case .untouched, .halfYear, .oldProjects: .clock
         case .recordings: .record
         case .copies: .copies

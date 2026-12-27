@@ -27,6 +27,17 @@ public struct AppNames: Sendable {
         return Self.guess(parts)
     }
 
+    /// For a program that is gone: as one of its own folders spells it, "DaVinci Resolve" and not "davinciresolve".
+    static func spelled(_ id: String, _ name: String, in places: [String]) -> String {
+        func plain(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+        let core = id.split(separator: ".").map(String.init).last { !empty.contains($0.lowercased()) } ?? id
+        let wanted = Set([name, core].map(plain).filter { $0.count > 2 && !empty.contains($0) })
+        let found = Set(places.flatMap { $0.split(separator: "/").map(String.init) } + (name.contains(" ") ? [name] : [])).filter { wanted.contains(plain($0)) && $0.contains(where: \.isUppercase) && !$0.contains(".") }
+        if let best = found.max(by: { ($0.count, $1) < ($1.count, $0) }) { return best }
+        if let known = known[id] ?? (name.contains(where: \.isUppercase) ? name : nil) { return known }
+        return (empty.contains(plain(name)) ? core : name).split { $0 == "-" || $0 == "_" }.joined(separator: " ").capitalizedFirst
+    }
+
     /// "com.figma.Desktop", but not "Google" and not "data.v2".
     private static func isInner(_ parts: [String]) -> Bool {
         guard parts.count >= 3, let first = parts.first?.lowercased(), (2...4).contains(first.count) else { return false }
@@ -50,7 +61,7 @@ public struct AppNames: Sendable {
         "com.anthropic.claudefordesktop": "Claude", "com.openai.chat": "ChatGPT", "com.openai.codex": "Codex", "ru.keepcoder.telegram": "Telegram", "org.telegram.desktop": "Telegram",
         "com.brave.browser": "Brave", "com.operasoftware.opera": "Opera", "ru.yandex.desktop.yandex-browser": "Yandex Browser", "company.thebrowser.browser": "Arc",
         "com.adobe.acc.adobecreativecloud": "Adobe Creative Cloud", "com.valvesoftware.steam": "Steam", "com.epicgames.epicgameslauncher": "Epic Games", "org.videolan.vlc": "VLC",
-        "com.getdropbox.dropbox": "Dropbox", "com.readdle.smartemail-mac": "Spark", "com.hnc.discord": "Discord", "com.lemon.lvoverseas": "CapCut", "com.viber.osx": "Viber",
+        "com.getdropbox.dropbox": "Dropbox", "com.readdle.smartemail-mac": "Spark", "com.hnc.discord": "Discord", "com.lemon.lvoverseas": "CapCut", "com.viber.osx": "Viber", "com.obsproject.obs-studio": "OBS Studio",
     ]
 }
 

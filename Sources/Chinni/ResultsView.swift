@@ -196,7 +196,11 @@ struct ConfirmSheet: View {
 
     private func reason(_ items: [CleanItem], _ direct: Int) -> String {
         let risky = items.count { $0.verdict == .review }
-        if section == .apps { return tr("Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.") }
+        if section == .apps {
+            // Only what gone apps left, or what somebody ticked one by one.
+            let isWhole = items.contains { if case .application = $0.kind { true } else { false } }
+            return isWhole ? tr("Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.") : tr("Savatga köçadi, u yerdan qaytarsa böladi.")
+        }
         if direct > 0 { return tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.") }
         if risky == 0 {
             return items.contains { if case .pieces(let p) = $0.kind { p.sort == .scratch } else { false } }
@@ -209,7 +213,7 @@ struct ConfirmSheet: View {
 
 extension CleanItem {
     /// An app that is not open, or what it left. Picked by the person, so nothing to warn of.
-    var isOfApp: Bool { switch kind { case .application, .leftover: verdict != .blocked; default: false } }
+    var isOfApp: Bool { switch kind { case .application, .trace: verdict != .blocked; default: false } }
     /// A file with something to look at, not a folder.
     var canBeSeen: Bool { switch kind { case .largeFile, .copy: true; default: false } }
 }
@@ -420,10 +424,11 @@ struct AppRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 13) {
                 Tick(isOn: on, enabled: app.app.verdict != .blocked)
-                AppPicture(path: app.app.url.path, size: 32)
+                // Of one that is gone there is no picture, only the place where it stood.
+                if app.isGone { Image(systemName: "app.dashed").font(.system(size: 27, weight: .light)).foregroundStyle(.soft).frame(width: 32, height: 32).accessibilityHidden(true) } else { AppPicture(path: app.app.url.path, size: 32) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.app.name).font(.ui(.body, .medium)).lineLimit(1)
-                    Text(app.app.verdict == .blocked ? app.app.note.text : app.leftovers.isEmpty ? tr("Qoldiq topilmadi") : tr("\(app.leftovers.count) ta qoldiq, \(Format.size(app.total - app.app.size))"))
+                    Text(app.app.verdict == .blocked ? app.app.note.text : app.isGone ? tr("Ilovaning özi yöq, \(app.places) ta qoldiği bor") : app.places == 0 ? tr("Ilovaning özi") : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))"))
                         .font(.ui(.note)).foregroundStyle(.soft)
                 }
                 Spacer(minLength: 12)
@@ -457,7 +462,7 @@ struct AppRow: View {
                 ForEach(app.leftovers) { item in
                     HStack(spacing: 10) {
                         Tick(isOn: model.selection.contains(item.id), enabled: item.verdict != .blocked)
-                        Text(item.name).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
+                        Text(item.fullName).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
                         Text(item.note.text).font(.ui(.small)).foregroundStyle(.soft)
                         Spacer()
                         Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)

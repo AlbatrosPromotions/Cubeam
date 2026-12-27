@@ -39,6 +39,9 @@ import Testing
         #expect(Reason.of(app(200)) == .halfYear && Reason.of(app(40)) == .month && Reason.of(app(3)) == nil)
         // Nobody knows, or it is open now.
         #expect(Reason.of(app(nil)) == nil && Reason.of(app(200, .blocked)) == nil)
+        // It is not here any more, so no day says anything.
+        var gone = app(200); gone.isGone = true
+        #expect(Reason.of(gone) == .orphans)
     }
 
     @Test func onlyFilmsThatSayTheyAreRecordings() {
