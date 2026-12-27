@@ -103,7 +103,7 @@ struct FindingTests {
     }
     /// What they are about to do is thought through by whoever knows the world. Plain figures and plain jobs stay here, free.
     @Test func whatIsBehindTheQuestion() {
-        for q in ["50 GB kerak", "Yangi öyin örnatmoqçiman, 50 GB ekan", "нужно 50 гб для видео", "I need 100GB for a game", "Disk to'ldi", "joy yetmayapti", "место закончилось", "macOS yangilanmayapti, joy yetmayapti deyapti"] { #expect(Wish.wantsThought(q), "\(q)") }
+        for q in ["50 GB kerak", "Yangi öyin örnatmoqçiman, 50 GB ekan", "нужно 50 гб для видео", "I need 100GB for a game", "Disk to'ldi", "joy yetmayapti", "место закончилось", "macOS yangilanmayapti, joy yetmayapti deyapti", "Disk nega tez tölyapti, nima qilay?", "mac qizib ketyapti, nima qilsam boladi", "мак тормозит, что делать", "why is my mac slow, what should I do"] { #expect(Wish.wantsThought(q), "\(q)") }
         for q in ["Mac nega sekin?", "Joy qayerga ketdi?", "qancha joy qoldi", "macni tozalab ber", "nimani o'chirsam bo'ladi", "что можно удалить", "clean my mac", "salom", "Telegram qancha joy olyapti?", "Qaysi ilovalar menga kerak emas?"] { #expect(!Wish.wantsThought(q), "\(q)") }
     }
     @Test func whoHoldsTheDisk() throws {

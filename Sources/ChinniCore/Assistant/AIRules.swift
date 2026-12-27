@@ -60,7 +60,7 @@ extension AIAsk {
     /// The whole message, readable by the person who is about to send it: one fact to a line. What a person wrote stands in quotes.
     public static func message(question: String, earlier: [Asked], rows: [MacFacts.Row], language: Language = .current, today: Date = .now) -> String {
         let tongue = switch language {
-        case .uz: "Uzbek in the Latin alphabet of 2026: ö ğ ş ç in every word, never oʻ gʻ sh ch, and ʼ as in maʼlumot (tozalaş, öçiriş, böş joy)"
+        case .uz: "Uzbek in the Latin alphabet of 2026: ö ğ ş ç in every word, never oʻ gʻ sh ch, and ʼ as in maʼlumot (tozalaş, öçiriş, böş joy); say vaqtinça fayl for cache and iş yozuvi for log"
         case .ru: "Russian"
         case .en: "English"
         }

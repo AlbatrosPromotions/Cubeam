@@ -96,7 +96,8 @@ public enum Wish: Sendable, Equatable {
         case .need(.some): true
         // "Clean my Mac" is a job for Cubeam. "The disk is full" wants a way out.
         case .need(nil): e.tellsMore || !e.asksWhat && (e.isFull || e.denies || e.starts(["yetma"]))
-        case .room, .grew, .holders, .files, .apps, .much, .projects: e.tellsMore
+        case .room, .grew, .holders, .files, .apps, .much, .projects: e.tellsMore || e.asksCounsel
+        case .slow, .heat, .battery: e.asksCounsel
         default: false
         }
     }
@@ -213,6 +214,11 @@ private struct Ear {
     var tellsMore: Bool {
         isUpdate || plansToPut || starts(["sotmoq", "sotaman", "sotish", "prodat", "prodayu", "prodaj", "safar", "poezd", "montaj", "montir", "syomk", "suratga", "yozmoq", "tortmoq", "olmoqchi"])
             || has(["agar", "esli", "if", "ertaga", "indin", "zavtra", "tomorrow", "soat", "soatlik", "chas", "chasa", "chasov", "hour", "hours", "siqadimi", "sigadimi", "yetadimi", "xvatit", "enough", "fit", "sell", "selling", "trip", "oyin", "oyinga", "igra", "igru", "igri", "game", "games", "keyin", "potom", "then"])
+    }
+    /// "What shall I do": figures alone are no answer to that.
+    var asksCounsel: Bool {
+        says("nima", "qilay") || says("nima", "qilsam") || says("nima", "qilish") || says("chto", "delat") || says("chto", "mne") || says("should", "i") || says("to", "do")
+            || starts(["maslahat", "sovet", "posovet", "advice", "advise", "recommend"])
     }
     var denies: Bool { has(["yoq", "emas", "net", "no", "ne", "not", "dont"]) || starts(["kerakmas"]) }
     var isOfRoom: Bool { starts(["joy", "disk", "xotira", "mest", "pamyat", "space", "storage", "xard", "vinchest", "ssd"]) && !starts(["operativ"]) }
