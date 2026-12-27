@@ -138,21 +138,27 @@ enum CubeWords {
         return o.bytes > trash ? tr("\(Format.size(o.bytes - trash)) darhol öçdi. \(rest)") : rest
     }
     static func room(_ o: Outcome) -> String {
+        if o.tellsHeld { return held(o.held) }
         guard let r = o.room else { return " " }
         guard o.hasMadeRoom else { return tr("macOS bu joyni hali böş deb hisoblamayapti") }
         let before = Format.size(r.before), after = Format.size(r.after)
         // "It was 102 GB, now it is 102 GB" would read as if nothing had happened.
         return before == after ? tr("\(after) böş") : tr("Böş joy: \(before) edi, endi \(after).")
     }
+    /// Why less came free than was erased. Said only of what was proven file by file.
+    static func held(_ h: [HeldRoom]) -> String {
+        h.isByMacOS ? tr("\(Format.size(h.bytes)) ni macOS nusxasi uşlab turibdi, keyin özi böşaydi") : tr("\(Format.size(h.bytes)) ni disk nusxasi uşlab turibdi, u öçsa böşaydi")
+    }
     /// "Free" is said only when macOS really counts more room than before.
     static func free(_ o: Outcome) -> String {
         // Whoever asked for room is told what there really is more of, not what the files weighed.
-        if o.isForGood, o.hasMadeRoom, let r = o.room { return tr("\(Format.size(r.gained)) joy oçildi") }
+        // The same where a snapshot keeps a part of it.
+        if o.isForGood || o.tellsHeld, o.hasMadeRoom, let r = o.room { return tr("\(Format.size(r.gained)) joy oçildi") }
         return o.hasMadeRoom ? tr("\(Format.size(o.cleared)) böşadi") : tr("\(Format.size(o.cleared)) öçirildi")
     }
     /// Beside what they wanted.
     static func room(_ o: Outcome, goal: RoomGoal?) -> String {
-        guard let goal, goal.want > 0, let r = o.room, o.hasMadeRoom else { return room(o) }
+        guard let goal, goal.want > 0, let r = o.room, o.hasMadeRoom, goal.isMet(r.after) || !o.tellsHeld else { return room(o) }
         return goal.isMet(r.after) ? tr("Endi \(Format.size(r.after)) böş, \(Format.size(goal.want)) bemalol siğadi") : tr("Endi \(Format.size(r.after)) böş, yana \(Format.size(goal.whole - r.after)) kerak")
     }
 }

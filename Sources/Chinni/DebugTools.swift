@@ -383,6 +383,7 @@ import SwiftUI
             // `:halt` presses "Töxtatiş" after two seconds.
             if step == "halt" { try? await Task.sleep(for: .seconds(2)); m.meter?.stop() }
             while m.isErasing { try? await Task.sleep(for: .milliseconds(20)) }
+            await pretendSnapshots(model, env)
         }
         print("items:", there.count, "erased:", m.outcome.erased, "notice:", m.notice?.text ?? "-", "left:", there.filter { FileManager.default.fileExists(atPath: $0.path) }.count); fflush(stdout)
     }
@@ -477,6 +478,22 @@ import SwiftUI
             model.map.open(next)
         }
         openList(model, env)
+        await pretendSnapshots(model, env)
+    }
+
+    /// `CHINNI_SNAPSHOTS=3` gives the pretend disk three of macOS's own, `foreign` one of another program. `CHINNI_HELD=8` lets them keep 8 GB of what was erased, `CHINNI_FINDER=18` lets Finder count 18 GB more.
+    private static func pretendSnapshots(_ model: AppModel, _ env: [String: String]) async {
+        guard env["CHINNI_SNAPSHOTS"] != nil else { return }
+        // What the real disk says comes first.
+        try? await Task.sleep(for: .seconds(1))
+        let gb = 1_000_000_000.0, count = env["CHINNI_SNAPSHOTS"].flatMap(Int.init), held = Int64((env["CHINNI_HELD"].flatMap(Double.init) ?? 0) * gb)
+        let all = (0..<(count ?? 1)).map { DiskSnapshot(name: (count == nil ? "uz.boşqa." : "com.apple.TimeMachine.") + "\($0)", made: .now.addingTimeInterval(-3600 * Double($0 + 1))) }
+        model.map.look(at: all, held: held, finder: env["CHINNI_FINDER"].flatMap(Double.init).flatMap { more in model.disk.map { $0.free + Int64(more * gb) } })
+        for m in model.sections.values where m.outcome.erased && held > 0 {
+            let before = model.disk?.free ?? 0
+            m.outcome.held = [HeldRoom(bytes: held, by: all[0])]
+            m.outcome.room = .init(before: before, after: before + max(0, m.outcome.cleared - held))
+        }
     }
 
     /// `history:demo` shows a made-up month, `:first` the very first look, `:steady` a disk that does not fill,

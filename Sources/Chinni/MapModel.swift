@@ -9,6 +9,13 @@ enum MapText {
     static var system: String { tr("macOS va boşqalar") }
     static var shared: String { tr("Umumiy nusxalar") }
     static var free: String { tr("Böş joy") }
+    /// The name of all of them together: only macOS's own are called after it.
+    static func snapshots(_ all: [DiskSnapshot]) -> String { all.allSatisfy(\.isByMacOS) ? tr("macOS nusxalari") : tr("Disk nusxalari") }
+    static func snapshotsAbout(_ all: [DiskSnapshot]) -> String {
+        guard let newest = all.first else { return "" }
+        return all.count == 1 ? tr("\(1) ta, \(Format.moment(newest.made))") : tr("\(all.count) ta, eng yangisi \(Format.moment(newest.made))")
+    }
+    static func finder(_ counted: Int64, more: Int64) -> String { tr("Finder \(Format.size(counted)) deydi, \(Format.size(more)) ini macOS hali böşatmagan") }
     static func small(_ count: Int) -> String { tr("\(count.formatted(.number.locale(Format.locale))) ta mayda narsa") }
     static var stale: String { tr("Tozalaşdan oldingi holat") }
     static var reveal: String { tr("Finderʼda körsatiş") }
@@ -28,6 +35,7 @@ enum MapText {
         case .shared: shared
         case .free: free
         case .small: small(node.count)
+        case .snapshots: node.name
         case .folder, .file: node.name
         }
     }
@@ -43,6 +51,23 @@ final class MapModel {
 
     /// Free room at this moment. The map knows only what it was when the disk was read, and other pages would say something else.
     var free: Int64?
+
+    /// The newest first.
+    private(set) var snapshots: [DiskSnapshot] = []
+    /// What this app has erased and they keep. All that is known of their size.
+    private(set) var held: Int64 = 0
+    /// The free room as Finder counts it.
+    private(set) var finder: Int64?
+    func look(at snapshots: [DiskSnapshot], held: Int64, finder: Int64?) {
+        if self.snapshots != snapshots { self.snapshots = snapshots }
+        if self.held != held { self.held = held }
+        if self.finder != finder { self.finder = finder }
+    }
+    /// How much more than there is Finder tells of, when that is worth a word.
+    var finderMore: Int64? {
+        guard let free, let finder, finder - free >= 1_000_000_000 else { return nil }
+        return finder - free
+    }
 
     var isEmpty: Bool { map == nil }
     var focus: DiskNode? { path.last }
@@ -101,7 +126,7 @@ struct Layer: Identifiable {
     var node: DiskNode?
     var isFree: Bool { node?.kind == .free }
     @MainActor var title: String { node.map(MapText.name) ?? tr("Boşqa") }
-    static let others = -1
+    static let others = -1, snapshots = -2
 }
 
 extension MapModel {
