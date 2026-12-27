@@ -79,14 +79,17 @@ struct Outcome: Equatable {
     var left = 0
     /// Of those moved to the Trash, the ones no longer in it.
     var gone: Set<String> = []
+    /// Agreed to for good: what went to the Trash is erased from it without another question.
+    var isForGood = false
     /// Free space before the erasing and after it, as macOS counts it.
     var room: ClosedSpace?
-    struct ClosedSpace: Equatable { var before: Int64, after: Int64 }
+    struct ClosedSpace: Equatable { var before: Int64, after: Int64; var gained: Int64 { after - before } }
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
     /// Of those, what lay in the Trash and gives its room back only when it is erased.
     var moved: Int64 { removed.reduce(0) { $1.trashed == nil ? $0 : $0 + $1.item.size } }
     /// macOS really counts more room, and about as much as was erased. A few megabytes more come and go by themselves.
-    var hasMadeRoom: Bool { room.map { $0.after > $0.before && $0.after - $0.before >= moved / 2 } ?? false }
+    /// Whoever asked for room hears the measured figure itself, so there a part of it is worth telling too.
+    var hasMadeRoom: Bool { room.map { $0.gained > 0 && $0.gained >= (isForGood ? bytes / 10 : moved / 2) } ?? false }
     /// What can still be taken back.
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }
@@ -840,6 +843,30 @@ final class AppModel {
             list.phase = .results
         }
     }
+    // MARK: Whose is it?
+
+    @ObservationIgnored private var book: (at: Date, all: OriginBook, facts: OriginFacts)?
+    /// By the same facts as the list of apps. The first reading takes its time, later ones a few seconds, and one is good for ten minutes.
+    func origins() async -> OriginBook? {
+        if let book, -book.at.timeIntervalSinceNow < 600 { return book.all }
+        let workspace = workspace, access = workspace.trashOverride != nil || Self.hasFullAccess()
+        let all = await Task.detached(priority: .userInitiated) { () -> (OriginBook, OriginFacts)? in
+            guard let facts = try? await OriginKeeper.shared.facts(in: workspace, file: OriginKeeper.file(in: workspace, id: BarControl.mainID), fullAccess: access) else { return nil }
+            return (OriginBook(OriginJudge(facts)), facts)
+        }.value
+        if let all { book = (.now, all.0, all.1) }
+        return all?.0
+    }
+
+    /// What one program may lose, for a question about one folder. The whole list of them takes much longer.
+    func look(at id: String) async -> [InstalledApp] {
+        let scanner = AppScanner(workspace, runningApps: Self.runningApps(), ownBundleID: Bundle.main.bundleIdentifier, memory: OriginKeeper.file(in: workspace, id: BarControl.mainID),
+                                 fullAccess: workspace.trashOverride != nil || Self.hasFullAccess())
+        return (try? await scanner.scan(only: id, facts: book?.facts) { _ in }) ?? []
+    }
+    /// The lists of this start, not the ones remembered from the last.
+    var topicsRead: Set<MacFacts.Topic> { Set(read.compactMap { MacFacts.Topic(rawValue: $0.rawValue) }) }
+
     func showLastLook() { if self[.home].phase == .intro, hasLooked(.home) { self[.home].phase = .results } }
 
     /// One walk over the disk serves both the map and the history.
@@ -1017,12 +1044,18 @@ final class AppModel {
     func retry(_ section: Section) {
         let model = self[section]
         guard model.phase == .done, !model.isErasing, !model.isReturning else { return }
-        clean(section, model.outcome.failures.filter(\.canRetry).map(\.item), again: true)
+        clean(section, model.outcome.failures.filter(\.canRetry).map(\.item), again: true, forGood: model.outcome.isForGood)
     }
 
     func clean(_ section: Section) {
         guard self[section].phase == .results else { return }
         clean(section, pending(section), again: false)
+    }
+
+    /// One yes for the whole way: to the Trash, and what came there by this very clean-up is then erased from it. For whoever needs the room now.
+    func makeRoom(_ section: Section) {
+        guard self[section].phase == .results else { return }
+        clean(section, pending(section), again: false, forGood: true)
     }
 
     /// Only these, whatever else is ticked there. Copies are cleaned from the page of large files, even when those have not been read.
@@ -1031,18 +1064,23 @@ final class AppModel {
         clean(section, items, again: false)
     }
 
-    private func clean(_ section: Section, _ asked: [CleanItem], again: Bool) {
+    private func clean(_ section: Section, _ asked: [CleanItem], again: Bool, forGood: Bool = false) {
         let model = self[section], items = CleanItem.once(asked)
         guard !items.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         let meter = EraseMeter(items, at: Self.uptime)
         model.meter = meter
         model.phase = .cleaning
+        // Some things free their room at once, so it is measured before the first one goes.
+        let free = forGood ? (again ? model.outcome.room?.before : nil) ?? DiskSpace.current(at: workspace.home)?.free : nil
         beginWork()
         model.task = Task {
             defer { endWork() }
             var outcome = again ? model.outcome : Outcome(), gone: Set<String> = []
             outcome.failures.removeAll(where: \.canRetry)
+            outcome.isForGood = forGood
+            if again { outcome.erased = false }
+            if let free { outcome.room = .init(before: free, after: free) }
             let known = outcome.failures.count
             // Things that went but for a part, apps that would not go, and the places that are empty now.
             var partly = 0, staying: [String: any Error] = [:], emptied: Set<String> = []
@@ -1103,6 +1141,23 @@ final class AppModel {
             model.meter = nil
             model.phase = .done
             refresh()
+            // Stopped halfway, it waits in the Trash like after any other clean-up.
+            guard forGood, !meter.wasStopped else { return }
+            if outcome.trashed.isEmpty { if !outcome.removed.isEmpty { watchRoom(section) } } else { eraseTrashed(section) }
+        }
+    }
+
+    /// macOS gives some of the room back late. The figure on the screen follows it for a minute, and says only what was measured.
+    private func watchRoom(_ section: Section) {
+        let model = self[section], all = model.outcome.removed, home = workspace.home
+        guard let before = model.outcome.room?.before else { return }
+        Task {
+            for i in 0..<40 {
+                guard model.phase == .done, !model.isErasing, model.outcome.removed == all, let now = DiskSpace.current(at: home)?.free else { return }
+                if now > model.outcome.room?.after ?? 0 { model.outcome.room = .init(before: before, after: now); disk = DiskSpace.current(at: home) }
+                if now - before >= model.outcome.bytes / 10 * 9 { return }
+                try? await Task.sleep(for: .milliseconds(i < 10 ? 500 : 2000))
+            }
         }
     }
 
@@ -1224,6 +1279,7 @@ final class AppModel {
                 model.notice = "Töxtatildi. Qolgan \(removed.count - gone.count) ta narsa Savatda turibdi"
             } else if failed.isEmpty {
                 model.outcome.erased = true
+                if model.outcome.isForGood { watchRoom(section) }
             } else {
                 model.notice = Self.access() == .missing
                     ? "\(failed.count) tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Cubeamʼga töliq disk ruxsatini bering."
@@ -1247,6 +1303,7 @@ final class AppModel {
         // Back to the plan: what is done is marked there, the rest still waits.
         if section == .assistant {
             model.phase = .results
+            assistant.goOn()
             return
         }
         model.phase = hasLooked(section) ? .results : .intro

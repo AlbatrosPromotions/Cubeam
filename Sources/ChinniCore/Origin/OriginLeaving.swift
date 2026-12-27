@@ -18,8 +18,10 @@ public struct Trace: Sendable, Equatable, Codable {
     var engines: [String]?
     /// Where the app was, for one whose inner name nobody wrote down.
     var was: String?
+    /// The folder somebody asked about, when only what lies in it is meant. The rest keeps its own row.
+    var place: String?
     public var count: Int { parts.count }
-    var id: String { "/traces/\(bundleID)/\(sort.rawValue)" }
+    var id: String { "/traces/\(bundleID)/\(sort.rawValue)" + (place ?? "") }
 
     func owner() -> OriginContents.Owner { OriginContents.Owner(team: team, ids: Set(ids), packages: Set(packages)) }
     /// The last look: all of it still has to be something that comes back.
@@ -30,7 +32,7 @@ public struct Trace: Sendable, Equatable, Codable {
         guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable }) else { throw SafetyError.changedSinceScan("Içida qayta tiklanmaydigan narsa bor") }
     }
     static let onlyWithItsApp: Phrase = "Bu faqat ilova bilan birga öçadi"
-    func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts, engines: engines, was: was) }
+    func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts, engines: engines, was: was, place: place) }
 }
 
 /// What happens to everything a program left when it goes: a part goes along, the rest stays and is counted.
@@ -127,6 +129,23 @@ public struct OriginLeaving: Sendable {
         if access(folder, W_OK) != 0 || own.st_mode & S_IFMT == S_IFDIR && access(path, W_OK) != 0 { return true }
         return up.st_mode & S_ISVTX != 0 && own.st_uid != getuid() && up.st_uid != getuid()
     }
+}
+
+extension CleanItem {
+    /// Of what a program left, only what lies in these folders, as a row of its own.
+    func lying(in places: [String]) -> CleanItem? {
+        guard case .trace(var t) = kind else { return nil }
+        let parts = t.parts.filter { p in places.contains { p.path.isAt($0) || $0.isAt(p.path) } }
+        guard !parts.isEmpty else { return nil }
+        if parts.count < t.count { t.place = places.joined(separator: ":") }
+        return with(parts, of: t)
+    }
+    /// The folder goes with it as a whole.
+    func takes(_ path: String) -> Bool { places.contains { path.isAt($0) } }
+}
+extension String {
+    /// This place itself or something in it.
+    func isAt(_ folder: String) -> Bool { self == folder || hasPrefix(folder + "/") }
 }
 
 extension OriginContents.Reason {

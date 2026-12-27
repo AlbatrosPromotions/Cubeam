@@ -39,6 +39,13 @@ enum WishPhrases {
         Row("Telegramni o'chirsam bo'ladimi", .may("Telegramni")), Row("Xcode keşini öçirsam böladimi?", .may("Xcode keşini")), Row("DerivedData o'chirsa bo'ladimi", .may("DerivedData")), Row("node_modules ni o'chirsam zarar qilmaydimi", .may("node_modules")),
         Row("Library papkasini o'chirsam bo'ladimi", .may("Library")), Row("можно удалить кэш хрома?", .may("кэш хрома")), Row("безопасно ли удалить Docker", .may("Docker")), Row("is it safe to delete Garageband", .may("Garageband")), Row("can I remove iMovie", .may("iMovie")),
         Row("limactl nima?", .may("limactl")), Row("com.docker.docker nima narsa", .may("com.docker.docker")), Row("что такое DerivedData", .may("DerivedData")), Row("what is node_modules", .may("node_modules")),
+        // Whose is it
+        Row("Bu papka nimaniki, o'chirsam bo'ladimi?", .whose("")), Row("bu papka kimniki", .whose("")), Row("чья это папка?", .whose("")), Row("whose folder is this", .whose("")), Row("бу папка кимники", .whose("")),
+        Row("com.docker.docker papkasi nimaniki?", .whose("com.docker.docker")), Row("Homebrew papkasi qaysi dasturniki", .whose("Homebrew")), Row("чья папка com.docker.docker", .whose("com.docker.docker")), Row("what app does Homebrew belong to", .whose("Homebrew")),
+        Row("com.docker.docker papkasi nima?", .whose("com.docker.docker")), Row("что за папка JetBrains", .whose("JetBrains")),
+        Row("~/Library/Application Support/Google Earth nimaniki, öçirsam böladimi?", .whose("~/Library/Application Support/Google Earth")), Row("~/Library/Caches/Homebrew ni o'chirsam bo'ladimi", .whose("~/Library/Caches/Homebrew")),
+        Row("/Users/x/Library/Application\\ Support/Google\\ Earth/", .whose("/Users/x/Library/Application Support/Google Earth")), Row("можно удалить ~/Library/Caches/Homebrew?", .whose("~/Library/Caches/Homebrew")), Row("can I delete \"~/Library/My App\"?", .whose("~/Library/My App")),
+        Row("~/Library/Developer qancha joy olyapti", .much("Developer")), Row("чё так медленно", .slow),
         // Whole shelves
         Row("Qaysi ilovalar menga kerak emas?", .apps), Row("ishlatilmaydigan dasturlar", .apps), Row("какие программы мне не нужны", .apps), Row("which apps do I not use", .apps), Row("unused apps", .apps),
         Row("Tugagan loyihalardan nima qoldi?", .projects), Row("eski loyihalarni nima qilay", .projects), Row("worktree lar ko'payib ketdi", .projects), Row("старые проекты", .projects), Row("old projects", .projects),

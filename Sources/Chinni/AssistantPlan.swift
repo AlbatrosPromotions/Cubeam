@@ -46,7 +46,7 @@ struct PlanView: View {
             .position(x: (at.size.width + list.left - list.right) / 2, y: at.size.height / 2)
             if hasItems {
                 if let goal = plan?.goal { GoalMeter(goal: goal, free: app.disk?.free ?? 0, picked: model.selectedSize).frame(width: 228).position(x: at.small.x, y: at.small.y + 156) }
-                CleanFoot(model: model, at: at, confirm: confirm)
+                CleanFoot(model: model, at: at, isForGood: plan?.isForGood ?? false, confirm: confirm)
             }
         }
         .frame(width: at.size.width, height: at.size.height)
@@ -119,7 +119,7 @@ private struct StepRow: View {
             case .quit(let programs): head(size: nil) { EmptyView() }.padding(.horizontal, 8); ForEach(programs) { ProgramRow(program: $0) }
             case .stop(let servers): head(size: nil) { EmptyView() }.padding(.horizontal, 8); ForEach(servers) { ServerRow(server: $0) }
             case .open(let place): head(size: nil) { if let s = Section(rawValue: place) { OpenButton(section: s) } }.padding(.horizontal, 8)
-            case .advice: head(size: nil) { EmptyView() }.padding(.horizontal, 8)
+            case .advice, .pick: head(size: nil) { EmptyView() }.padding(.horizontal, 8)
             }
         }
         .padding(.vertical, 4)
@@ -190,7 +190,7 @@ private struct StepRow: View {
         .padding(.vertical, 10)
     }
     private var symbol: String {
-        switch step.kind { case .clean: "eye"; case .open: "arrow.right"; case .quit: "macwindow"; case .stop: "stop"; case .advice: "text.alignleft" }
+        switch step.kind { case .clean: "eye"; case .open: "arrow.right"; case .quit: "macwindow"; case .stop: "stop"; case .pick: "folder"; case .advice: "text.alignleft" }
     }
 }
 
@@ -375,6 +375,7 @@ private struct MainAct: View {
         let a = app.assistant
         switch step.kind {
         case .open(let place): if let s = Section(rawValue: place) { Button(step.title) { app.open(s) }.buttonStyle(CubeButtonStyle()) }
+        case .pick: Button(step.title) { a.pick() }.buttonStyle(CubeButtonStyle())
         case .quit(let all): if let p = all.first { ending([p.id], BarText.ask(p), tr("Yopiş"), tr("Yopildi")) { a.quit(p) } }
         case .stop(let all): ending(all.map(\.process), BarText.ask(all), tr("Töxtatiş"), tr("Töxtadi")) { all.forEach(a.end) }
         case .clean, .advice: EmptyView()

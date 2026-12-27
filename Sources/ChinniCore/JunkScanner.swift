@@ -29,6 +29,8 @@ public struct JunkScanner: Sendable {
         self.ownBundleID = ownBundleID
     }
 
+    static let open: Phrase = "Ilova hozir oçiq, avval yoping"
+
     /// Named after an app that is open now, or after a part of it.
     static func isOpen(_ url: URL, _ running: Set<String>) -> Bool {
         let name = url.lastPathComponent
@@ -65,7 +67,7 @@ public struct JunkScanner: Sendable {
             var verdict = root.verdict, note = root.note
             // Also a service without a window: it would go on writing in the Trash, and the space would never come free.
             if Self.isOpen(url, running) || open.workOn(url) {
-                verdict = .review; note = "Ilova hozir oçiq, avval yoping"
+                verdict = .review; note = Self.open
             }
             meter.note(path: url.path, bytes: size, items: 1)
             return CleanItem(url: url, kind: .junk, name: names.name(for: name) ?? name, group: root.group, note: note,

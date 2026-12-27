@@ -32,7 +32,7 @@ struct FindingTests {
 
     /// What Cubeam itself proposes to ask must never cost anything, in any language.
     @Test func proposedQuestionsAreAnsweredHere() throws {
-        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders(system: 0), .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .notFound(""), .apps(0, 0), .copies(0, 0), .trash(0), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
+        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders(system: 0), .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .notFound(""), .shelf(name: "", size: 0), .which(name: "Cache", ["~/Library/Caches/Foo Bar"]), .apps(0, 0), .copies(0, 0), .trash(0), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
         for q in Finding.examples + kinds.flatMap({ Finding($0).next }) { for l in Language.allCases {
             #expect(Wish.of(q.text(in: l)) != nil, "\(l): \(q.text(in: l))")
             #expect(l == .uz || q.text(in: l) != q.text(in: .uz), "\(q)")
@@ -125,6 +125,44 @@ struct FindingTests {
         }
         // A whole kind is another matter: only what Cubeam knows to be safe is in it.
         #expect(try Self.answer("keşni öçirsam böladimi").safe.count == 4)
+    }
+    /// What an open app writes to does not come free by being deleted, so it is not counted, only named.
+    @Test func theCacheOfAnOpenAppIsNotPromised() throws {
+        var s = Self.source()
+        let before = Finding.of(.need(47 * Self.gb), s)
+        s.running = ["com.spotify.client"]
+        let now = Finding.of(.need(47 * Self.gb), s)
+        #expect(before.safe.contains { $0.name == "com.spotify.client" } && !(now.safe + now.look).contains { $0.name == "com.spotify.client" })
+        #expect(now.behind?.name == "com.spotify.client" && now.behind?.size == 1_200_000_000 && before.behind == nil)
+        // Nor is an app that was opened since the list was read.
+        s.running = ["uz.sinov.eskiz"]
+        #expect(!Finding.of(.need(200 * Self.gb), s).look.contains { $0.name == "Eskiz" } && Finding.of(.need(200 * Self.gb), Self.source()).look.contains { $0.name == "Eskiz" })
+    }
+    /// Without the judge's word a place is told of only by what the lists know.
+    @Test func aPlaceNobodyKnows() throws {
+        var s = Self.source()
+        s.isThere = { !$0.contains("Yoqlik") }
+        #expect(Finding.of(.whose("~/Yoqlik"), s).kind == .notFound("Yoqlik"))
+        func whose(_ p: String) -> OriginAnswer.Whose? { if case .whose(let a, _, .none, 0) = Finding.of(.whose(p), s).kind { a.whose } else { nil } }
+        #expect(whose("~/Documents/Diplom") == .person && whose("~/.zzz") == .unknown(nil) && whose("~/Library/Application Support/Zzz") == .unknown(nil))
+        for p in ["/System/Library", "~/Library", "~/Library/Keychains", "/usr/bin/env", "~/Library/Caches/com.apple.Safari"] {
+            #expect(whose(p) == .macOS, "\(p): \(Finding.of(.whose(p), s).kind)")
+        }
+        guard case .may(.app, "Figma", _) = Finding.of(.whose("/Applications/Figma.app"), s).kind else { Issue.record("Figma"); return }
+        #expect(Finding.of(.whose(""), s).act == .pick)
+    }
+    /// Nobody waits for lists the answer does not rest on.
+    @Test func onlyWhatTheAnswerRestsOnIsRead() {
+        var s = Finding.Source(home: SearchPhrases.home)
+        s.isThere = { _ in true }
+        func missing(_ w: Wish) -> Finding.Missing? { Finding.of(w, s).missing(for: w, s) }
+        #expect(Wish.whose("~/.zzz").lists(free: nil).isEmpty && missing(.whose("~/.zzz")) == .owners && missing(.whose("")) == nil)
+        s.origins = OriginBook()
+        #expect(missing(.whose("~/Documents/Diplom")) == nil && missing(.whose("/System/Library")) == nil)
+        #expect(missing(.whose("~/.zzz")) == .lists([.junk, .developer, .agents]) && missing(.whose("~/Library/Zzz/a")) == .lists([.junk, .developer]))
+        #expect(missing(.whose("/Applications/Zzz.app")) == .lists([.apps]))
+        s.read = [.junk, .developer, .agents, .large, .apps]
+        for w in [Wish.whose("~/.zzz"), .whose("~/Library/Zzz/a"), .whose("/Applications/Zzz.app"), .whose("Zzz"), .may("Zzz")] { #expect(missing(w) == nil, "\(w)") }
     }
     @Test func idleAppsAreNamedAndNeverTicked() throws {
         let f = try Self.answer("Qaysi ilovalar menga kerak emas?")

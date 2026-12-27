@@ -17,6 +17,12 @@ public struct Finding: Sendable {
         /// `safe` may go without a thought, `look` only after the person has looked at it.
         case frees(goal: Int64?, free: Int64, safe: Int64, look: Int64)
         case may(Judgement, name: String, size: Int64)
+        /// Whose it is, by the same proof the list of apps goes by, and what of it may go.
+        case whose(OriginAnswer, name: String, Share, size: Int64)
+        /// Many programs keep their own folders in it.
+        case shelf(name: String, size: Int64)
+        /// Several programs have a folder of this name.
+        case which(name: String, [String])
         case trash(Int64)
         /// How many, and what they weigh together.
         case apps(Int, Int64), projects(Int, Int64), copies(Int, Int64), files(Int, Int64)
@@ -25,6 +31,15 @@ public struct Finding: Sendable {
         case unread
         /// Nothing by that name.
         case notFound(String)
+    }
+    public enum Share: Sendable, Equatable {
+        /// All of it. The reason is the list's own, where it is not the judge who proved it.
+        case whole(Reason?)
+        /// What is offered, and no more.
+        case some
+        /// As soon as its app is closed.
+        case closed
+        case none
     }
     public enum Judgement: Sendable, Equatable {
         /// Comes back by itself, or is stored elsewhere.
@@ -54,13 +69,18 @@ public struct Finding: Sendable {
         public init(_ label: Label, _ amount: Amount) { self.label = label; self.amount = amount }
     }
     /// The one thing to press.
-    public enum Act: Sendable, Equatable { case quit(Program), stop([Listener]), open(String) }
+    public enum Act: Sendable, Equatable { case quit(Program), stop([Listener]), open(String)
+        /// Let them show the folder they mean.
+        case pick
+    }
 
     public var kind: Kind
     public var bars: [Bar] = []
     public var act: Act?
     /// To be ticked and confirmed like everywhere else. What is not safe is never ticked beforehand.
     public var safe: [CleanItem] = [], look: [CleanItem] = []
+    /// What would go as well if this app were closed.
+    public var behind: (name: String, size: Int64)?
     /// What was measured for it, for the words.
     public private(set) var vitals: Vitals?
     init(_ kind: Kind) { self.kind = kind }
@@ -77,7 +97,8 @@ public struct Finding: Sendable {
         case .holders, .much, .files: ["Joy qayerga ketdi?", "Nimani tozalasa böladi?"]
         case .enough: ["Eng köp joyni nima egallagan?"]
         case .frees: ["Eng köp joyni nima egallagan?", "Qaysi ilovalar menga kerak emas?"]
-        case .may(.system, _, _), .may(.nameless, _, _), .may(.no, _, _), .may(.yours, _, _), .notFound, .trash: ["Nimani tozalasa böladi?"]
+        case .which(_, let paths): paths.prefix(3).map { "«\($0)» nimaniki?" }
+        case .may(.system, _, _), .may(.nameless, _, _), .may(.no, _, _), .may(.yours, _, _), .notFound, .trash, .whose, .shelf: ["Nimani tozalasa böladi?"]
         case .may, .copies: ["Nimani tozalasa böladi?", "Joy qayerga ketdi?"]
         case .apps, .projects: ["Nimani tozalasa böladi?", "Eng katta fayllar qaysi?"]
         case .hello, .abilities, .unread: Array(Self.examples.prefix(3))
@@ -93,6 +114,14 @@ public struct Finding: Sendable {
         public var items: [CleanItem] = [], apps: [InstalledApp] = []
         public var copies: (sets: Int, extra: Int64)?
         public var vitals: Vitals?
+        /// Whose every folder is. Read only when the question needs it.
+        public var origins: OriginBook?
+        /// Inner names of the apps that are open. The lists may be older than that.
+        public var running: Set<String> = []
+        /// The lists that were read for this question, and the programs that were looked into one by one.
+        public var read: Set<MacFacts.Topic> = [], asked: Set<String> = []
+        func knows(_ id: String) -> Bool { read.contains(.apps) || asked.contains(id) }
+        public var isThere: @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
         public var home: URL
         public init(home: URL) { self.home = home }
     }
@@ -123,7 +152,11 @@ public struct Finding: Sendable {
         case .holders: return holders(s)
         case .much(let name): return much(name, s, now)
         case .need(let goal): return need(goal, s, now)
-        case .may(let name): return may(name, s, now)
+        case .may(let name):
+            let f = may(name, s, now)
+            // The lists do not know it, but the judge may.
+            return f.isOpen ? whose(name, s, now) ?? f : f
+        case .whose(let name): return whose(name, s, now) ?? may(name, s, now)
         case .apps: return idle(s, now)
         case .projects:
             let done = s.items.filter { Reason.of($0) == .finished }
@@ -150,7 +183,7 @@ public struct Finding: Sendable {
         // What lies in another one of them goes with it.
         return items.reduce(0) { $1.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
     }
-    private static func top(_ items: [CleanItem], _ n: Int = 4) -> [Bar] {
+    static func top(_ items: [CleanItem], _ n: Int = 4) -> [Bar] {
         items.sorted { $0.size > $1.size }.prefix(n).map { Bar(.name($0.fullName), .size($0.size)) }
     }
 
@@ -263,8 +296,10 @@ public struct Finding: Sendable {
             if isTight { f.act = .open(MacFacts.Topic.junk.rawValue) }
             return f
         }
-        let safe = s.items.filter { $0.verdict == .safe && $0.size > 0 }, ready = sum(safe)
-        let apps = s.apps.filter { Reason.of($0, now: now) != nil }
+        // A program goes on writing into its cache, so while it is open that room does not come free.
+        let caches = s.items.filter { $0.kind == .junk && s.isOpen($0) && $0.size > 0 }, open = Set(caches.map(\.id))
+        let safe = s.items.filter { $0.verdict == .safe && $0.size > 0 && !open.contains($0.id) }, ready = sum(safe)
+        let apps = s.apps.filter { a in Reason.of(a, now: now) != nil && !s.running.contains { $0.lowercased() == a.bundleID.lowercased() } }
         var unsure = s.items.filter { $0.verdict == .review && $0.size >= 50_000_000 && Reason.of($0) != nil }.map { ($0.size, [$0]) }
         unsure += apps.map { ($0.total, [$0.app] + $0.leftovers) }
         unsure.sort { $0.0 > $1.0 }
@@ -278,6 +313,7 @@ public struct Finding: Sendable {
         }
         var f = Finding(.frees(goal: goal, free: free, safe: ready, look: more))
         (f.safe, f.look) = (safe, look)
+        if goal.map({ free + ready < $0 }) ?? true, let (name, size) = Dictionary(caches.map { ($0.name, $0.size) }, uniquingKeysWith: +).max(by: { ($0.value, $1.key) < ($1.value, $0.key) }), size >= 200_000_000 { f.behind = (name, size) }
         if goal.map({ free + ready + more < $0 }) ?? (ready + more == 0) { f.act = .open(MacFacts.Topic.map.rawValue) }
         return f
     }
@@ -299,9 +335,9 @@ public struct Finding: Sendable {
         return SmartQuery.forms(SmartQuery.fold(name)).contains { own.contains($0) || $0.hasPrefix("com.apple.") }
     }
 
-    private static func may(_ name: String, _ s: Source, _ now: Date) -> Finding {
+    static func may(_ name: String, _ s: Source, _ now: Date) -> Finding {
         func said(_ j: Judgement, _ size: Int64 = 0, _ name: String = name) -> Finding { Finding(.may(j, name: name, size: size)) }
-        guard !name.isEmpty else { return said(.nameless) }
+        guard !name.isEmpty else { var f = said(.nameless); f.act = .pick; return f }
         if SmartQuery.forms(SmartQuery.fold(name)).contains(where: trash.contains) { return Finding(.trash(s.diary.owners.first { $0.owner == .trash }?.size ?? 0)) }
         if isSystem(name) { return said(.system) }
         let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), query = index.query(name)
@@ -352,22 +388,30 @@ public struct Finding: Sendable {
             f.look = [app.app] + app.leftovers
             return f
         }
-        let own = hits.filter { $0.isNamed && $0.app == nil }.map(\.item), called = own.count == 1 ? first.item.fullName : name
+        let own = hits.filter { $0.isNamed && $0.app == nil }.map(\.item)
+        return weigh(own, first.item, own.count == 1 ? first.item.fullName : name)
+    }
+    static func weigh(_ own: [CleanItem], _ first: CleanItem, _ called: String) -> Finding {
+        func said(_ j: Judgement, _ size: Int64) -> Finding { Finding(.may(j, name: called, size: size)) }
         // One of them that must stay decides for all, unless the rest can be told apart.
         let open = own.filter { $0.verdict != .blocked }
-        guard let lead = open.max(by: { $0.size < $1.size }) else { return said(.no(first.item.note), sum(own), called) }
+        guard let lead = open.max(by: { $0.size < $1.size }) else { return said(.no(first.note), sum(own)) }
         let alike = open.filter { $0.verdict == lead.verdict && Reason.of($0) == Reason.of(lead) }
         var f: Finding
         switch (lead.verdict, Reason.of(lead)) {
-        case (.safe, let r?): f = said(.yes(r), sum(alike), called); f.safe = alike
-        case (_, let r?): f = said(.careful(r), sum(alike), called); f.look = alike
+        case (.safe, let r?): f = said(.yes(r), sum(alike)); f.safe = alike
+        case (_, let r?): f = said(.careful(r), sum(alike)); f.look = alike
         // Cubeam knows what it is and says so, but not whether it is still wanted.
-        case (_, nil) where lead.kind.isMadeByTools && !lead.note.text.isEmpty: f = said(.noted(lead.note), sum(alike), called); f.look = alike.count <= 12 ? alike : [lead]
-        default: f = said(.yours(alike.compactMap(\.lastUsed).max()), sum(alike), called); f.look = alike.count <= 12 ? alike : []
+        case (_, nil) where lead.kind.isMadeByTools && !lead.note.text.isEmpty: f = said(.noted(lead.note), sum(alike)); f.look = alike.count <= 12 ? alike : [lead]
+        default: f = said(.yours(alike.compactMap(\.lastUsed).max()), sum(alike)); f.look = alike.count <= 12 ? alike : []
         }
         if alike.count > 1 { f.bars = top(alike) }
         return f
     }
+}
+
+extension Finding.Source {
+    func isOpen(_ i: CleanItem) -> Bool { i.note == JunkScanner.open || JunkScanner.isOpen(i.url, running) }
 }
 
 private extension CleanItem.Kind {

@@ -325,4 +325,67 @@ extension Trace {
         let kinds = Dictionary(uniqueKeysWithValues: OriginContents.read(home + "/" + place, owner: owner, home: home).pieces.map { (($0.path as NSString).lastPathComponent, $0.kind) })
         #expect(kinds == ["a.same-1.0": .renewable, "b.changed-1.0": .unknown, "c.own-1.0": .unknown])
     }
+
+    // MARK: Asked about one folder
+
+    private func source(_ s: Sandbox, running: Set<String> = []) async throws -> Finding.Source {
+        var f = Finding.Source(home: s.workspace.home)
+        f.apps = try await apps(s, running: running).map { var a = $0; if !a.isGone { a.opened = Date(timeIntervalSinceNow: -400 * Self.day) }; return a }
+        f.items = try await JunkScanner(s.workspace, runningApps: running).scan { _ in }
+        f.origins = OriginBook(OriginJudge(try await OriginKeeper.shared.facts(in: s.workspace, file: nil)))
+        f.disk = DiskSpace(total: 245_000_000_000, free: 40_000_000_000)
+        f.running = running
+        return f
+    }
+    /// "Whose is this folder, may I delete it?" Yes is said only for what the judge proved, and only that goes.
+    @Test(arguments: [true, false]) func aFolderSomebodyAsksAbout(isHere: Bool) async throws {
+        let s = try town(isHere: isHere), kept = Self.persons.map(\.path) + Self.neighbours, before = contents(s, kept + Self.programs), f = try await source(s), whose: OriginAnswer.Whose = isHere ? .app("Fakestudio") : .gone("Fakestudio")
+        func ask(_ q: String) throws -> (OriginAnswer, Finding.Share, [CleanItem]) {
+            let a = Finding.of(try #require(Wish.of(q)), f)
+            guard case .whose(let o, _, let share, let size) = a.kind else { Issue.record("\(q): \(a.kind)"); throw SafetyError.missing }
+            #expect(o.whose == whose && !o.proof.isEmpty && size == Finding.sum(a.look) && a.safe.isEmpty, "\(q): \(o)")
+            return (o, share, a.look)
+        }
+        // All of a cache.
+        let cache = "~/Library/HTTPStorages/\(Self.id)", folder = "~/Library/Application Support/\(Self.id)"
+        let settings = try ask("~/Library/Preferences/\(Self.id).plist nimaniki, öçirsam böladimi?")
+        #expect(settings.1 == (isHere ? .none : .whole(nil)) && settings.2.isEmpty == isHere)
+        #expect(try ask("\(cache) kimniki?").1 == (isHere ? .none : .whole(nil)))
+        // Of a folder with the person's work in it only the rest is offered, and nothing from elsewhere.
+        let (_, share, some) = try ask("«\(folder)» nimaniki, öçirsam böladimi?"), offered = some.flatMap(\.places)
+        #expect(share == .some && !offered.isEmpty && offered.allSatisfy { $0.hasPrefix(s.workspace.home.path + folder.dropFirst() + "/") }, "\(share) \(offered)")
+        #expect(some.allSatisfy { $0.goesOnlyWith == nil && $0.verdict == .review && !$0.preselected })
+        #expect(offered.allSatisfy { p in !Self.persons.contains { s.workspace.home.appending(path: $0.path).path.isAt(p) } })
+        // Deep inside it is still the same owner's, and by its name alone it is found too.
+        let cachePath = s.workspace.home.path + folder.dropFirst() + "/Cache", inner = try ask("чья это папка \(folder)/Cache")
+        #expect(inner.1 == .some && !inner.2.isEmpty && inner.2.flatMap(\.places).allSatisfy { $0.isAt(cachePath) }, "\(inner)")
+        _ = try ask("\(Self.id) papkasi qaysi ilovaniki?")
+        for i in some { let r = try await s.remover().moveToTrash(i); #expect(r.refused == nil, "\(r.refused?.reason ?? "")") }
+        #expect(contents(s, kept).allSatisfy { before[$0.key] == $0.value } && !s.exists(s.workspace.home.appending(path: "Library/Application Support/\(Self.id)/Cache/data_0")))
+        #expect(s.exists(s.workspace.home.appending(path: "Library/Preferences/\(Self.id).plist")))
+        // One program looked into by itself is judged as it was in the list of all.
+        if isHere {
+            let whole = try await apps(s).first { $0.bundleID == Self.id }, one = try await AppScanner(s.workspace, runningApps: []).scan(only: Self.id) { _ in }
+            #expect(one.count == 1 && one.first?.leftovers.map(\.places) == whole?.leftovers.map(\.places) && one.first?.leftovers.map(\.size) == whole?.leftovers.map(\.size))
+        }
+        // The list of the apps keeps what was not asked about.
+        let gone = Set(some.map(\.id)), all = f.apps.first { $0.bundleID == Self.id }!, rows = [all.app] + all.leftovers
+        #expect(rows.allSatisfy { !gone.contains($0.id) || $0.places.allSatisfy(offered.contains) })
+    }
+    @Test func aFolderOfAnOpenAppWaits() async throws {
+        let s = try town(isHere: true), f = try await source(s, running: [Self.id]), a = Finding.of(.whose("~/Library/Application Support/\(Self.id)"), f)
+        guard case .whose(_, _, .closed, 0) = a.kind else { Issue.record("\(a.kind)"); return }
+        #expect(a.look.isEmpty && a.safe.isEmpty)
+    }
+    /// The sign-ins and settings of an app are never told of without the app itself, whatever was asked.
+    @Test(arguments: [Wish.need(500_000_000_000), .need(nil), .apps, .may("Fakestudio"), .may(id), .whose(id), .whose("~/Library/Application Support/\(id)"), .whose("~/Library/Caches"), .files, .projects])
+    func signInsGoOnlyWithTheirApp(_ wish: Wish) async throws {
+        let s = try town(isHere: true)
+        for x in Self.missed { try put(s, x.path, "x \(x.what)") }
+        try age(s)
+        let f = try await source(s), a = Finding.of(wish, f), all = a.safe + a.look, here = Set(all.compactMap { if case .application(let id) = $0.kind { id.lowercased() } else { nil } })
+        #expect(f.apps.contains { $0.leftovers.contains { $0.goesOnlyWith != nil } })
+        for i in all { if let id = i.goesOnlyWith { #expect(here.contains(id), "\(wish): \(i.fullName)") } }
+        #expect(a.safe.allSatisfy { $0.goesOnlyWith == nil })
+    }
 }

@@ -31,10 +31,13 @@ public struct AppScanner: Sendable {
         self.fullAccess = fullAccess
     }
 
-    public func scan(progress: @escaping ProgressHandler) async throws -> [InstalledApp] {
+    /// `only`: one program, by its inner name. The same judgement in seconds, for somebody who asks about one folder.
+    /// `facts`: those that told whose the folder is, so that they are not read a second time.
+    public func scan(only: String? = nil, facts known: OriginFacts? = nil, progress: @escaping ProgressHandler) async throws -> [InstalledApp] {
         let meter = ProgressMeter(progress), running = runningApps, home = workspace.home.path
         let found = Self.bundles(in: workspace).filter { !$0.1.hasPrefix("com.apple.") && $0.1 != ownBundleID }
-        async let measured = concurrentMap(found) { url, id in
+        let wanted = only.map { id in found.filter { $0.1.lowercased() == id } } ?? found
+        async let measured = concurrentMap(wanted) { url, id in
             meter.note(path: url.path)
             let isOpen = running.contains(id)
             let m = try TreeWalker.measure(url)
@@ -47,12 +50,12 @@ public struct AppScanner: Sendable {
             meter.note(path: url.path, bytes: m.size, items: 1)
             return InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened)
         }
-        let facts = try await OriginKeeper.shared.facts(in: workspace, file: memory, fullAccess: fullAccess) { meter.note(path: $0) }
+        let facts = if let known { known } else { try await OriginKeeper.shared.facts(in: workspace, file: memory, fullAccess: fullAccess) { meter.note(path: $0) } }
         var apps = try await measured
         // Two copies of one app share their files, so those stay until the last copy goes.
         let copies = Dictionary(found.map { ($0.1.lowercased(), 1) }, uniquingKeysWith: +)
         let judge = OriginJudge(facts)
-        let errands = OriginLeaving.errands(judge).filter { copies[$0.trace.bundleID] == 1 || $0.trace.isGone && !$0.isHere && !isOwn($0.trace.bundleID) }
+        let errands = OriginLeaving.errands(judge, for: only.map { [$0] }).filter { copies[$0.trace.bundleID] == 1 || $0.trace.isGone && !$0.isHere && !isOwn($0.trace.bundleID) }
         let looks = try await OriginLeaving.look(errands, judge.namesToLookFor(), home: home, guarded: fullAccess ? [] : OriginPlaces.guarded(in: workspace)) { meter.note(path: $0) }
         try Task.checkCancellation()
         var at = Dictionary(apps.enumerated().map { ($1.bundleID.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })

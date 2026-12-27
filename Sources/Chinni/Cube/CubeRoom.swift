@@ -143,7 +143,16 @@ enum CubeWords {
         return before == after ? tr("\(after) böş") : tr("Böş joy: \(before) edi, endi \(after).")
     }
     /// "Free" is said only when macOS really counts more room than before.
-    static func free(_ o: Outcome) -> String { o.hasMadeRoom ? tr("\(Format.size(o.bytes)) böşadi") : tr("\(Format.size(o.bytes)) öçirildi") }
+    static func free(_ o: Outcome) -> String {
+        // Whoever asked for room is told what there really is more of, not what the files weighed.
+        if o.isForGood, o.hasMadeRoom, let r = o.room { return tr("\(Format.size(r.gained)) joy oçildi") }
+        return o.hasMadeRoom ? tr("\(Format.size(o.bytes)) böşadi") : tr("\(Format.size(o.bytes)) öçirildi")
+    }
+    /// Beside what they wanted.
+    static func room(_ o: Outcome, goal: Int64?) -> String {
+        guard let goal, let r = o.room, o.hasMadeRoom else { return room(o) }
+        return r.after >= goal ? tr("Endi \(Format.size(r.after)) böş, \(Format.size(goal)) bemalol siğadi") : tr("Endi \(Format.size(r.after)) böş, yana \(Format.size(goal - r.after)) kerak")
+    }
 }
 
 /// The figure above the cube.

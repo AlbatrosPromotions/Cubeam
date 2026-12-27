@@ -180,18 +180,63 @@ final class AssistantModel {
             if wish.isAboutNow { s.vitals = await lookAtMac() }
             guard !Task.isCancelled else { return }
             (s.disk, s.diary, s.forecast) = (app.disk, app.history.diary, app.history.forecast)
-            s.items = [Section.agents, .developer, .junk, .large].flatMap { app[$0].items }
-            s.apps = app[.apps].apps
+            @MainActor func takeLists() {
+                s.items = [Section.agents, .developer, .junk, .large].flatMap { app[$0].items }
+                s.apps = app[.apps].apps
+                s.read = app.topicsRead
+            }
+            takeLists()
             let sets = app[.copies].groups.flatMap(\.sets)
             if !sets.isEmpty { s.copies = (sets.count, sets.reduce(0) { $0 + $1.size }) }
+            s.running = AppModel.runningApps()
             // Thousands of names may have to be gone through.
-            let source = s, found = await Task.detached(priority: .userInitiated) { Finding.of(wish, source) }.value
+            func look(_ s: Finding.Source) async -> Finding { await Task.detached(priority: .userInitiated) { Finding.of(wish, s) }.value }
+            var found = await look(s)
+            while let missing = found.missing(for: wish, s), !Task.isCancelled {
+                switch missing {
+                case .owners: s.origins = await app.origins() ?? OriginBook()
+                case .app(let id):
+                    s.apps += await app.look(at: id)
+                    s.asked.insert(id)
+                case .lists(let all):
+                    await app.readRest(for: .assistant, only: Set(all.compactMap { Section(rawValue: $0.rawValue) }))
+                    section.phase = .intro
+                    takeLists()
+                    // Whatever could not be read is not waited for twice.
+                    s.read.formUnion(all)
+                }
+                guard !Task.isCancelled else { return }
+                found = await look(s)
+            }
             guard !Task.isCancelled else { return }
-            // Not on any list of Cubeam's: the AI may still know what it is.
-            if case .notFound = found.kind, provider != nil { askAI(); return }
+            // Not on any list of Cubeam's: the AI may still know what it is. Whose a folder is it can only guess.
+            if case .notFound = found.kind, provider != nil { if case .whose = wish {} else { askAI(); return } }
             paid = nil
+            self.wish = wish
             show(found.plan(isTraced: app.history.isTraced))
         }
+    }
+    /// What the answer on the screen is to. nil when the AI gave it.
+    @ObservationIgnored private var wish: Wish?
+    /// After a clean-up for more room the same question has another answer: it fits now, or so much is still missing.
+    func goOn() {
+        guard let plan, plan.isForGood, let wish, stage == .plan else { return }
+        answer(wish)
+    }
+
+    /// They show the folder instead of writing its name.
+    func pick() {
+        guard let app else { return }
+        let panel = NSOpenPanel()
+        (panel.canChooseDirectories, panel.canChooseFiles, panel.showsHiddenFiles) = (true, true, true)
+        panel.directoryURL = app.workspace.library
+        panel.prompt = tr("Şuni")
+        let done: (NSApplication.ModalResponse) -> Void = { [weak self] r in if r == .OK, let url = panel.url { self?.ask(about: url) } }
+        if let window = NSApp.keyWindow { panel.beginSheetModal(for: window, completionHandler: done) } else { panel.begin(completionHandler: done) }
+    }
+    func ask(about url: URL) {
+        guard let app else { return }
+        start(tr("«\(Finding.short(url.path, app.workspace.home))» nimaniki, öçirsam böladimi?"))
     }
     func widen(space: Bool = false, load: Bool = false) {
         scope = (scope.space || space, scope.load || load)
@@ -293,6 +338,7 @@ final class AssistantModel {
             if let failure { fail(failure.text(provider), isKey: failure.isAboutKey); return }
             guard let plan = Plan.read(text, offer: offer) else { fail(AIFailure.garbled.text(provider), isKey: false); return }
             paid = cost
+            wish = nil
             show(plan)
             // Cubeam's own answers are not told: nobody agreed to send the names in them.
             turns.append(Asked(question: asked, answer: plan.answer, steps: plan.steps.map(\.title)))
