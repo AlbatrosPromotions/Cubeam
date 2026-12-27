@@ -159,7 +159,7 @@ struct FindingTests {
     /// Something of Apple's that can be fetched again from Xcode is no cache of Xcode.
     @Test func aNoteThatMentionsANameIsNotThatThing() throws {
         var s = Self.source()
-        s.items.append(CleanItem(url: URL(filePath: "/Library/Developer/CoreSimulator/Volumes/iOS_24B79"), kind: .simulator(id: "A1"), name: "iOS 27.1", group: "Simulyatorlar", note: "Kerak bölsa, Xcodeʼdan qayta yuklanadi", size: 8 * Self.gb, lastUsed: .now, verdict: .review, preselected: false))
+        s.items.append(CleanItem(url: URL(filePath: "/Library/Developer/CoreSimulator/Volumes/iOS_24B79"), kind: .simulator(id: "A1"), name: "iOS 27.1", group: "Simulyatorlar", note: "Kerak bölganda Xcodeʼdan qayta yuklanadi", size: 8 * Self.gb, lastUsed: .now, verdict: .review, preselected: false))
         let f = Finding.of(try #require(Wish.of("Xcode keshini o'chirsam bo'ladimi?")), s)
         #expect(f.look.isEmpty && f.safe.isEmpty, "\(f.kind)")
     }

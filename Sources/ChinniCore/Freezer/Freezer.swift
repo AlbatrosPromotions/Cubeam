@@ -354,8 +354,8 @@ public struct Freezer: Sendable {
 
     /// Lies in the folder for whoever finds it without the app, in all three languages.
     private static var letter: String {
-        let what: Phrase = "Bu yerda Cubeam muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang."
-        let how: Phrase = "Qaytariş: Cubeam → Muzlatgiç → Qaytariş. Cubeam bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi."
+        let what: Phrase = "Bu papkada muzlatilgan loyihalar saqlanadi. Ularning asli diskda yöq. Papkalarni öçirmang."
+        let how: Phrase = "Qaytariş: Cubeam → Muzlatgiç → Qaytariş. Cubeamʼsiz .aar fayl ikki marta bosib oçiladi."
         return Language.allCases.map { what.text(in: $0) + "\n" + how.text(in: $0) + "\n" }.joined(separator: "\n")
     }
 }

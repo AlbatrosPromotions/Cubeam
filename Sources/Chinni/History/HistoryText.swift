@@ -59,7 +59,7 @@ enum HistoryText {
         case .swap: tr("Xotiraga siğmagani")
         case .shared: tr("Umumiy nusxalar")
         case .system: tr("macOS va boşqalar")
-        case .small: tr("Mayda narsalar")
+        case .small: tr("Kiçik fayllar")
         }
     }
     private static func folder(_ path: String) -> String {
@@ -69,9 +69,9 @@ enum HistoryText {
     static func about(_ o: DiskOwner) -> String? {
         switch o {
         case .worktrees: tr("AI agentlar oçgan nusxalar")
-        case .swap: tr("macOS xotiradan diskka köçirgan qism")
-        case .shared: tr("Bir neça nusxa birga işlatadigan joy")
-        case .system: tr("Yangilanişlar, vaqtinçalik fayllar va oçilmaydigan papkalar")
+        case .swap: tr("Xotiradan diskka köçirilgan qism")
+        case .shared: tr("Bir neça nusxa uçun umumiy joy")
+        case .system: tr("Yangilanişlar, xizmat fayllari va himoyalangan papkalar")
         case .small: tr("Har biri 20 MB dan kiçik özgarişlar")
         default: nil
         }
@@ -84,19 +84,19 @@ enum HistoryText {
         switch a {
         case .day(let day, .program(let name), let bytes):
             let when = onDay(day), much = Format.size(bytes)
-            return isTraced ? tr("\(when) \(name) \(much) yozgan") : tr("\(when) \(name) \(much) qöşdi")
+            return isTraced ? tr("\(when) \(name) \(much) yozgan") : tr("\(when) \(name) \(much) joy egalladi")
         case .day(let day, let owner, let bytes):
             return tr("\(onDay(day)) \(Format.size(bytes)) qöşildi: \(name(owner))")
         case .slowly(let owner, let bytes, let days):
             return tr("Oxirgi \(days) kunda \(Format.size(bytes)) qöşildi: \(name(owner))")
-        case .quiet: return tr("Oxirgi kunlarda katta özgariş yöq")
+        case .quiet: return tr("Oxirgi kunlarda katta özgariş aniqlanmadi")
         }
     }
 
     /// The forecast with its date, if it is near enough to have one.
     @MainActor static func story(_ f: DiskHistory.Forecast, today: Int = DiskHistory.day()) -> String {
         guard case .fills(let days, let perDay) = f, (1...60).contains(days) else { return BarText.story(f) }
-        return tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Şunday ketsa, disk \(days) kundan keyin, \(short(today + days)) kuni töladi.")
+        return tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda. Disk \(days) kundan keyin, \(short(today + days)) kuni töladi.")
     }
     static func beam(_ day: Int) -> String { tr("\(short(day)), disk töladi") }
 
@@ -105,10 +105,10 @@ enum HistoryText {
 
     static var lastMonth: String { tr("Oxirgi \(Ribbon.days) kun") }
     static var all: String { tr("Hamma kunlar") }
-    static var nothing: String { tr("Bu kuni sezilarli özgariş bölmagan") }
+    static var nothing: String { tr("Bu kuni katta özgariş aniqlanmadi") }
     static func most(on day: Int) -> String { tr("eng köpi \(short(day)) kuni") }
     static func traced(until day: Int) -> String {
-        tr("\(short(day))gaça bölgan kunlar fayllar diskka tuşgan sanadan tiklandi. Undan oldin öçirilganlari körinmaydi, keyingi kunlar esa aniq ölçanadi.")
+        tr("\(short(day))gaça bölgan maʼlumot fayllar sanasi böyiça tiklangan. Öçirilgan fayllar hisobga olinmagan")
     }
     static func restored(until day: Int) -> String { tr("\(short(day))gaça tiklangan") }
 }

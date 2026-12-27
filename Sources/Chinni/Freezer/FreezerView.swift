@@ -21,7 +21,7 @@ struct ProjectRow: View {
             if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing) }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Format.size(item.size)).font(.ui(.body, .medium, digits: true))
-                if item.blocked == nil { Text(tr("siqilsa, \(Format.size(item.frozenSize)) böladi")).font(.ui(.small, digits: true)).foregroundStyle(.soft) }
+                if item.blocked == nil { Text(tr("siqilganda \(Format.size(item.frozenSize))")).font(.ui(.small, digits: true)).foregroundStyle(.soft) }
             }
             .lineLimit(1).fixedSize()
             .frame(minWidth: 130, alignment: .trailing)
@@ -47,11 +47,11 @@ struct FreezeSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(tr("\(items.count) ta loyiha muzlatilsinmi?")).display(.medium)
+            Text(tr("\(items.count) ta loyiha muzlatiladi")).display(.medium)
             VStack(alignment: .leading, spacing: 11) {
-                stage("archivebox", tr("Loyiha siqilib, bitta faylga joylanadi: git tarixi, saqlanmagan işlar, ruxsatlar va havolalar bilan."))
-                stage("checkmark.seal", tr("Fayl diskdan qayta öqiladi va asli bilan baytma-bayt soliştiriladi."))
-                stage("trash", tr("Faqat hammasi mos kelsa, asli Savatga köçadi. Farq çiqsa, unga tegilmaydi."))
+                stage("archivebox", tr("Loyiha git tarixi va saqlanmagan işlari bilan bitta faylga siqiladi"))
+                stage("checkmark.seal", tr("Nusxa asli bilan baytma-bayt soliştiriladi"))
+                stage("trash", tr("Mos kelsa, asli Savatga köçiriladi. Farq aniqlansa, asli saqlanadi"))
             }
             .padding(.top, 16)
             ScrollView {

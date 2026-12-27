@@ -14,10 +14,10 @@ public enum SafetyError: Error, Equatable, LocalizedError {
         case .notClosed: tr("Ilova yopilmadi, şuning uçun joyida qoldi")
         case .noPermission: tr("macOS ruxsat bermadi")
         case .noPassword: tr("Parol kiritilmadi")
-        case .lockedPlace: tr("Himoyalangan joydan olingan, uni Finder qaytaradi")
-        case .inUse: tr("Hozir işlatilmoqda, işi tugagaç urinib köring")
-        case .placeTaken: tr("Örnida yangisi paydo bölgan")
-        case .toolFailed: tr("Uning öz dasturi öçira olmadi")
+        case .lockedPlace: tr("Himoyalangan joydan olingan. Finder orqali qaytariş kerak")
+        case .inUse: tr("Hozir işlatilmoqda. Keyinroq qayta urinib köring")
+        case .placeTaken: tr("Örnida yangi fayl bor")
+        case .toolFailed: tr("Tegişli dastur öçira olmadi")
         }
     }
 }

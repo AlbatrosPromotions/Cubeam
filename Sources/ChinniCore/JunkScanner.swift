@@ -14,8 +14,8 @@ public struct JunkScanner: Sendable {
     static func roots(in w: Workspace) -> [Root] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }
         return [
-            Root(url: h("Library/Caches"), group: appCaches, note: "Ilova uni özi qayta yaratadi", verdict: .safe),
-            Root(url: h("Library/Logs"), group: logs, note: "Ilova işlaş payti yozib borgan", verdict: .safe),
+            Root(url: h("Library/Caches"), group: appCaches, note: "Kerak bölganda qayta yaratiladi", verdict: .safe),
+            Root(url: h("Library/Logs"), group: logs, note: "Ilova işi davomida yozilgan", verdict: .safe),
         ]
     }
 
@@ -29,7 +29,7 @@ public struct JunkScanner: Sendable {
         self.ownBundleID = ownBundleID
     }
 
-    static let open: Phrase = "Ilova hozir oçiq, avval yoping"
+    static let open: Phrase = "Ilova oçiq. Avval uni yoping"
 
     /// Named after an app that is open now, or after a part of it.
     static func isOpen(_ url: URL, _ running: Set<String>) -> Bool {
