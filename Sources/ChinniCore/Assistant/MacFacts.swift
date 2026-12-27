@@ -1,9 +1,10 @@
 import Foundation
 
-/// Everything the AI may learn about this Mac, one row at a time: what kind of thing, folder names, sizes and dates.
+/// Everything the AI may learn about this Mac, one line at a time: what kind of thing, folder names, sizes and dates.
 /// Names of single files and their contents are never in here. The real things stay in `target`, on this Mac.
+/// Every letter is paid for by the person, so what helps no answer stays out: safe things go as one sum, the rest by its largest.
 public struct MacFacts: Sendable, Equatable {
-    public enum Topic: String, CaseIterable, Sendable { case disk, agents, developer, junk, large, apps, copies, map, load }
+    public enum Topic: String, CaseIterable, Sendable { case disk, asked, holders, agents, developer, junk, large, apps, copies, map, load }
     public enum Target: Sendable, Equatable {
         /// Told only so that it is known. Nothing can be done with it.
         case nothing
@@ -24,12 +25,12 @@ public struct MacFacts: Sendable, Equatable {
         public var isMemory = false
         public let used: Date?
         public let target: Target
-        let fields: [JSON.Field]
+        let says: [String]
 
         /// What was agreed to be sent. Figures may change until the next question, names may not.
         public var consent: String { [topic.rawValue, label.text(in: .en), place ?? ""].joined(separator: "\u{1F}") }
-        /// Exactly this goes out.
-        public var text: String { JSON.object([.init("id", .string(id))] + fields).text }
+        /// Exactly this goes out. Names stand in quotes, so that none can pass for something else.
+        public var text: String { id + ": " + says.filter { !$0.isEmpty }.joined(separator: ", ") }
     }
 
     public var rows: [Row] = []
@@ -41,7 +42,11 @@ public struct MacFacts: Sendable, Equatable {
     // MARK: Collecting
 
     public struct Source: Sendable {
+        /// What is asked: things it names are told about, however small they are.
+        public var question = ""
         public var disk: DiskSpace?
+        public var diary = DiskDiary()
+        public var forecast = DiskHistory.Forecast.steady
         public var agents: [CleanItem] = [], developer: [CleanItem] = [], junk: [CleanItem] = [], large: [CleanItem] = []
         public var apps: [InstalledApp] = []
         /// Only if the person has already looked at them: finding copies takes a while.
@@ -60,106 +65,132 @@ public struct MacFacts: Sendable, Equatable {
         public init(_ vitals: Vitals, name: @escaping @Sendable (Program) -> String) { self.vitals = vitals; self.name = name }
     }
 
-    /// More rows cost more and help little: the rest goes as one row.
-    static let most = (safe: 10, look: 16)
+    /// More lines cost more and help little: the rest goes as one.
+    static let most = (look: 4, holders: 8, apps: 8, asked: 5)
 
     public init(_ s: Source, now: Date = .now, isFolder: (URL) -> Bool = MacFacts.isFolder) {
         let home = s.home.path
-        func days(_ d: Date?) -> [JSON.Field] {
-            guard let d, d > Date(timeIntervalSince1970: 86_400) else { return [] }
-            return [.init("unused_days", .number(Double(max(0, Int(now.timeIntervalSince(d) / 86_400)))))]
+        func unused(_ d: Date?) -> String {
+            guard let d, d > Date(timeIntervalSince1970: 86_400) else { return "" }
+            return "unused \(max(0, Int(now.timeIntervalSince(d) / 86_400))) days"
         }
-        func sum(_ items: [CleanItem]) -> Int64 { items.reduce(0) { $0 + $1.size } }
+        func sum(_ items: [CleanItem]) -> Int64 { Finding.sum(items) }
 
         if let d = s.disk {
-            rows.append(Row(id: "disk", topic: .disk, label: "Diskdagi böş joy", place: nil, size: d.free, used: nil, target: .nothing,
-                            fields: [.init("what", .string("startup disk")), Self.gb("free_gb", d.free), Self.gb("total_gb", d.total)]))
+            var says = ["\(Self.gb(d.free)) free of \(Self.gb(d.total))"]
+            if case .fills(let days, let perDay) = s.forecast { says.append("fills by \(Self.gb(perDay)) a day, full in \(days) days") }
+            rows.append(Row(id: "disk", topic: .disk, label: "Diskdagi böş joy", place: nil, size: d.free, used: nil, target: .nothing, says: says))
         }
 
-        /// The biggest ones by name, the rest together, safe ones apart from those that need a look.
-        func list(_ topic: Topic, _ mark: String, _ items: [CleanItem], _ row: (CleanItem, String) -> Row) {
-            let open = items.filter { $0.verdict != .blocked && $0.size > 0 }.sorted { $0.size > $1.size }
-            let safe = open.filter { $0.verdict == .safe }, look = open.filter { $0.verdict == .review }
-            var n = 0
-            for item in (safe.prefix(Self.most.safe) + look.prefix(Self.most.look)).sorted(by: { $0.size > $1.size }) {
-                n += 1
-                rows.append(row(item, "\(mark)\(n)"))
-            }
-            for (rest, isSafe) in [(safe.dropFirst(Self.most.safe), true), (look.dropFirst(Self.most.look), false)] where !rest.isEmpty {
-                let all = Array(rest)
-                rows.append(Row(id: "\(mark)_rest_\(isSafe ? "safe" : "look")", topic: topic, label: isSafe ? "Yana \(all.count) tasi, bexatar" : "Yana \(all.count) tasi, körib çiqiladi",
-                                place: nil, size: sum(all), used: nil, target: .items(all),
-                                fields: [.init("what", .string("\(all.count) more, smaller ones")), Self.gb("gb", sum(all)), .init("state", .string(isSafe ? "safe" : "look"))]))
-            }
-        }
-        func state(_ i: CleanItem) -> [JSON.Field] {
-            let why = i.note.withoutNames
-            return [.init("state", .string(i.verdict == .safe ? "safe" : "look"))] + (why.isEmpty ? [] : [.init("why", .string(why))])
-                + (i.skipsTrash ? [.init("no_trash", .bool(true))] : [])
-        }
-
-        list(.agents, "w", s.agents) { i, id in
-            let project: String, what: String
+        /// One thing by itself. Of a single file only the kind and the folder are told.
+        func row(_ i: CleanItem, _ topic: Topic, _ id: String) -> Row {
+            let label: Phrase, place: String?, what: [String], why = i.note.withoutNames
             switch i.kind {
-            case .buildCache(let w): project = "\(i.group.key)/\(w.lastPathComponent)"; what = "build cache inside a git worktree"
-            case .worktree: project = i.group.key; what = "git worktree"
+            case .buildCache(let w):
+                let name = Self.tidy(i.name), of = Self.tidy("\(i.group.key)/\(w.lastPathComponent)")
+                (label, place, what) = (.plain(name), of, ["build cache \(Self.quoted(name)) in git worktree \(Self.quoted(of))"])
+            case .worktree:
+                let name = Self.tidy(i.name), of = Self.tidy(i.group.key)
+                (label, place, what) = (.plain(name), of, ["git worktree \(Self.quoted(name)) of \(Self.quoted(of))"])
+            case .largeFile, .copy:
+                let type = Self.type(i.url), folder = Self.folder(i.url.deletingLastPathComponent(), home: home)
+                (label, place, what) = (type.isEmpty ? "Bitta fayl" : "\(".\(type)") fayl", folder, ["one \(type.isEmpty ? "" : ".\(type) ")file in \(Self.quoted(folder))"])
             default:
+                // Simulators, Docker and the fixed list of caches carry names made by tools, not by the person; anything else may be a single file.
+                let kind = Self.tidy(i.group.text(in: .en)), isNamed = switch i.kind { case .simulator, .tool, .pieces: true; default: isFolder(i.url) }
                 // Named by Cubeam after a program, a project folder or a model. Where the row is a single file, that file's own name is cut off.
-                let isFile = i.kind == .agent && !isFolder(i.url), name = Self.tidy(isFile ? Self.without(i.url.lastPathComponent, in: i.name) : i.name)
-                return Row(id: id, topic: .agents, label: name.isEmpty ? "Bitta fayl" : .plain(name), place: Self.tidy(i.group.text), size: i.size, used: i.lastUsed, target: .items([i]),
-                           fields: [.init("what", .string("left by AI coding agents: \(Self.tidy(i.group.text(in: .en)))"))] + (name.isEmpty ? [] : [.init("name", .string(name))]) + [Self.gb("gb", i.size)] + days(i.lastUsed) + state(i))
+                let name = Self.tidy(isNamed ? i.name : i.kind == .agent ? Self.without(i.url.lastPathComponent, in: i.name) : "")
+                (label, place, what) = (name.isEmpty ? "Bitta fayl" : .plain(name), Self.tidy(i.group.text), [topic == .agents ? "left by AI agents: \(kind)" : kind, name.isEmpty ? "" : Self.quoted(name)])
             }
-            let name = Self.tidy(i.name), place = Self.tidy(project)
-            return Row(id: id, topic: .agents, label: .plain(name), place: place, size: i.size, used: i.lastUsed, target: .items([i]),
-                       fields: [.init("what", .string(what)), .init("folder", .string(name)), .init("project", .string(place)), Self.gb("gb", i.size)] + days(i.lastUsed) + state(i))
+            return Row(id: id, topic: topic, label: label, place: place, size: i.size, used: i.lastUsed, target: .items([i]),
+                       says: what + [Self.gb(i.size), unused(i.lastUsed), i.verdict == .safe ? "safe" : "look", why, i.skipsTrash ? "no trash" : ""])
         }
-        list(.developer, "d", s.developer) { i, id in
-            // Simulators, Docker and the fixed list of caches carry names made by tools, not by the person; anything else may be a single file.
-            let isNamed = switch i.kind { case .simulator, .tool: true; default: isFolder(i.url) }
-            let kind = Self.tidy(i.group.text(in: .en)), label: Phrase = isNamed ? .plain(Self.tidy(i.name)) : "Bitta fayl"
-            return Row(id: id, topic: .developer, label: label, place: Self.tidy(i.group.text), size: i.size, used: i.lastUsed, target: .items([i]),
-                       fields: [.init("what", .string("\(kind) data"))] + (isNamed ? [.init("folder", .string(Self.tidy(i.name)))] : []) + [Self.gb("gb", i.size)] + days(i.lastUsed) + state(i))
-        }
-        list(.junk, "j", s.junk) { i, id in
-            let isNamed = isFolder(i.url), label: Phrase = isNamed ? .plain(Self.tidy(i.name)) : "Bitta fayl"
-            return Row(id: id, topic: .junk, label: label, place: Self.tidy(i.group.text), size: i.size, used: i.lastUsed, target: .items([i]),
-                       fields: [.init("what", .string(Self.tidy(i.group.text(in: .en))))] + (isNamed ? [.init("folder", .string(Self.tidy(i.name)))] : []) + [Self.gb("gb", i.size)] + days(i.lastUsed) + state(i))
-        }
-        list(.large, "f", s.large) { i, id in
-            let type = Self.type(i.url), folder = Self.folder(i.url.deletingLastPathComponent(), home: home)
-            return Row(id: id, topic: .large, label: type.isEmpty ? "Bitta fayl" : "\(".\(type)") fayl", place: folder, size: i.size, used: i.lastUsed, target: .items([i]),
-                       fields: [.init("what", .string("one large file")), .init("type", .string(type)), .init("in_folder", .string(folder)), Self.gb("gb", i.size)] + days(i.lastUsed) + [.init("state", .string("look"))])
+        func row(_ a: InstalledApp, _ topic: Topic, _ id: String) -> Row {
+            let name = Self.tidy(a.app.name)
+            return Row(id: id, topic: topic, label: .plain(name), place: nil, size: a.total, used: a.app.lastUsed, target: .items([a.app] + a.leftovers),
+                       says: ["app \(Self.quoted(name)) with its data", Self.gb(a.total), unused(a.opened ?? a.app.lastUsed), "look"])
         }
 
-        let apps = s.apps.filter { $0.app.verdict != .blocked }.sorted { $0.total > $1.total }
-        for (n, a) in apps.prefix(20).enumerated() {
-            let name = Self.tidy(a.app.name)
-            rows.append(Row(id: "a\(n + 1)", topic: .apps, label: .plain(name), place: nil, size: a.total, used: a.app.lastUsed, target: .items([a.app] + a.leftovers),
-                            fields: [.init("what", .string("installed app with its leftovers")), .init("name", .string(name)), Self.gb("gb", a.total)] + days(a.app.lastUsed) + [.init("state", .string("look"))]))
+        // What the question calls by name comes first.
+        var told: Set<String> = []
+        if !s.question.isEmpty {
+            let index = SearchIndex(items: s.agents + s.developer + s.junk + s.large, apps: s.apps, home: s.home), query = index.query(s.question)
+            let isNaming = query.parts.contains { if case .text = $0.rule { true } else { false } }
+            for hit in (isNaming ? index.search(query) : []).filter({ $0.isNamed && $0.item.verdict != .blocked && $0.item.kind.isTold }).prefix(Self.most.asked) {
+                told.insert(hit.id)
+                rows.append(hit.app.map { row($0, .asked, "n\(told.count)") } ?? row(hit.item, .asked, "n\(told.count)"))
+            }
         }
-        if apps.count > 20 {
-            let rest = apps.dropFirst(20), size = rest.reduce(0) { $0 + $1.total }
-            rows.append(Row(id: "a_rest", topic: .apps, label: "Yana \(rest.count) ta ilova", place: nil, size: size, used: nil, target: .nothing,
-                            fields: [.init("what", .string("\(rest.count) more installed apps, cannot be pointed at")), Self.gb("gb", size)]))
+
+        holders(s, home, now, isFolder)
+
+        /// What may go without a thought is one sum. Of what needs a look the largest are named and the rest is one more sum.
+        func list(_ topic: Topic, _ mark: String, _ about: String, _ items: [CleanItem]) {
+            let open = items.filter { $0.verdict != .blocked && $0.size > 0 && !told.contains($0.id) }.sorted { $0.size > $1.size }
+            let safe = open.filter { $0.verdict == .safe }, look = open.filter { $0.verdict == .review }
+            if !safe.isEmpty {
+                rows.append(Row(id: "\(mark)_safe", topic: topic, label: "Bexatar tozalanadigani", place: nil, size: sum(safe), used: nil, target: .items(safe), says: [about, "\(safe.count) together", Self.gb(sum(safe)), "safe"]))
+            }
+            for (n, i) in look.prefix(Self.most.look).enumerated() { rows.append(row(i, topic, "\(mark)\(n + 1)")) }
+            let rest = Array(look.dropFirst(Self.most.look))
+            if !rest.isEmpty {
+                rows.append(Row(id: "\(mark)_rest", topic: topic, label: "Qolgani, körib çiqiladi", place: nil, size: sum(rest), used: nil, target: .items(rest), says: [about, "\(rest.count) smaller ones", Self.gb(sum(rest)), "look"]))
+            }
+        }
+        list(.agents, "w", "left by AI agents", s.agents)
+        list(.developer, "d", "developer tools' data", s.developer)
+        list(.junk, "j", "temporary files and logs of apps", s.junk)
+        list(.large, "f", "large files", s.large)
+
+        // The largest, and those nobody opens.
+        let apps = s.apps.filter { $0.app.verdict != .blocked && !told.contains($0.id) }.sorted { $0.total > $1.total }
+        let idle = apps.filter { Reason.of($0, now: now) != nil }.prefix(Self.most.apps - 3), named = apps.filter { a in idle.contains { $0.id == a.id } || apps.prefix(3).contains { $0.id == a.id } }
+        for (n, a) in named.enumerated() { rows.append(row(a, .apps, "a\(n + 1)")) }
+        if apps.count > named.count {
+            let size = apps.reduce(0) { $0 + $1.total } - named.reduce(0) { $0 + $1.total }
+            rows.append(Row(id: "a_rest", topic: .apps, label: "Qolgan ilovalar", place: nil, size: size, used: nil, target: .nothing, says: ["\(apps.count - named.count) more apps", Self.gb(size), "cannot be pointed at"]))
         }
 
         if let c = s.copies, c.sets > 0 {
-            rows.append(Row(id: "copies_total", topic: .copies, label: "Bir neça marta saqlangan \(c.sets) ta fayl", place: nil, size: c.extra, used: nil, target: .nothing,
-                            fields: [.init("what", .string("\(c.sets) files saved more than once")), Self.gb("extra_gb", c.extra)]))
+            rows.append(Row(id: "copies_total", topic: .copies, label: "Bir neça marta saqlangan fayllar", place: nil, size: c.extra, used: nil, target: .nothing, says: ["\(c.sets) files saved more than once", "\(Self.gb(c.extra)) too much"]))
         }
-
-        if let map = s.map {
-            var folders: [(name: String, size: Int64)] = []
-            for top in map.root.children where top.kind == .home || top.kind == .folder {
-                for f in top.kind == .home ? top.children : [top] where f.canOpen { folders.append((Self.folder(URL(filePath: f.path), home: home), f.size)) }
-            }
-            for (n, f) in folders.sorted(by: { $0.size > $1.size }).prefix(14).enumerated() where f.size > 500_000_000 {
-                rows.append(Row(id: "m\(n + 1)", topic: .map, label: .plain(f.name), place: nil, size: f.size, used: nil, target: .nothing,
-                                fields: [.init("what", .string("folder total, for orientation only")), .init("folder", .string(f.name)), Self.gb("gb", f.size)]))
-            }
-        }
-
         if let l = s.load { rows += Self.load(l, now: now) }
+    }
+
+    /// Who holds the disk and who grew, from the diary. Without one, the folders of the map.
+    private mutating func holders(_ s: Source, _ home: String, _ now: Date, _ isFolder: (URL) -> Bool) {
+        let owners = s.diary.owners.filter { $0.size >= 500_000_000 && $0.owner != .small && $0.owner != .shared }
+        let grown = Dictionary(DiskDiary.sums(s.diary.pages(last: 7, today: DiskHistory.day(now))).map { ($0.owner, $0.net) }, uniquingKeysWith: { a, _ in a })
+        let growers = Set(owners.filter { (grown[$0.owner] ?? 0) >= 1_000_000_000 }.sorted { grown[$0.owner]! > grown[$1.owner]! }.prefix(4).map(\.owner))
+        for (n, o) in owners.enumerated().filter({ $0.offset < Self.most.holders || growers.contains($0.element.owner) }).map(\.element).enumerated() {
+            let label: Phrase, name: String
+            switch o.owner {
+            case .program(let p): (label, name) = (.plain(Self.tidy(p)), Self.quoted(Self.tidy(p)))
+            case .place(let path):
+                let url = URL(filePath: path.hasPrefix("~") ? home + path.dropFirst() : path), folder = Self.folder(url, home: home)
+                // One large file in the home folder can be an owner too, and its name stays here.
+                guard isFolder(url) else { continue }
+                (label, name) = (.plain(folder), "folder " + Self.quoted(folder))
+            case .worktrees: (label, name) = ("Loyiha nusxalari", "git worktrees of AI agents")
+            case .backups: (label, name) = ("iPhone nusxalari", "iPhone backups")
+            case .photos: (label, name) = ("Fotolar", "Photos library")
+            case .mail: (label, name) = (.plain("Mail"), "Mail")
+            case .messages: (label, name) = (.plain("Messages"), "Messages")
+            case .trash: (label, name) = ("Savat", "the Trash")
+            case .swap: (label, name) = ("Xotiraga siğmagani", "memory swapped to the disk")
+            case .system, .shared, .small: (label, name) = ("macOS va boşqalar", "macOS and what cannot be read")
+            }
+            let more = grown[o.owner] ?? 0
+            rows.append(Row(id: "h\(n + 1)", topic: .holders, label: label, place: nil, size: o.size, used: nil, target: .nothing, says: [name + " holds \(Self.gb(o.size))", abs(more) >= 200_000_000 ? "\(more > 0 ? "+" : "−")\(Self.gb(abs(more))) in 7 days" : ""]))
+        }
+        guard owners.isEmpty, let map = s.map else { return }
+        var folders: [(name: String, size: Int64)] = []
+        for top in map.root.children where top.kind == .home || top.kind == .folder {
+            for f in top.kind == .home ? top.children : [top] where f.canOpen { folders.append((Self.folder(URL(filePath: f.path), home: home), f.size)) }
+        }
+        for (n, f) in folders.sorted(by: { $0.size > $1.size }).prefix(Self.most.holders).enumerated() where f.size > 500_000_000 {
+            rows.append(Row(id: "m\(n + 1)", topic: .map, label: .plain(f.name), place: nil, size: f.size, used: nil, target: .nothing, says: ["folder \(Self.quoted(f.name)) holds \(Self.gb(f.size))"]))
+        }
     }
 
     private static func load(_ l: Load, now: Date) -> [Row] {
@@ -175,32 +206,26 @@ public struct MacFacts: Sendable, Equatable {
         case .lowPower: "low power mode is on"
         case .filling(let days, _): "at this pace the disk is full in \(days) days"
         }
-        var fields: [JSON.Field] = [
-            .init("what", .string("how this Mac is doing right now")), .init("verdict_of_cubeam", .string(verdict)),
-            .init("processor_percent", .number((v.signs.load * 100).rounded())), memory("memory_gb", m.total), memory("memory_used_gb", m.used), memory("moved_to_disk_gb", m.swap),
-            .init("memory_pressure", .string(m.pressure == .calm ? "normal" : m.pressure == .tight ? "high" : "critical")),
-        ]
-        if let chip = v.sensors.chip { fields.append(.init("chip_celsius", .number(chip.rounded()))) }
-        if let b = v.battery { fields += [.init("battery_percent", .number(Double(b.charge))), .init("plugged_in", .bool(b.isPluggedIn))] }
-        if let booted = v.booted { fields.append(.init("days_since_restart", .number(Double(max(0, Int(now.timeIntervalSince(booted) / 86_400)))))) }
-        out.append(Row(id: "load", topic: .load, label: "Protsessor, xotira va batareya holati", place: nil, size: nil, used: nil, target: .nothing, fields: fields))
+        var says = ["this Mac now: \(verdict)", "processor \(Int((v.signs.load * 100).rounded()))%", "memory \(memory(m.used)) of \(memory(m.total)) used, \(memory(m.swap)) moved to disk, pressure \(m.pressure == .calm ? "normal" : m.pressure == .tight ? "high" : "critical")"]
+        if let chip = v.sensors.chip { says.append("chip \(Int(chip.rounded()))°") }
+        if let b = v.battery { says.append("battery \(b.charge)%\(b.isPluggedIn ? ", plugged in" : "")") }
+        if let booted = v.booted { says.append("on for \(max(0, Int(now.timeIntervalSince(booted) / 86_400))) days") }
+        out.append(Row(id: "load", topic: .load, label: "Protsessor, xotira va batareya holati", place: nil, size: nil, used: nil, target: .nothing, says: says))
 
         // Whoever weighs most by memory, and whoever keeps the processor busiest.
         var seen: Set<Running.ID> = []
-        let heavy = (v.programs.sorted { $0.memory > $1.memory }.prefix(8) + v.programs.sorted { $0.cpu > $1.cpu }.prefix(4)).filter { seen.insert($0.id).inserted }
+        let heavy = (v.programs.sorted { $0.memory > $1.memory }.prefix(6) + v.programs.sorted { $0.cpu > $1.cpu }.prefix(3)).filter { seen.insert($0.id).inserted }
         for (n, p) in heavy.enumerated() {
-            let name = tidy(l.name(p)), canQuit = p.canBeAskedToQuit
+            let name = tidy(l.name(p)), canQuit = p.canBeAskedToQuit, cores = (p.cpu * 10).rounded() / 10
             var row = Row(id: "p\(n + 1)", topic: .load, label: .plain(name), place: nil, size: p.memory, used: nil, target: canQuit ? .program(p) : .nothing,
-                          fields: [.init("what", .string(p.isSystem ? "part of macOS" : "running program")), .init("name", .string(name)), memory("memory_gb", p.memory),
-                                   .init("processor_cores", .number((p.cpu * 10).rounded() / 10)), .init("can_quit", .bool(canQuit))])
+                          says: ["\(p.isSystem ? "part of macOS" : "program") \(quoted(name))", "memory \(memory(p.memory))", cores > 0 ? "\(cores) cores" : "", canQuit ? "can quit" : ""])
             row.isMemory = true
             out.append(row)
         }
-        for (n, s) in Diagnosis.forgotten(v.listeners, now: now).sorted(by: { $0.memory > $1.memory }).prefix(6).enumerated() {
+        for (n, s) in Diagnosis.forgotten(v.listeners, now: now).sorted(by: { $0.memory > $1.memory }).prefix(4).enumerated() {
             let name = tidy(s.tool == .other ? s.name : s.tool.title), project = s.project.map { tidy($0) }
             var row = Row(id: "s\(n + 1)", topic: .load, label: .plain(name), place: project, size: s.memory, used: s.started, target: .server(s),
-                          fields: [.init("what", .string("local server nobody has used for days")), .init("name", .string(name))] + (project.map { [.init("project", .string($0))] } ?? [])
-                              + [memory("memory_gb", s.memory), .init("running_days", .number(Double(max(0, Int(now.timeIntervalSince(s.started) / 86_400)))))])
+                          says: ["local server \(quoted(name))\(project.map { " of \(quoted($0))" } ?? "")", "memory \(memory(s.memory))", "nobody used it for \(max(0, Int(now.timeIntervalSince(s.started) / 86_400))) days"])
             row.isMemory = true
             out.append(row)
         }
@@ -213,9 +238,11 @@ public struct MacFacts: Sendable, Equatable {
     private static func without(_ file: String, in name: String) -> String {
         name.hasSuffix(file) ? name.dropLast(file.count).trimmingCharacters(in: CharacterSet(charactersIn: " /")) : name
     }
-    private static func rounded(_ v: Double) -> Double { v >= 10 ? v.rounded() : v >= 1 ? (v * 10).rounded() / 10 : (v * 1000).rounded() / 1000 }
-    private static func gb(_ key: String, _ bytes: Int64) -> JSON.Field { .init(key, .number(rounded(Double(bytes) / 1e9))) }
-    private static func memory(_ key: String, _ bytes: Int64) -> JSON.Field { .init(key, .number(rounded(Double(bytes) / 1_073_741_824))) }
+    private static func rounded(_ v: Double) -> String { JSON.number(v >= 10 ? v.rounded() : (v * 10).rounded() / 10).text }
+    private static func gb(_ bytes: Int64) -> String { bytes < 1_000_000_000 ? "\(bytes / 1_000_000) MB" : "\(rounded(Double(bytes) / 1e9)) GB" }
+    private static func memory(_ bytes: Int64) -> String { bytes < 1 << 30 ? "\(bytes >> 20) MB" : "\(rounded(Double(bytes) / 1_073_741_824)) GB" }
+    /// A quotation mark inside a name is marked as belonging to it.
+    static func quoted(_ s: String) -> String { JSON.string(s).text }
 
     /// A name can hold anything, even text meant to look like something else. One line of visible letters, not too long.
     static func tidy(_ s: String, limit: Int = 80) -> String {
@@ -267,6 +294,11 @@ extension Program {
         let name = (bundle as NSString).lastPathComponent
         return name.hasPrefix("Cubeam") || name.hasPrefix("Chinni") || Bundle(path: bundle)?.bundleIdentifier?.hasPrefix("uz.chinni.app") == true
     }
+}
+
+private extension CleanItem.Kind {
+    /// What an app left behind is told together with the app.
+    var isTold: Bool { if case .leftover = self { false } else { true } }
 }
 
 extension Phrase {
