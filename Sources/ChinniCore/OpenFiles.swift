@@ -33,16 +33,30 @@ struct OpenFiles: Sendable {
 
     private static let last = Mutex<(at: Date, files: OpenFiles)?>(nil)
     /// Not older than two seconds: asking every program anew for each of a thousand photos would take minutes.
-    static func recent() -> OpenFiles {
-        if let known = last.withLock({ $0 }), abs(known.at.timeIntervalSinceNow) < 2 { return known.files }
-        let files = now()
-        last.withLock { $0 = (Date(), files) }
+    /// A file that was changed since is asked about anew: whoever writes it may have come just now.
+    static func recent(for url: URL) -> OpenFiles {
+        var st = stat()
+        if let known = last.withLock({ $0 }), abs(known.at.timeIntervalSinceNow) < 2, lstat(url.path, &st) == 0,
+           Double(st.st_ctimespec.tv_sec) + Double(st.st_ctimespec.tv_nsec) / 1e9 < known.at.timeIntervalSince1970 { return known.files }
+        return anew()
+    }
+    /// Before a row of questions about many files: what was seen for somebody else a second ago may miss a program opened since.
+    @discardableResult static func anew() -> OpenFiles {
+        let at = Date(), files = now()
+        last.withLock { $0 = (at, files) }
         return files
     }
 
     func touch(_ url: URL) -> Bool { Self.lead(paths, to: url) }
     /// A download, a recording, a virtual machine or an app at work. Whoever only looks at a film loses nothing when it moves.
     func workOn(_ url: URL) -> Bool { Self.lead(busy, to: url) }
+
+    /// Asked twice: a program just being started holds what its parent had open for some thousandths of a second.
+    static func isWorkedOn(_ url: URL) async -> Bool {
+        guard now().workOn(url) else { return false }
+        try? await Task.sleep(for: .milliseconds(100))
+        return now().workOn(url)
+    }
 
     private static func lead(_ paths: [String], to url: URL) -> Bool {
         let folder = SafetyGuard.canonical(url).path

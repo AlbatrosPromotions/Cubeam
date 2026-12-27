@@ -32,7 +32,7 @@ import Testing
     @Test func anAppGoesWithItsLeftovers() throws {
         let s = try Sandbox(), folder = LastLook.folder(in: s.workspace, id: "sinov")
         func app(_ name: String) throws -> InstalledApp {
-            InstalledApp(app: item(try s.file("Applications/\(name).app/x").deletingLastPathComponent(), .application(bundleID: name)), leftovers: [item(try s.file("Library/Caches/\(name)/a"), .leftover(bundleID: name))], bundleID: name)
+            InstalledApp(app: item(try s.file("Applications/\(name).app/x").deletingLastPathComponent(), .application(bundleID: name)), leftovers: [item(try s.file("Library/Caches/\(name)/a"), .trace(Trace(name, [s.workspace.home.path + "/Library/Caches/\(name)/a"])))], bundleID: name)
         }
         let one = try app("bir"), two = try app("ikki")
         LastLook(at: .now, items: [], apps: [one, two]).save("apps", version: "1", in: folder)

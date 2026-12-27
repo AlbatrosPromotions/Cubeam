@@ -36,7 +36,10 @@ enum DiaryWork {
             let since = keeper(in: w).load().since()
             guard let disk = DiskSpace.current(at: w.home),
                   let found = try? await DiskMapScanner(w, fullAccess: true).read(since: since, disk: disk, isQuiet: true, progress: { _ in }) else { return false }
-            return (try? await write((found.reading, found.arrivals), in: w)) != nil
+            guard (try? await write((found.reading, found.arrivals), in: w)) != nil else { return false }
+            // And whose files are whose, so that the list of the apps is there quickly when somebody opens it.
+            _ = try? await OriginKeeper.shared.facts(in: w, file: OriginKeeper.file(in: w, id: BarControl.mainID), isWaitedFor: false)
+            return true
         } ?? false
     }
 

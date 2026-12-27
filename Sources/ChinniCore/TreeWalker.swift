@@ -82,7 +82,7 @@ public enum TreeWalker {
 }
 
 /// Runs blocking work over `items` a few at a time, keeping input order.
-func concurrentMap<T: Sendable, R: Sendable>(_ items: [T], limit: Int = 4,
+func concurrentMap<T: Sendable, R: Sendable>(_ items: [T], limit: Int = 4, priority: TaskPriority = .utility,
                                             _ work: @escaping @Sendable (T) throws -> R) async throws -> [R] {
     try await withThrowingTaskGroup(of: (Int, R).self) { group in
         var out = [R?](repeating: nil, count: items.count)
@@ -91,7 +91,7 @@ func concurrentMap<T: Sendable, R: Sendable>(_ items: [T], limit: Int = 4,
             guard next < items.count else { return }
             let i = next, item = items[i]
             next += 1
-            group.addTask(priority: .utility) { try Task.checkCancellation(); return (i, try work(item)) }
+            group.addTask(priority: priority) { try Task.checkCancellation(); return (i, try work(item)) }
         }
         for _ in 0..<limit { add() }
         while let (i, r) = try await group.next() { out[i] = r; add() }

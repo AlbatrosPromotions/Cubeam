@@ -7,7 +7,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
     case finished, chats, versions, scratch
     case builds, packages, deadSimulators
     case untouched, recordings, copies, installers
-    case halfYear, month
+    case orphans, halfYear, month
     case oldProjects, idleProjects
 
     public var title: Phrase {
@@ -24,6 +24,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
         case .recordings: LargeFileScanner.recordings
         case .copies: "Bir xil nusxalar"
         case .installers: LargeFileScanner.installers
+        case .orphans: "Öçirilgan ilovalardan qolgan"
         case .halfYear: "Yarim yil oçilmagan"
         case .month: "Bir oy oçilmagan"
         case .oldProjects: "Yarim yil tegilmagan"
@@ -46,6 +47,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
         case .recordings: "3 oydan beri oçilmagan"
         case .copies: "Har biridan bittasi joyida qoladi"
         case .installers: "Ilovasi allaqaçon örnatilgan"
+        case .orphans: "Ilovaning özi bu Macʼda yöq"
         case .halfYear, .month: "Oxirgi oçilgan kuniga qarab"
         case .oldProjects, .idleProjects: "Muzlatilsa, şunça joy böşaydi"
         }
@@ -72,12 +74,13 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
             guard item.verdict == .safe else { return nil }
             return [DeveloperScanner.packages, DeveloperScanner.android].contains(item.group) ? .packages : .builds
         // An app is judged as a whole, by the day it was opened.
-        case .application, .leftover, .project, .thawed: return nil
+        case .application, .trace, .project, .thawed: return nil
         }
     }
 
     /// An app nobody opened for long. One whose day macOS does not know is left alone.
     public static func of(_ app: InstalledApp, now: Date = .now) -> Reason? {
+        if app.isGone { return .orphans }
         guard app.app.verdict != .blocked, let opened = app.opened else { return nil }
         let days = now.timeIntervalSince(opened) / 86_400
         return days >= 180 ? .halfYear : days >= 30 ? .month : nil

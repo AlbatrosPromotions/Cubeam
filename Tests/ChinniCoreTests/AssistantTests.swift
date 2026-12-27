@@ -288,7 +288,7 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         s.large = [item("Movies/Töy videosi 2024.mov", .largeFile, group: "Eski", note: .plain("~/Movies"), gb: 24.6, days: 400, .review),
                    item("Documents/Shartnoma v2.Akmal bilan", .largeFile, group: "Eski", note: .plain("~/Documents"), gb: 2, .review)]
         let app = item("/Applications/Figma.app", .application(bundleID: "com.figma.Desktop"), group: "Ilovalar", gb: 1, days: 200, .review, name: "Figma")
-        s.apps = [InstalledApp(app: app, leftovers: [item("Library/Caches/com.figma.Desktop", .leftover(bundleID: "com.figma.Desktop"), gb: 0.5)], bundleID: "com.figma.Desktop")]
+        s.apps = [InstalledApp(app: app, leftovers: [item("Library/Caches/com.figma.Desktop", .trace(Trace("com.figma.Desktop", [home.path + "/Library/Caches/com.figma.Desktop"])), gb: 0.5)], bundleID: "com.figma.Desktop")]
         return s
     }
     private func facts(_ s: MacFacts.Source) -> MacFacts { MacFacts(s, now: now) { !$0.lastPathComponent.contains(".log") } }

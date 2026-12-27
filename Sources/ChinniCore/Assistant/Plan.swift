@@ -77,7 +77,7 @@ public struct Plan: Sendable, Equatable {
                             whole.insert(i.id)
                         }
                         // One folder can stand in two rows, as a cache and as what an app left. It is counted once, where it was named first.
-                        let paths = if case .pieces(let p) = i.kind { p.parts.map(\.path) } else { [i.id] }
+                        let paths = i.places.isEmpty ? [i.id] : i.places
                         if !named.isSuperset(of: paths) { items.append(i) }
                         named.formUnion(paths)
                     }

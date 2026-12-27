@@ -108,7 +108,7 @@ import SwiftUI
                 async let developer = DeveloperScanner(w, runningApps: running).scan { _ in }
                 async let junk = JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
                 async let large = LargeFileScanner(w).scan { _ in }
-                async let apps = AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
+                async let apps = AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID, fullAccess: AppModel.hasFullAccess()).scan { _ in }
                 if let git = Git.locate() {
                     let scanner = WorktreeScanner(w, git: git)
                     if let all = try? await scanner.repositories(progress: { _ in }) { s.agents = (try? await scanner.scan(all) { _ in }) ?? [] }
@@ -558,7 +558,7 @@ import SwiftUI
         try? await Task.sleep(for: .seconds(1.6))
         // One by one, the way a hand would do it.
         for i in section.items where i.verdict == .review && !section.selection.contains(i.id) && i.parentID == nil {
-            if case .leftover = i.kind { continue }
+            if case .trace = i.kind { continue }
             if let app = section.apps.first(where: { $0.app.id == i.id }) { section.toggle(app) } else { section.toggle(i) }
             try? await Task.sleep(for: .seconds(0.9))
         }
