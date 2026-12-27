@@ -1,0 +1,4 @@
+Open apps can be deleted too: Cubeam closes the app first. If it does not close, it stays in place
+Worktrees whose work has reached GitHub are deleted after a question or automatically. Turn it on in Settings → Worktree; it is off by default
+The main window, cleaning and Settings have new, shorter wording
+Music plays only during a clean-up and follows its progress
