@@ -1,0 +1,7 @@
+When you remove an app, Cubeam finds what it left all over the disk: not by name, but by who wrote a file, its signature and what is inside
+Only what comes back by itself goes: temporary files, activity logs, settings and parts of the app itself
+What you made, and files whose owner is not certain, stay where they are
+Leftovers of apps you once dragged to the Trash are in a group of their own in Apps, and are never ticked for you
+A folder another app may need is not offered
+A file that some program is still writing does not go to the Trash
+Opening Apps for the first time may take about a minute, later it is quicker
