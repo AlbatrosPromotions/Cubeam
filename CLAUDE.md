@@ -35,6 +35,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/ChinniCore/Vitals`, `Sources/Chinni/Bar`: menyu qatoridagi panel (oʻlchash, har soniyani yozib borish va orqaga qarash, sabab topish, panel: bitta gap, bitta kub, bitta tugma)
 - `Sources/ChinniCore/Assistant`, `Sources/Chinni/Assistant*.swift`: yordamchi. Avval oʻzi javob beradi (`Wish` savolni tushunadi, `Finding` raqamni topadi, `AssistantWords` aytadi), bilmaganini AIʼdan soʻraydi (soʻrov, nima yuborilishi, rejani tekshirish). Kalitsiz sinash: `scripts/pretend-ai.py`
 - `Sources/ChinniCore/PileWatch.swift`, `Sources/Chinni/Watch.swift`: worktreeʼlar haqida ogohlantirish
+- `Sources/ChinniCore/Origin`, `AppScanner.swift`: fayl qaysi ilovaniki, ilova oʻchsa nima ketadi va nima qoladi, ketgan ilovalar qoldigʻi
 - `Sources/ChinniCore/AgentScanner.swift`: AI agentlar qoldigʻi (kesh, suhbat, vaqtinchalik fayl, model)
 - `Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`: muzlatgich (eski loyihani siqish, solishtirish, qaytarish; ayoz, muz kartalari)
 - `Sources/ChinniCore/DeveloperScanner.swift`, `DeveloperTools.swift`: dasturchi axlati, simctl va docker bilan ishlash

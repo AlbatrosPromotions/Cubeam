@@ -3,6 +3,7 @@ import Foundation
 
 /// The trial of the algorithm that finds out whose a file is. Not part of the app, and only reads.
 /// izchi read <facts.json>   looks at this Mac and writes down the facts
+/// izchi keep <memory> [--quiet]   the same, going on from the last time; quietly as in the background
 /// izchi apps <memory>        what the page of the apps will show
 let arguments = CommandLine.arguments
 switch arguments.dropFirst().first {
@@ -16,7 +17,7 @@ case "read" where arguments.count > 2, "keep" where arguments.count > 2:
         let cpu = Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
         print("\($0): \(String(format: "%.1f s, processor %.1f s", Date().timeIntervalSince(began), cpu)), memory \(u.ru_maxrss >> 20) MB")
     }
-    let memory = try await OriginReader(.live, isLive: true, step: step).read(after: old)
+    let memory = try await OriginReader(.live, isLive: true, isWaitedFor: !arguments.contains("--quiet"), step: step).read(after: old)
     try (isKeeping ? JSONEncoder().encode(memory) : JSONEncoder().encode(memory.facts)).write(to: file)
     step("written")
     print("\(memory.facts.programs.count) programs, \(memory.facts.units.count) units; \(memory.work)")
