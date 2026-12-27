@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.13.1 (2026-12-27)
 - Ketgan dastur endi oʻz jurnalidan ham taniladi: papkaning oʻzi qaysi ilova ichidan ishlaganini yozib qoʻygan boʻlsa va u ilova yoʻq boʻlsa, qoldigʻi "Öçirilgan ilovalardan qolgan"da chiqadi. Oldin ichki nomi hech qayerda qolmagan dasturning papkasi egasiz hisoblanardi (Windsurfʼning yangi nomi Devin, Cursor).
 - Brauzerga asoslangan dastur qoldigʻini tozalaganda oxirgi ikki-uch mayda fayl joyida qolib ketmaydi (Diaʼda 2 ta, 8 KB).
 
