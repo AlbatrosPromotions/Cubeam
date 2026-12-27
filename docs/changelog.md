@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- Ketgan dastur endi oʻz jurnalidan ham taniladi: papkaning oʻzi qaysi ilova ichidan ishlaganini yozib qoʻygan boʻlsa va u ilova yoʻq boʻlsa, qoldigʻi "Öçirilgan ilovalardan qolgan"da chiqadi. Oldin ichki nomi hech qayerda qolmagan dasturning papkasi egasiz hisoblanardi (Windsurfʼning yangi nomi Devin, Cursor).
+- Brauzerga asoslangan dastur qoldigʻini tozalaganda oxirgi ikki-uch mayda fayl joyida qolib ketmaydi (Diaʼda 2 ta, 8 KB).
+
 ## 0.13.0 (2026-12-27)
 - Ilova oʻchirilganda uning butun diskdagi izlari topiladi: nomi boʻyicha emas, dalil boʻyicha (kim yozgani, imzosi, vaqti, nimani tilga olgani). Oldin faqat ichki nomi bilan boshlangan papkalar topilardi.
 - Faqat oʻzi qaytib keladigan narsa ketadi: vaqtincha fayl, ish yozuvi, sozlama, ilovaning oʻz qismi. Siz yaratgan narsa va nimaligi isbotlanmagan fayl joyida qoladi. Roʻyxatda faqat oʻchadigan narsa koʻrinadi.

@@ -20,13 +20,15 @@ public struct OriginRuling: Sendable {
 
 public struct OriginOwner: Sendable, Hashable {
     public let id: String, name: String, path: String?
+    /// Where the app was, when its own files say so.
+    public var was: String?
 }
 
 /// One trace that speaks for an owner. Traces of one kind do not add up, those of different kinds do.
 public struct OriginTrace: Sendable {
     public enum Kind: Int, Sendable, CaseIterable { case proof, inside, trace, name, code, open, time, maker, up }
     public enum Reason: String, Sendable {
-        case innerName, partName, siblingName, helperName, longerName, crashReport, container, declared, launches, onlyServes, samePackage, signedPart
+        case runsFrom, innerName, partName, siblingName, helperName, longerName, crashReport, container, declared, launches, onlyServes, samePackage, signedPart
         case namedInside, partsAgree, teamInside, saysAddress
         case mark, agent, markAgainst
         case sameName, nameAndVersion, likeName, makerName
@@ -56,7 +58,7 @@ public final class OriginJudge {
         var standing: Standing, own: Set<String>, borrowed: Set<String>, groups: Set<String>, declared: Set<String>, names: Set<String>, spoken: Set<String>, words: Set<String>, runs: Set<String>
         let packages: Set<String>
         // Of a program known only by its traces.
-        var units: [Node] = [], said: Set<String> = [], into: Owner?, scores: [(bits: Double, who: Owner, isHard: Bool)] = [], places: Set<String> = [], isWhole = false, wasApp = false, last: Double?
+        var units: [Node] = [], said: Set<String> = [], into: Owner?, scores: [(bits: Double, who: Owner, isHard: Bool)] = [], places: Set<String> = [], isWhole = false, wasApp = false, last: Double?, was: String?, ran: Double?
 
         init(_ id: String, _ name: String, _ standing: Standing, path: String? = nil, from d: OriginFacts.Program? = nil, ids more: [String] = []) {
             self.id = id; self.name = name; self.standing = standing; self.path = path ?? d?.path; team = d?.team
@@ -268,6 +270,17 @@ public final class OriginJudge {
             for u in g.units { for x in u.unit.gone where gone.contains(x) && !living.contains(InnerName.plain(title(x))) { g.names.insert(InnerName.plain(title(x))); g.said.insert(title(x)) } }
             for x in gone where g.names.contains(InnerName.plain(title(x))) { g.said.insert(title(x)) }
         }
+        // A folder that ran from inside of one app of its own name, by its own logs and compiled code, and that app is gone.
+        for u in units where u.depth < 2 && u.ghost == nil && !isApple(u) {
+            guard u.unit.runsFrom.count == 1, let (x, hours) = u.unit.runsFrom.first, hours.count >= 2 else { continue }
+            let t = title(x), n = InnerName.plain(t)
+            guard n.count > 2, n == InnerName.plain(u.name), !living.contains(n), !InnerName.common.contains(n), !ofSystem.contains(t.lowercased()), !facts.moved.contains(x), !apps.contains(where: { $0.path == x }) else { continue }
+            let known = ghosts.filter { $0.names.contains(n) }.min { $0.id < $1.id }, g = known ?? Owner(t.lowercased(), t, .ghost)
+            if known == nil { ghosts.append(g) }
+            // What is known of one by its inner name is weighed without this.
+            if known == nil || !g.units.contains(where: { InnerName.isInner($0.core) }) { g.units.append(u) }
+            g.was = x; g.ran = max(g.ran ?? 0, hours.max()!.timeIntervalSince1970); g.names.insert(n); g.said.insert(t); u.ghost = g
+        }
     }
 
     // MARK: What is certain
@@ -403,7 +416,7 @@ public final class OriginJudge {
             switch why {
             // Several programs of a maker sign for one container. Whose name it bears, that one's it is.
             case .container: if isNamedContainer(u, of: p) { all[i].isTold = true }
-            case .innerName, .helperName, .longerName, .crashReport, .declared, .launches, .onlyServes, .samePackage, .signedPart, .namedInside, .saysAddress, .openNow, .sameName, .nameAndVersion: if b >= 3 { all[i].isTold = true }
+            case .runsFrom, .innerName, .helperName, .longerName, .crashReport, .declared, .launches, .onlyServes, .samePackage, .signedPart, .namedInside, .saysAddress, .openNow, .sameName, .nameAndVersion: if b >= 3 { all[i].isTold = true }
             case .teamInside: if b >= Weight.team { all[i].isTold = true }
             default: break
             }
@@ -413,7 +426,7 @@ public final class OriginJudge {
         let x = u.unit, everyone = apps + ghosts, n = log2(count)
         for p in proofs(u) { add(p.who, .proof, p.bits, p.why) }
         if let r = report(u) { for g in ghosts where g.said.contains(where: { $0.lowercased() == r }) || r.count > 4 && g.names.contains(InnerName.plain(r)) { add(g, .proof, Weight.part, .crashReport) } }
-        if let g = u.ghost ?? ghostNamed[u.core] { add(g, .proof, Weight.own, isKin(g) ? .innerName : .cameAlong) }
+        if let g = u.ghost ?? ghostNamed[u.core] { if u.unit.runsFrom[g.was ?? ""] != nil { add(g, .proof, Weight.launch, .runsFrom) } else { add(g, .proof, Weight.own, isKin(g) ? .innerName : .cameAlong) } }
 
         if !u.parts.isEmpty {
             var inside: Set<Owner> = []
@@ -575,6 +588,14 @@ public final class OriginJudge {
         for (p, t) in moments { add(p, min(6, 3 * Double(t.count))) }
         g.scores = sum.map { ($1, $0, hard.contains($0)) }.sorted { ((-$0.bits * 1e6).rounded(), $0.who.id) < ((-$1.bits * 1e6).rounded(), $1.who.id) }
         g.into = nil; g.last = g.units.compactMap(\.changed).max()
+        // Known by its app's place alone. An app that is here and left its mark on the same files may have come in its stead.
+        if g.was != nil, !g.units.contains(where: { InnerName.isInner($0.core) }) {
+            let isShared = g.scores.contains { $0.who.isHere && $0.isHard } || g.units.contains { u in
+                let all = Double(u.unit.marks.values.reduce(0, +))
+                return u.unit.marks.contains { m, c in Double(c) >= 0.2 * all && apps.contains { share(marks[m], $0) >= 0.5 } }
+            }
+            g.wasApp = true; g.isWhole = true; g.last = g.ran; g.standing = isShared ? .unsure : now - g.ran! < 3 * 86_400 ? .fresh : .ghost; return
+        }
         g.places = Set(g.units.map { u in u.place.range(of: "/", options: .backwards).map { String(u.place[..<$0.lowerBound]) } ?? u.place })
         g.wasApp = !g.said.isEmpty || g.units.contains(where: \.isMadeForApps)
         // Something with settings, windows and a store of its own was an app itself, not a part of its neighbour.
@@ -849,7 +870,7 @@ public final class OriginJudge {
 
     private func ruling(_ u: Node) -> OriginRuling {
         let (v, s) = decide(u), a = s.first
-        return OriginRuling(path: u.path, verdict: v, owner: a.map { OriginOwner(id: $0.who.id, name: $0.who.shown, path: $0.who.path) }, score: a?.score ?? 0, traces: Kind.allCases.compactMap { k in a?.said[k].map { OriginTrace(kind: k, bits: $0.bits, reason: $0.why, times: $0.times) } })
+        return OriginRuling(path: u.path, verdict: v, owner: a.map { OriginOwner(id: $0.who.id, name: $0.who.shown, path: $0.who.path, was: $0.who.was) }, score: a?.score ?? 0, traces: Kind.allCases.compactMap { k in a?.said[k].map { OriginTrace(kind: k, bits: $0.bits, reason: $0.why, times: $0.times) } })
     }
 
     /// One answer for each thing that would go or stay as a whole: those of mixed ones for their parts.
