@@ -7,7 +7,7 @@ public enum SafetyError: Error, Equatable, LocalizedError {
         switch self {
         case .outsideAllowedArea: tr("Ruxsat etilgan joydan taşqarida")
         case .protectedPlace: tr("Himoyalangan joy")
-        case .missing: tr("Fayl topilmadi")
+        case .missing: tr("Topilmadi, allaqaçon öçirilgan")
         case .notAWorktree: tr("Bu loyiha nusxasi emas")
         case .changedSinceScan(let why): tr("Tekşiruvdan keyin özgargan: \(why)")
         case .appIsRunning: tr("Ilova oçiq. Avval uni yoping")

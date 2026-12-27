@@ -527,9 +527,9 @@ Himoyalangan joy
 Защищённое место
 A protected place
 
-Fayl topilmadi
-Файл не найден
-File not found
+Topilmadi, allaqaçon öçirilgan
+Не найдено, уже удалено
+Not found, already removed
 
 Bu loyiha nusxasi emas
 Это не копия проекта
@@ -2239,9 +2239,9 @@ siqilganda %@
 после сжатия %1
 %1 when compressed
 
-Muzlatiş uçun diskda %@ böş joy kerak
-Для заморозки нужно %1 свободного места
-Freezing needs %1 of free space
+Muzlatiş uçun %@ böş joy kerak. Nusxa asli öçirilmasdan oldin yoziladi
+Для заморозки нужно %1 свободного места. Копия записывается до удаления оригинала
+Freezing needs %1 of free space. The copy is written before the original is removed
 
 Muzlatiş
 Заморозить

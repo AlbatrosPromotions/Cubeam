@@ -523,7 +523,7 @@ private struct InsideFoot: View {
                 }
             }
         } else if part == .ice, let need {
-            Text(tr("Muzlatiş uçun diskda \(Format.size(need)) böş joy kerak"))
+            Text(tr("Muzlatiş uçun \(Format.size(need)) böş joy kerak. Nusxa asli öçirilmasdan oldin yoziladi"))
         } else if part == .large, app[.copies].phase == .scanning {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.mini)
