@@ -33,6 +33,13 @@ struct FinishedStore {
     var book: AskBook { get { read("book") ?? AskBook() } nonmutating set { write(newValue, "book") } }
     var pulls: [String: [Pull]] { get { read("pulls") ?? [:] } nonmutating set { write(newValue, "pulls") } }
 
+    /// Projects GitHub said nothing about at the last look: on another server, not to be seen with this account, or there was no network.
+    var silent: [String] { get { d.stringArray(forKey: "finished.silent") ?? [] } nonmutating set { if newValue != silent { d.set(newValue, forKey: "finished.silent") } } }
+    func note(_ look: FinishedDesk.Look, of repositories: [String]) {
+        pulls = pulls.merging(look.pulls) { $1 }
+        silent = Set(silent).subtracting(repositories).union(look.silent).sorted()
+    }
+
     /// Found by the last look through the home folder, the same list the daily watch uses.
     var repositories: [String] { get { d.stringArray(forKey: "watch.repositories") ?? [] } nonmutating set { d.set(newValue, forKey: "watch.repositories"); d.set(Date.now, forKey: "finished.searched") } }
     var searched: Date? { d.object(forKey: "finished.searched") as? Date }
@@ -69,7 +76,7 @@ enum FinishedWords {
             case .look:
                 let store = FinishedStore(), some = ask([String].self)
                 let look = await desk.look(some.map { URL(filePath: $0) }, known: store.pulls)
-                store.pulls = store.pulls.merging(look.pulls) { $1 }
+                store.note(look, of: some)
                 say(look)
             case .judge: say(await desk.judged(ask([FinishedWork].self)))
             case .room: let r = ask(Room.self); say(await desk.room(r.works, goal: r.goal))
@@ -82,10 +89,11 @@ enum FinishedWords {
                 say(await desk.erase(order))
             case .back: say(desk.bringBack(ask([UUID].self)))
             case .tidy: desk.tidy(); say(true)
-            // Without full access the walk could raise a question of macOS out of nowhere.
+            // Without full access the walk could raise a question of macOS out of nowhere. Then it leaves those folders out, and what was known in them stays.
             case .find:
-                guard AppModel.hasFullAccess() else { exit(1) }
-                FinishedStore().repositories = await desk.repositories().map(\.path)
+                let store = FinishedStore(), isFull = AppModel.hasFullAccess(), home = workspace().home.path + "/"
+                let known = isFull ? [] : store.repositories.filter { p in WorktreeScanner.guarded.contains { p.hasPrefix(home + $0 + "/") || p == home + $0 } }
+                store.repositories = Set(await desk.repositories(quietly: !isFull).map(\.path) + known).sorted()
                 say(true)
             }
         }

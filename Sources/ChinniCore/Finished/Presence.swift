@@ -4,6 +4,8 @@ import Foundation
 /// Who is inside a folder at this moment.
 public enum Presence: Int, Sendable, Codable, Comparable {
     case nobody
+    /// A window of an editor shows it, or a program reads in it. Nobody can tell whether anybody works there.
+    case open
     /// An agent that has said its last word and waits for the person, or a terminal nothing runs in.
     case resting
     case working
@@ -80,9 +82,10 @@ struct Programs: Sendable {
 
 /// Whether the talk with Claude in a folder waits for the person. Read from the last lines of its record, never from what was said.
 enum LastWord {
+    /// The name under which Claude keeps what was said in a folder.
+    static func key(_ folder: URL) -> String { String(folder.path.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" }) }
     static func isOver(in folder: URL, home: URL) -> Bool? {
-        let key = String(folder.path.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" })
-        let place = home.appending(path: ".claude/projects/\(key)")
+        let place = home.appending(path: ".claude/projects/\(key(folder))")
         let all = ((try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []).filter { $0.pathExtension == "jsonl" }
         func changed(_ u: URL) -> Date { (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast }
         guard let last = all.max(by: { changed($0) < changed($1) }), let file = try? FileHandle(forReadingFrom: last) else { return nil }

@@ -133,7 +133,7 @@ final class FinishedGuard {
         let mine = works.values.filter { $0.repository == repository }, i = paces[repository]
         var wait = 3600.0
         // Merges are asked about only where somebody waits for one.
-        if mine.contains(where: { $0.stage == .sent }), store.asks || store.goesWhenMerged { wait = 300 }
+        if mine.contains(where: { $0.stage == .sent || $0.pull?.state == .draft }), store.asks || store.goesWhenMerged { wait = 300 }
         if let i, i < Self.paces.count, mine.contains(where: { $0.stage != .merged }) { wait = min(wait, Self.paces[i]); paces[repository] = i + 1 } else { paces[repository] = nil }
         return now.addingTimeInterval(wait >= 300 && ProcessInfo.processInfo.isLowPowerModeEnabled ? wait * 3 : wait)
     }
@@ -154,7 +154,7 @@ final class FinishedGuard {
             for r in these { next[r] = pace(r, now) }
             due = due.filter { works[$0.key]?.stage != nil }
             let old = look.works.filter { unsettled.contains($0.repository) && $0.stage != nil && book.isDue($0) }
-            if !old.isEmpty { for w in old { book.refused(w) }; store.book = book }
+            if !old.isEmpty { for w in old { book.passed(w) }; store.book = book }
             unsettled.subtract(these)
             for w in look.works { consider(w, now) }
             refresh()

@@ -35,7 +35,12 @@ public struct FinishedWork: Sendable, Equatable, Codable, Identifiable {
     public var size: Int64?
 
     public var url: URL { URL(filePath: path) }
-    public var name: String { url.lastPathComponent }
+    public var name: String { Self.name(path, repository, branch ?? pull?.branch) }
+    /// Codex calls every folder after the project and only the one above it differs.
+    static func name(_ path: String, _ repository: String, _ branch: String?) -> String {
+        let last = (path as NSString).lastPathComponent
+        return last != (repository as NSString).lastPathComponent ? last : branch ?? ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent
+    }
     public var project: String { (repository as NSString).lastPathComponent }
     /// Nothing of it would be lost, as far as this Mac and GitHub can say.
     public var isFinished: Bool { stage != nil && stay == nil }
@@ -64,12 +69,12 @@ public enum FinishedWay: String, Sendable, Codable {
         // Judged by git alone, it may stand in a list somebody reads, and no more.
         guard w.pull != nil || self == .listed else { return false }
         // An agent that waits for the person may sit there when the person is asked, and at no other time.
-        guard w.presence == .nobody || self == .asked && w.presence == .resting else { return false }
+        guard w.presence == .nobody || self == .asked && w.presence < .working else { return false }
         return w.quiet(at: now) >= quietTime && (self != .merged || w.stage == .merged)
     }
     /// The moment to put the question: the agent has said its last word, or has been silent for two minutes.
     public static func mayAsk(_ w: FinishedWork, at now: Date = .now) -> Bool {
-        w.isFinished && w.pull != nil && (w.presence == .resting || w.presence == .nobody && w.quiet(at: now) >= 120)
+        w.isFinished && w.pull != nil && (w.presence == .resting || w.presence < .resting && w.quiet(at: now) >= 120)
     }
 }
 
@@ -89,19 +94,22 @@ public struct FinishedJudge: Sendable {
         }
         guard !listed.isEmpty else { return [] }
         let sent = Sent(repository, git: git), names = listed.map { branches(of: $0, sent, in: repository) }
-        let settled = known.filter { $0.state == .merged }
+        let trunks = trunks(of: repository), known = known.filter { !trunks.contains($0.branch) }, settled = known.filter { $0.state == .merged }
+        let begun = Set(listed.filter(Self.hasBegun).map(\.path))
         var pulls = known, missing = Set(names.indices.filter { i in !settled.contains { $0.head == listed[i].head } }.flatMap { names[$0] })
-        if asks, let github, !missing.isEmpty {
+        // The branch it went out under was deleted on the server, and only its commit is left to know it by.
+        let nameless = Set(names.indices.filter { i in names[i].isEmpty && begun.contains(listed[i].path) && !settled.contains { $0.head == listed[i].head } }.map { listed[$0].head })
+        if asks, let github, !missing.isEmpty || !nameless.isEmpty {
             missing.subtract(settled.filter { p in listed.contains { $0.head == p.head } }.map(\.branch))
             // Most of them were never sent anywhere, and GitHub is not asked about each of those by name.
-            let new = try github.pulls(of: missing, sent: sent.names.union(known.map(\.branch)), heads: Set(listed.map(\.head)), in: repository, git: git)
+            let new = try github.pulls(of: missing, sent: sent.names.union(known.map(\.branch)), heads: Set(listed.map(\.head)), nameless: nameless, in: repository, git: git).filter { !trunks.contains($0.branch) }
             pulls = known.filter { !missing.contains($0.branch) } + new
         }
         let isAlone = !asks || github == nil, trunk = isAlone ? self.trunk(of: repository) : nil
         return listed.enumerated().map { i, w in
             var out = FinishedWork(path: w.path, repository: repository.path, branch: w.branch, head: w.head)
-            out.hasBegun = Self.hasBegun(w)
-            (out.pull, out.stage) = stage(w, pulls.filter { names[i].contains($0.branch) || $0.head == w.head && Self.hasBegun(w) }, in: repository, asks: asks)
+            out.hasBegun = begun.contains(w.path)
+            (out.pull, out.stage) = stage(w, pulls.filter { names[i].contains($0.branch) || $0.head == w.head && out.hasBegun }, hasBegun: out.hasBegun, in: repository, asks: asks)
             if out.stage == nil, isAlone, out.hasBegun {
                 if let trunk, (try? git.run(["merge-base", "--is-ancestor", w.head, trunk], in: repository)) != nil { out.stage = .merged }
                 else if (try? git.count([w.head, "--not", "--remotes"], in: repository)) == 0 { out.stage = .sent }
@@ -112,6 +120,13 @@ public struct FinishedJudge: Sendable {
             return out
         }
     }
+
+    /// Branches that live on after every merge. A pull request from one of them, a release perhaps, says nothing of the work somebody began there.
+    private func trunks(of repository: URL) -> Set<String> {
+        let main = (try? git.run(["symbolic-ref", "-q", "refs/remotes/origin/HEAD"], in: repository))?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Self.trunks.union(main.map { [String($0.dropFirst(20))] } ?? [])
+    }
+    private static let trunks: Set<String> = ["HEAD", "main", "master", "develop", "development", "dev", "trunk", "staging", "production"]
 
     /// The main branch as the server had it at the last fetch.
     private func trunk(of repository: URL) -> String? {
@@ -141,17 +156,17 @@ public struct FinishedJudge: Sendable {
             let there = (try? git.run(["for-each-ref", "--points-at", w.head, "--format=%(refname:lstrip=3)", "refs/remotes"], in: repository)) ?? ""
             out.formUnion(there.split(separator: "\n").map(String.init))
         }
-        return out.subtracting(["HEAD", "main", "master"])
+        return out.subtracting(trunks(of: repository))
     }
 
     /// The best that can be said of it. A pull request that was closed says nothing: the work may go on elsewhere.
     /// What comes back carries the commit of the worktree itself, so that the same answer serves the next time.
-    private func stage(_ w: Git.Listed, _ pulls: [Pull], in repository: URL, asks: Bool) -> (Pull?, FinishedWork.Stage?) {
+    private func stage(_ w: Git.Listed, _ pulls: [Pull], hasBegun: Bool, in repository: URL, asks: Bool) -> (Pull?, FinishedWork.Stage?) {
         let new = pulls.sorted { $0.number > $1.number }
-        for p in new where p.state != .closed {
-            guard p.head == w.head || Self.hasBegun(w) && isPart(w.head, of: p, in: repository, asks: asks) else { continue }
-            // A worktree opened only to look at somebody's pull request has not finished anything.
-            if p.state == .open, !Self.hasBegun(w) { continue }
+        for p in new where p.state == .open || p.state == .merged {
+            // One where nothing was done yet has not finished anything: opened to look at somebody's pull request, or to begin where another work has ended.
+            // Only its very own branch, merged, needs no more proof.
+            guard hasBegun ? p.head == w.head || isPart(w.head, of: p, in: repository, asks: asks) : p.head == w.head && p.state == .merged && p.branch == w.branch else { continue }
             return (Pull(number: p.number, state: p.state, head: w.head, branch: p.branch), p.state == .merged ? .merged : .sent)
         }
         return (new.first, nil)
@@ -167,12 +182,32 @@ public struct FinishedJudge: Sendable {
     /// Something was committed right here, which git notes for each worktree by itself.
     static func hasBegun(_ w: Git.Listed) -> Bool {
         guard let link = try? String(contentsOfFile: w.path + "/.git", encoding: .utf8), link.hasPrefix("gitdir: ") else { return false }
-        let log = URL(filePath: link.dropFirst(8).trimmingCharacters(in: .whitespacesAndNewlines), relativeTo: URL(filePath: w.path, directoryHint: .isDirectory)).appending(path: "logs/HEAD")
-        guard let text = try? String(contentsOf: log, encoding: .utf8) else { return false }
-        return text.split(separator: "\n").contains { line in
-            guard let what = line.split(separator: "\t", maxSplits: 1).last else { return false }
-            return ["commit", "cherry-pick", "merge", "rebase", "pull", "am", "revert"].contains { what.hasPrefix($0) }
+        return steps(in: URL(filePath: link.dropFirst(8).trimmingCharacters(in: .whitespacesAndNewlines), relativeTo: URL(filePath: w.path, directoryHint: .isDirectory))).contains(where: \.isMadeHere)
+    }
+    /// Every move of `HEAD` git has noted in one place: from which commit, to which, and by what.
+    private struct Step {
+        let old: String, new: String, what: Substring
+        /// A commit came into being. Catching up with others makes none, and neither does the beginning or the end of a rebase.
+        var isMadeHere: Bool {
+            let action = what.prefix { $0 != ":" }
+            guard let word = action.split(separator: " ").first, ["commit", "cherry-pick", "merge", "rebase", "pull", "am", "revert"].contains(String(word)) else { return false }
+            if ["(start)", "(finish)", "(abort)", "(skip)", "(reset)"].contains(where: action.contains) { return false }
+            return !(["merge", "pull"].contains(String(word)) && what.hasSuffix("Fast-forward"))
         }
+    }
+    private static func steps(in gitFolder: URL) -> [Step] {
+        guard let data = try? Data(contentsOf: gitFolder.appending(path: "logs/HEAD")) else { return [] }
+        return String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { line in
+            let ids = line.split(separator: " ", maxSplits: 2), parts = line.split(separator: "\t", maxSplits: 1)
+            return ids.count == 3 && parts.count == 2 ? Step(old: String(ids[0]), new: String(ids[1]), what: parts[1]) : nil
+        }
+    }
+    /// Commits made here without a branch and then left for another place. Only the notes of this very folder still know them, and those go with it.
+    /// One that was changed or put into another afterwards lives on in its successor and is not meant.
+    private func leftBehind(_ folder: URL, _ gitFolder: URL, keptBy refs: [String]) throws -> Int {
+        let steps = Self.steps(in: gitFolder), made = Set(steps.filter(\.isMadeHere).map(\.new))
+        let left = made.intersection(steps.filter { $0.what.hasPrefix("checkout: ") }.map(\.old))
+        return left.isEmpty ? 0 : try git.count(["--ignore-missing"] + left.sorted() + ["--not"] + refs, in: folder)
     }
 
     /// Goes through one worktree and says whether anything in it would be lost. The stage is taken from the quick look, everything else is read anew.
@@ -197,21 +232,25 @@ public struct FinishedJudge: Sendable {
         if listed.locked { return stays(.locked) }
         guard w.stage != nil else { return stays(.noPull) }
         do {
-            let status = try git.run(["status", "--porcelain", "-z", "--untracked-files=normal"], in: url).split(separator: "\0").count
+            let status = try git.run(["status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=none"], in: url).split(separator: "\0").count
             if status > 0 { return stays(.unsaved(status)) }
-            let hidden = try editsGitWasToldToHide(url)
+            let hidden = try editsGitWasToldToHide(url) + editsAFilterHides(url)
             if hidden > 0 { return stays(.unsaved(hidden)) }
             // Merged as this very commit, or kept by a branch, a tag or a server.
             if listed.branch == nil, w.pull?.head != listed.head {
                 let lost = try git.count(["HEAD", "--not", "--branches", "--tags", "--remotes"], in: url)
                 if lost > 0 { return stays(.onlyCommits(lost)) }
             }
-            let own = URL(filePath: try git.run(["rev-parse", "--absolute-git-dir"], in: url).trimmingCharacters(in: .newlines))
+            let own = try gitFolder(of: url), left = try leftBehind(url, own, keptBy: ["HEAD", "--branches", "--tags", "--remotes"])
+            if left > 0 { return stays(.onlyCommits(left)) }
             if WorktreeScanner.unfinished.contains(where: { FileManager.default.fileExists(atPath: own.appending(path: $0).path) }) { return stays(.unfinishedMerge) }
 
             // Asked often while an agent is at work, so what costs little comes first.
             w.presence = Programs.presence(programs.inside(url), isOver: LastWord.isOver(in: url, home: workspace.home), quiet: w.quiet())
             if open.workOn(url) { w.presence = .working }
+            if w.presence < .working { w.presence = max(w.presence, Elsewhere(home: workspace.home).talk(about: url, of: repository)) }
+            if w.presence < .open, open.hold(url) || Elsewhere.isInEditor(url, open.paths) { w.presence = .open }
+            if w.presence < .working, Elsewhere.isInContainer(url, docker: workspace.tools.docker) { w.presence = .working }
             if w.presence == .working { return stays(.working) }
             let measure = try TreeWalker.measure(url)
             w.lastTouched = max(w.lastTouched, measure.newest)
@@ -227,10 +266,33 @@ public struct FinishedJudge: Sendable {
     /// A package a tool fetched with git, or a submodule: nothing changed in it and every commit known to a server.
     private func isKeptElsewhere(_ folder: URL) -> Bool {
         guard let changed = try? git.run(["status", "--porcelain", "--untracked-files=normal"], in: folder), changed.isEmpty,
-              (try? editsGitWasToldToHide(folder)) == 0,
+              (try? editsGitWasToldToHide(folder)) == 0, (try? editsAFilterHides(folder)) == 0,
+              // A tag may be the person's own and never have left this Mac.
+              let place = try? gitFolder(of: folder), (try? leftBehind(folder, place, keptBy: ["--remotes"])) == 0,
               (try? git.run(["rev-parse", "-q", "--verify", "refs/stash"], in: folder)) == nil,
               let own = try? git.count(["HEAD", "--branches", "--not", "--tags", "--remotes"], in: folder) else { return false }
         return own == 0
+    }
+
+    private func gitFolder(of folder: URL) throws -> URL { URL(filePath: try git.run(["rev-parse", "--absolute-git-dir"], in: folder).trimmingCharacters(in: .newlines)) }
+
+    /// Files a filter leaves something out of on their way into a commit: the results in a notebook, a key in a settings file. For git they are clean, and what was left out is only here.
+    private func editsAFilterHides(_ folder: URL) throws -> Int {
+        let set = (try? git.run(["config", "--get-regexp", "--name-only", "^filter\\..*\\.(clean|process)$"], in: folder)) ?? ""
+        // Git LFS brings back every byte.
+        let names = Set(set.split(separator: "\n").map { $0.dropFirst(7).split(separator: ".").dropLast().joined(separator: ".") }).subtracting(["lfs"])
+        var edits = 0
+        for name in names {
+            let paths = try git.run(["ls-files", "-z", "--", ":(attr:filter=\(name))"], in: folder).split(separator: "\0").map(String.init)
+            if paths.count > 2000 { return paths.count }
+            for path in paths {
+                let place = folder.appending(path: path).path
+                var st = stat()
+                guard lstat(place, &st) == 0, st.st_mode & S_IFMT == S_IFREG else { continue }
+                if try git.data(["cat-file", "--filters", "HEAD:" + path], in: folder) != Data(contentsOf: URL(filePath: place)) { edits += 1 }
+            }
+        }
+        return edits
     }
 
     /// Files marked `skip-worktree` or `assume-unchanged` whose contents are not those of the commit. `git status` never mentions them.

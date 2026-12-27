@@ -4915,9 +4915,9 @@ Tugagan worktreeʼlarni öçiriş
 Удалять законченные worktree
 Remove finished worktrees
 
-Faqat AI agent oçgan va işi GitHubʼga yetib borgan bölsa
-Только открытые ИИ-агентом, работа из которых уже на GitHub
-Only those an AI agent opened, once their work is on GitHub
+Claude Code, Codex va Cursor oçganlari, işi GitHubʼga yetib borgan bölsa
+Те, что открыли Claude Code, Codex и Cursor, когда их работа уже на GitHub
+Those opened by Claude Code, Codex and Cursor, once their work is on GitHub
 
 Joy kam qolganda ayt
 Сказать, когда мало места
@@ -4954,6 +4954,14 @@ Quietly, after an hour in which nobody touched it
 PR va mergeʼni gh dasturi orqali biladi
 Узнаёт о PR и слиянии через программу gh
 Learns about PRs and merges through the gh tool
+
+GitHub javob bermadi: %@. Ularda faqat joy kam qolganda aytadi
+GitHub не ответил: %1. Для них скажет только, когда мало места
+GitHub did not answer: %1. For these, only low space is reported
+
+%@ va yana %@ ta
+%1 и ещё %2
+%1 and %2 more
 
 gh topilmadi. Usiz faqat joy kam qolganda aytadi
 gh не найден. Без него скажет только, когда мало места

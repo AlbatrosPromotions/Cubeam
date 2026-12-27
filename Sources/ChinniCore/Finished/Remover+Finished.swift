@@ -78,6 +78,8 @@ extension Remover {
         guard let listed = try? git?.linkedWorktrees(of: URL(filePath: g.repository)).first(where: { real($0.path) == real(g.path) }), listed.head == g.head, !listed.locked else { return false }
         let inside = Programs.now().inside(g.aside)
         if way != .asked, !inside.isEmpty { return false }
+        let talk = Elsewhere(home: workspace.home).talk(about: URL(filePath: g.path), of: URL(filePath: g.repository))
+        if talk == .working || way != .asked && talk != .nobody { return false }
         // The agent that has said its last word may still sit there.
         return Programs.presence(inside, isOver: LastWord.isOver(in: URL(filePath: g.path), home: workspace.home), quiet: quiet) != .working && !OpenFiles.now().workOn(g.aside)
     }
@@ -177,10 +179,10 @@ extension Remover {
     }
     /// Git fills a submodule only while its folder is empty, so it goes before the files that were kept from there.
     private func fetchModules(of g: GoneWorktree, _ git: Git) {
-        let url = URL(filePath: g.path), kept = g.files.map(\.path) + g.same
-        guard kept.contains(where: { $0.contains("/") }), let list = try? git.run(["ls-files", "-s", "-z"], in: url) else { return }
+        let url = URL(filePath: g.path), kept = g.files.map(\.path) + g.same, filled = Set(g.modules ?? [])
+        guard !filled.isEmpty || kept.contains(where: { $0.contains("/") }), let list = try? git.run(["ls-files", "-s", "-z"], in: url) else { return }
         for line in list.split(separator: "\0") where line.hasPrefix("160000 ") {
-            guard let path = line.split(separator: "\t", maxSplits: 1).last.map(String.init), kept.contains(where: { $0.hasPrefix(path + "/") }) else { continue }
+            guard let path = line.split(separator: "\t", maxSplits: 1).last.map(String.init), filled.contains(path) || kept.contains(where: { $0.hasPrefix(path + "/") }) else { continue }
             _ = try? git.run(["submodule", "--quiet", "update", "--init", "--recursive", "--", path], in: url, timeout: 300)
         }
     }
