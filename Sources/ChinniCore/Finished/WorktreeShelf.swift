@@ -25,10 +25,12 @@ public struct GoneWorktree: Sendable, Equatable, Codable, Identifiable {
     public internal(set) var files: [Kept] = []
     /// Large ones with the same contents in the main folder, by path.
     var same: [String] = []
+    /// Submodules to be filled again. Not in records of older versions.
+    var modules: [String]?
     /// Which folder it was, so that another one in its place is never taken for it.
     let mark: FileMark?
 
-    public var name: String { (path as NSString).lastPathComponent }
+    public var name: String { FinishedWork.name(path, repository, branch) }
     /// Where the folder waits to be erased, beside its old place. A name nobody else would think of.
     var aside: URL { URL(filePath: path).deletingLastPathComponent().appending(path: ".cubeam-" + id.uuidString) }
     public var project: String { (repository as NSString).lastPathComponent }
@@ -64,7 +66,8 @@ public struct WorktreeShelf: Sendable {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let lock = open(folder.appending(path: "lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
         guard lock >= 0 else { throw SafetyError.noPermission }
-        defer { close(lock) }
+        // A program being started at this moment has a copy of it for an instant, so closing alone would not free it.
+        defer { flock(lock, LOCK_UN); close(lock) }
         while flock(lock, waits ? LOCK_EX : LOCK_EX | LOCK_NB) != 0 {
             if errno == EWOULDBLOCK { return nil }
             guard errno == EINTR else { throw SafetyError.noPermission }
@@ -98,6 +101,7 @@ public struct WorktreeShelf: Sendable {
         var g = GoneWorktree(id: UUID(), path: work.path, repository: work.repository, branch: work.branch, head: work.head, pull: work.pull?.number, stage: work.stage ?? .sent, way: way,
                              size: work.size ?? 0, at: now, mark: FileMark(work.url))
         g.same = own.same
+        g.modules = own.modules
         do {
             try save(g)
             for f in own.small {

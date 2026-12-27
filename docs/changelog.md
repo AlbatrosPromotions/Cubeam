@@ -1,6 +1,11 @@
 # Tarix
 
 ## Keyingi versiya
+- Tugagan worktreeʼlarni oʻchirish toʻliq tekshirildi (44 xil uydirma worktree, haqiqiy git bilan) va xavfsizroq boʻldi. Endi bular ham joyida qoladi: Jupyter natijasi kabi, git filtri commitga qoʻymagan qismi bor fayl; branchsiz qilinib, tashlab ketilgan commit; submoduleʼda faqat teg bilan saqlangan commit; loyihaning oʻzida turib worktreeʼda ishlayotgan Claude yoki Codex; muharrirda ochiq yoki Docker ishlatayotgan papka; draft PR; asosiy branchi `develop` boʻlgan loyihada endi ochilgan worktree.
+- "Merge bölganini söramay öçir" endi yoqilishidan oldin yigʻilganlarini ham oladi. Oldin "Keyinroq" bosilsa yoki "söra" ham belgilansa, ular abadiy qolib ketardi (0.18.0 da shunday qoldirilganlari qoladi, ularni roʻyxatdan tozalasa boʻladi).
+- Birinchi marta yoqqanda chiqadigan roʻyxat javobsiz yopilsa, keyingi safar yana chiqadi.
+- GitHub javob bermagan loyihalar (GitLab, boshqa hisob) nomi bilan aytiladi. Oldin "Ulangan" deb turar, lekin ularda hech qachon soʻramasdi.
+- Yangi loyihalar toʻliq disk ruxsatisiz ham topiladi, submodule qaytarilganda toʻladi, Codex worktreeʼlari loyiha nomi bilan emas, branchi bilan ataladi.
 - "Ilovalar" va "Katta fayllar" endi birdaniga toʻliq roʻyxat boʻlib ochiladi, oldin avval toʻrtta kub chiqardi. Sabablar roʻyxat ustidagi tugmalarda: "Bir oy oçilmagan", "Ekran va Zoom yozuvlari". Kichik kub chapda turadi, bosilsa bosh sahifaga qaytaradi. Boshqa boʻlimlar oʻzgarmadi.
 - Oʻchirilgan ilovalardan qolgan narsa "Ilovalar" tepasida bitta qatorda, ochilsa har ilova alohida belgilanadi. Savatga koʻchirilgandan keyin ham roʻyxat joyida qoladi.
 - Qolgan boʻlimlarning yozuvlari ham qayta yozildi (worktree oynalaridan tashqari): boʻlim ichi, qidiruv, nusxalar, disk tarixi, menyu qatori, yordamchi, muzlatgich, yangilanish va fikr bildirish. Yordamchi ham "men" demaydi; AIʼga beriladigan yoʻriqnoma ham shu ohangga oʻtdi.
