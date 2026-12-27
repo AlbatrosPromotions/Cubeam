@@ -134,6 +134,23 @@ public struct Plan: Sendable, Equatable {
         return d
     }
 
+    /// The AI thinks, Cubeam counts. Its goal may be higher than `aim`, what they need by the figures, but never lower,
+    /// and where its choice does not add up to it, what is missing is put beside it. `turnedDown`: proposed before in this conversation.
+    public func weighed(_ aim: RoomGoal?, _ s: Finding.Source, without turnedDown: Set<String> = [], now: Date = .now) -> Plan {
+        var plan = self
+        plan.goal = aim?.atLeast(goal) ?? goal
+        plan.isForGood = plan.goal != nil
+        guard let goal = plan.goal else { return plan }
+        let more = Finding.more(for: goal, beside: steps.flatMap(\.items), without: turnedDown, s, now: now)
+        if !more.isEmpty { plan.steps.append(.init(id: (steps.map(\.id).max() ?? -1) + 1, kind: .clean(more), title: tr("Yetiş uçun yana şular kerak"), why: tr("Keraklisini belgilamang."))) }
+        guard let free = s.disk?.free else { return plan }
+        let all = Finding.sum(plan.steps.flatMap(\.items))
+        // Whoever named an amount that will not fit hears that first, whatever the AI put there.
+        let isShort = aim != nil && !goal.isMet(free, adding: all) && free + all < goal.want
+        if detail.isEmpty { (plan.answer, plan.detail) = (goal.headline(free, adding: all), answer) } else if isShort { plan.answer = goal.headline(free, adding: all) }
+        return plan
+    }
+
     /// The large words. Where room is wanted an amount in them would be the AI's own sum, and sums are made here: such a headline is left out.
     private static func headline(_ j: JSON) -> String {
         let s = tidy(j["headline"]?.string ?? "", 90)

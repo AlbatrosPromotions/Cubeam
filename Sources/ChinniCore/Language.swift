@@ -136,3 +136,14 @@ public struct Phrase: Sendable, Hashable, Codable, ExpressibleByStringInterpolat
 
 /// The phrase in the current language.
 public func tr(_ p: Phrase) -> String { p.text }
+
+extension Language {
+    /// "12,4" and "GB" apart, so the unit can be set smaller.
+    public func sizeParts(_ bytes: Int64) -> (number: String, unit: String) {
+        var v = Double(max(0, bytes)), i = 0
+        while v >= 999.5, i < sizeUnits.count - 1 { v /= 1000; i += 1 }
+        let digits = i >= 3 && v < 100 ? 1 : 0
+        return (v.formatted(.number.precision(.fractionLength(0...digits)).locale(locale)), sizeUnits[i])
+    }
+    public func size(_ bytes: Int64) -> String { let p = sizeParts(bytes); return "\(p.number)\u{00A0}\(p.unit)" }
+}
