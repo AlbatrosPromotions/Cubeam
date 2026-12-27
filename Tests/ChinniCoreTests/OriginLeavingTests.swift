@@ -227,7 +227,7 @@ extension Trace {
         await #expect(throws: SafetyError.changedSinceScan("Ilova yana örnatilgan")) { try await s.remover().moveToTrash(app.app) }
         #expect(contents(s, kept + Self.programs) == before)
     }
-    /// Two copies of one app share their files; one that is open keeps them; what Cubeam and its trial copies write is nobody's rubbish.
+    /// Two copies of one app share their files; one that is open is offered like any other and counts as used today; what Cubeam and its trial copies write is nobody's rubbish.
     /// Its own shortcut calls it "Fake Games Launcher", its folder does not know spaces.
     @Test func aGoneAppsNameIsSpelledAsPeopleReadIt() {
         #expect(AppNames.spelled("com.fakemaker.fakegameslauncher", "Fake Games Launcher", in: ["/x/Fakemaker/FakeGamesLauncher"]) == "Fake Games Launcher")
@@ -241,7 +241,9 @@ extension Trace {
     }
     @Test func whoseFilesAreNotOffered() async throws {
         let s = try town(isHere: true), second = s.root.appending(path: "Applications/Eski/Fakestudio.app")
-        #expect(try await apps(s, running: [Self.id]).first { $0.bundleID == Self.id }?.leftovers.allSatisfy { $0.verdict == .blocked } == true)
+        let open = try #require(try await apps(s, running: [Self.id]).first { $0.bundleID == Self.id })
+        #expect(!open.leftovers.isEmpty && ([open.app] + open.leftovers).allSatisfy { $0.verdict == .review && !$0.preselected })
+        #expect(open.opened.map { -$0.timeIntervalSinceNow < 600 } == true && Reason.of(open) == nil)
         for x in ["uz.chinni.sinov", "uz.chinni.app"] { try put(s, "Library/Caches/\(x)/a", "x"); try put(s, "Library/HTTPStorages/\(x)/a", "x"); try put(s, "Library/Preferences/\(x).plist", "x") }
         try s.fm.createDirectory(at: second.deletingLastPathComponent(), withIntermediateDirectories: true)
         try s.fm.copyItem(at: s.root.appending(path: "Applications/Fakestudio.app"), to: second)

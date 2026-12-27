@@ -49,6 +49,8 @@ public struct MacFacts: Sendable, Equatable {
         public var forecast = DiskHistory.Forecast.steady
         public var agents: [CleanItem] = [], developer: [CleanItem] = [], junk: [CleanItem] = [], large: [CleanItem] = []
         public var apps: [InstalledApp] = []
+        /// Inner names of the apps that are open. Those are in use, so they are told of only when the question names them.
+        public var running: Set<String> = []
         /// Only if the person has already looked at them: finding copies takes a while.
         public var copies: (sets: Int, extra: Int64)?
         public var map: DiskMap?
@@ -143,7 +145,8 @@ public struct MacFacts: Sendable, Equatable {
         list(.large, "f", "large files", s.large)
 
         // The largest, and those nobody opens.
-        let apps = s.apps.filter { $0.app.verdict != .blocked && !told.contains($0.id) }.sorted { $0.total > $1.total }
+        let open = Set(s.running.map { $0.lowercased() })
+        let apps = s.apps.filter { !open.contains($0.bundleID.lowercased()) && !told.contains($0.id) }.sorted { $0.total > $1.total }
         let idle = apps.filter { Reason.of($0, now: now) != nil }.prefix(Self.most.apps - 3), named = apps.filter { a in idle.contains { $0.id == a.id } || apps.prefix(3).contains { $0.id == a.id } }
         for (n, a) in named.enumerated() { rows.append(row(a, .apps, "a\(n + 1)")) }
         if apps.count > named.count {

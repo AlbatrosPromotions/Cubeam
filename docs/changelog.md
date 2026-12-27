@@ -3,6 +3,10 @@
 ## Keyingi versiya
 - Tugagan worktreeʼlarni oʻchirish (Sozlamalar → Worktree, odatda oʻchiq). AI agent ochgan worktreeʼning ishi GitHubʼga yetib borsa, Cubeam uni oʻchirib joy ochadi. Uch xil: joy kam qolganda aytadi, PR yuborilishi bilan menyu qatoridan soʻraydi, merge boʻlganini soʻramay oʻchiradi. Har birini alohida belgilasa boʻladi.
 - Saqlanmagan ishi bor yoki agent ichida ishlayotgan worktreeʼga tegilmaydi. `.env` kabi fayllar 30 kun saqlanadi va "Qaytariş" worktreeʼni oʻz joyida yana ochadi. Faqat shu yerda bor katta fayl boʻlsa, alohida soʻraydi.
+- Ochiq ilovani ham oʻchirsa boʻladi: qulf va "avval yoping" yoʻq. "Hozir oçiq" yozuvi ilova yopilishi bilan oʻzi yoʻqoladi. Oldin Cubeam buni tekshiruv paytida yozib qoʻyar, ilova yopilgach ham qulf turaverardi.
+- Oʻchirishda ochiq ilovani Cubeam oʻzi yopadi, tasdiqlash oynasi buni oldindan aytadi. Ilova saqlash haqida soʻrasa, javob kutiladi. Majburlab yopilmaydi: yopilmagan ilova joyida qoladi va qayta urinsa boʻladi.
+- Boshqa boʻlimlarda ham ilova yopilishini kutayotgan qator endi oʻzi ochiladi, qayta tekshirish shart emas.
+- Kub sahifasida bitta katta narsa oʻchayotganda ham son va chiziq yurib turadi.
 - Birinchi ochilish, asosiy oyna, tozalash va sozlamalar yozuvlari qayta yozildi: qisqa va rasmiy, ortiqcha tushuntirishsiz. "Öçirilsinmi?" oʻrniga nima boʻlishi aytiladi, qaytarib boʻlmaydigan oʻchirish oldidagi ogohlantirish joyida qoldi.
 - Musiqa endi faqat tozalashda chalinadi, qolgan paytda Cubeam jim. "Tozalaş" bosilganda boshlanadi, haqiqiy foizga ergashadi va joy rostdan ochilganda choʻqqiga chiqadi. Joy ochilmasa yoki toʻxtatilsa, gʻalabasiz soʻnadi. Savat keyin boʻshatilsa, choʻqqi oʻshanda chalinadi. Qisqa ishda asar qisqaradi, uzunida orasida jimlik bor. Oldin tinch sahifada ham aylanib turardi va tozalashga bogʻlanmagan edi.
 - Sozlamalar → Asosiy → "Musiqani eşitiş": butun asarni boshidan oxirigacha chaladi.
