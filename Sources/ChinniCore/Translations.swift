@@ -80,8 +80,8 @@ Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or g
 Could not erase %1 {1:item|items} from the Trash. Try again in a moment, or empty the Trash in Finder.
 
 Keraksiz loyiha nusxalari haqida xabar
-Предупреждать, если накопятся копии проектов
-Warn me when project copies pile up
+Уведомления о лишних копиях проектов
+Notify about unneeded project copies
 
 Yangi versiyani tekşiriş…
 Проверить обновления…
@@ -2416,8 +2416,8 @@ Oxirgi 30 kun fayllardan tiklanadi, keyin har kun yozib boriladi. Heç narsa ö�
 The last 30 days are restored from the files, then every day is written down. Nothing is deleted.
 
 Disk tölişi haqida xabar
-Предупредить, пока диск не заполнился
-Warn me before the disk is full
+Уведомления о заполнении диска
+Notify before the disk is full
 
 Yakşanba kuni
 В воскресенье
