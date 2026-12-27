@@ -18,6 +18,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - Sinov nusxasi foydalanuvchining ekranida oldinga chiqmasin va klaviaturani olmasin: debug yigʻma oʻzi orqada turadi (`StayBehind`), release yigʻmani ochishdan oldin soʻra. Tizim sozlamalari oynasini ochma.
 - Shubha boʻlsa `.review`: element oldindan belgilanmaydi. `.safe` faqat qayta tiklanadigan yoki serverda bor narsa uchun.
 - Avval Savat, keyin alohida tasdiq bilan faqat ilovaning oʻzi koʻchirgan narsalar oʻchiriladi. Ikkita istisno: yordamchidagi "N GB kerak" rejasi, unda bitta savol bilan faqat oʻzi qayta yaratiladigan kesh butunlay oʻchadi (`Remover.eraseAtOnce` joyini va ichini oʻzi tekshiradi), qolgani Savatda oʻz savolini kutadi; va ishi GitHubʼga yetgan worktree (`Remover.eraseFinished`, egasi sozlamada yoqqan boʻlsa), u 30 kun ichida qaytariladi.
+- Yozuvlar ohangi: tizim xabari, qisqa va rasmiy. Avval nima boʻlgani yoki boʻlishi ("2 GB Savatga köçiriladi"), keyin nima kerakligi, koʻpi bilan ikki qisqa gap. Dastur "men" demaydi, "…sinmi?" deb soʻramaydi, maslahat va tasalli bermaydi. Sarlavha yoki tugma yetsa, izoh yozilmaydi.
 - Kundalik boʻlimlarda "keş", "jurnal", "worktree" yozilmaydi: "vaqtinça fayl", "iş yozuvi", "loyiha nusxasi". Dasturçi boʻlimlarida keş mumkin.
 
 ## Xarita

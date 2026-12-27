@@ -75,7 +75,7 @@ final class Updates: NSObject {
         guard e.domain == SUSparkleErrorDomain else { return tr("Yangilab bölmadi. Hozirgi versiya joyida turibdi.") }
         switch Int32(e.code) {
         case 1003, 1005, 4001, 4012: return tr("Cubeam özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.")
-        case 1000, 1002, 2001: return tr("Internetga ulanib bölmadi. Keyinroq yana urinib köring.")
+        case 1000, 1002, 2001: return tr("Yangi versiyani yuklab bölmadi. Keyinroq qayta urinib köring")
         case 3000, 3001, 3002: return tr("Yuklangan faylning imzosi tasdiqlanmadi, şuning uçun u örnatilmadi. Hozirgi versiya joyida turibdi.")
         default: return tr("Yangilab bölmadi. Hozirgi versiya joyida turibdi.")
         }
@@ -100,7 +100,7 @@ final class Updates: NSObject {
         case "waiting": .waiting
         case "installing": .installing
         case "uptodate": .upToDate
-        case "failed": .failed("Internetga ulanib bölmadi. Keyinroq yana urinib köring.")
+        case "failed": .failed("Yangi versiyani yuklab bölmadi. Keyinroq qayta urinib köring")
         default: .available
         }
         isShown = name != "note"

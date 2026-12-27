@@ -50,21 +50,21 @@ struct CubeWork: View {
     private func title(_ o: Outcome) -> String {
         switch stage {
         case .cleaning, .erasing: CubeWords.amount(model.meter, isErasing: stage == .erasing)
-        case .asking: tr("Butunlay öçirilsinmi?")
+        case .asking: tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) butunlay öçiriladi")
         case .free: CubeWords.free(o)
         case .trash where o.isHalfway: CubeWords.free(o)
-        default: o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) Savatda")
+        default: o.removed.isEmpty ? tr("Fayllar köçirilmadi") : tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) Savatga köçirildi")
         }
     }
 
     @ViewBuilder private func under(_ o: Outcome) -> some View {
         switch stage {
         case .cleaning, .erasing: if let meter = model.meter { Text(CubeWords.count(meter, isErasing: stage == .erasing)) }
-        case .asking: Text(tr("\(o.trashed.count) ta narsani qaytarib bölmaydi. Savatdagi boşqa fayllaringizga tegilmaydi."))
+        case .asking: Text(tr("Fayllarni qayta tiklab bölmaydi"))
         default:
             HStack(spacing: 10) {
                 Text(model.notice?.text ?? (stage == .free ? CubeWords.room(o, goal: o.isForGood ? app.assistant.plan?.goal : nil) : CubeWords.trash(o)))
-                if !o.failures.isEmpty { Button(tr("\(o.failures.count) tasi joyida qoldi")) { showsFailures = true }.buttonStyle(CubeLinkStyle()) }
+                if !o.failures.isEmpty { Button(tr("\(o.failures.count) tasi öçirilmadi")) { showsFailures = true }.buttonStyle(CubeLinkStyle()) }
             }
         }
     }
@@ -80,7 +80,7 @@ struct CubeWork: View {
     @ViewBuilder private func main(_ o: Outcome) -> some View {
         switch stage {
         case .cleaning, .erasing: Button(tr("Töxtatiş")) { model.meter?.stop() }.keyboardShortcut(.cancelAction).disabled(model.meter.map { $0.wasStopped || $0.progress.isOver } ?? true)
-        case .asking: Button(tr("Ha, öçiriş")) { app.inside.asks = false; app.eraseTrashed(model.section) }
+        case .asking: Button(tr("Butunlay öçiriş")) { app.inside.asks = false; app.eraseTrashed(model.section) }
         // Without a key: what cannot be brought back is not to be pressed in passing.
         case .trash where !o.trashed.isEmpty: Button(tr("Joyni böşatiş")) { app.inside.asks = true }
         default: Button(tr("Tayyor")) { app.finish(model.section) }.keyboardShortcut(.defaultAction)
@@ -88,13 +88,13 @@ struct CubeWork: View {
     }
     @ViewBuilder private func left(_ o: Outcome) -> some View {
         if stage == .trash, !o.trashed.isEmpty, !o.isOld {
-            Button(tr("Qaytariş")) { app.putBack(model.section) }.keyboardShortcut("z").help(tr("Hammasi oldingi joyiga qaytadi"))
+            Button(tr("Qaytariş")) { app.putBack(model.section) }.keyboardShortcut("z")
         }
     }
     @ViewBuilder private func right(_ o: Outcome) -> some View {
         switch stage {
         case .trash: if !o.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(model.section) }.keyboardShortcut(.defaultAction) }
-        case .asking: Button(tr("Yöq")) { app.inside.asks = false }.keyboardShortcut(.cancelAction)
+        case .asking: Button(tr("Bekor qiliş")) { app.inside.asks = false }.keyboardShortcut(.cancelAction)
         default: EmptyView()
         }
     }
