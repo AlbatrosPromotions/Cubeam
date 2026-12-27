@@ -3,10 +3,7 @@ import ChinniCore
 import SwiftUI
 
 enum BarFrame {
-    static let size = CGSize(width: 400, height: 608)
     static let corner: CGFloat = 20
-    /// Where the picture of the cube begins, and how high it is.
-    static let cube = CGRect(x: 0, y: 96, width: 400, height: 410)
 }
 
 /// Colours that lie upon the ground of the panel, which is that of the main window.
@@ -34,13 +31,18 @@ struct ProgramIcon: View {
     var size: CGFloat = 26
     var body: some View {
         let source = program.picture
-        if source.bundles.isEmpty, source.ids.isEmpty { plain(source.symbol) } else { AppPicture(source: source, size: size) { plain(source.symbol) } }
+        let plate = ProgramPlate(symbol: source.symbol, isSystem: program.isSystem, size: size)
+        if source.bundles.isEmpty, source.ids.isEmpty { plate } else { AppPicture(source: source, size: size) { plate } }
     }
-    private func plain(_ symbol: String) -> some View {
+}
+/// Stands for a program without a picture of its own.
+struct ProgramPlate: View {
+    let symbol: String, isSystem: Bool, size: CGFloat
+    var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.5, weight: .medium)).foregroundStyle(.white)
             .frame(width: size * 0.84, height: size * 0.84)
-            .background(Color(hex: program.isSystem ? 0x8a94a8 : 0x3d4657), in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .background(Color(hex: isSystem ? 0x8a94a8 : 0x3d4657), in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
@@ -97,63 +99,6 @@ struct BarDeedStyle: ButtonStyle {
             .animation(.spring(duration: 0.25), value: configuration.isPressed)
             .pointed($hovering)
             .contentShape(Capsule())
-    }
-}
-
-/// Small words at the edges: back, everything, the foot.
-struct BarEdgeStyle: ButtonStyle {
-    var isMark = false
-    @State private var hovering = false
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.ui(.body, isMark ? .medium : .regular))
-            .foregroundStyle(isMark ? CubeInk.mark : hovering ? CubeInk.strong : CubeInk.soft)
-            .frame(height: 30)
-            .background(hovering || configuration.isPressed ? BarInk.cell : BarInk(light: .clear, dark: .clear), in: Capsule())
-            .contentShape(Capsule())
-            .pointed($hovering)
-    }
-}
-
-/// A few words of which one is on.
-struct BarChoice<T: Hashable>: View {
-    let all: [T], on: T, id: String
-    let title: (T) -> String
-    let choose: (T) -> Void
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(all, id: \.self) { a in
-                Button { choose(a) } label: {
-                    Text(title(a)).font(.ui(.note, a == on ? .semibold : .regular)).foregroundStyle(a == on ? CubeInk.strong : CubeInk.soft).lineLimit(1).fixedSize()
-                        .padding(.horizontal, 11).frame(height: 24)
-                        .background(a == on ? BarInk.lit : BarInk(light: .clear, dark: .clear), in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .place("\(id)-\(title(a))", corner: 14) { choose(a) }
-                .accessibilityAddTraits(a == on ? .isSelected : [])
-            }
-        }
-        .padding(2)
-        .background(BarInk.track, in: Capsule())
-        .animation(.easeOut(duration: 0.15), value: on)
-    }
-}
-
-/// Every core as a small column.
-struct CoreBars: View {
-    let cores: [Double]
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 3) {
-            ForEach(cores.indices, id: \.self) { i in
-                Capsule().fill(BarInk.track)
-                    .overlay(alignment: .bottom) { Capsule().fill(BarInk.bar).frame(height: max(4, 18 * cores[i])) }
-                    .clipShape(Capsule())
-                    .frame(width: 4, height: 18)
-            }
-        }
-        .animation(.spring(duration: 0.6), value: cores)
-        .accessibilityHidden(true)
     }
 }
 

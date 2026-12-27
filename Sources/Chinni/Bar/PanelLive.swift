@@ -6,13 +6,20 @@ import SwiftUI
 /// The figures of the panel that move all the time. Kept apart from everything else, so that a new one draws only itself anew.
 @MainActor @Observable final class PanelLive {
     /// Per cent, gigabytes, megabytes a second; as they stand on the screen.
-    private(set) var load = 0.0, memory = 0.0, swap = 0.0, down = 0.0, up = 0.0, written = 0.0
+    private(set) var load = 0.0
+    private(set) var memory = 0.0
+    private(set) var swap = 0.0
+    private(set) var down = 0.0
+    private(set) var up = 0.0
+    private(set) var written = 0.0
     /// Gigabytes on this network since the Mac joined it, and today.
-    private(set) var spent = 0.0, today = 0.0
+    private(set) var spent = 0.0
+    private(set) var today = 0.0
     /// Every core, 0 to 1.
     private(set) var cores: [Double] = []
     /// Per cent of the whole processor by program, and gigabytes.
-    private(set) var loads: [Running.ID: Double] = [:], sizes: [Running.ID: Double] = [:]
+    private(set) var loads: [Running.ID: Double] = [:]
+    private(set) var sizes: [Running.ID: Double] = [:]
     /// Goes up with every reading.
     private(set) var beat = 0
     /// Whose names stand on the hills of the line, oldest first.
@@ -26,8 +33,11 @@ import SwiftUI
     }
 
     @ObservationIgnored private(set) var trace = LoadTrace(at: CACurrentMediaTime(), value: 0)
-    @ObservationIgnored private var steady: [Key: Steady] = [:], people: [Running.ID: Steady] = [:], weights: [Running.ID: Steady] = [:]
-    @ObservationIgnored private var finder = Hills(), found = Date.distantPast
+    @ObservationIgnored private var steady: [Key: Steady] = [:]
+    @ObservationIgnored private var people: [Running.ID: Steady] = [:]
+    @ObservationIgnored private var weights: [Running.ID: Steady] = [:]
+    @ObservationIgnored private var finder = Hills()
+    @ObservationIgnored private var found = Date.distantPast
     private enum Key { case load, memory, swap, down, up, spent, today, written }
 
     /// The first figures of an opening are shown as they are, and the line begins with what the recorder wrote down.

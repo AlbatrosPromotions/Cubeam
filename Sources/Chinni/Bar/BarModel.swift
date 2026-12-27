@@ -294,13 +294,15 @@ final class BarModel {
         }
         if -slowAt.timeIntervalSinceNow > 60 {
             slowAt = .now
-            Task { [weak self, monitor] in self?.slow = await monitor.slow() }
+            Task { [weak self, monitor] in self?.take(await monitor.slow()) }
             Task { [weak self] in
                 let bin = await BarControl.trashSize()
                 self?.trash = bin?.all; self?.waiting = bin?.ours ?? 0
             }
             Task { [weak self] in
-                self?.growers = await Task.detached(priority: .utility) { FillWatch.growers(DiaryWork.keeper(in: .live).load()) }.value
+                let found = await Task.detached(priority: .utility) { let d = DiaryWork.keeper(in: .live).load(); return (FillWatch.growers(d), d.owners) }.value
+                self?.growers = found.0
+                self?.count(found.1.map { ($0.key, $0.value) })
             }
         }
         if page == .network { lookOutside() }
@@ -350,6 +352,7 @@ final class BarModel {
     private func beat() {
         #if DEBUG
         if let madeUp {
+            defer { lookBack(isNew: true); speak(atOnce: true) }
             freeze = madeUp.seconds.last { $0.isFrozen }.map { Freeze(began: $0.at.addingTimeInterval(-$0.span), length: $0.span - 0.5, moment: madeUp.moment($0)) }
             return
         }
@@ -362,6 +365,13 @@ final class BarModel {
         readBook()
         // A quiet look now and then: does the internet still answer?
         if beats % 5 == 0 { lookForOutage() }
+        isMemoryShort = isWhole && recorder.series(last: 10).isSwapping(now: now)
+        recent = new.last.flatMap(recorder.moment(of:))
+        if beats % 30 == 3 { lookAtGrowth() }
+        // Whoever puts the headphones into their case wants to see it here.
+        if beats % 20 == 19 { Task { [monitor] in take(await monitor.slow()) } }
+        lookBack()
+        speak()
         beats += 1
         // It has wandered off the line.
         if let pin, now.timeIntervalSince(pin.at) > stretch.rawValue { hold(nil) }
@@ -414,7 +424,9 @@ final class BarModel {
         sort(again: false)
         if idle != found { idle = found }
         kept.formIntersection(found.map(\.id))
+        if let n = v.network.link == .wifi ? LinkKind.wifi : v.network.link == .cable ? .cable : nil { lastLink = book.now.map { LinkKind($0.network.kind) } ?? n }
         settle()
+        speak()
         // Asked about unsaved work, the person has answered there and the app is gone after all.
         if let p = refused, !isStillOpen(p) {
             refused = nil
@@ -447,6 +459,7 @@ final class BarModel {
         live.begin(seconds.suffix(330), moment: moment)
         beat()
         show(v, idle: idle, isWhole: true)
+        speak(atOnce: true)
     }
     /// Does to the made-up Mac what would be done to a real one.
     private func pretend(without ids: [Running.ID]) {
@@ -751,6 +764,126 @@ final class BarModel {
         readBook()
     }
 
+    // MARK: The sentence at the top
+
+    /// What it says now. It stays for four seconds at least, unless something urgent comes.
+    private(set) var said = PanelSay(title: tr("Mac tinç işlayapti"))
+    @ObservationIgnored private var saidAt = Date.distantPast
+    /// The Mac runs out of memory and carries it to the disk and back all the time.
+    private(set) var isMemoryShort = false
+    /// Who was at work in the last seconds.
+    @ObservationIgnored private(set) var recent: Moment?
+    /// The one who keeps the processor busy, and since when.
+    private(set) var busy: (program: Program, since: Date)?
+    /// Room is being made on the disk right here.
+    private(set) var isCleaning = false
+    @ObservationIgnored private(set) var lastLink = LinkKind.wifi
+
+    private func speak(atOnce: Bool = false) {
+        if let p = busiest { if busy?.program.id != p.id { busy = (p, .now) } } else if busy != nil { busy = nil }
+        let next = nextSay()
+        guard next != said, atOnce || next.isUrgent || -saidAt.timeIntervalSinceNow > 4 else { return }
+        if next.title != said.title { saidAt = .now }
+        said = next
+    }
+
+    // MARK: Looking at the last hour
+
+    /// The hour in columns, made anew only every few seconds.
+    private(set) var hour: Strip?
+    /// Freezes of the time that is shown.
+    private(set) var frozen: [Second] = []
+    /// The highest second of the time that is shown, and who made it.
+    private(set) var top: (share: Double, program: Program?)?
+    private func lookBack(isNew: Bool = false) {
+        guard page == .processor else { return }
+        if stretch == .hour, !isNew, beats % 5 != 0 { return }
+        let all = seconds(stretch.rawValue)
+        if stretch == .hour { hour = Strip(all, .processor, over: 3600, now: now, count: 144) }
+        frozen = all.filter(\.isFrozen)
+        top = all.max { $0.load < $1.load }.map { s in (s.load, moment(of: s)?.busiest { $0.cpu }.first) }
+    }
+    /// The second written down nearest to a time.
+    func near(_ at: Date) -> Second? {
+        #if DEBUG
+        if let madeUp { return madeUp.seconds.min { abs($0.at.timeIntervalSince(at)) < abs($1.at.timeIntervalSince(at)) } }
+        #endif
+        return recorder.series(last: max(3, now.timeIntervalSince(at) + 3)).first { $0.at >= at } ?? recorder.series(last: 3).last
+    }
+
+    // MARK: Memory that grew
+
+    /// Bytes by which each program is larger than an hour ago.
+    private(set) var grown: [Running.ID: Int64] = [:]
+    private func lookAtGrowth() {
+        #if DEBUG
+        if isPretending { return }
+        #endif
+        guard let v = vitals, let then = recorder.series(last: 3600).first, now.timeIntervalSince(then.at) > 3300, let old = recorder.moment(of: then) else { return }
+        let before = Dictionary(old.programs.map { ($0.id, $0.memory) }, uniquingKeysWith: { a, _ in a })
+        grown = Dictionary(v.programs.compactMap { p in before[p.id].flatMap { $0 > 0 ? (p.id, p.memory - $0) : nil } }, uniquingKeysWith: { a, _ in a })
+    }
+
+    // MARK: Parts of the disk
+
+    private(set) var parts: DiskParts?
+    @ObservationIgnored private var owners: [(owner: DiskOwner, size: Int64)] = []
+    private func count(_ found: [(owner: DiskOwner, size: Int64)]? = nil) {
+        if let found { owners = found }
+        guard let d = disk else { return }
+        let owners = owners, shares = junk?.shares.map { Dictionary($0.compactMap { k, v in DiskParts.Kind(rawValue: k).map { ($0, v) } }, uniquingKeysWith: +) } ?? junk.map { [.rest: $0.bytes] }
+        Task { [weak self] in
+            let home = NSHomeDirectory()
+            let new = await Task.detached { DiskParts(used: d.used, owners: owners, junk: shares) { FileManager.default.fileExists(atPath: home + $0.dropFirst() + "/.git") } }.value
+            self?.parts = new
+        }
+    }
+
+    // MARK: Devices
+
+    /// Being joined or let go.
+    private(set) var joining: Set<String> = []
+    /// Joined when the panel last looked, and gone since.
+    private(set) var cutNow: Set<String> = []
+    private func take(_ s: Slow) {
+        let was = Set(gadgets.filter(\.isConnected).map(\.id)), now = Set(s.gadgets.filter(\.isConnected).map(\.id))
+        cutNow = cutNow.union(was).subtracting(now)
+        slow = s
+    }
+    func join(_ g: Gadget) {
+        guard joining.insert(g.id).inserted else { return }
+        let on = !g.isConnected
+        Task {
+            defer { joining.remove(g.id) }
+            #if DEBUG
+            if isPretending {
+                try? await Task.sleep(for: .milliseconds(700))
+                if let i = slow?.gadgets.firstIndex(where: { $0.id == g.id }) { slow!.gadgets[i].isConnected = on }
+                return
+            }
+            #endif
+            switch await GadgetLink.set(g.id, on: on) {
+            case .done: break
+            case .forbidden: say(tr("Bluetooth uçun ruxsat yöq"), tr("Tizim sozlamalarida Maxfiylik bölimidan yoqiş kerak"), .trouble)
+            case .failed: say(on ? tr("\(BarText.short(g)) ulanmadi") : tr("\(BarText.short(g)) uzilmadi"), on ? tr("Qurilma yoqilgan va yaqin bölişi kerak") : "", .trouble)
+            }
+            take(await monitor.slow())
+        }
+    }
+
+    // MARK: How much a phone may give
+
+    private var caps: [String: Int] = (UserDefaults.standard.dictionary(forKey: "net.caps") as? [String: Int]) ?? [:]
+    /// Gigabytes a month, 0 when there is no limit.
+    func cap(of id: KnownNetwork.ID) -> Int { caps[String(id)] ?? 0 }
+    func setCap(_ n: Int, of id: KnownNetwork.ID) {
+        caps[String(id)] = min(100, max(0, n))
+        #if DEBUG
+        if isPretending { return }
+        #endif
+        UserDefaults.standard.set(caps, forKey: "net.caps")
+    }
+
     @ObservationIgnored private var isChecking = false
     private func lookForOutage() {
         #if DEBUG
@@ -787,7 +920,7 @@ final class BarModel {
             #if DEBUG
             if isPretending { return }
             #endif
-            slow = await monitor.slow()
+            take(await monitor.slow())
         }
     }
     /// All the volumes of the disk, and then the disk itself.
@@ -851,6 +984,8 @@ final class BarModel {
         }
     }
 
+    /// When the internet is gone anyway there is nothing to ask.
+    func rejoinNow() { Task { await rejoin() } }
     /// One press must not cut a call or a download without a word.
     func askRejoin() {
         guard !isJoining else { return }

@@ -183,7 +183,7 @@ final class LineView: NSView {
         guard asked.insert(s).inserted else { return nil }
         Task {
             if let i = await AppPictures.image(s, points: 18) { all[s] = i; return }
-            let plate = ImageRenderer(content: ProgramIcon(program: p, size: 18, isPlain: true))
+            let plate = ImageRenderer(content: ProgramPlate(symbol: s.symbol, isSystem: p.isSystem, size: 18))
             plate.scale = 2
             all[s] = plate.cgImage
         }

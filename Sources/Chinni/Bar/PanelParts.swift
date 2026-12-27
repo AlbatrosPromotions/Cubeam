@@ -247,7 +247,7 @@ struct RowQuestion: View {
     }
 }
 /// A fact without a picture: name, figure, and something at its end.
-struct FactRow<End: View>: View {
+struct PanelFact<End: View>: View {
     let name: String, value: String
     var number = 0.0, height: CGFloat = 34, isLow = false
     @ViewBuilder var end: () -> End
@@ -261,6 +261,6 @@ struct FactRow<End: View>: View {
         .line(height)
     }
 }
-extension FactRow where End == EmptyView {
+extension PanelFact where End == EmptyView {
     init(name: String, value: String, number: Double = 0, height: CGFloat = 34, isLow: Bool = false) { self.init(name: name, value: value, number: number, height: height, isLow: isLow) { EmptyView() } }
 }

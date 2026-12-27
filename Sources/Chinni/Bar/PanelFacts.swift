@@ -52,7 +52,7 @@ extension BarModel {
         return said
     }
     /// The one who has a good part of the processor. Whoever has been named stays named until much less is left.
-    private var busiest: Program? {
+    var busiest: Program? {
         guard let top = live.loads.max(by: { ($0.value, $0.key.pid) < ($1.value, $1.key.pid) }), let p = vitals?.programs.first(where: { $0.id == top.key }) else { return nil }
         if let old = vitals?.programs.first(where: { said.title == tr("\(BarText.name($0)) Macʼni band qilyapti") }), live.loads[old.id] ?? 0 >= 18, top.value < 27 || old.id == top.key { return old }
         return top.value >= 27 ? p : nil
@@ -105,7 +105,38 @@ extension BarModel {
         return order.prefix(5).compactMap { id in closing.contains(id) ? nil : all.first { $0.id == id } }
     }
 
+    /// The line under a program: what it has just done, or how long it has been there.
+    func story(_ p: Program) -> String {
+        if let t = taker, t.program.id == p.id, t.at.timeIntervalSinceNow > -120, t.bytes >= 1_000_000_000 { return tr("Hozirgina \(Format.memory(t.bytes)) oldi") }
+        if let g = grown[p.id], g >= 500_000_000 { return tr("Bir soatda \(Format.memory(g)) oşdi") }
+        let days = Int((Date.now.timeIntervalSince1970 - Double(p.id.start)) / 86_400)
+        return days >= 3 ? tr("\(days) kundan beri oçiq") : ""
+    }
+
+    // MARK: The past
+
+    /// The words over the line of the processor.
+    var who: String {
+        if let s = pin ?? peek {
+            let when = -s.at.timeIntervalSinceNow < 2 ? tr("Hozir") : -s.at.timeIntervalSinceNow < 300 ? BarText.ago(s.at) : BarText.time(s.at)
+            let by = s.isFrozen ? past?.culprit ?? past?.busiest { $0.cpu }.first : past?.busiest { $0.cpu }.first
+            if s.isFrozen { return [tr("\(BarText.time(s.at)) da \(max(1, Int(s.span.rounded()))) soniya qotgan"), by.map(BarText.name)].compactMap(\.self).joined(separator: ": ") }
+            return "\(when): " + [by.map { "\(BarText.name($0)) \(BarText.percent($0.cpu / Measure.cores))" }, tr("jami \(BarText.percent(s.load))")].compactMap(\.self).joined(separator: ", ")
+        }
+        if stretch == .minutes, let b = busy, case let n = Int(-b.since.timeIntervalSinceNow), n >= 5 {
+            return n < 60 ? tr("\(BarText.name(b.program)) \(n) soniyadan beri band") : tr("\(BarText.name(b.program)) \(BarText.span(Double(n)))dan beri band")
+        }
+        guard let top else { return "" }
+        return [tr("Eng yuqorisi \(BarText.percent(top.share))"), top.program.map(BarText.name)].compactMap(\.self).joined(separator: ", ")
+    }
+
     // MARK: Devices
+
+    /// Everything that can be joined or has a charge, those that are here first.
+    var gear: [Gadget] {
+        let all = gadgets.filter { $0.kind != .disk && ($0.isConnected ? $0.charge != nil || $0.canJoin : true) }.sorted { ($0.isConnected ? 0 : 1, Self.rank($0)) < ($1.isConnected ? 0 : 1, Self.rank($1)) }
+        return all.filter(\.isConnected) + all.filter { !$0.isConnected }.prefix(3)
+    }
 
     /// The Mac first, then what is joined to it. Three stand side by side.
     var charges: [PanelCharge] {
@@ -166,6 +197,14 @@ extension BarModel {
     }
 }
 
+extension Gadget {
+    /// It has an address that Bluetooth can call.
+    var canJoin: Bool { [.headphones, .mouse, .keyboard, .trackpad].contains(kind) && id.split(whereSeparator: { ":-".contains($0) }).count == 6 }
+}
+extension KnownNetwork {
+    /// A Wi-Fi nobody has given a name yet.
+    var isNew: Bool { kind == .wifi && name == nil && device == nil }
+}
 extension LinkKind {
     init(_ k: KnownNetwork.Kind) { self = switch k { case .cable: .cable; case .wifi: .wifi; case .iPhone: .iPhone; case .hotspot: .hotspot } }
 }
@@ -276,10 +315,79 @@ extension BarText {
     }
     static func monthName(_ month: Int) -> String {
         var c = DateComponents(); c.year = 2026; c.month = month; c.day = 1
-        return (Calendar.current.date(from: c) ?? .now).formatted(.dateTime.month(.wide).locale(Format.locale)).standalone.capitalizedFirst
+        if Language.current == .uz { return ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"][month - 1] }
+        return Self.word(Calendar.current.date(from: c) ?? .now, "LLLL")
+    }
+    /// A word of the calendar in the language of the app, with a capital letter.
+    private static func word(_ d: Date, _ format: String) -> String {
+        let f = DateFormatter()
+        f.locale = Format.locale; f.dateFormat = format
+        let w = f.string(from: d)
+        return w.prefix(1).uppercased() + w.dropFirst()
+    }
+    static var weekdays: [String] { [tr("Du"), tr("Se"), tr("Ço"), tr("Pa"), tr("Ju"), tr("Şa"), tr("Ya")] }
+    private static func date(ofDay d: Int) -> Date { Calendar.current.date(byAdding: .day, value: d, to: Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 0))) ?? .now }
+    static func weekday(_ day: Int) -> String {
+        let d = date(ofDay: day)
+        if Language.current == .uz { return ["Yakşanba", "Duşanba", "Seşanba", "Çorşanba", "Payşanba", "Juma", "Şanba"][Calendar.current.component(.weekday, from: d) - 1] }
+        return word(d, "EEEE")
+    }
+    static func month(ofDay d: Int) -> Int { NetCalendar.month(of: date(ofDay: d)) }
+    static func month(_ m: Int) -> String { "\(monthName(m % 12 + 1)) \(m / 12)" }
+    /// "14-dekabr".
+    static func date(_ day: Int) -> String {
+        let d = date(ofDay: day)
+        if Language.current == .uz { let c = Calendar.current.dateComponents([.day, .month], from: d); return "\(c.day ?? 1)-\(monthName(c.month ?? 1).lowercased())" }
+        return d.formatted(.dateTime.day().month(.wide).locale(Format.locale))
+    }
+    /// What is chosen in the calendar, or since when anything is known of it.
+    static func chosen(_ c: NetCalendar, began: Int?) -> String? {
+        if c.view == .months { return c.chosen.map { monthName($0 % 12 + 1) } }
+        if let r = c.days {
+            if r.count == 1 { return date(r.lowerBound) }
+            if Language.current == .uz { return "\(r.lowerBound - NetCalendar.days(ofMonth: c.month).lowerBound + 1)–" + date(r.upperBound) }
+            return date(r.lowerBound) + " – " + date(r.upperBound)
+        }
+        guard let began, c.span.contains(began), began > c.span.lowerBound else { return nil }
+        return tr("\(date(began))dan beri")
+    }
+
+    // MARK: Pages
+
+    static func name(_ k: DiskParts.Kind) -> String {
+        switch k { case .junk: tr("Ortiqça"); case .projects: tr("Loyihalar"); case .apps: tr("Ilovalar"); case .media: tr("Rasm va video"); case .rest: tr("Boşqalar") }
+    }
+    static func filling(_ f: DiskHistory.Forecast) -> String? { if case .fills(let days, _) = f { inDays(days) } else { nil } }
+    static func since(cut d: Date) -> String { -d.timeIntervalSinceNow < 60 ? tr("Hozirgina uzildi") : tr("\(long(-d.timeIntervalSinceNow)) oldin uzildi") }
+    /// How long the battery will do, or how it is filled.
+    static func lasting(_ b: BatteryState) -> String {
+        if b.isUnderfed, let out = b.watts { return b.adapterWatts.map { tr("\(watts(Double($0))) kelyapti, \(watts(Double($0) - out)) ketyapti") } ?? tr("Zaryadlagiç kuçsiz") }
+        if b.isCharging {
+            let power = b.watts.map { watts($0.rounded()) }, time = b.minutes.map { tr("\(clock($0))da töladi") }
+            return [power, time].compactMap(\.self).joined(separator: ", ")
+        }
+        if b.isPluggedIn { return b.isFull || b.charge >= 100 ? tr("Töla, tokda") : tr("Tokka ulangan") }
+        return b.minutes.map { tr("\(clock($0))ga yetadi") } ?? ""
     }
 }
-private extension String {
-    /// Russian months stand in the genitive beside a day and in the nominative alone; `.month(.wide)` alone already gives the latter.
-    var standalone: String { self }
+
+extension Matter {
+    /// The part of the Mac it is about.
+    var page: BarModel.Page? {
+        switch self {
+        case .busy: .processor
+        case .froze(let f): Measure(f.moment).page
+        case .idle: .memory
+        case .low: .battery
+        case .fine: nil
+        case .ill(let d):
+            switch d.cause {
+            case .fine: nil
+            case .memory: .memory
+            case .disk, .filling: .disk
+            case .heat, .processor, .housekeeping: .processor
+            case .lowPower: .battery
+            }
+        }
+    }
 }

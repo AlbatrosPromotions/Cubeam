@@ -152,11 +152,8 @@ struct CubeKit: @unchecked Sendable {
     let inside = InsideBody()
     /// The days of the disk, once the cube has given way to them.
     let days = DaysBody()
-    /// Set in the panel of the menu bar, and then nothing else is drawn.
-    let panel: BarBody?
     /// What stands open now.
-    private var opening: CubeOpening? { panel.map(\.opening) ?? inside.opening }
-    private var isMini: Bool { panel != nil }
+    private var opening: CubeOpening? { inside.opening }
     var isDark = false { didSet { if isDark != oldValue { wear() } } }
 
     private let kit: CubeKit
@@ -172,9 +169,8 @@ struct CubeKit: @unchecked Sendable {
     private var stood: [SIMD4<Float>] = []
     private var scene = Scene(), sunView = matrix_identity_float4x4, sunSide = (x: SIMD3<Float>(), y: SIMD3<Float>())
 
-    init?(kit: CubeKit?, panel: BarBody? = nil) {
+    init?(kit: CubeKit?) {
         guard let kit else { return nil }
-        self.panel = panel
         let device = kit.device, m = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth16Unorm, width: 1024, height: 1024, mipmapped: false)
         m.usage = [.renderTarget, .shaderRead]
         m.storageMode = .private
@@ -269,7 +265,6 @@ struct CubeKit: @unchecked Sendable {
 
     /// The part of the window that holds the cube, in pixels.
     private func stage(_ w: Int, _ h: Int) -> (x: Int, y: Int, w: Int, h: Int) {
-        guard !isMini else { return (0, 0, w, h) }
         let sw = min(w, Int(Double(h) * 0.757)) & ~1, sh = min(h, Int(Double(h) * 0.92)) & ~1
         return ((w - sw) / 2, (h - sh) / 2, sw, sh)
     }
@@ -293,21 +288,21 @@ struct CubeKit: @unchecked Sendable {
         }
         if page?.width != max(1, w / 2) || page?.height != max(1, h / 2) {
             page = texture(.rgb10a2Unorm, w / 2, h / 2)
-            glow = (1...(isMini ? 5 : 7)).compactMap { texture(CubeKit.hdr, w >> $0, h >> $0) }
+            glow = (1...7).compactMap { texture(CubeKit.hdr, w >> $0, h >> $0) }
             stood = []
         }
     }
 
     /// `drawable` is shown as soon as the picture is ready; `isResizing` ties it to the edge of the window that is being pulled.
     func draw(to target: MTLTexture, size: CGSize, drawable: CAMetalDrawable? = nil, isResizing: Bool = false, waits: Bool = false) {
-        let w = target.width, h = target.height, camera = isMini ? CubeCamera(size: size, isMini: true) : body.camera(size), scale = Double(w) / max(1, size.width)
+        let w = target.width, h = target.height, camera = body.camera(size), scale = Double(w) / max(1, size.width)
         let row = days.shown.map { DaysFrame($0, size: size) }
         var stage = stage(w, h)
         if let row {
             // Room above for whatever is lifted, and below for what hangs.
             let top = Int((row.room.lowerBound - 40) * scale) & ~1
             stage = (0, top, w, min(h - top, Int((row.room.upperBound - row.room.lowerBound + 72) * scale)) & ~1)
-        } else if !isMini { follow(&stage, camera, scale) }
+        } else { follow(&stage, camera, scale) }
         fit(w, h, stage)
         scene.view = row == nil ? camera.view : DaysBody.view(size)
         scene.eye = SIMD4(row == nil ? camera.eye : DaysBody.eye, 1)
@@ -324,9 +319,9 @@ struct CubeKit: @unchecked Sendable {
             scene.sunView = sunView * m
         }
         scene.stage = [Float(stage.x), Float(stage.y), Float(stage.w), Float(stage.h)]
-        scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, isMini ? 0 : CubeCamera.right * body.aside / 2]
-        scene.deep.w = 1 + 0.024 * (panel?.breath ?? body.breath)
-        scene.paint.w = panel?.level ?? body.full
+        scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, CubeCamera.right * body.aside / 2]
+        scene.deep.w = 1 + 0.024 * body.breath
+        scene.paint.w = body.full
         let things = row.map(row(_:)) ?? things()
         guard let b = queue.makeCommandBuffer(), let resolve, let color, let depth, let page, let first = glow.first else { return }
 
@@ -436,17 +431,17 @@ struct CubeKit: @unchecked Sendable {
                     fill(e)
                 }
             }
-            if !isMini { step(kit.room, resolve, page) }
+            step(kit.room, resolve, page)
         }
         pass(target) { e in
             e.setFragmentTexture(resolve, index: 0)
             e.setFragmentTexture(first, index: 1)
             e.setFragmentTexture(page, index: 2)
-            if !isMini { e.setRenderPipelineState(kit.around); fill(e) }
+            e.setRenderPipelineState(kit.around); fill(e)
             let left = max(0, stage.x), top = max(0, stage.y), right = min(w, stage.x + stage.w), bottom = min(h, stage.y + stage.h)
             guard right > left, bottom > top else { return }
             e.setScissorRect(MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top))
-            e.setRenderPipelineState(isMini ? kit.loose : kit.last)
+            e.setRenderPipelineState(kit.last)
             fill(e)
         }
         if let drawable, !isResizing { b.present(drawable) }
@@ -463,7 +458,7 @@ struct CubeKit: @unchecked Sendable {
         }
         if let o = opening {
             let f = o.place
-            var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), panel?.level ?? 0]]
+            var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), 0]]
             for s in o.stands {
                 all.append(SIMD4(s.top.at, s.scale))
                 all.append(SIMD4(s.top.half, s.act + s.heat))
@@ -484,7 +479,7 @@ struct CubeKit: @unchecked Sendable {
     private func things() -> (boxes: [Box], clear: [Box], lamps: [Lamp], near: [Near]) {
         var boxes: [Box] = [], clear: [Box] = [], lamps: [Lamp] = [], near: [Near] = []
         boxes.reserveCapacity(40)
-        let away = panel == nil ? max(inside.away, body.gone) : 1
+        let away = max(inside.away, body.gone)
         if away < 0.999 { pieces(&boxes, &clear, &lamps, &near) }
         if let opening {
             let own = (boxes.count, clear.count, near.count)

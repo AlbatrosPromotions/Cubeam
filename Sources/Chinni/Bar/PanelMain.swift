@@ -86,12 +86,12 @@ struct PanelHead: View {
             .animation(.default, value: s.title)
             .place("say", corner: 8, run: s.page.map { p in { model.go(p) } })
             .accessibilityAddTraits(.updatesFrequently)
-            Button { BarControl.openMain("home") } label: {
+            Button { BarControl.openMain("") } label: {
                 Image(nsImage: Self.own).resizable().interpolation(.high).frame(width: 36, height: 36)
                     .scaleEffect(hovering && !isCalm ? 1.05 : 1).animation(.easeOut(duration: 0.16), value: hovering).contentShape(Rectangle())
             }
             .buttonStyle(.plain).pointed($hovering).hint(tr("Cubeamʼni oçiş"))
-            .place("own", corner: 10, gap: 2) { BarControl.openMain("home") }
+            .place("own", corner: 10, gap: 2) { BarControl.openMain("") }
         }
         .padding(.leading, 26).padding(.trailing, 12)
     }
@@ -288,13 +288,13 @@ struct ChargeBlock: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 9) {
                             DeviceSign(names: c.signs, box: 22).foregroundStyle(c.isLow ? Ink.lowText : .soft)
-                            Text("\(c.charge)%").font(.panelFigure(20)).tracking(-0.2).paint(c.isLow ? .lowText : .text).contentTransition(.numericText(value: Double(c.charge))).animation(.easeOut(duration: 0.28), value: c.charge)
+                            if let n = c.charge { Figure("\(n)%", Double(n)).font(.panelFigure(20)).tracking(-0.2).paint(c.isLow ? .lowText : .text) } else { Text(tr("Uzilgan")).font(.panelText).paint(.soft) }
                         }
                         .frame(height: 30)
-                        Gauge(share: Double(c.charge) / 100, isLow: c.isLow && c.id != "mac")
+                        Gauge(share: Double(c.charge ?? 0) / 100, isLow: c.isLow)
                     }
                     .frame(width: 304 / 3, alignment: .leading)
-                    .accessibilityElement(children: .ignore).accessibilityLabel("\(c.name), \(c.charge)%")
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(c.name), \(c.charge.map { "\($0)%" } ?? tr("Uzilgan"))")
                 }
             }
             .at(14, 16)
