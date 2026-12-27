@@ -15,14 +15,14 @@ enum MapText {
         guard let newest = all.first else { return "" }
         return all.count == 1 ? tr("\(1) ta, \(Format.moment(newest.made))") : tr("\(all.count) ta, eng yangisi \(Format.moment(newest.made))")
     }
-    static func finder(_ counted: Int64, more: Int64) -> String { tr("Finder \(Format.size(counted)) deydi, \(Format.size(more)) ini macOS hali böşatmagan") }
-    static func small(_ count: Int) -> String { tr("\(count.formatted(.number.locale(Format.locale))) ta mayda narsa") }
+    static func finder(_ counted: Int64, more: Int64) -> String { tr("Finderʼda \(Format.size(counted)) körsatiladi, uning \(Format.size(more)) qismi hali böşatilmagan") }
+    static func small(_ count: Int) -> String { tr("\(count.formatted(.number.locale(Format.locale))) ta kiçik fayl") }
     static var stale: String { tr("Tozalaşdan oldingi holat") }
     static var reveal: String { tr("Finderʼda körsatiş") }
-    static var systemHelp: String { tr("macOS, uning vaqtinçalik fayllari va oçib bölmaydigan papkalar") }
-    static var sharedHelp: String { tr("Bir neça nusxa birga işlatadigan joy. Barça nusxalari öçirilsagina böşaydi") }
-    static var closed: String { tr("Töliq disk ruxsati berilsa, yana köproq papka körinadi.") }
-    static func cleanIn(_ section: String) -> String { tr("Bu yerni “\(section)” bölimida bexatar tozalaş mumkin") }
+    static var systemHelp: String { tr("macOS, uning xizmat fayllari va himoyalangan papkalar") }
+    static var sharedHelp: String { tr("Bir neça nusxa uçun umumiy joy. Barça nusxalar öçirilganda böşaydi") }
+    static var closed: String { tr("Barça papkalarni köriş uçun töliq disk ruxsati kerak") }
+    static func cleanIn(_ section: String) -> String { tr("“\(section)” bölimida tozalanadi") }
     static func share(_ part: Double) -> String {
         part < 0.01 ? "<1%" : "\(Int((part * 100).rounded()))%"
     }

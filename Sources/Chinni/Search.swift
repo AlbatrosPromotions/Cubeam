@@ -250,7 +250,7 @@ private struct SearchField: View {
             HStack(spacing: 10) {
                 TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), selection: $chosen, prompt: .noPrompt)
                     .textFieldStyle(.plain)
-                    .hint(tr("Nimani qidiramiz?"), isShown: search.text.isEmpty)
+                    .hint(tr("Nimani izlaş kerak"), isShown: search.text.isEmpty)
                     .display(fitting: size)
                     .focused(focused)
                     .tint(CubeInk.mark)
@@ -268,7 +268,7 @@ private struct SearchField: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.soft)
-                    .accessibilityLabel(tr("Tozalab qayta yoziş"))
+                    .accessibilityLabel(tr("Qayta yoziş"))
                 }
             }
             Underline(isOn: focused.wrappedValue)
@@ -284,14 +284,14 @@ private struct SearchHints: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas."))
+            Text(tr("Fayl nomi, turi, hajmi yoki sanasini yozing"))
                 .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 18)
             ForEach(Self.examples.filter { app.showsDeveloper || $0 != Self.forDevelopers }, id: \.self) { example in
                 SearchExample(text: example.text) { app.ask(example.text); focus() }
             }
-            Text(tr("Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi."))
+            Text(tr("Qidiruv faqat şu Macʼda bajariladi"))
                 .font(.ui(.note)).foregroundStyle(.soft)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 20)
@@ -381,7 +381,7 @@ private struct PartChips: View {
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .help(app.search.ignored.contains(part.id) ? tr("Bunday nom yöq, usiz qidirildi") : tr("Olib taşlaş"))
+                    .help(app.search.ignored.contains(part.id) ? tr("Bunday nom aniqlanmadi, usiz qidirildi") : tr("Olib taşlaş"))
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
@@ -428,18 +428,17 @@ private struct NothingFound: View {
         VStack(spacing: 8) {
             if app.isReading || !app.search.isSettled {
                 Text(tr("Qidirilmoqda")).display(.large)
-                Text(tr("Topilgani şu yerda körinadi.")).font(.ui(.body)).foregroundStyle(.soft)
             } else if !app.search.ways.isEmpty || !app.search.nearest.isEmpty {
-                Text(tr("Bunday narsa topilmadi")).display(.large)
+                Text(tr("Natija topilmadi")).display(.large)
                 NearMisses()
             } else if unread {
                 Text(tr("Keraksiz fayllarni izlaş")).display(.large)
                 Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(CubeButtonStyle()).padding(.top, 16)
             } else {
-                Text(tr("Bunday narsa topilmadi")).display(.large)
-                Text(tr("Nomi, turi, hajmi va vaqti böyiça qidiradi"))
+                Text(tr("Natija topilmadi")).display(.large)
+                Text(tr("Nomi, turi, hajmi yoki sanasi böyiça qidiriş mumkin"))
                     .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center).frame(maxWidth: 360)
-                Text(tr("Mana bunday yozib köring:")).font(.ui(.body, .medium)).padding(.top, 16)
+                Text(tr("Namunalar:")).font(.ui(.body, .medium)).padding(.top, 16)
                 ForEach(["eng katta 10 ta fayl", "1 GB dan katta eski videolar", "nimani öçirsam böladi"] as [Phrase], id: \.self) { e in
                     SearchExample(text: e.text) { app.ask(e.text); app.search.focus += 1 }
                 }
@@ -460,10 +459,10 @@ private struct NearMisses: View {
         let search = app.search
         VStack(spacing: 10) {
             ForEach(search.ways) { way in
-                row(tr("\(way.part.label) şarti bölmasa, \(way.count) ta topiladi"), tr("Şartni oliş")) { app.ask(search.text(without: way.part)) }
+                row(tr("“\(way.part.label)” şartisiz \(way.count) ta natija"), tr("Şartni oliş")) { app.ask(search.text(without: way.part)) }
             }
             if search.ways.isEmpty {
-                Text(tr("Şunga öxşaşlari bor:")).font(.ui(.body)).foregroundStyle(.soft)
+                Text(tr("Öxşaş natijalar:")).font(.ui(.body)).foregroundStyle(.soft)
                 ForEach(search.nearest, id: \.self) { name in
                     Button(name) { app.ask(name) }.buttonStyle(.words).font(.ui(.body, .medium)).lineLimit(1)
                 }

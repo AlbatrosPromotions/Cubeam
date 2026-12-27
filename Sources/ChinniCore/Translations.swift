@@ -59,25 +59,25 @@ Disk xaritasi
 Карта диска
 Disk map
 
-Nimani qidiramiz?
-Что ищем?
-What shall we find?
+Nimani izlaş kerak
+Что найти
+What to find
 
-Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.
-Напишите обычными словами: что искать, какого размера, как давно не нужно.
-Write it in plain words: what, how big, how long since you needed it.
+Fayl nomi, turi, hajmi yoki sanasini yozing
+Укажите имя, тип, размер или дату файла
+Enter the name, kind, size or date of a file
 
-Bu Macʼda git örnatilmagan, şuning uçun loyiha nusxalari (worktree) tekşirilmadi.
-На этом Mac не установлен git, поэтому копии проектов (worktree) не проверялись.
-Git is not installed on this Mac, so project copies (worktrees) were not checked.
+Git örnatilmagan. Loyiha nusxalari tekşirilmadi
+Git не установлен. Копии проектов не проверены
+Git is not installed. Project copies were not scanned
 
-%@ tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Cubeamʼga töliq disk ruxsatini bering.
-Не удалось удалить из Корзины: %1. Очистите Корзину в Finder или дайте Cubeam полный доступ к диску.
-Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or give Cubeam full disk access.
+%@ tasi Savatdan öçirilmadi. Töliq disk ruxsati kerak
+Не удалено из Корзины: %1. Нужен полный доступ к диску
+%1 could not be deleted from the Trash. Full disk access is needed
 
-%@ tasini Savatdan öçirib bölmadi. Birozdan keyin qayta urinib köring yoki Savatni Finderʼda böşating.
-Не удалось удалить из Корзины: %1. Попробуйте ещё раз чуть позже или очистите Корзину в Finder.
-Could not erase %1 {1:item|items} from the Trash. Try again in a moment, or empty the Trash in Finder.
+%@ tasi Savatdan öçirilmadi. Keyinroq qayta urinib köring
+Не удалено из Корзины: %1. Попробуйте позже
+%1 could not be deleted from the Trash. Try again later
 
 Keraksiz loyiha nusxalari haqida xabar
 Уведомления о лишних копиях проектов
@@ -203,9 +203,9 @@ Til
 Язык
 Language
 
-Tozalab qayta yoziş
-Очистить и написать заново
-Clear and write again
+Qayta yoziş
+Написать заново
+Write again
 
 1 GB dan katta eski videolar
 старые видео больше 1 ГБ
@@ -223,9 +223,9 @@ yarim yildan beri işlatilmagan ilovalar
 приложения, не открытые полгода
 apps not used for half a year
 
-Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi.
-Ваш запрос и имена файлов не покидают этот Mac.
-What you write and your file names never leave this Mac.
+Qidiruv faqat şu Macʼda bajariladi
+Поиск выполняется только на этом Mac
+The search runs on this Mac only
 
 Ilova qoldiqlari
 Остатки приложений
@@ -240,7 +240,7 @@ Remove
 %1 found, %2
 
 Mac tekşirilmoqda
-Проверяем Mac
+Проверка Mac
 Scanning your Mac
 
 Töxtatiş
@@ -256,39 +256,35 @@ Tekşiriş
 Scan
 
 Qidirilmoqda
-Ищем
+Поиск
 Searching
 
-Topilgani şu yerda körinadi.
-Найденное появится здесь.
-What is found will appear here.
-
-Bunday narsa topilmadi
-Ничего не нашлось
-Nothing found
+Natija topilmadi
+Ничего не найдено
+No results
 
 nimani öçirsam böladi
 что можно удалить
 what can I delete
 
-Bunday nom yöq, usiz qidirildi
-Такого имени нет, ищем без него
-No such name, searched without it
+Bunday nom aniqlanmadi, usiz qidirildi
+Такое имя не найдено, поиск выполнен без него
+No such name was found, searched without it
 
-%@ şarti bölmasa, %@ ta topiladi
-Без условия «%1» найдётся %2
-Without “%1”, %2 would be found
+“%@” şartisiz %@ ta natija
+Без условия «%1» результатов: %2
+%2 {2:result|results} without “%1”
 
 Şartni oliş
 Убрать условие
 Remove it
 
-Şunga öxşaşlari bor:
-Есть похожие:
-Something similar:
+Öxşaş natijalar:
+Похожие результаты:
+Similar results:
 
 Boşlanmoqda
-Начинаем
+Запуск
 Starting
 
 Tozalanmoqda
@@ -307,76 +303,68 @@ Done
 Не удалено: %1
 %1 not deleted
 
-Yangilab bölmadi. Hozirgi versiya joyida turibdi.
-Обновить не удалось. Текущая версия осталась на месте.
-The update did not work. Your current version is still in place.
+Yangi versiya örnatilmadi. Keyinroq qayta urinib köring
+Новая версия не установлена. Повторите попытку позже
+The new version was not installed. Please try again later
 
-Cubeam özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.
-Отсюда Cubeam не может обновиться. Переместите его в папку «Программы» и откройте снова.
-Cubeam cannot update from where it is. Move it to the Applications folder and open it again.
+Yangilaş uçun Cubeamʼni Applications papkasiga köçiriş kerak
+Для обновления Cubeam нужно переместить в папку «Программы»
+To update, Cubeam must be moved to the Applications folder
 
 Yangi versiyani yuklab bölmadi. Keyinroq qayta urinib köring
 Не удалось загрузить новую версию. Повторите попытку позже
 The new version could not be downloaded. Please try again later
 
-Yuklangan faylning imzosi tasdiqlanmadi, şuning uçun u örnatilmadi. Hozirgi versiya joyida turibdi.
-Подпись загруженного файла не подтвердилась, поэтому он не установлен. Текущая версия осталась на месте.
-The signature of the download could not be confirmed, so it was not installed. Your current version is still in place.
+Yuklangan fayl imzosi tasdiqlanmadi. Yangi versiya örnatilmadi
+Подпись загруженного файла не подтверждена. Новая версия не установлена
+The signature of the download was not confirmed. The new version was not installed
 
-Cubeam %@ çiqdi
-Вышел Cubeam %1
-Cubeam %1 is out
-
-Nima yangiligini körib, xohlasangiz yangilang
-Посмотрите, что нового, и обновите, если хотите
-See what is new and update if you like
+Yangi versiya mavjud
+Доступна новая версия
+A new version is available
 
 Yangi versiya qidirilmoqda
-Ищем новую версию
+Поиск новой версии
 Looking for an update
 
-Sizda eng yangi versiya
-У вас последняя версия
-You are up to date
+Eng yangi versiya örnatilgan
+Установлена последняя версия
+The latest version is installed
 
 Yuklanmoqda
-Загружаем
+Загрузка
 Downloading
 
 Örnatilmoqda
-Устанавливаем
+Установка
 Installing
 
 Fayl tekşirilmoqda
-Проверяем файл
+Проверка файла
 Checking the file
 
 Tozalaş tugaşi kutilmoqda
-Ждём окончания очистки
+Ожидание окончания очистки
 Waiting for the clean-up
 
 Yuklanadigan hajm: %@.
 Размер загрузки: %1.
 Download size: %1.
 
-Fayl butunligi va imzosi tekşirilib, oçilmoqda.
-Проверяем целостность и подпись файла и распаковываем его.
-Checking the file and its signature, then unpacking it.
+Yangi versiya tozalaşdan keyin avtomatik örnatiladi
+Новая версия установится автоматически после очистки
+The new version installs automatically after the clean-up
 
-Tozalaş tugaşi bilan yangi versiya özi örnatiladi.
-Новая версия установится сама, как только закончится очистка.
-The new version installs itself as soon as the clean-up is done.
-
-Yuklab bölindi
+Yuklab olindi
 Загружено
 Downloaded
 
 Internetdan javob kutilmoqda
-Ждём ответа из интернета
+Ожидание ответа из интернета
 Waiting for the internet
 
 Ulanmoqda
-Подключаемся
+Подключение
 Connecting
 
 %@ soniya qoldi
@@ -399,40 +387,32 @@ Faylni tekşiriş
 Проверка
 Check
 
-Yangilanmadi
-Не обновилось
-Not updated
+Yangilaş bajarilmadi
+Обновление не выполнено
+The update failed
 
-Bir neça soniya
-Пара секунд
-A few seconds
+Hozirgi versiya %@.
+Текущая версия %1.
+Current version %1.
 
-Sizda %@. Yangilaş ixtiyoriy.
-У вас %1. Обновлять необязательно.
-You have %1. Updating is up to you.
-
-Ilova özi yopilib, yangi versiyada qayta oçiladi.
-Приложение само закроется и откроется в новой версии.
-The app will close and open again in the new version.
+Dastur avtomatik qayta işga tuşadi
+Программа перезапустится автоматически
+The app restarts automatically
 
 Bu versiyani ötkazib yuboriş
 Пропустить эту версию
 Skip this version
 
-Keyingisi çiqqunça taklif qilinmaydi
-Не предложим, пока не выйдет следующая
-Not offered again until the next one
+Tanlangan papka: %@
+Выбранная папка: %1
+Selected folder: %1
 
-Siz körgan papka: %@
-Папка, откуда вы пришли: %1
-The folder you came from: %1
-
-“%@” içida bu yerda tozalanadigan narsa yöq
-В «%1» здесь нечего очищать
-Nothing to clean in “%1” here
+“%@” içida keraksiz fayllar aniqlanmadi
+В «%1» лишних файлов не обнаружено
+No junk files found in “%1”
 
 Yakunlanmoqda
-Завершаем
+Завершение
 Finishing
 
 Keyinroq
@@ -475,33 +455,33 @@ macOS sozlamalarida Cubeamʼga fonda işlaş taqiqlangan.
 В настройках macOS для Cubeam запрещена работа в фоне.
 macOS settings do not allow Cubeam to run in the background.
 
-Cubeamʼni Applicationsʼga köçiring
-Перенесите Cubeam в «Программы»
-Move Cubeam to Applications
+Cubeamʼni Applications papkasiga köçiriş kerak
+Cubeam нужно перенести в «Программы»
+Cubeam must be moved to Applications
 
-Hozir u örnatiş oynasining özidan oçildi. Bu yerda ekran tepasidagi belgisi çiqmaydi va yangilana olmaydi. Örnatiş oynasida Cubeamʼni Applications ustiga sudrang, keyin öşa papkadan oçing.
-Сейчас он открыт прямо из окна установки. Так у него не будет значка вверху экрана, и он не сможет обновляться. В окне установки перетащите Cubeam на папку Applications, потом откройте его в «Программах».
-It was opened right from the install window. There it has no icon at the top of the screen and cannot update. In the install window, drag Cubeam onto Applications, then open it from that folder.
+Dastur örnatiş oynasidan oçilgan. Cubeamʼni Applications papkasiga sudrang va öşa yerdan oçing.
+Программа открыта из окна установки. Перетащите Cubeam в папку Applications и откройте его оттуда.
+The app was opened from the install window. Drag Cubeam to Applications and open it from there.
 
 Örnatiş oynasini oçiş
 Открыть окно установки
 Open the install window
 
-Cubeam allaqaçon örnatilgan
-Cubeam уже установлен
-Cubeam is already installed
+Cubeam örnatilgan
+Cubeam установлен
+Cubeam is installed
 
-Hozir u örnatiş oynasining özidan oçildi. Applications papkasidagisini oçing: uning ekran tepasida belgisi bor va yangilana oladi.
-Сейчас он открыт прямо из окна установки. Откройте тот, что в «Программах»: у него есть значок вверху экрана, и он может обновляться.
-This one was opened right from the install window. Open the one in Applications: it has an icon at the top of the screen and can update.
+Dastur örnatiş oynasidan oçilgan. Applications papkasidagi Cubeamʼni oçing.
+Программа открыта из окна установки. Откройте Cubeam из папки «Программы».
+The app was opened from the install window. Open Cubeam from Applications.
 
 Örnatilganini oçiş
 Открыть установленный
 Open the installed one
 
-Avval Cubeamʼni Applications papkasiga köçirib, qayta oçing.
-Сначала переместите Cubeam в папку «Программы» и откройте снова.
-First move Cubeam to the Applications folder and open it again.
+Cubeamʼni Applications papkasiga köçiriş kerak.
+Cubeam нужно переместить в папку «Программы».
+Cubeam must be moved to the Applications folder.
 
 Diskda böş joy kamayganda yuboriladi
 Приходит, когда на диске остаётся мало места
@@ -519,13 +499,13 @@ Hozir oçiq
 Сейчас открыто
 Open now
 
-%@ hozir oçiq, avval yopiladi.
-Приложение «%1» открыто, сначала оно закроется.
-%1 is open and will be closed first.
+%@ hozir oçiq, avval yopiladi
+Приложение «%1» открыто, сначала оно закроется
+%1 is open and will be closed first
 
-%@ ta ilova hozir oçiq, avval yopiladi.
-%1 {1:приложение открыто, сначала оно закроется|приложения открыты, сначала они закроются|приложений открыто, сначала они закроются}.
-%1 apps are open and will be closed first.
+%@ ta ilova hozir oçiq, avval yopiladi
+%1 {1:приложение открыто, сначала оно закроется|приложения открыты, сначала они закроются|приложений открыто, сначала они закроются}
+%1 apps are open and will be closed first
 
 %@ yopilmoqda
 Закрывается %1
@@ -547,17 +527,13 @@ Eski iş yozuvlari
 Старые записи о работе
 Old activity records
 
-Ilova uni özi qayta yaratadi
-Приложение создаст это заново
-The app recreates it on its own
+Kerak bölganda qayta yaratiladi
+Создаётся заново при необходимости
+Created again when needed
 
-Ilova işlaş payti yozib borgan
-Приложение записывало это во время работы
-Written by the app while it was running
-
-Ilova hozir oçiq, avval yoping
-Приложение открыто, сначала закройте
-The app is open, close it first
+Ilova işi davomida yozilgan
+Записано во время работы приложения
+Written while the app was running
 
 Yaqinda işlatilgan
 Недавно использовали
@@ -603,9 +579,9 @@ Himoyalangan fayllarni Savatga köçiriş uçun parol kerak.
 Нужен пароль, чтобы переместить защищённые файлы в Корзину.
 The password is needed to move protected files to the Trash.
 
-Himoyalangan joydan olingan, uni Finder qaytaradi
-Взято из защищённого места, вернуть его может Finder
-Taken from a protected place, Finder can put it back
+Himoyalangan joydan olingan. Finder orqali qaytariş kerak
+Взято из защищённого места. Вернуть нужно через Finder
+Taken from a protected place. Finder can put it back
 
 %@ kundan beri tegilmagan
 Не трогали %1 {1:день|дня|дней}
@@ -847,9 +823,9 @@ Böş joy
 Свободно
 Free space
 
-%@ ta mayda narsa
-мелочи: %1
-small items: %1
+%@ ta kiçik fayl
+мелкие файлы: %1
+small files: %1
 
 Orqaga
 Назад
@@ -859,28 +835,28 @@ Tozalaşdan oldingi holat
 Состояние до очистки
 As it was before cleaning
 
-macOS, uning vaqtinçalik fayllari va oçib bölmaydigan papkalar
-macOS, её временные файлы и папки, которые нельзя открыть
-macOS, its temporary files and folders that cannot be opened
+macOS, uning xizmat fayllari va himoyalangan papkalar
+macOS, её служебные файлы и защищённые папки
+macOS, its service files and protected folders
 
-Bir neça nusxa birga işlatadigan joy. Barça nusxalari öçirilsagina böşaydi
-Место, общее для нескольких копий. Освободится, только если удалить их все
-Space several copies share. It is freed only when all of them are gone
+Bir neça nusxa uçun umumiy joy. Barça nusxalar öçirilganda böşaydi
+Общее место нескольких копий. Освободится после удаления всех
+Space shared by several copies. It comes free when all of them are deleted
 
-Töliq disk ruxsati berilsa, yana köproq papka körinadi.
-С полным доступом к диску будет видно больше папок.
-With full disk access more folders will show.
+Barça papkalarni köriş uçun töliq disk ruxsati kerak
+Чтобы видеть все папки, нужен полный доступ к диску
+Full disk access is needed to see all folders
 
-Bu yerni “%@” bölimida bexatar tozalaş mumkin
-Это место можно безопасно очистить в разделе «%1»
-This can be cleaned safely in “%1”
+“%@” bölimida tozalanadi
+Очищается в разделе «%1»
+Cleaned in “%1”
 
-Hozir işlatilmoqda, işi tugagaç urinib köring
-Сейчас используется, попробуйте позже
-In use right now, try again when it finishes
+Hozir işlatilmoqda. Keyinroq qayta urinib köring
+Сейчас используется. Попробуйте позже
+In use now. Try again later
 
-Uning öz dasturi öçira olmadi
-Его собственная программа не смогла это удалить
+Tegişli dastur öçira olmadi
+Соответствующая программа не смогла удалить
 Its own program could not delete it
 
 Paketlar keşi
@@ -895,11 +871,11 @@ Boşqa keş
 Другой кэш
 Other caches
 
-Kerak bölsa, özi qayta yuklaydi
+Kerak bölganda qayta yuklanadi
 При необходимости скачается заново
 Downloaded again when needed
 
-Yuklab olingan model, qayta yuklaş uzoq çöziladi
+Yuklab olingan model, qayta yuklaş uzoq vaqt oladi
 Скачанная модель, качать заново долго
 Downloaded model, slow to get again
 
@@ -919,7 +895,7 @@ kengaytma fayllari
 файлы расширений
 extension files
 
-%@ özi qayta yaratadi
+%@ qayta yaratadi
 %1 создаст заново
 %1 recreates it
 
@@ -979,9 +955,9 @@ npx vositalari
 Инструменты npx
 npx tools
 
-Hozir işlayotgan vosita şu yerdan oçilgan bölişi mumkin
-Отсюда может работать открытый сейчас инструмент
-A tool you are using may be running from here
+Işlayotgan vosita şu papkada bölişi mumkin
+В этой папке может быть работающий инструмент
+A tool in use may be in this folder
 
 Yarn (yangi)
 Yarn (новый)
@@ -995,9 +971,9 @@ Python loyihalarining kutubxonalari ham şu yerda
 Здесь и библиотеки проектов на Python
 The libraries of Python projects are here too
 
-Kodingiz özgarişlari tarixi (Local History) ham şu yerda
-Здесь и история изменений вашего кода (Local History)
-The history of your code changes (Local History) is here too
+Kod özgarişlari tarixi (Local History) ham şu yerda
+Здесь и история изменений кода (Local History)
+The history of code changes (Local History) is here too
 
 pnpm ombori
 Хранилище pnpm
@@ -1027,17 +1003,17 @@ Gradle versiyalari
 Версии Gradle
 Gradle versions
 
-Özingiz örnatgan kutubxonalar ham bölişi mumkin
-Здесь могут быть и ваши собственные библиотеки
-May hold libraries you installed yourself
+Qölda örnatilgan kutubxonalar ham bölişi mumkin
+Могут быть и библиотеки, установленные вручную
+May hold libraries installed by hand
 
 Dart va Flutter
 Dart и Flutter
 Dart and Flutter
 
-Loyihalarda qaytadan pub get kerak böladi
-В проектах придётся снова выполнить pub get
-Projects will need pub get again
+Loyihalarda pub get qayta işga tuşirilişi kerak
+В проектах нужно будет снова выполнить pub get
+Projects need pub get again
 
 Android SDK keşi
 Кэш Android SDK
@@ -1051,7 +1027,7 @@ Emulyator
 Эмулятор
 Emulator
 
-Emulyatorlar şu tizim bilan işlaydi, qayta yuklanadi
+Emulyatorlar uçun kerak, qayta yuklab olinadi
 Нужен эмуляторам, можно скачать заново
 Emulators need it, can be downloaded again
 
@@ -1063,21 +1039,17 @@ PyTorch modellari
 Модели PyTorch
 PyTorch models
 
-Nima ekanini bilsangiz, tanlang
-Выбирайте, если знаете, что это
-Select it if you know what it is
+Vazifasi aniqlanmadi
+Назначение не определено
+Purpose not identified
 
-uvx vositalari şu yerdan oçilgan bölişi mumkin
-Отсюда могут работать инструменты uvx
-uvx tools may be running from here
+Işlayotgan uvx vositalari şu papkada bölişi mumkin
+В этой папке могут быть работающие инструменты uvx
+uvx tools in use may be in this folder
 
-Hozir işlatilmoqda, işi tugagaç tozalang
-Сейчас используется, очистите позже
-In use right now, clean it when it finishes
-
-Hozir oçiq, avval öçiring
-Сейчас запущен, сначала выключите
-Running right now, shut it down first
+Hozir işlamoqda. Avval öçiriş kerak
+Сейчас запущен. Сначала его нужно выключить
+Running now. Shut it down first
 
 Içida sinov ilovalari va maʼlumotlari bor
 Внутри тестовые приложения и данные
@@ -1087,15 +1059,15 @@ Holds test apps and their data
 %1 не установлена, этот симулятор не откроется
 %1 is not installed, this simulator cannot open
 
-Savatsiz öçadi. %@
-Удаляется, минуя Корзину. %1
-Skips the Trash. %1
+Savatga tuşmaydi, butunlay öçiriladi. %@
+Удаляется навсегда, минуя Корзину. %1
+Deleted for good, skips the Trash. %1
 
 %@ tizimi
 Система %1
 %1 system
 
-Kerak bölsa, Xcodeʼdan qayta yuklanadi
+Kerak bölganda Xcodeʼdan qayta yuklanadi
 Можно снова скачать из Xcode
 Can be downloaded again from Xcode
 
@@ -1107,13 +1079,13 @@ Keyingi yiğişda qayta yaratiladi
 Создастся заново при следующей сборке
 Recreated on the next build
 
-Nomsiz qolgan obrazlar
+Nomsiz obrazlar
 Образы без имени
 Images without a name
 
-Ularni heç bir konteyner işlatmaydi
-Их не использует ни один контейнер
-No container uses them
+Konteynerlarda işlatilmaydi
+Не используются контейнерами
+Not used by any container
 
 Simulyatorlar
 Симуляторы
@@ -1127,10 +1099,6 @@ Menyu qatorida körsatiş
 Показывать в строке меню
 Show in the menu bar
 
-%@ yopilyapti
-%1 закрывается
-%1 is closing
-
 %@ yopilmadi. Oçiq oynalarni yopganingizga işonç hosil qiling
 %1 не закрывается. Убедитесь, что закрыли открытые окна
 %1 did not quit. Please make sure its windows are closed
@@ -1139,9 +1107,9 @@ macOS buni töxtatişga ruxsat bermadi
 macOS не разрешила это остановить
 macOS did not allow stopping this
 
-Töxtaşi söraldi, hali tugamadi
-Попросили остановиться, но ещё работает
-Asked to stop, still running
+Töxtatiş buyruği yuborildi, jarayon davom etmoqda
+Команда остановки отправлена, процесс продолжается
+Told to stop, still running
 
 macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak
 macOS не дала разрешения. Включите в Системных настройках, раздел «Объекты входа»
@@ -1263,10 +1231,6 @@ Processor load
 Температура чипа
 Chip temperature
 
-Qarayapman
-Проверяю
-Checking
-
 Hammasi joyida
 Всё в порядке
 All is well
@@ -1291,11 +1255,11 @@ Protsessor töla band
 Процессор загружен
 Processor is maxed out
 
-macOS özi işlayapti
-Работает сама macOS
-macOS is busy
+macOS fonda işlamoqda
+macOS работает в фоне
+macOS is working in the background
 
-Quvvat tejalyapti
+Quvvat tejalmoqda
 Экономия энергии
 Saving power
 
@@ -1327,17 +1291,17 @@ plugged in
 %1 свободно
 %1 free
 
-Disk qaçon tölişini aytiş uçun yana %@ kun kuzatişim kerak.
-Понаблюдаю ещё %1 {1:день|дня|дней} и скажу, когда диск заполнится.
-Give me %1 more {1:day|days} and I can tell when the disk will fill up.
+Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik kuzatuv talab qilinadi.
+Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения.
+At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up.
 
-Oxirgi kunlarda disk sezilarli tölmadi.
-В последние дни диск почти не заполнялся.
-The disk has barely filled up lately.
+Oxirgi kunlarda diskda katta özgariş aniqlanmadi.
+За последние дни больших изменений на диске не обнаружено.
+No big changes on the disk in recent days.
 
-Kuniga örtaça %@ qöşilyapti. Şunday ketsa, disk %@.
-В среднем прибавляется %1 в день. При таком темпе места %2.
-About %1 is added a day. At this rate the disk %2.
+Kuniga örtaça %@ joy egallanmoqda. Disk %@.
+В среднем занимается %1 в день. Места %2.
+%1 a day is being taken up on average. The disk %2.
 
 Yetarli
 Хватает
@@ -1359,7 +1323,7 @@ Not enough
 зарядится через %1
 full in %1
 
-Quvvat olyapti
+Zaryadlanmoqda
 Заряжается
 Charging
 
@@ -1403,7 +1367,7 @@ Bu Wi‑Fi himoyasi eskirgan (%@). Router sozlamasidan WPA2 yoki WPA3 ni tanlang
 Защита этого Wi‑Fi устарела (%1). Выберите WPA2 или WPA3 в настройках роутера.
 This Wi‑Fi uses outdated protection (%1). Choose WPA2 or WPA3 in the router settings.
 
-Bu Wi‑Fi himoyasiz. Parol va töloqlarni VPN orqali yoki telefon internetida qiling.
+Bu Wi‑Fi himoyasiz. Parol va tölovlarni VPN orqali yoki telefon internetida qiling.
 Этот Wi‑Fi без защиты. Пароли и платежи лучше через VPN или мобильный интернет.
 This Wi‑Fi is not protected. Use a VPN or your phone’s internet for passwords and payments.
 
@@ -1431,7 +1395,7 @@ Running for %1, starts with the Mac
 Работает %1
 Running for %1
 
-%@dan beri oçiq, ulangan heç kim yöq
+%@dan beri oçiq, ulanişlar yöq
 Работает %1, подключений нет
 Running for %1, no connections
 
@@ -1443,10 +1407,6 @@ Majburan yopiş…
 Закрыть принудительно…
 Force quit…
 
-Töxtatilyapti
-Останавливаю
-Stopping
-
 %@ böşatiş…
 Освободить %1…
 Free up %1…
@@ -1455,49 +1415,49 @@ Uzilmoqda
 Отключается
 Ejecting
 
-%@ yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi.
-Закрыть %1? Если что‑то не сохранено, приложение спросит само.
-Close %1? The app will ask about any unsaved work.
+%@ yopilsinmi? Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.
+Закрыть %1? О несохранённых изменениях приложение предупредит.
+Close %1? It will warn about unsaved changes.
 
-%@ ta unutilgan server töxtatilsinmi? %@ böşaydi, kodga tegilmaydi.
-Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}? Освободится %2, код не пострадает.
-Stop %1 forgotten {1:server|servers}? This frees %2 and leaves the code alone.
+%@ ta unutilgan server töxtatilsinmi? %@ xotira böşaydi, kodga tegilmaydi.
+Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}? Освободится %2 памяти, код не изменится.
+Stop %1 forgotten {1:server|servers}? %2 of memory will be freed, the code is not touched.
 
 Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.
-Остановить базу данных? Сайты, которые её используют, перестанут работать.
+Остановить базу данных? Связанные с ней сайты перестанут работать.
 Stop the database? Sites that use it will stop working.
 
 %@ töxtatilsinmi? %@ oçilmay qoladi, kodga tegilmaydi.
-Остановить %1? %2 перестанет открываться, код не пострадает.
-Stop %1? %2 will no longer open; the code is left alone.
+Остановить %1? %2 перестанет открываться, код не изменится.
+Stop %1? %2 will no longer open, the code is not touched.
 
-%@ töxtatilsinmi? Sayti oçilmay turadi, kodga tegilmaydi.
-Остановить %1? Сайт не будет открываться, код не пострадает.
-Stop %1? Its site will not open; the code is left alone.
+%@ töxtatilsinmi? Uning sayti oçilmay qoladi, kodga tegilmaydi.
+Остановить %1? Сайт перестанет открываться, код не изменится.
+Stop %1? Its site will no longer open, the code is not touched.
 
-%@ Mac qayta yonganda özi yana yonadi.
-%1 После перезагрузки Mac запустится снова.
-%1 It starts again when the Mac restarts.
+%@ Mac qayta yonganda avtomatik işga tuşadi.
+%1 После перезагрузки Mac запустится автоматически.
+%1 It starts automatically when the Mac restarts.
 
-%@ Uni boşqa dastur yoqqan, özi yana yonişi mumkin.
-%1 Его запустила другая программа, он может включиться снова.
-%1 Another program started it, so it may come back.
+%@ Boşqa dastur uni qayta işga tuşirişi mumkin.
+%1 Другая программа может запустить его снова.
+%1 Another program may start it again.
 
-%@ loyihasida Claude töxtatilsinmi? Bajarayotgan işi yarmida qoladi, suhbat özi saqlanadi.
-Остановить Claude в проекте %1? Работа прервётся на середине, но разговор сохранится.
-Stop Claude in %1? Its work will be cut off, but the conversation is kept.
+%@ loyihasida Claude töxtatilsinmi? Joriy iş yakunlanmaydi, suhbat saqlanadi.
+Остановить Claude в проекте %1? Текущая работа прервётся, чат сохранится.
+Stop Claude in %1? Its current work will be cut off, the chat is kept.
 
-%@ loyihasida %@ töxtatilsinmi? Bajarayotgan işi yarmida qoladi.
-Остановить %2 в проекте %1? Работа прервётся на середине.
-Stop %2 in %1? Its work will be cut off.
+%@ loyihasida %@ töxtatilsinmi? Joriy iş yakunlanmaydi.
+Остановить %2 в проекте %1? Текущая работа прервётся.
+Stop %2 in %1? Its current work will be cut off.
 
-Mac hozir uxlasinmi? %@ ta Claude işlayapti, uyğonguniça töxtab turadi.
-Усыпить Mac сейчас? Claude за работой: %1. До пробуждения всё встанет на паузу.
-Put the Mac to sleep now? %1 Claude {1:session is|sessions are} at work and will pause until it wakes.
+Mac uyqu rejimiga ötadi. Işlayotgan %@ ta Claude vaqtinça töxtaydi.
+Mac перейдёт в режим сна. Работающих Claude будет приостановлено: %1.
+The Mac will go to sleep. %1 working Claude {1:session|sessions} will pause.
 
-Mac hozir uxlasinmi?
-Усыпить Mac сейчас?
-Put the Mac to sleep now?
+Mac uyqu rejimiga ötadi
+Mac перейдёт в режим сна
+The Mac will go to sleep
 
 Hozir
 Сейчас
@@ -1575,13 +1535,13 @@ Ventilyator
 Вентилятор
 Fan
 
-Mac yeyayotgan quvvat
+Mac quvvat sarfi
 Потребление Mac
 Mac power use
 
-Öçmay işlagani
-Без перезагрузки
-Up for
+Işlaş vaqti
+Время работы
+Uptime
 
 band
 занято
@@ -1643,9 +1603,9 @@ Open
 1 час
 1 hour
 
-Macʼni hozir uxlatiş
-Усыпить Mac сейчас
-Put the Mac to sleep now
+Macʼni uyqu rejimiga ötkaziş
+Перевести Mac в режим сна
+Put the Mac to sleep
 
 Uziş
 Извлечь
@@ -1667,16 +1627,12 @@ Böş
 Пусто
 Empty
 
-Ha
-Да
-Yes
-
 Cubeamʼni oçiş
 Открыть Cubeam
 Open Cubeam
 
-Uxlatiş
-Усыпить
+Uyqu rejimi
+Режим сна
 Sleep
 
 Tezlikni ölçaş
@@ -1727,19 +1683,19 @@ Yana %@ tasini körsatiş
 Показать ещё %1
 Show %1 more
 
-Yana %@ tasi diskda alohida joy olmaydi, şuning uçun körsatilmadi.
-Ещё %1 не {1:занимает|занимают|занимают} отдельного места на диске, поэтому не {1:показан|показаны|показаны}.
-%1 more {1:takes|take} no space of {1:its|their} own on the disk, so {1:it is|they are} not listed.
+Yana %@ ta nusxa diskda alohida joy egallamaydi
+Ещё копий, не занимающих отдельного места: %1
+%1 more {1:copy takes|copies take} no space of {1:its|their} own
 
-Şunisi qolsin
-Оставить этот
-Keep this one
+Şu nusxani saqlaş
+Сохранить эту копию
+Keep this copy
 
-joyida qoladi
-остаётся
-stays
+saqlanadi
+сохранится
+kept
 
-Ortiqçasini tanlaş
+Keraksizlarini tanlaş
 Выбрать лишние
 Select extras
 
@@ -1763,68 +1719,64 @@ Qaysi ilovalar menga kerak emas?
 Какие приложения мне не нужны?
 Which apps don’t I need?
 
-Yordamçingizni\nulang
-Подключите\nпомощника
-Connect your\nassistant
+AI kalitini\nulaş
+Подключение\nключа ИИ
+Connect\nan AI key
 
 API kalit
 API-ключ
 API key
 
 Tekşirilmoqda
-Проверяю
+Проверка
 Checking
 
 Ulaş
 Подключить
 Connect
 
-Kalit faqat şu Macʼning Keychainʼida turadi va faqat egasiga yuboriladi.
-Ключ хранится только в Связке ключей этого Mac и отправляется только тому, кто его выдал.
-The key stays in this Mac’s Keychain and goes only to the company that issued it.
+%@ kaliti aniqlandi.
+Обнаружен ключ %1.
+%1 key recognized.
 
-Bu %@ kaliti.
-Это ключ %1.
-This is a %1 key.
+Kalit xizmatini tanlang
+Выберите сервис ключа
+Choose the service of the key
 
-Bu kimning kaliti?
-Чей это ключ?
-Whose key is this?
+Bu %@ admin kaliti. Savollar uçun oddiy API kalit kerak.
+Это админ-ключ %1. Для вопросов нужен обычный API-ключ.
+This is a %1 admin key. Questions need a regular API key.
 
-Bu %@ hisobini boşqaradigan admin kaliti, u savolga javob bermaydi. Oddiy API kalit yarating.
-Это админ-ключ для управления аккаунтом %1, на вопросы он не отвечает. Создайте обычный API-ключ.
-This is an admin key for managing a %1 account and cannot answer questions. Create a regular API key.
+Bu obuna tokeni. Savollar uçun API kalit kerak.
+Это токен подписки. Для вопросов нужен API-ключ.
+This is a subscription token. Questions need an API key.
 
-Bu obunaga kiriş belgisi, API kalit emas. Anthropic uni boşqa ilovalarda işlatişga ruxsat bermaydi.
-Это токен входа в подписку, а не API-ключ. Anthropic не разрешает использовать его в других приложениях.
-This signs in to a subscription and is not an API key. Anthropic does not allow it in other apps.
-
-Bu kalitga öxşamaydi. Uni böş joysiz, töliq nusxalang.
-Не похоже на ключ. Скопируйте его целиком, без пробелов.
-This does not look like a key. Copy all of it, without spaces.
+Kalit tanilmadi. Uni böş joysiz, töliq kiritiş kerak.
+Ключ не распознан. Введите его целиком, без пробелов.
+The key was not recognized. Enter all of it, without spaces.
 
 Kalit oliş
 Взять ключ
 Get a key
 
-Max, Ultra va Team obunasiga oylik API puli kiradi, uni claude.ai sozlamalarida yoqiş kerak.
-В подписки Max, Ultra и Team входит ежемесячная сумма на API, её нужно включить в настройках claude.ai.
-Max, Ultra and Team plans include monthly API credit; claim it in the claude.ai settings.
+Max, Ultra va Team obunasida oylik API mablaği bor. Uni claude.ai sozlamalarida yoqiş kerak.
+В подписках Max, Ultra и Team есть ежемесячная сумма на API. Её нужно включить в настройках claude.ai.
+Max, Ultra and Team plans include monthly API credit. It has to be claimed in the claude.ai settings.
 
-ChatGPT obunasi bunga kirmaydi, API hisobi alohida töldiriladi.
-Подписка ChatGPT сюда не входит, счёт API пополняется отдельно.
-A ChatGPT subscription does not cover this; API credit is bought separately.
+ChatGPT obunasi API uçun amal qilmaydi. API hisobi alohida töldiriladi.
+Подписка ChatGPT не действует для API. Счёт API пополняется отдельно.
+A ChatGPT subscription does not cover the API. API credit is bought separately.
 
-Tekin darajasi bor. Unda Google yuborilgan narsadan öz modellarini yaxşilaşda foydalanadi, pullikda yöq.
-Есть бесплатный уровень. На нём Google использует отправленное для улучшения своих моделей, на платном — нет.
-Has a free tier. There Google uses what is sent to improve its models; on the paid tier it does not.
+Bepul tarifi bor. Unda yuborilgan maʼlumotdan Google modellarini yaxşilaş uçun foydalaniladi.
+Есть бесплатный тариф. На нём отправленные данные используются для улучшения моделей Google.
+Has a free tier. On it, what is sent is used to improve Google’s models.
 
 Savol
 Вопрос
 Question
 
-Boşqa kalit qöyiş
-Вставить другой ключ
+Boşqa kalit kiritiş
+Ввести другой ключ
 Use another key
 
 Qayta söraş
@@ -1851,41 +1803,37 @@ Add a key…
 Удалить ключ %1…
 Remove the %1 key…
 
-%@ kaliti Keychainʼdan öçirilsinmi?
-Удалить ключ %1 из Связки ключей?
-Remove the %1 key from the Keychain?
+%@ kaliti Keychainʼdan öçiriladi
+Ключ %1 будет удалён из Связки ключей
+The %1 key will be removed from the Keychain
 
 Kalitni öçiriş
 Удалить ключ
 Remove Key
 
-Kalit %@ hisobida qoladi. Uni butunlay bekor qiliş uçun hisob sahifasida öçiring.
-Ключ останется в аккаунте %1. Чтобы отозвать его совсем, удалите его на странице аккаунта.
-The key stays in your %1 account. To revoke it for good, delete it on the account page.
+Kalit %@ hisobida amal qilişda davom etadi. Uni bekor qiliş hisob sahifasida bajariladi.
+Ключ продолжит действовать в аккаунте %1. Отозвать его можно на странице аккаунта.
+The key stays valid in the %1 account. It can be revoked on the account page.
 
-Cubeam avval Macʼni körib çiqyapti
-Сначала Cubeam осматривает Mac
-Cubeam is looking over the Mac first
+%@ javob tayyorlamoqda
+%1 готовит ответ
+%1 is preparing the answer
 
-%@ öylayapti
-%1 думает
-%1 is thinking
+%@ javob tayyorlamoqda, %@ soniya
+%1 готовит ответ, %2 {2:секунда|секунды|секунд}
+%1 is preparing the answer, %2 {2:second|seconds}
 
-%@ öylayapti, %@ soniya
-%1 думает, %2 {2:секунда|секунды|секунд}
-%1 is thinking, %2 {2:second|seconds}
+%@ xizmatiga %@ ta qator yuboriladi
+В %1 будет отправлено %2 {2:строка|строки|строк}
+%2 {2:row|rows} will be sent to %1
 
-%@ʼga %@ ta qator ketadi
-В %1 уйдёт %2 {2:строка|строки|строк}
-%2 {2:row|rows} will go to %1
+%@ ta yangi qator qöşildi. Yuborilmaydiganlarini belgidan çiqaring.
+Добавлено новых строк: %1. Снимите отметку с того, что не нужно отправлять.
+%1 new {1:row|rows} added. Deselect what should not be sent.
 
-Oldin körsatilmagan %@ ta yangi qator bor. Keraksizini belgidan çiqaring.
-Есть %1 {1:новая строка|новые строки|новых строк}, которых вы ещё не видели. Снимите отметку с лишнего.
-There {1:is|are} %1 new {1:row|rows} you have not seen yet. Deselect anything you want to keep back.
-
-Papka va ilova nomi, hajmi, sanasi ketadi. Fayl nomi ham, içi ham yuborilmaydi.
-Уходят названия папок и приложений, размеры и даты. Имена и содержимое файлов не отправляются.
-Names of folders and apps, sizes and dates are sent. Names and contents of files are not.
+Papka va ilovalarning nomi, hajmi va sanasi yuboriladi. Fayl nomlari va mazmuni yuborilmaydi.
+Отправляются названия, размеры и даты папок и приложений. Имена и содержимое файлов не отправляются.
+Names, sizes and dates of folders and apps are sent. Names and contents of files are not.
 
 Röyxat bilan köriş
 Показать списком
@@ -1895,11 +1843,11 @@ Aynan matnini köriş
 Показать точный текст
 Show the exact text
 
-Mac holatini ham qöşiş
+Mac holatini qöşiş
 Добавить состояние Mac
-Add how the Mac is doing
+Add the state of the Mac
 
-Disk röyxatlarini ham qöşiş
+Disk röyxatlarini qöşiş
 Добавить списки с диска
 Add the lists from the disk
 
@@ -1923,9 +1871,9 @@ Har savolga qöşiladigan yöriqnoma
 Инструкция, которая добавляется к каждому вопросу
 The instructions added to every question
 
-Kalit Keychainʼda topilmadi. Uni qaytadan qöying.
-Ключа нет в Связке ключей. Вставьте его заново.
-The key is not in the Keychain. Paste it again.
+Kalit Keychainʼda topilmadi. Uni qayta kiritiş kerak.
+Ключа нет в Связке ключей. Введите его заново.
+The key is not in the Keychain. Enter it again.
 
 macOS kalitni Keychainʼga yozişga ruxsat bermadi.
 macOS не разрешила записать ключ в Связку ключей.
@@ -1935,13 +1883,13 @@ Yangi savol
 Новый вопрос
 New question
 
-Yana nima deysiz?
-Что ещё скажете?
-Anything else?
+Keyingi savol
+Следующий вопрос
+Next question
 
-Reja röyxatda yöq %@ ta narsani ham tilga oldi. Cubeam ularni olib taşladi.
-В плане было %1 {1:пункт|пункта|пунктов}, которых нет в списке. Cubeam их убрал.
-The plan named %1 {1:thing|things} that {1:was|were} not on the list. Cubeam left {1:it|them} out.
+Röyxatda yöq %@ ta element rejadan olib taşlandi.
+Из плана убраны элементы, которых нет в списке: %1.
+%1 {1:item that was|items that were} not on the list {1:was|were} left out of the plan.
 
 Bajarildi
 Сделано
@@ -1987,57 +1935,57 @@ Processor, memory and battery
 %1 не принимает этот ключ. Возможно, он истёк или удалён.
 %1 did not accept this key. It may have expired or been deleted.
 
-%@ hisobida pul qolmagan. Uni saytida töldiriş mumkin.
-На счёте %1 закончились деньги. Пополнить его можно на сайте.
-Your %1 account is out of credit. You can add more on its website.
+%@ hisobida mablağ qolmagan. Hisobni töldiriş kerak.
+На счёте %1 закончились средства. Счёт нужно пополнить.
+The %1 account is out of credit. It needs a top-up.
 
 %@ hisobida belgilangan xarajat çegarasiga yetildi.
 Достигнут лимит расходов, заданный в аккаунте %1.
-The spending limit set in your %1 account has been reached.
+The spending limit set in the %1 account has been reached.
 
-Savollar juda tez-tez ketdi. Bir daqiqadan keyin urinib köring.
-Слишком много вопросов подряд. Попробуйте через минуту.
-Too many questions at once. Try again in a minute.
+Savollar soni çegaradan oşdi. Bir daqiqadan keyin qayta urinib köring.
+Превышено число вопросов. Повторите попытку через минуту.
+Too many questions. Try again in a minute.
 
-%@ ruxsat bermadi: kalitning huquqi yetmaydi yoki xizmat bu mamlakatda işlamaydi.
-%1 отказывает в доступе: у ключа не хватает прав или сервис не работает в этой стране.
-%1 refused access: the key lacks permission or the service does not work in this country.
+%@ ruxsat bermadi. Kalit huquqi yetarli emas yoki xizmat bu mamlakatda işlamaydi.
+%1 отказывает в доступе. У ключа не хватает прав, или сервис не работает в этой стране.
+%1 refused access. The key lacks permission or the service does not work in this country.
 
-Bu model kalitingiz uçun oçilmagan. Boşqasini tanlang.
-Эта модель недоступна для вашего ключа. Выберите другую.
-This model is not available to your key. Choose another one.
+Bu model kalit uçun oçilmagan. Boşqa model tanlaş kerak.
+Эта модель недоступна для ключа. Нужно выбрать другую.
+This model is not available to the key. Another one must be chosen.
 
-Bu kalit bitta workspaceʼga boğlanmagan. Kalitni aniq bir workspace uçun yarating.
-Ключ не привязан к одному workspace. Создайте ключ для конкретного workspace.
-This key does not belong to one workspace. Create a key for a specific workspace.
+Kalit bitta workspaceʼga boğlanmagan. Aniq bir workspace uçun kalit kerak.
+Ключ не привязан к одному workspace. Нужен ключ для конкретного workspace.
+The key does not belong to one workspace. A key for a specific workspace is needed.
 
 Yuborilayotgan röyxat juda uzun. Bir qismini belgidan çiqaring.
 Список для отправки слишком длинный. Снимите часть отметок.
 The list to send is too long. Deselect part of it.
 
-%@ hozir band. Bir daqiqadan keyin urinib köring.
-%1 сейчас перегружен. Попробуйте через минуту.
+%@ hozir band. Bir daqiqadan keyin qayta urinib köring.
+%1 сейчас перегружен. Повторите попытку через минуту.
 %1 is busy right now. Try again in a minute.
 
 Internetga ulanib bölmadi.
 Нет соединения с интернетом.
 Could not reach the internet.
 
-%@ javob bermay qoldi. Qayta söraş mumkin.
-%1 перестал отвечать. Можно спросить ещё раз.
-%1 stopped answering. You can ask again.
+%@ javob bermadi. Qayta urinib köring.
+%1 не ответил. Повторите попытку.
+%1 did not answer. Try again.
 
-%@ bu savolga javob berişni istamadi. Uni boşqaça yozib köring.
-%1 не стал отвечать на этот вопрос. Попробуйте сформулировать иначе.
+%@ bu savolga javob bermadi. Savolni boşqaça yozib köring.
+%1 не ответил на этот вопрос. Попробуйте сформулировать иначе.
 %1 declined to answer this question. Try wording it differently.
 
-Javob oxirigaça yetib kelmadi. Savolni torroq qilib köring.
-Ответ пришёл не до конца. Попробуйте задать вопрос поуже.
-The answer did not arrive in full. Try a narrower question.
+Javob töliq kelmadi. Savolni aniqroq yozib köring.
+Ответ пришёл не полностью. Попробуйте уточнить вопрос.
+The answer did not arrive in full. Try a more precise question.
 
-Javob çala keldi. Qayta söraş mumkin, u alohida hisoblanadi.
-Ответ пришёл неполным. Можно спросить ещё раз, это считается отдельно.
-The answer came back broken. You can ask again; it is billed separately.
+Javob buzilgan holda keldi. Qayta söraş alohida hisoblanadi.
+Ответ пришёл повреждённым. Повторный вопрос оплачивается отдельно.
+The answer arrived broken. Asking again is billed separately.
 
 %@ xato qaytardi (%@).
 %1 вернул ошибку (%2).
@@ -2063,9 +2011,9 @@ Içki maʼlumoti: yozişmalar, tarix, profil
 Внутренние данные: переписка, история, профиль
 Its own data: chats, history, profile
 
-Ilovaning özi yöq, içki maʼlumoti qolgan
-Самого приложения нет, остались его внутренние данные
-The app is gone, its own data is still here
+Ilova öçirilgan, içki maʼlumotlari qolgan
+Приложение удалено, внутренние данные остались
+The app was removed, its own data is still here
 
 faqat ilova bilan
 только с программой
@@ -2083,9 +2031,9 @@ asks for the password
 Для удаления нужен пароль macOS
 Deleting needs your macOS password
 
-Bu faqat ilova bilan birga öçadi
-Это удаляется только вместе с программой
-This only goes together with its app
+Faqat ilova bilan birga öçiriladi
+Удаляется только вместе с программой
+Deleted only together with the app
 
 Keş va eski versiyalar
 Кэш и старые версии
@@ -2095,7 +2043,7 @@ Modellar va muhitlar
 Модели и среды
 Models and environments
 
-Eski versiya, örniga yangisi kelgan
+Eski versiya, yangisi mavjud
 Старая версия, есть более новая
 Old version, a newer one is here
 
@@ -2127,7 +2075,7 @@ Windsurf brauzeri
 Браузер Windsurf
 Windsurf browser
 
-Codex işlatadigan dasturlar, kerak bölsa qayta yuklanadi
+Codex uçun dasturlar, kerak bölganda qayta yuklanadi
 Программы для Codex, при необходимости скачаются заново
 Programs Codex uses, downloaded again when needed
 
@@ -2147,21 +2095,21 @@ Whisper models
 Кэш %1
 %1 cache
 
-%@ ta suhbat, 30 kundan beri tegilmagan. Öçsa, qaytib kirib bölmaydi
-%1 {1:чат|чата|чатов}, не трогали 30 дней. После удаления открыть не получится
-%1 {1:chat|chats}, untouched for 30 days. Cannot be opened once gone
+%@ ta suhbat 30 kundan beri oçilmagan. Öçirilgaç, davom ettirib bölmaydi
+%1 {1:чат|чата|чатов}, не открывали 30 дней. После удаления продолжить нельзя
+%1 {1:chat|chats} not opened for 30 days. Cannot be continued once deleted
 
-%@ ta suhbatdan. Suhbatlarning özi joyida qoladi
-Из %1 {1:чата|чатов|чатов}. Сами чаты останутся на месте
-From %1 {1:chat|chats}. The chats themselves stay
+%@ ta suhbatga tegişli. Suhbatlarning özi saqlanadi
+Относятся к %1 {1:чату|чатам|чатам}. Сами чаты сохраняются
+From %1 {1:chat|chats}. The chats themselves are kept
 
-%@ ta suhbatdan qolgan, kamida 3 kundan beri tegilmagan
-Остались от %1 {1:чата|чатов|чатов}, не трогали минимум 3 дня
-Left by %1 {1:chat|chats}, untouched for at least 3 days
+%@ ta suhbatdan qolgan, 3 kundan beri işlatilmagan
+Остались от %1 {1:чата|чатов|чатов}, не используются 3 дня
+Left by %1 {1:chat|chats}, unused for 3 days
 
-Içida repozitoriy bor, avval körib çiqing
-Внутри есть репозиторий, сначала посмотрите
-Has a repository inside, look at it first
+Içida repozitoriy bor. Yana bir körib çiqing
+Внутри есть репозиторий. Просмотрите ещё раз
+Has a repository inside. Please check once more
 
 Yaqinda işlatilgan, suhbat davom etayotgan bölişi mumkin
 Использовали недавно, чат может ещё идти
@@ -2179,9 +2127,9 @@ Claude Cowork muhiti
 Среда Claude Cowork
 Claude Cowork environment
 
-Suhbatlar joyida qoladi. Cowork oçilsa, taxminan 2 GB qayta yuklanadi
-Чаты останутся. При запуске Cowork скачается около 2 ГБ
-Chats stay. Opening Cowork downloads about 2 GB again
+Suhbatlar saqlanadi. Cowork oçilganda taxminan 2 GB qayta yuklanadi
+Чаты сохраняются. При запуске Cowork скачается около 2 ГБ
+Chats are kept. Opening Cowork downloads about 2 GB again
 
 boşqa model ham şu fayllardan foydalanadi
 эти файлы нужны и другой модели
@@ -2203,17 +2151,17 @@ Muzlatgiç
 Морозилка
 Freezer
 
-Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi
-Проекты, которых давно не касались, сжимаются в один файл
-Projects nobody has touched for a long time are pressed into a single file
+Uzoq vaqt oçilmagan loyihalar siqiladi
+Сжимаются проекты, которые давно не открывали
+Compresses projects not opened for a long time
 
-Bu yerda Cubeam muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang.
-Здесь лежат проекты, замороженные Cubeam. Оригиналов на диске нет, поэтому не удаляйте эти папки.
-These are projects frozen by Cubeam. The originals are no longer on the disk, so do not delete these folders.
+Bu papkada muzlatilgan loyihalar saqlanadi. Ularning asli diskda yöq. Papkalarni öçirmang.
+В этой папке хранятся замороженные проекты. Оригиналов на диске нет. Не удаляйте эти папки.
+Frozen projects are kept in this folder. The originals are not on the disk. Do not delete these folders.
 
-Qaytariş: Cubeam → Muzlatgiç → Qaytariş. Cubeam bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi.
-Вернуть: Cubeam → Морозилка → Вернуть. Без Cubeam дважды щёлкните файл .aar, macOS откроет его сама.
-To get one back: Cubeam → Freezer → Bring back. Without Cubeam, double-click the .aar file and macOS opens it by itself.
+Qaytariş: Cubeam → Muzlatgiç → Qaytariş. Cubeamʼsiz .aar fayl ikki marta bosib oçiladi.
+Вернуть: Cubeam → Морозилка → Вернуть. Без Cubeam файл .aar открывается двойным щелчком.
+To get one back: Cubeam → Freezer → Bring back. Without Cubeam, the .aar file opens with a double-click.
 
 Yarim yildan beri tegilmagan
 Не тронуты больше полугода
@@ -2223,25 +2171,25 @@ Ikki oydan beri tegilmagan
 Не тронуты больше двух месяцев
 Untouched for two months
 
-Siqişdan foyda yöq, içi allaqaçon siqilgan
-Сжимать нет смысла, внутри всё уже сжато
-Nothing to gain, its contents are already compressed
+Içidagi fayllar allaqaçon siqilgan
+Содержимое уже сжато
+Its contents are already compressed
 
-macOS undan özi foydalanadi: %@
-Им пользуется сама macOS: %1
-macOS itself uses it: %1
+macOS tomonidan işlatiladi: %@
+Используется macOS: %1
+Used by macOS: %1
 
-Boşqa loyiha uning git tarixiga tayanadi: %@
-На его историю git опирается другой проект: %1
-Another project relies on its git history: %1
+Git tarixi boşqa loyihaga kerak: %@
+История git нужна другому проекту: %1
+Its git history is needed by another project: %1
 
-Taşqarida uning nusxasi bor: %@
-Снаружи есть его копия: %1
-There is a copy of it outside: %1
+Boşqa joyda nusxasi bor: %@
+Есть копия в другом месте: %1
+There is a copy elsewhere: %1
 
-iCloud bilan sinxronlanadi, boşqa qurilmalardan ham yöqolardi
-Синхронизируется с iCloud и пропал бы с других устройств
-Synced with iCloud, so it would vanish from other devices too
+iCloud bilan sinxronlanadi, boşqa qurilmalardan ham öçiriladi
+Синхронизируется с iCloud, удалится и с других устройств
+Synced with iCloud, it would be deleted from other devices too
 
 Öqib bölmaydigan fayl bor: %@
 Есть файл, который нельзя прочитать: %1
@@ -2251,9 +2199,9 @@ Boşqa foydalanuvçining fayli bor: %@
 Есть файл другого пользователя: %1
 A file belongs to another user: %1
 
-Siqib bölmaydigan narsa bor: %@
-Есть то, что нельзя упаковать: %1
-Something in it cannot be packed: %1
+Siqib bölmaydigan fayl bor: %@
+Есть файл, который нельзя сжать: %1
+A file cannot be compressed: %1
 
 Bir qismi boşqa diskda: %@
 Часть лежит на другом диске: %1
@@ -2271,69 +2219,69 @@ Diskda joy yetmadi
 На диске не хватило места
 Not enough room on the disk
 
-Şu orada özgargan, şuning uçun tegilmadi
-За это время изменился, поэтому не тронут
-It changed in the meantime, so it was left alone
+Jarayon davomida özgargan, muzlatilmadi
+Изменился во время процесса, не заморожен
+It changed during the process and was not frozen
 
-Muzdagi nusxa şikastlangan, unga tegilmadi
-Замороженная копия повреждена, она оставлена как есть
-The frozen copy is damaged and was left as it is
+Muzdagi nusxa şikastlangan
+Замороженная копия повреждена
+The frozen copy is damaged
 
 Nusxa aslidan farq qildi: %@
 Копия отличается от оригинала: %1
 The copy differs from the original: %1
 
-Muzlatgiç hozir band, birozdan keyin urinib köring
-Морозилка сейчас занята, попробуйте чуть позже
-The freezer is busy, try again in a moment
+Muzlatgiç band. Keyinroq qayta urinib köring
+Морозилка занята. Попробуйте позже
+The freezer is busy. Try again later
 
 Töxtatildi
 Остановлено
 Stopped
 
-Papkadagi loyiha muzdagidan farq qiladi, şuning uçun nusxa joyida qoldi
-Проект в папке отличается от замороженного, поэтому копия осталась
-The project in the folder differs from the frozen one, so the copy stays
+Papkadagi loyiha muzdagi nusxadan farq qiladi. Nusxa saqlandi
+Проект в папке отличается от замороженной копии. Копия сохранена
+The project in the folder differs from the frozen copy. The copy was kept
 
-Muzlatadigan loyiha yöq
-Замораживать нечего
-Nothing to freeze
+Muzlatiş uçun loyihalar aniqlanmadi
+Проектов для заморозки не обнаружено
+No projects to freeze
 
-Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.
-Искали папки больше 5 МБ с git или файлом проекта.
-Looked for folders over 5 MB with git or a project file.
+5 MB dan katta loyiha papkalari tekşirildi
+Проверены папки проектов больше 5 МБ
+Project folders over 5 MB were checked
 
 Uzoq vaqt oçilmagan loyihalar aniqlanadi
 Поиск проектов, которые давно не открывали
 Finds projects not opened for a long time
 
-siqilsa, %@ böladi
+siqilganda %@
 после сжатия %1
-%1 once pressed
+%1 when compressed
 
-Avval %@ böş joy kerak: nusxa asli turganda yoziladi
-Сначала нужно %1 свободного места: копия пишется, пока оригинал ещё на месте
-First %1 of free space is needed: the copy is written while the original is still there
+Muzlatiş uçun %@ böş joy kerak. Nusxa asli öçirilmasdan oldin yoziladi
+Для заморозки нужно %1 свободного места. Копия записывается до удаления оригинала
+Freezing needs %1 of free space. The copy is written before the original is removed
 
 Muzlatiş
 Заморозить
 Freeze
 
-%@ ta loyiha muzlatilsinmi?
-Заморозить %1 {1:проект|проекта|проектов}?
-Freeze %1 {1:project|projects}?
+%@ ta loyiha muzlatiladi
+Будет заморожено проектов: %1
+%1 {1:project|projects} will be frozen
 
-Loyiha siqilib, bitta faylga joylanadi: git tarixi, saqlanmagan işlar, ruxsatlar va havolalar bilan.
-Проект сжимается в один файл вместе с историей git, незаконченной работой, правами и ссылками.
-The project is pressed into one file, with its git history, unfinished work, permissions and links.
+Loyiha git tarixi va saqlanmagan işlari bilan bitta faylga siqiladi
+Проект сжимается в один файл вместе с историей git и незаконченной работой
+The project is compressed into one file with its git history and unfinished work
 
-Fayl diskdan qayta öqiladi va asli bilan baytma-bayt soliştiriladi.
-Файл заново читается с диска и сверяется с оригиналом байт за байтом.
-The file is read back from the disk and compared with the original byte by byte.
+Nusxa asli bilan baytma-bayt soliştiriladi
+Копия сверяется с оригиналом байт за байтом
+The copy is compared with the original byte by byte
 
-Faqat hammasi mos kelsa, asli Savatga köçadi. Farq çiqsa, unga tegilmaydi.
-Только если всё совпало, оригинал уходит в Корзину. Если есть отличие, его не трогают.
-Only if everything matches does the original go to the Trash. If anything differs, it is left alone.
+Mos kelsa, asli Savatga köçiriladi. Farq aniqlansa, asli saqlanadi
+При совпадении оригинал перемещается в Корзину. При отличии он сохраняется
+If they match, the original moves to the Trash. If they differ, it is kept
 
 Muzladi
 Заморожено
@@ -2347,47 +2295,43 @@ Stopping
 Проект %2 из %1
 Project %2 of %1
 
-Köz yugurtirilmoqda
-Осматривается
-Looking it over
-
-Siqilmoqda, asliga hali tegilmadi
-Сжимается, оригинал ещё не тронут
-Compressing, the original is untouched so far
+Siqilmoqda
+Сжатие
+Compressing
 
 Asli bilan soliştirilmoqda
-Сверяется с оригиналом
+Сверка с оригиналом
 Comparing with the original
 
-Asli Savatga köçmoqda
-Оригинал уходит в Корзину
+Asli Savatga köçirilmoqda
+Оригинал перемещается в Корзину
 Moving the original to the Trash
 
-Heç narsa muzlatilmadi
-Ничего не заморожено
-Nothing was frozen
+Loyihalar muzlatilmadi
+Проекты не заморожены
+No projects were frozen
 
-Muz yana bir tekşirilmoqda
-Лёд проверяется ещё раз
-Checking the ice once more
+Muz tekşirilmoqda
+Проверка льда
+Checking the ice
 
-%@ ta loyiha: %@ edi, muzda %@.
-%1 {1:проект|проекта|проектов}: было %2, во льду %3.
-%1 {1:project|projects}: %2 before, %3 on ice.
+%@ ta loyiha %@ dan %@ ga siqildi
+%1 {1:проект сжат|проекта сжаты|проектов сжаты}: было %2, стало %3
+%1 {1:project|projects} compressed from %2 to %3
 
-Soliştiriş va ortiqça nusxani oliş
-Сверить и убрать лишнюю копию
-Compare and remove the extra copy
+Soliştiriş va keraksiz nusxani öçiriş
+Сверить и удалить лишнюю копию
+Compare and delete the extra copy
 
-Yangi joyga qöyildi: %@
-Положен в новое место: %1
-Put in a new place: %1
+Yangi joyga saqlandi: %@
+Сохранён в новом месте: %1
+Saved in a new place: %1
 
-Joyiga qaytdi: %@
-Снова на месте: %1
-Back in its place: %1
+Joyiga qaytarildi: %@
+Возвращён на место: %1
+Put back in its place: %1
 
-Eski joyida şu nomli papka turibdi
+Eski joyida şu nomli papka mavjud
 На старом месте есть папка с этим именем
 A folder of that name stands in its old place
 
@@ -2415,29 +2359,25 @@ Faylning ruxsatlari uni qayta yaratişga yöl qöymaydi: %@
 Права файла не дают создать его заново: %1
 The permissions of a file do not let it be made anew: %1
 
-Asl papka Savatda qoldi, uni Finderʼda joyiga qaytaring
-Оригинал остался в Корзине, верните его на место в Finder
-The original is still in the Trash, put it back in Finder
+Asl papka Savatda qoldi. Uni Finderʼda joyiga qaytariş kerak
+Оригинал остался в Корзине. Его нужно вернуть на место в Finder
+The original is still in the Trash. It must be put back in Finder
 
-Bir narsaga qaraş kerak
-Нужно ваше внимание
-Something needs a look
+Muzlatiş yakunlanmadi
+Заморозка не завершена
+Freezing did not finish
 
 Disk tarixi
 История диска
 Disk history
 
-Disk nega tölib qoldi?
-Почему диск заполнился?
-Why did my disk fill up?
+Ilovalar kunlar davomida egallagan joy
+Место, занятое приложениями по дням
+Space taken up by apps, day by day
 
-Kim, qaysi kuni, qança joy olganini körasiz
-Вы увидите, кто, когда и сколько места занял
-You will see who took how much, and when
-
-Oxirgi 30 kun fayllardan tiklanadi, keyin har kun yozib boriladi. Heç narsa öçmaydi.
-Последние 30 дней восстановятся по файлам, дальше каждый день записывается. Ничего не удаляется.
-The last 30 days are restored from the files, then every day is written down. Nothing is deleted.
+Oxirgi 30 kun fayllar sanasi böyiça tiklanadi. Keyin disk hajmi kuniga bir marta ölçanadi
+Последние 30 дней восстанавливаются по датам файлов. Затем объём диска измеряется раз в день
+The last 30 days are restored from file dates. After that the disk is measured once a day
 
 Disk tölişi haqida xabar
 Уведомления о заполнении диска
@@ -2527,25 +2467,25 @@ Xotiraga siğmagani
 Не поместилось в память
 Didn’t fit in memory
 
-Mayda narsalar
-Мелочи
-Small things
+Kiçik fayllar
+Мелкие файлы
+Small files
 
 AI agentlar oçgan nusxalar
 Копии проектов, созданные ИИ-агентами
 Copies made by AI agents
 
-macOS xotiradan diskka köçirgan qism
-То, что macOS перенесла из памяти на диск
-What macOS moved from memory to the disk
+Xotiradan diskka köçirilgan qism
+Перенесено из памяти на диск
+Moved from memory to the disk
 
-Bir neça nusxa birga işlatadigan joy
-Место, общее для нескольких копий
-Space that several copies share
+Bir neça nusxa uçun umumiy joy
+Общее место нескольких копий
+Space shared by several copies
 
-Yangilanişlar, vaqtinçalik fayllar va oçilmaydigan papkalar
-Обновления, временные файлы и закрытые папки
-Updates, temporary files and folders that cannot be opened
+Yangilanişlar, xizmat fayllari va himoyalangan papkalar
+Обновления, служебные файлы и защищённые папки
+Updates, service files and protected folders
 
 Har biri 20 MB dan kiçik özgarişlar
 Изменения меньше 20 МБ каждое
@@ -2555,9 +2495,9 @@ Changes smaller than 20 MB each
 %1 записано %3: %2
 %1 %2 wrote %3
 
-%@ %@ %@ qöşdi
-%1 прибавилось %3: %2
-%1 %2 added %3
+%@ %@ %@ joy egalladi
+%1 занято %3: %2
+%1 %2 took up %3
 
 %@ %@ qöşildi: %@
 %1 прибавилось %2: %3
@@ -2567,13 +2507,13 @@ Oxirgi %@ kunda %@ qöşildi: %@
 За {1:последний|последние|последние} %1 {1:день|дня|дней} +%2: %3
 In the last %1 {1:day|days} %2 was added: %3
 
-Oxirgi kunlarda katta özgariş yöq
-За последние дни больших перемен нет
+Oxirgi kunlarda katta özgariş aniqlanmadi
+За последние дни больших изменений не обнаружено
 No big changes in recent days
 
-Kuniga örtaça %@ qöşilyapti. Şunday ketsa, disk %@ kundan keyin, %@ kuni töladi.
-В среднем прибавляется %1 в день. При таком темпе диск заполнится через %2 {2:день|дня|дней}, %3.
-About %1 is added a day. At this pace the disk is full in %2 {2:day|days}, on %3.
+Kuniga örtaça %@ joy egallanmoqda. Disk %@ kundan keyin, %@ kuni töladi.
+В среднем занимается %1 в день. Диск заполнится через %2 {2:день|дня|дней}, %3.
+%1 a day is being taken up on average. The disk will be full in %2 {2:day|days}, on %3.
 
 %@, disk töladi
 %1, диск полон
@@ -2583,9 +2523,9 @@ Hamma kunlar
 Все дни
 All days
 
-Bu kuni sezilarli özgariş bölmagan
-В этот день заметных перемен не было
-Nothing much changed on this day
+Bu kuni katta özgariş aniqlanmadi
+В этот день больших изменений не обнаружено
+No big changes on this day
 
 eng köpi %@ kuni
 больше всего %1
@@ -2595,12 +2535,12 @@ most on %1
 до %1 восстановлено
 restored up to %1
 
-%@gaça bölgan kunlar fayllar diskka tuşgan sanadan tiklandi. Undan oldin öçirilganlari körinmaydi, keyingi kunlar esa aniq ölçanadi.
-Дни до %1 восстановлены по датам, когда файлы попали на диск. Удалённое раньше не видно, а следующие дни измеряются точно.
-Days before %1 were restored from the dates files reached the disk. What was deleted earlier is not visible; later days are measured exactly.
+%@gaça bölgan maʼlumot fayllar sanasi böyiça tiklangan. Öçirilgan fayllar hisobga olinmagan
+Данные до %1 восстановлены по датам файлов. Удалённые файлы не учтены
+Data before %1 is restored from file dates. Deleted files are not counted
 
-Bugungi holat ölçanyapti
-Измеряем сегодняшний день
+Bugungi holat ölçanmoqda
+Измерение за сегодня
 Measuring today
 
 Diskning oxirgi %@ kuni
@@ -2619,9 +2559,9 @@ Disk bugun töladi
 Диск заполнится сегодня
 Disk full today
 
-Har kuni yozib borsin
-Записывать каждый день
-Write down every day
+Disk tarixini yoziş
+Вести историю диска
+Keep the disk history
 
 Disk tölişiga ikki hafta qolganda yuboriladi
 Приходит, когда до заполнения остаётся две недели
@@ -2644,8 +2584,8 @@ Fikr bildiriş…
 Send Feedback…
 
 Fikringizni yozing
-Напишите, что думаете
-Tell me what you think
+Напишите отзыв
+Write your feedback
 
 Xato
 Ошибка
@@ -2655,21 +2595,17 @@ Taklif
 Идея
 Idea
 
-Boşqa gap
-Другое
-Something else
+Masalan: tekşiriş yarmida töxtab qoldi
+Например: проверка остановилась на середине
+For example: the scan stopped halfway
 
-Nima qilayotgan edingiz va nima bölib qoldi?
-Что вы делали и что пошло не так?
-What were you doing, and what went wrong?
+Masalan: har hafta avtomatik tekşirilsa, yaxşi bölardi
+Например: хорошо бы проверять автоматически раз в неделю
+For example: a weekly automatic scan would be nice
 
-Nima qöşilsa yoki özgarsa, sizga qulay bölardi?
-Что добавить или изменить, чтобы вам было удобнее?
-What could be added or changed to make it easier for you?
-
-Nima yoqdi, nima tuşunarsiz, nima ortiqça?
-Что понравилось, что непонятно, что лишнее?
-What do you like, what is unclear, what is too much?
+Masalan: töliq disk ruxsati nima uçun kerak?
+Например: зачем нужен полный доступ к диску?
+For example: why is full disk access needed?
 
 Xabar matni
 Текст сообщения
@@ -2679,9 +2615,9 @@ Bu qatorlarsiz yuboriş
 Отправить без этих строк
 Send without these lines
 
-Bu qatorlarni ham qöşiş
-Добавить и эти строки
-Add these lines too
+Bu qatorlarni qöşiş
+Добавить эти строки
+Add these lines
 
 Bölim: %@
 Раздел: %1
@@ -2695,33 +2631,33 @@ Töliq disk ruxsati aniqlanmadi
 Полный доступ к диску: не удалось определить
 Full disk access could not be determined
 
-Fikringiz yetib bordi
-Ваш отзыв дошёл
-Your feedback has arrived
+Fikringiz qabul qilindi
+Отзыв принят
+Your feedback was received
 
-Rahmat! Javob oliş yoki ekran rasmini körsatiş uçun Telegramda davom eting. Ismingiz faqat şunda körinadi.
-Спасибо! Чтобы получить ответ или показать снимок экрана, продолжите в Telegram. Только тогда будет видно ваше имя.
-Thank you! To get an answer or show a screenshot, continue in Telegram. Your name is seen only then.
+Rahmat. Javob oliş yoki ekran rasmini yuboriş uçun Telegramda davom eting. Şunda ismingiz körinadi.
+Спасибо. Чтобы получить ответ или отправить снимок экрана, продолжите в Telegram. При этом будет видно ваше имя.
+Thank you. To get an answer or send a screenshot, continue in Telegram. Your name will be seen then.
 
-Xato, taklif yoki savol: hammasini Cubeam muallifi özi öqiydi.
-Ошибка, идея или вопрос: всё читает сам автор Cubeam.
-A bug, an idea or a question: the author of Cubeam reads them all.
+Xabar Cubeam muallifiga yuboriladi
+Сообщение отправляется автору Cubeam
+The message goes to the author of Cubeam
 
-Xabar aynan şu körinişda ketadi. Ismingiz, fayl va papka nomlari qöşilmaydi.
-Уйдёт ровно то, что вы видите: без вашего имени и без имён файлов.
-Sent exactly as you see it, without your name or any file names.
+Xabar şu körinişda yuboriladi. Ismingiz va fayl nomlari qöşilmaydi.
+Сообщение отправляется в этом виде. Ваше имя и имена файлов не добавляются.
+The message is sent as shown. Your name and file names are not added.
 
-Matn %@ harfga uzun. Biroz qisqartiring.
-Текст длиннее на %1 {1:символ|символа|символов}. Сократите его немного.
-The text is %1 {1:character|characters} too long. Shorten it a little.
+Matn %@ belgiga uzun. Qisqartiriş kerak.
+Текст длиннее на %1 {1:символ|символа|символов}. Его нужно сократить.
+The text is %1 {1:character|characters} too long.
 
-Internetga ulanib bölmadi. Matn joyida turibdi, keyinroq yana yuboring.
-Нет связи с интернетом. Текст на месте, отправьте его позже.
-Could not reach the internet. Your text is still here, send it again later.
+Internetga ulanib bölmadi. Keyinroq qayta urinib köring.
+Нет соединения с интернетом. Повторите попытку позже.
+Could not reach the internet. Try again later.
 
-Hozir qabul qilinmadi. Matn joyida turibdi, bir daqiqadan keyin yana yuboring.
-Отправить не удалось. Текст на месте, попробуйте через минуту.
-Could not send it just now. Your text is still here, try again in a minute.
+Xabar yuborilmadi. Bir daqiqadan keyin qayta urinib köring.
+Сообщение не отправлено. Повторите попытку через минуту.
+The message was not sent. Try again in a minute.
 
 Telegramda davom etiş
 Продолжить в Telegram
@@ -2759,10 +2695,6 @@ Qayta uriniş
 Попробовать снова
 Try again
 
-Ularga tegilmadi. Sababi har birining tagida yozilgan.
-Они не тронуты. Причина указана под каждым.
-They were not touched. The reason is under each one.
-
 %@ tanlangan
 выбрано %1
 %1 selected
@@ -2770,10 +2702,6 @@ They were not touched. The reason is under each one.
 Keraksiz fayllar aniqlanmadi
 Лишних файлов не обнаружено
 No junk files found
-
-Bu yer toza
-Здесь чисто
-Nothing to clean here
 
 bugun %@ da tekşirilgan
 проверено сегодня в %1
@@ -2839,7 +2767,7 @@ Qoldiqlarni yaşiriş
 Скрыть остатки
 Hide leftovers
 
-olinmaydi
+qoladi
 останется
 stays
 
@@ -2879,9 +2807,9 @@ Ilovaning öz qismlari
 Части самой программы
 Parts of the app itself
 
-Içida qayta tiklanmaydigan narsa bor
-Внутри есть то, что не восстановить
-Something inside could not be brought back
+Içida qayta tiklab bölmaydigan fayllar bor
+Внутри есть файлы, которые нельзя восстановить
+Contains files that cannot be restored
 
 Ilovaning özi
 Само приложение
@@ -2891,13 +2819,9 @@ Tekşiruv yakunlanmagan
 Проверка не завершена
 Scan not finished
 
-Iş davom etyapti
-Работа идёт
-Work in progress
-
-Mana bunday yozib köring:
-Попробуйте написать так:
-Try writing it like this:
+Namunalar:
+Примеры:
+Examples:
 
 Sozlamalar…
 Настройки…
@@ -2947,13 +2871,13 @@ Murakkab savollar uçun Claude, OpenAI yoki Gemini kaliti kerak
 Для сложных вопросов нужен ключ Claude, OpenAI или Gemini
 Complex questions need a Claude, OpenAI or Gemini key
 
-Yana joy kerakmi?
-Нужно ещё место?
-Need more room?
+Keyingi bölim:
+Следующий раздел:
+Next section:
 
-Nomi, turi, hajmi va vaqti böyiça qidiradi
-Ищет по имени, типу, размеру и дате
-Searches by name, kind, size and date
+Nomi, turi, hajmi yoki sanasi böyiça qidiriş mumkin
+Поиск по имени, типу, размеру или дате
+Search by name, kind, size or date
 
 Vaqtinça va bir xil fayllar, ilova qoldiqlari
 Временные файлы, дубликаты, остатки приложений
@@ -2983,25 +2907,21 @@ Asosiy
 Основные
 General
 
-Kalitsiz ham Cubeam töliq işlaydi
-Cubeam полностью работает и без ключа
-Cubeam works fully without a key too
-
-Kalit oling
-Возьмите ключ
-Get a key
+Murakkab savollar uçun kerak
+Нужен для сложных вопросов
+Needed for harder questions
 
 bir savol narxi
 цена вопроса
 per question
 
-Şu yerga qöying
-Вставьте сюда
-Paste it here
+Kalitni kiritiş
+Ввести ключ
+Enter the key
 
-Şu Macʼda turadi, faqat egasiga yuboriladi
-Хранится на этом Mac, уходит только в свой сервис
-Stays on this Mac, goes only to its issuer
+Kalit faqat şu Macʼda saqlanadi
+Ключ хранится только на этом Mac
+The key is kept on this Mac only
 
 Max obunasida bor
 Входит в Max
@@ -3011,8 +2931,8 @@ Alohida tölanadi
 Отдельная оплата
 Paid separately
 
-Tekin darajasi bor
-Можно бесплатно
+Bepul tarifi bor
+Есть бесплатный тариф
 Has a free tier
 
 Tahrir
@@ -3260,7 +3180,7 @@ Hamma oynani yopiş
 Close All
 
 Savatdan öçirilmoqda
-Удаляем из Корзины
+Удаление из Корзины
 Erasing from the Trash
 
 %@ tadan %@ tasi öçirildi
@@ -3275,9 +3195,9 @@ Joriy fayldan keyin töxtatiladi
 Остановится после текущего файла
 Stops after the current file
 
-Töxtatildi. Qolgan %@ ta narsa Savatda turibdi
-Остановлено. В Корзине осталось: %1
-Stopped. %1 {1:item is|items are} still in the Trash
+Töxtatildi. %@ ta fayl Savatda qoldi
+Остановлено. В Корзине осталось файлов: %1
+Stopped. %1 {1:file|files} left in the Trash
 
 Böş joy %@ dan %@ ga yetdi
 Свободное место: было %1, стало %2
@@ -3299,37 +3219,37 @@ Töxtatib çiqiş
 Остановить и выйти
 Stop and Quit
 
-Qolgan %@ ta narsa joyida turibdi
-Осталось на месте: %1
-%1 {1:item is|items are} still in place
+Töxtatildi. %@ ta fayl öçirilmadi
+Остановлено. Не удалено файлов: %1
+Stopped. %1 {1:file|files} not deleted
 
-Belgilaganlaringizdan %@ tasi öçgan yoki özgargan
-Из отмеченного вами исчезло или изменилось: %1
-%1 of the items you ticked {1:is|are} gone or changed
+Tanlangan fayllardan %@ tasi öçirilgan yoki özgargan
+Из выбранных файлов удалено или изменено: %1
+%1 of the selected files {1:is|are} gone or changed
 
 %@ tadan %@ tasi tozalandi
 Очищено %2 из %1
 %2 of %1 cleaned up
 
-%@ ta narsa joyiga qaytdi
-%1 {1:объект вернулся|объекта вернулись|объектов вернулись} на место
-%1 {1:item is|items are} back in place
+%@ ta fayl joyiga qaytarildi
+Возвращено на место файлов: %1
+%1 {1:file was|files were} put back
 
-%@ tasi Savatda qoldi: örnida yangisi paydo bölgan
-Осталось в Корзине: %1. На их месте уже есть новое
-%1 stayed in the Trash: something new is in {1:its|their} place
+%@ tasi Savatda qoldi. Örnida yangi fayl bor
+Осталось в Корзине: %1. На их месте уже есть новые файлы
+%1 stayed in the Trash. New files are in {1:its|their} place
 
-%@ tasi Savatda qoldi. Himoyalangan joyga Cubeam qaytara olmaydi: Finderʼda uni Savatdan eski papkasiga sudrang
-Осталось в Корзине: %1. В защищённое место Cubeam вернуть не может: перетащите из Корзины в прежнюю папку в Finder
-%1 stayed in the Trash. Cubeam cannot return things to a protected place: in Finder, drag {1:it|them} from the Trash to the old folder
+%@ tasi himoyalangan joydan olingan. Finderʼda Savatdan avvalgi papkasiga sudrab qaytariş kerak
+Взято из защищённого места: %1. Верните через Finder, перетащив из Корзины в прежнюю папку
+%1 came from a protected place. In Finder, drag {1:it|them} from the Trash back to the old folder
 
-%@ tasini qaytarib bölmadi, ular Savatda turibdi
-Не удалось вернуть: %1. Осталось в Корзине
-%1 could not be put back and {1:is|are} still in the Trash
+%@ tasi qaytarilmadi, Savatda qoldi
+Не возвращено: %1. Осталось в Корзине
+%1 could not be put back and stayed in the Trash
 
-Örnida yangisi paydo bölgan
-На этом месте уже есть новое
-Something new is in its place
+Örnida yangi fayl bor
+На этом месте уже есть новый файл
+A new file is in its place
 
 %@ keraksiz fayl
 %1 лишних файлов
@@ -3407,29 +3327,29 @@ keça %@
 вчера в %1
 yesterday at %1
 
-Finder %@ deydi, %@ ini macOS hali böşatmagan
-Finder показывает %1, но %2 из них macOS ещё не освободила
-Finder says %1, but macOS has not freed %2 of it yet
+Finderʼda %@ körsatiladi, uning %@ qismi hali böşatilmagan
+Finder показывает %1, из них %2 ещё не освобождено
+Finder shows %1, of which %2 is not freed yet
 
 hajmi nomaʼlum
 размер неизвестен
 size unknown
 
-Bu diskning oldingi holati. Öçirgan faylingiz nusxada bölsa, joyi nusxa ketgaç böşaydi.
-Это прежнее состояние диска. Если удалённый файл есть в снимке, место освободится, когда снимок исчезнет.
-This is the disk as it was before. If a file you deleted is in a snapshot, its space comes free when the snapshot goes.
+Nusxada diskning oldingi holati saqlanadi. Undagi faylning joyi nusxa öçirilganda böşaydi.
+Снимок хранит прежнее состояние диска. Место удалённого файла освободится, когда снимок будет удалён.
+A snapshot keeps an earlier state of the disk. The space of a deleted file comes free when the snapshot is removed.
 
-Cubeam öçirganlaridan %@ hozir şu yerda.
-Из удалённого в Cubeam здесь пока остаётся %1.
-Of what Cubeam deleted, %1 is still held here.
+Öçirilgan fayllarning %@ qismi hali nusxada.
+Из удалённых файлов в снимках остаётся %1.
+%1 of the deleted files are still in snapshots.
 
-Ularni macOS özi öçiradi, odatda bir kunda.
-macOS удаляет их сама, обычно за день.
-macOS deletes them by itself, usually within a day.
+Nusxalar odatda bir kun içida avtomatik öçiriladi.
+Снимки обычно удаляются автоматически в течение дня.
+Snapshots are usually removed automatically within a day.
 
-Umumiy hajmini macOS ilovalarga aytmaydi.
-Их общий размер macOS приложениям не сообщает.
-macOS does not tell apps their total size.
+Umumiy hajmi macOS tomonidan maʼlum qilinmaydi.
+Общий размер macOS не сообщает.
+macOS does not report their total size.
 
 Joyni böşatiş
 Освободить место
@@ -3439,17 +3359,13 @@ Butunlay öçiriş
 Удалить навсегда
 Delete for good
 
-%@ böşadi
-Освободилось %1
-%1 freed
-
 Kub
 Куб
 Cube
 
-Bu yerda heç narsa qolmadi
-Здесь ничего не осталось
-Nothing is left here
+Fayllar qolmadi
+Файлов не осталось
+No files left
 
 Sababi
 По причине
@@ -3547,9 +3463,9 @@ qolmadi
 не осталось
 none left
 
-Hajmi qisqargan, işi butun
-Занимают меньше, работа цела
-Smaller now, the work is intact
+Siqilgan loyihalar
+Сжатые проекты
+Compressed projects
 
 %@ böşagan
 освободилось %1
@@ -3567,17 +3483,13 @@ Smaller now, the work is intact
 Не используется %1
 %1 not in use
 
-%@ ni körib çiqing
-Просмотрите %1
-%1 to look through
+%@ katta fayl aniqlandi
+Найдено больших файлов: %1
+%1 of large files found
 
-%@ ni tozalasa böladi
-Можно убрать %1
-%1 can be cleaned
-
-%@ ta eski loyiha muzlatilsa
-Если заморозить %1 {1:старый проект|старых проекта|старых проектов}
-By freezing %1 old {1:project|projects}
+%@ ta eski loyiha aniqlandi
+Найдено старых проектов: %1
+%1 old {1:project|projects} found
 
 %@ ta loyiha muzda
 Во льду %1 {1:проект|проекта|проектов}
@@ -3592,24 +3504,24 @@ By freezing %1 old {1:project|projects}
 %1, %2 in all
 
 Bir xil fayllar qidirilmoqda
-Ищу дубликаты
+Поиск дубликатов
 Looking for duplicates
 
-Bir xil fayllarni ham qidiriş
-Найти и дубликаты
-Look for duplicates too
+Bir xil fayllarni qidiriş
+Найти дубликаты
+Look for duplicates
 
-Katta fayllarni ham qidiriş
-Найти и большие файлы
-Look for large files too
+Katta fayllarni qidiriş
+Найти большие файлы
+Look for large files
 
-Hammasi işlatilyapti
-Всё используется
-Everything is in use
+Işlatilmaydigan ilovalar yöq
+Неиспользуемых приложений нет
+No unused apps
 
-Hammasi körib çiqildi
-Всё просмотрено
-All looked through
+Katta fayllar aniqlanmadi
+Больших файлов не обнаружено
+No large files found
 
 Loyihalar muzda saqlanadi, Savatdagi asli öçiriladi
 Проекты сохранятся во льду, оригиналы в Корзине удалятся
@@ -3659,7 +3571,7 @@ Paketlar
 Пакеты
 Packages
 
-Uzoq oçilmaganlar
+Uzoq vaqt oçilmagan
 Давно не открывали
 Not opened for long
 
@@ -3683,71 +3595,63 @@ Ikki oy tegilmagan
 Два месяца не трогали
 Untouched for two months
 
-Ilova özi qayta yaratadi
-Программа создаст их заново
-The app makes them again
+Qayta tiklab bölmaydi
+Восстановить нельзя
+Cannot be restored
 
-Öçirilsa, qaytib kelmaydi
-После удаления не вернуть
-Once deleted, they do not come back
+Yangi versiyasi mavjud
+Есть новая версия
+A newer version is here
 
-Örniga yangisi kelgan
-Уже есть новее
-Newer ones have taken their place
+Eskirgan yoki qayta yaratiladigan fayllar
+Устаревшие или создаваемые заново
+Outdated or created again when needed
 
-Eskirgan yoki özi qayta yaratiladi
-Устарели или создаются заново
-Outdated or made again when needed
-
-Dastur özi qayta yaratadi
-Среда создаст их заново
-The tools make them again
-
-Tizimi bu Macʼda yöq
-Их системы на этом Mac нет
-Their system is not on this Mac
+Tizimi bu Macʼda örnatilmagan
+Их система не установлена на этом Mac
+Their system is not installed on this Mac
 
 3 oydan beri oçilmagan
 Не открывали 3 месяца
 Not opened for 3 months
 
-Har biridan bittasi joyida qoladi
-Одна из каждых остаётся на месте
-One of each stays where it is
+Har biridan bitta nusxa saqlanadi
+Сохраняется по одной копии
+One copy of each is kept
 
-Ilovasi allaqaçon örnatilgan
-Программа уже установлена
-The app is installed already
+Ilovasi örnatilgan
+Программа установлена
+The app is installed
 
 Öçirilgan ilovalardan qolgan
 Осталось от удалённых программ
 Left by removed apps
 
-Ilovaning özi bu Macʼda yöq
-Самой программы на этом Mac уже нет
-The app itself is no longer on this Mac
+Ilova bu Macʼda örnatilmagan
+Программа не установлена на этом Mac
+The app is not installed on this Mac
 
-Ilovaning özi yöq, %@ ta qoldiği bor
-Программы уже нет, {1:остался|осталось|осталось} %1 {1:остаток|остатка|остатков}
-The app is gone, %1 {1:leftover|leftovers} still here
+Ilova öçirilgan, %@ ta qoldiq aniqlandi
+Приложение удалено, найдено остатков: %1
+The app was removed, %1 {1:leftover|leftovers} found
 
 %@ ta joyda
 В %1 {1:месте|местах|местах}
 In %1 {1:place|places}
 
-Ilova yana örnatilgan
+Ilova qayta örnatilgan
 Программа снова установлена
 The app has been installed again
 
-Oxirgi oçilgan kuniga qarab
-По дню последнего открытия
-By the day they were last opened
+Oxirgi oçilgan sana böyiça
+По дате последнего открытия
+By the date last opened
 
-Muzlatilsa, şunça joy böşaydi
-Столько места освободит заморозка
-This much room comes back by freezing
+Muzlatilganda böşaydigan joy
+Место, которое освободит заморозка
+Space freed by freezing
 
-%@ töxtadi
+%@ töxtatildi
 %1: остановлено
 %1 has stopped
 
@@ -3767,29 +3671,25 @@ This much room comes back by freezing
 %1 не закрывается
 %1 did not close
 
-%@ yopilmadi, saqlaşni sörayotgandir
-%1 не закрывается: возможно, просит сохранить
-%1 did not close: it may be asking to save
+%@ yopilmadi. Oçiq oynalarini tekşiriş kerak
+%1 не закрывается. Проверьте открытые окна
+%1 did not close. Check its open windows
 
-Böşatilyapti
-Освобождаю
+Böşatilmoqda
+Освобождение
 Freeing memory
 
 Hali töxtamadi
 Ещё не остановилось
 Not stopped yet
 
-Işini tugatayotgandir
-Возможно, заканчивает работу
-It may be finishing its work
+Mac qayta yonganda avtomatik işga tuşadi
+После перезагрузки Mac запустится автоматически
+Starts automatically when the Mac restarts
 
-Mac qayta yonganda özi yana yonadi
-После перезагрузки Mac запустится снова
-It starts again when the Mac restarts
-
-Macʼni qayta yoqiş yordam beradi
-Поможет перезагрузка Mac
-Restarting the Mac helps
+Macʼni qayta işga tuşiriş kerak
+Нужно перезагрузить Mac
+The Mac needs a restart
 
 Majburan töxtatilsinmi?
 Остановить принудительно?
@@ -3807,51 +3707,51 @@ Qayta oçiş
 Открыть снова
 Open again
 
-Saqlanmagan iş yöqoladi
-Несохранённое пропадёт
-Unsaved work will be lost
+Saqlanmagan özgarişlar yöqoladi
+Несохранённые изменения будут потеряны
+Unsaved changes will be lost
 
-Saqlaşni sörayotgandir
-Возможно, просит сохранить
-It may be asking to save
+Oçiq oynalarini tekşiriş kerak
+Проверьте открытые окна
+Check its open windows
 
-Sugursangiz böladi
-Можно вынимать
-You can unplug it
+Qurilmani uziş mumkin
+Устройство можно отключить
+It can be unplugged
 
-Tizim sozlamalarida Kiriş obyektlariga qarang
-Посмотрите «Объекты входа» в Системных настройках
-See Login Items in System Settings
+Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak
+Включите в Системных настройках, раздел «Объекты входа»
+Turn it on in System Settings, Login Items
 
-Tugamagan işi yöqoladi
-Незаконченная работа пропадёт
+Tugallanmagan iş yöqoladi
+Незавершённая работа будет потеряна
 Unfinished work will be lost
 
 Töxtamadi
 Не остановилось
 Did not stop
 
-Undagi faylni %@ oçib turibdi
-Файл на нём открыт в %1
-%1 has a file on it open
+Undagi fayl oçiq: %@
+Файл на нём открыт: %1
+A file on it is open: %1
 
-Undagi oçiq fayllarni yoping
-Закройте открытые на нём файлы
-Close the open files on it
+Undagi oçiq fayllarni yopiş kerak
+Нужно закрыть открытые на нём файлы
+The open files on it must be closed
 
 Wi‑Fi qayta ulanmadi
 Wi‑Fi не переподключился
 Wi‑Fi did not reconnect
 
-Wi‑Fi qayta ulansinmi?
-Переподключить Wi‑Fi?
-Reconnect Wi‑Fi?
+Wi‑Fi qayta ulanadi
+Wi‑Fi будет переподключён
+Wi‑Fi will reconnect
 
 Internet bir neça soniyaga uziladi
-Интернет пропадёт на несколько секунд
+Интернет отключится на несколько секунд
 The internet will drop for a few seconds
 
-Menyudagi Wi‑Fi belgisidan tarmoqni tanlang
+Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak
 Выберите сеть в значке Wi‑Fi в строке меню
 Choose a network from the Wi‑Fi icon in the menu bar
 
@@ -3867,7 +3767,7 @@ Nusxalandi
 Скопировано
 Copied
 
-%@ Macʼni band qildi
+%@ Macʼni band qilmoqda
 %1 нагружает Mac
 %1 is keeping the Mac busy
 
@@ -3875,17 +3775,13 @@ Copied
 Mac завис из‑за %1
 %1 froze the Mac
 
-%@ Macʼni uxlatmayapti
-%1 не даёт Mac уснуть
-%1 keeps the Mac awake
+%@ uyqu rejimini bloklamoqda
+%1 блокирует режим сна
+%1 is blocking sleep
 
-%@ bekor
-%1 без дела
-%1 idle
-
-%@ ta ilova Macʼni uxlatmayapti
-%1 {1:программа не даёт|программы не дают|программ не дают} Mac уснуть
-%1 {1:app keeps|apps keep} the Mac awake
+%@ ta ilova uyqu rejimini bloklamoqda
+%1 {1:приложение блокирует|приложения блокируют|приложений блокируют} режим сна
+%1 {1:app is|apps are} blocking sleep
 
 %@ ta ilova işlatilmayapti
 %1 {1:программа не используется|программы не используются|программ не используются}
@@ -3895,21 +3791,21 @@ Mac завис из‑за %1
 %1 {1:устройство|устройства|устройств}
 %1 {1:device|devices}
 
-%@ tugayapti
+%@ zaryadi tugamoqda
 %1: садится батарея
-%1 is running low
+%1 battery is running low
 
 %@ xotira
 %1 памяти
 %1 of memory
 
-%@ xotira bekor
-%1 памяти без дела
-%1 of memory idle
+%@ xotira işlatilmayapti
+Не используется %1 памяти
+%1 of memory not in use
 
-%@% qoldi, zaryadlab qöying
-Осталось %1%, поставьте на зарядку
-%1% left, time to charge
+%@% qoldi. Zaryadlaş kerak
+Осталось %1%. Нужна зарядка
+%1% left. Needs charging
 
 Aloqa
 Связь
@@ -3919,9 +3815,9 @@ Band
 Занято
 In use
 
-Begona kompyuterlardan keladigan ulanişlarni tösadi
-Не пускает подключения с чужих компьютеров
-Blocks connections from other computers
+Taşqi ulanişlarni bloklaydi
+Блокирует внешние подключения
+Blocks incoming connections
 
 Boşqa %@ ta
 Ещё %1
@@ -3935,13 +3831,13 @@ Bu Wi‑Fi himoyasiz
 Этот Wi‑Fi без защиты
 This Wi‑Fi is not protected
 
-Disk bilan almaşinyapti
+Disk bilan almaşinuv
 Обмен с диском
 Read and written now
 
-Disk umridan işlatilgani
-Сколько ресурса диска израсходовано
-How much of the disk’s life is used
+Disk resursining işlatilgan qismi
+Израсходованный ресурс диска
+Used share of the disk’s life
 
 Diskka ötgani
 На диске
@@ -3967,15 +3863,15 @@ Holati
 Состояние
 State
 
-Hozir iş yöq
-Сейчас тихо
+Faol jarayonlar yöq
+Активных процессов нет
 Nothing running
 
 Internet
 Интернет
 Internet
 
-Internet ulanganini tekşiring
+Internet ulanişini tekşiriş kerak
 Проверьте подключение к интернету
 Check the internet connection
 
@@ -3987,9 +3883,9 @@ Işlayotganlari
 В работе
 At work
 
-Kerak bölsa özi böşaydi
-Освободится само, когда понадобится
-Frees itself when needed
+Kerak bölganda avtomatik böşaydi
+Освобождается автоматически
+Freed automatically when needed
 
 Keçikiş %@ ms
 Задержка %1 мс
@@ -4003,41 +3899,37 @@ Lokal IP
 Локальный IP
 Local IP
 
-Mac heç qaysi tarmoqqa ulanmagan
-Mac не подключён ни к одной сети
-The Mac is on no network
+Mac tarmoqqa ulanmagan
+Mac не подключён к сети
+The Mac is not on a network
 
-Mac qizigan, özini sekinlaştirdi
-Mac нагрелся и замедлил себя
-The Mac is hot and has slowed down
+Mac qizigan, tezligi pasaytirilgan
+Mac нагрелся, скорость снижена
+The Mac is hot, its speed is reduced
 
-Mac uxlamasin
-Mac не спит
+Uyqu rejimini öçiriş
+Отключить режим сна
 Keep awake
 
-Mac yonganda özi çiqsinmi?
-Запускать вместе с Mac?
-Open at login?
-
-Ölçanyapti
-Измеряется
+Ölçanmoqda
+Измерение
 Measuring
 
-Neça marta töla zaryadlangani
-Сколько раз заряжен полностью
-How many full charges it has had
+Töliq zaryadlaşlar soni
+Число полных зарядок
+Number of full charges
 
-Nusxa oling
-Сделайте копию
+Nusxa oliş kerak
+Нужна копия
 Back it up
 
 Nusxalar
 Копии
 Copies
 
-Ortiqça
+Keraksiz
 Лишнее
-Clutter
+Junk
 
 Protsessor %@
 Процессор %1
@@ -4103,17 +3995,13 @@ Tizim sozlamasini oçiş
 Открыть настройки системы
 Open System Settings
 
-Ulanyapti…
-Подключаюсь…
+Ulanmoqda…
+Подключение…
 Connecting…
 
-Unutilganini töxtatiş
-Остановить забытый
-Stop the forgotten one
-
-Unutilganlarini töxtatiş
-Остановить забытые
-Stop the forgotten ones
+Serverlarni töxtatiş
+Остановить серверы
+Stop the servers
 
 Xotira, %@ band
 Память, занято %1
@@ -4131,9 +4019,9 @@ Navbatda
 Далее
 Up next
 
-Bir neça yuz MB yuklaydi
-Скачает несколько сотен МБ
-Downloads a few hundred MB
+Bir neça yuz MB yuklanadi
+Будет загружено несколько сотен МБ
+Uses a few hundred MB
 
 Yangisiga nisbatan
 По сравнению с новой
@@ -4155,69 +4043,69 @@ disk band edi
 был занят диск
 the disk was busy
 
-ekranni ham öçirmayapti
-и экран не гаснет
-keeps the screen on too
+ekran öçişini ham bloklamoqda
+блокирует и отключение экрана
+blocks display sleep too
 
-macOS almaştirişni maslahat beryapti
-macOS советует заменить
-macOS advises a replacement
+macOS maʼlumotiga köra almaştiriş kerak
+По данным macOS, нужна замена
+macOS reports it needs replacing
 
-uxlatmayapti
-не даёт уснуть
-keeps the Mac awake
+uyqu rejimini bloklamoqda
+блокирует режим сна
+is blocking sleep
 
 xotira yetmadi
 не хватило памяти
 memory ran out
 
-Cubeam şu yerda turadi
-Cubeam живёт здесь
-Cubeam lives up here
+Cubeam menyu qatorida paydo böladi
+Cubeam появится в строке меню
+Cubeam will appear in the menu bar
 
 Çiqayotgani
 Расходуется
 Going out
 
-Ölçab bölmadi
-Измерить не удалось
-Could not measure
+Tezlik ölçanmadi
+Скорость не измерена
+Speed was not measured
 
-Şu paytgaça diskka yozilgani
-Записано на диск за всё время
-Written to the disk so far
+Diskka jami yozilgan maʼlumot
+Всего записано на диск
+Total written to the disk
 
-Şundan %@ ni Cubeam köçirgan
-Из них %1 перенёс Cubeam
-Cubeam moved %1 of it
+Şundan %@ Cubeam orqali köçirilgan
+Из них %1 перемещено через Cubeam
+%1 of it was moved by Cubeam
 
 Belgi yonidagi son
 Число рядом со значком
 Number beside the icon
 
-Endi örnini oladiganini bosing
-Теперь нажмите на вторую
-Now press the one to swap with
+Ikkinçi bölakni tanlang
+Выберите вторую часть
+Choose the second part
 
-Ikkitasini bosing, örni almaşadi
-Нажмите две, и они поменяются местами
-Press two to swap them
+Örnini almaştiriş uçun ikkita bölakni tanlang
+Выберите две части, чтобы поменять их местами
+Choose two parts to swap them
 
-Keyin Cubeam sozlamalaridan qaytarsa böladi
-Вернуть можно в настройках Cubeam
-You can bring it back in Cubeam settings
+Cubeam sozlamalarida qayta yoqiladi
+Включается снова в настройках Cubeam
+Can be turned on again in Cubeam settings
 
 Kub bölaklari
 Части куба
 Parts of the cube
 
-%@ ta unutilgan server band qilib turibdi
-{1:Занимает|Занимают|Занимают} %1 {1:забытый сервер|забытых сервера|забытых серверов}
-%1 forgotten {1:server takes|servers take} it up
+%@ ta unutilgan server xotirani egallamoqda
+Память занимают забытые серверы: %1
+%1 forgotten {1:server takes|servers take} up memory
 
-%@, özi tugaydi
-%1, закончит сам
-%1, ends by itself
+%@, avtomatik yakunlanadi
+%1, завершится автоматически
+%1, ends automatically
 
 1 hafta
 Неделя
@@ -4227,13 +4115,13 @@ Parts of the cube
 5 минут
 5 minutes
 
-Atigi %@ böş
-Свободно только %1
-Only %1 free
+%@ böş qoldi
+Свободно %1
+%1 left
 
-Boşqa işlar navbat kutyapti
-Остальное ждёт очереди
-Everything else is waiting
+Boşqa jarayonlar navbatda
+Другие процессы в очереди
+Other processes are waiting
 
 Eng köpi: %@, %@
 Больше всех: %1, %2
@@ -4259,29 +4147,25 @@ Klaviatura
 Клавиатура
 Keyboard
 
-Kuniga örtaça %@ qöşilyapti
-В среднем +%1 в день
-About %1 more a day
+Uyqu rejimi %@ gaça öçirilgan
+Режим сна отключён до %1
+Sleep is turned off until %1
 
-Mac %@ gaça uxlamaydi
-Mac не уснёт до %1
-The Mac stays awake until %1
+Mac tezligi pasaytirilgan
+Скорость Mac снижена
+The Mac’s speed is reduced
 
-Mac sekinroq işlayapti
-Mac работает медленнее
-The Mac runs slower
+Uyqu rejimi öçirilgan
+Режим сна отключён
+Sleep is turned off
 
-Mac siz aytgunça uxlamaydi
-Mac не уснёт, пока вы не скажете
-The Mac stays awake until you say so
+Oxirgi kunlarda özgariş yöq
+В последние дни без изменений
+No change in recent days
 
-Oxirgi kunlarda tölmayapti
-В последние дни не заполняется
-Not filling up lately
-
-Qaçon tölişini %@ kundan keyin aytaman
-Когда заполнится, скажу через %1 {1:день|дня|дней}
-In %1 {1:day|days} I can say when it fills up
+Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik kuzatuv talab qilinadi
+Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения
+At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up
 
 Quloqçin
 Наушники
@@ -4307,9 +4191,9 @@ Jönatiş
 Отдача
 Upload
 
-Internetni hozir heç kim köp işlatmayapti
-Сейчас никто не нагружает интернет
-Nothing is using much internet right now
+Internetdan köp foydalanayotgan ilova yöq
+Приложений с большим трафиком нет
+No app is using much internet
 
 Tozalaş musiqasi
 Музыка очистки
@@ -4331,27 +4215,23 @@ Tozalaş musiqasini yoqiş
 Включить музыку очистки
 Turn the clean-up music on
 
-%@ bemalol böşaydi
-%1 можно освободить спокойно
-%1 can go without a worry
-
-%@ işlatsangiz, yana %@ qoladi. Heç narsa öçiriş şart emas.
-Займёте %1, и ещё останется %2. Удалять ничего не нужно.
-Use %1 and %2 will still be left. Nothing has to be deleted.
+%@ işlatilgandan keyin %@ böş qoladi.
+После использования %1 останется свободно %2.
+After %1 is used, %2 stays free.
 
 %@ javobi, %@
 Ответ %1, %2
 Answered by %1, %2
 
-%@ kundan beri öçirilmagan: qayta yoqsangiz, band xotira böşaydi.
-Не выключался %1 {1:день|дня|дней}: перезагрузка освободит занятую память.
-It has been on for %1 {1:day|days}: a restart frees the memory in use.
+Mac %@ kundan beri öçirilmagan. Qayta işga tuşirilganda band xotira böşaydi.
+Mac не выключался %1 {1:день|дня|дней}. Перезагрузка освободит занятую память.
+The Mac has been on for %1 {1:day|days}. A restart frees the memory in use.
 
 %@ ta fayl bir neça marta saqlangan: %@
 %1 {1:файл сохранён|файла сохранено|файлов сохранено} по нескольку раз: %2
 %1 {1:file is|files are} saved more than once: %2
 
-%@ ta ilova uzoq oçilmagan: %@
+%@ ta ilova uzoq vaqt oçilmagan: %@
 %1 {1:программу|программы|программ} давно не открывали: %2
 %1 {1:app has|apps have} not been opened for long: %2
 
@@ -4375,25 +4255,17 @@ AIʼdan söraş
 Спросить ИИ
 Ask the AI
 
-Aniq ayta olmayman
-Точно сказать не могу
-I cannot say for sure
+Marhamat
+Пожалуйста
+You are welcome
 
-Arzimaydi!
-Пожалуйста!
-You are welcome!
-
-Avval tezlikni ölçab köring
-Сначала измерьте скорость
-Measure the speed first
+Internet tezligini ölçaş kerak
+Нужно измерить скорость интернета
+The internet speed needs measuring
 
 Batareyani nima yeyapti?
 Что расходует батарею?
 What is using the battery?
-
-Bemalol tozalasa böladi
-Можно спокойно очистить
-Safe to clean
 
 Bexatar tozalanadigani
 Что можно убрать спокойно
@@ -4403,45 +4275,45 @@ Bir neça marta saqlangan fayllar
 Файлы, сохранённые по нескольку раз
 Files saved more than once
 
-Bir xil fayllarni hali qidirmaganman
-Одинаковые файлы я ещё не искал
-I have not looked for duplicates yet
+Bir xil fayllar qidirilmagan
+Поиск дубликатов не проводился
+Duplicates have not been searched for
 
 Bu Macʼda batareya yöq
 В этом Mac нет батареи
 This Mac has no battery
 
-Bular kam işlasa, uzoqroq yetadi.
-Чем меньше они работают, тем дольше хватит.
-The less these run, the longer it lasts.
+Bu ilovalar yopilsa, zaryad uzoqroq yetadi.
+Если закрыть эти программы, заряда хватит дольше.
+The charge lasts longer if these apps are closed.
 
-Bunday savolga AI yaxşiroq javob beradi. Kalitini bir marta ulaysiz, keyin undan söraymiz.
-На такой вопрос лучше ответит ИИ. Подключите ключ один раз, и дальше спросим его.
-An AI answers this kind of question better. Connect a key once and we will ask it.
+Bunday savollar uçun AI kaliti kerak.
+Для таких вопросов нужен ключ ИИ.
+Questions like this need an AI key.
 
-Buni aytiş uçun avval diskni öqişim kerak
-Чтобы сказать, мне нужно сначала прочитать диск
-I have to read the disk before I can say
+Javob uçun avval diskni tekşiriş kerak
+Для ответа сначала нужно проверить диск
+The disk must be scanned first
 
-Buni özim bilmayman
-Сам я этого не знаю
-I do not know this myself
+Bu savolga javob yöq
+Ответа на этот вопрос нет
+There is no answer to this question
 
-Böladi, lekin avval qarang: %@
-Можно, но сначала посмотрите: %1
-You can, but look first: %1
+Öçirişdan oldin körib çiqiş kerak: %@
+Перед удалением нужно просмотреть: %1
+Look through it before deleting: %1
 
-Cubeam özi javob berdi, tekin
-Ответил сам Cubeam, бесплатно
-Answered by Cubeam itself, free
+Cubeam javobi, bepul
+Ответ Cubeam, бесплатно
+Answered by Cubeam, free
 
-Disk kimda
-Кто занимает диск
-Who holds the disk
+Diskda egallangan joy
+Занятое место на диске
+Space used on the disk
 
-Diskning hammasi %@.
-Весь диск %1.
-The whole disk is %1.
+Disk hajmi %@.
+Объём диска %1.
+The disk holds %1.
 
 Eng katta fayllar qaysi?
 Какие файлы самые большие?
@@ -4451,77 +4323,73 @@ Eng katta ilovalar
 Самые большие программы
 The largest apps
 
-Eng köp işlayotgani
-Кто работает больше всех
-Working the most
+Protsessorni eng köp band qilayotganlar
+Больше всего нагружают процессор
+Using the processor most
 
 Eng köp joyni nima egallagan?
 Что занимает больше всего места?
 What takes the most space?
 
-Eng köp xotira olgani
-Кто занял больше памяти
+Eng köp xotira egallaganlar
+Больше всего занимают память
 Using the most memory
 
 Fayllarni köriş
 Посмотреть файлы
 See the files
 
-Ha, Mac qizib ketgan
-Да, Mac перегрелся
-Yes, the Mac is hot
+Öçiriş mumkin. %@ böşaydi
+Можно удалить. Освободится %1
+It can be deleted. %1 will be freed
 
-Ha, bemalol. %@ böşaydi
-Да, спокойно. Освободится %1
-Yes, go ahead. It frees %1
+Har biridan bitta nusxa saqlanadi.
+Сохраняется по одной копии.
+One copy of each is kept.
 
-Har biridan bittasi joyida qoladi.
-По одному экземпляру останется на месте.
-One of each stays where it is.
+Harorat meʼyorda: çip %@
+Температура в норме: чип %1
+The temperature is normal: chip at %1
 
-Hozir qizib ketmagan: çip %@
-Сейчас не перегрет: чип %1
-It is not hot now: the chip is at %1
+Sekinlaşiş sababi aniqlanmadi
+Причина замедления не обнаружена
+No cause of slowness found
 
-Hozir sekinlatadigan sabab körmadim
-Сейчас я не вижу, что могло бы его замедлять
-I see nothing slowing it down right now
+Eng köp quvvat sarflayotganlar
+Больше всего расходуют энергию
+Using the most power
 
-Hozir quvvatni köp olayotgani
-Кто сейчас расходует больше
-Using the most power now
+Hozir öçirib bölmaydi
+Сейчас удалить нельзя
+It cannot be deleted now
 
-Hozir yöq
-Сейчас нельзя
-Not now
+Böş joy %@ böladi, %@ uçun yetarli emas
+Будет свободно %1, для %2 недостаточно
+%1 will be free, not enough for %2
 
-Hozirça %@ çiqadi, %@ emas
-Пока наберётся %1, а не %2
-So far %1 is there, not %2
+Ilova maʼlumotlari ham öçiriladi.
+Данные программы тоже удаляются.
+The app’s data is deleted too.
 
-Ilova maʼlumotlari ham ketadi.
-Данные программы тоже уйдут.
-The app’s data goes too.
-
-Ilovalar özi qayta yaratadi yoki serverda turibdi.
-Программы создадут это снова, или оно есть на сервере.
-Apps make it again, or it is on the server.
+Qayta yaratiladi yoki serverda saqlangan.
+Создаются заново или сохранены на сервере.
+Created again or saved on a server.
 
 Ilovalarni köriş
 Посмотреть программы
 See the apps
 
-Işlatmasangiz, böladi: %@
-Если не нужна, можно: %1
-If you do not use it, yes: %1
+Işlatilmasa, öçiriş mumkin: %@
+Если не используется, можно удалить: %1
+If it is not used, it can be deleted: %1
 
 Joy qayerga ketdi?
 Куда делось место?
 Where did the space go?
 
-Joy qayerga ketgani, nega sekinligi, nimani öçirsa böliş: buni özim ölçab aytaman.
-Куда ушло место, почему всё медленно, что можно удалить: это я измерю и скажу сам.
-Where the space went, why it is slow, what can be deleted: I measure that and tell you myself.
+Egallangan joy, sekinlaşiş sababi va keraksiz fayllar aniqlanadi.
+Определяются занятое место, причина замедления и лишние файлы.
+Finds what takes up space, what slows the Mac down and which files are junk.
 
 Hozir %@ böş
 Сейчас свободно %1
@@ -4531,169 +4399,153 @@ Hozir %@ böş
 Будет %1
 Will be %1
 
-Yetadi
-Хватит
-Enough
-
 yana %@ kerak
 нужно ещё %1
 %1 more needed
 
-Sizga
-Вам
+Siz uçun
+Для вас
 For you
 
-Macʼning öziga
-Самому Mac
-For the Mac itself
+macOS uçun
+Для macOS
+For macOS
 
-Joyni eng köp «%@» olyapti
+Eng köp joyni «%@» egallamoqda
 Больше всего места забирает «%1»
 “%1” is taking the most space
 
-Oxirgi 7 kunda %@. Töxtatilmasa, joy yana tugaydi.
-За последние 7 дней %1. Если не остановить, место снова кончится.
-%1 in the last 7 days. Unless it stops, space will run out again.
+Oxirgi 7 kunda %@
+За последние 7 дней %1
+%1 in the last 7 days
 
-%@ böş qilamiz
-Освободим до %1
-Letʼs get to %1 free
+%@ böş joy qiliş mumkin
+Можно получить %1 свободного места
+%1 can be free
 
-%@ sizga, %@ Macʼning öziga: joyi qolmasa, u sekinlaşadi va yangilana olmaydi.
-%1 вам, %2 самому Mac: без запаса он тормозит и не может обновиться.
-%1 for you, %2 for the Mac itself: with no room left it slows down and cannot update.
+%@ siz uçun, %@ macOS uçun. Böş joy qolmasa, Mac sekinlaşadi va yangilanmaydi.
+%1 для вас, %2 для macOS. Без свободного места Mac замедляется и не обновляется.
+%1 for you, %2 for macOS. With no free space the Mac slows down and cannot update.
 
-%@ siğadi, lekin Macʼga kam qoladi
-%1 поместится, но самому Mac останется мало
-%1 will fit, but little is left for the Mac
+%@ uçun yetarli, macOS uçun kam qoladi
+Для %1 достаточно, для macOS останется мало
+Enough for %1, little is left for macOS
 
-Keyin %@ qoladi, Macʼning öziga esa %@ kerak.
-Потом останется %1, а самому Mac нужно %2.
-%1 will be left then, and the Mac itself needs %2.
+Keyin %@ böş qoladi, macOS uçun %@ kerak.
+Затем останется %1, для macOS нужно %2.
+%1 will be left then, macOS needs %2.
 
-Qolganini disk xaritasidan özingiz tanlaysiz.
-Остальное выберете сами на карте диска.
-Pick the rest yourself on the disk map.
+Qolgan joyni disk xaritasidan tanlab böşatiş mumkin.
+Остальное можно выбрать на карте диска.
+The rest can be chosen on the disk map.
 
-Örniga şulardan tanlasa ham böladi
-Вместо этого можно выбрать из этих
-Or choose from these instead
+Boşqa variantlar
+Другие варианты
+Other options
 
-Googleʼdan yuklab olingan nusxa. Asli hisobingizda turgan bölsa, ortiqça.
-Копия, скачанная из Google. Если оригинал есть в аккаунте, она лишняя.
-A copy downloaded from Google. If the original is in your account, it is spare.
+Googleʼdan yuklab olingan nusxa. Asli Google hisobida bölişi mumkin.
+Копия, скачанная из Google. Оригинал может быть в аккаунте Google.
+A copy downloaded from Google. The original may be in the Google account.
 
-Katta va ançadan beri oçilmagan. Kerakmi, özingiz bilasiz.
-Большой и давно не открывался. Нужен ли он, решать вам.
-Large and not opened for long. Whether you need it is up to you.
+Katta hajmli, uzoq vaqt oçilmagan.
+Большой, давно не открывали.
+Large, not opened for a long time.
 
-Yetiş uçun yana şular kerak
-Чтобы хватило, нужно ещё это
-To get there, these are needed too
+Qöşimça fayllar
+Дополнительные файлы
+More files
 
-Keraklisini belgilamang.
-Нужное не отмечайте.
-Leave what you need unticked.
+Öçiriladiganlarini tanlang.
+Отметьте то, что нужно удалить.
+Select what to delete.
 
-Öz sözingiz bilan yozing. Sonlarni Cubeam ölçaydi, qolganini AI öylaydi.
-Пишите своими словами. Цифры измеряет Cubeam, остальное обдумывает ИИ.
-Write it in your own words. Cubeam measures the figures, the AI thinks about the rest.
+Keyingi savollarni tasdiqsiz yuboriş
+Отправлять следующие вопросы без подтверждения
+Send later questions without confirmation
 
-Keyingi savollarda söramay yubor
-Дальше отправлять без вопроса
-Send without asking from now on
-
-Joy qidiryapman
-Ищу место
-Looking for space
+Keraksiz fayllar izlanmoqda
+Поиск лишних файлов
+Looking for junk files
 
 Joy oçib ber
 Освободи место
 Free up space
 
-Joy yetadi: %@ böş
-Места хватит: свободно %1
-There is room: %1 free
+Joy yetarli: %@ böş
+Места достаточно: свободно %1
+There is enough room: %1 free
 
-Katta fayl topmadim
-Больших файлов я не нашёл
-I found no large files
-
-Kerakmi, yöqmi, faqat özingiz bilasiz.
+Öçiriş uçun tasdiq kerak.
 Нужно ли это, знаете только вы.
 Only you know whether you need it.
 
-Lekin avval içiga qarang: Savatdan öçgani qaytmaydi.
-Но сначала загляните в неё: удалённое из Корзины не вернуть.
-But look inside first: what is erased from the Trash does not come back.
+Savatdan öçirilgan fayllarni qayta tiklab bölmaydi.
+Удалённое из Корзины восстановить нельзя.
+Files deleted from the Trash cannot be restored.
 
-macOSʼning özi va oçilmaydigan papkalar yana %@.
-Сама macOS и закрытые папки занимают ещё %1.
-macOS itself and folders that cannot be opened take %1 more.
+macOS va himoyalangan papkalar hajmi %@.
+macOS и защищённые папки занимают %1.
+macOS and protected folders take %1.
 
 Şundan %@ «%@» içida. 
 Из них %1 — в «%2». 
 %1 of it is in “%2”. 
 
-Tugaşini kuting yoki öşa işni töxtating.
-Подождите, пока закончит, или остановите эту работу.
-Wait for it to finish, or stop that work.
+Yakunlanişini kutiş yoki uni töxtatiş kerak.
+Нужно дождаться завершения или остановить эту работу.
+It has to finish or be stopped.
 
-Eng köp işlayotganini yopsangiz, yengillaşadi.
-Закройте самое нагруженное, и станет легче.
-Quit the busiest one and it will ease off.
+Eng köp yuklama berayotgan ilovani yopiş kerak.
+Нужно закрыть программу с самой большой нагрузкой.
+The app with the heaviest load should be closed.
 
 Loyihalarni köriş
 Посмотреть проекты
 See the projects
 
-Mac haqida sörang
+Mac haqida savolingizni yozing
 Спросите о своём Mac
 Ask about your Mac
 
-Mac issiqdan sekinlaşmayapti
-Mac не замедляется из-за нагрева
-Heat is not slowing the Mac down
+Harorat Mac tezligiga taʼsir qilmayapti
+Нагрев не влияет на скорость Mac
+Heat is not affecting the Mac’s speed
 
 Mac nega qiziyapti?
 Почему Mac греется?
 Why is my Mac hot?
 
-Mac siğmaganini diskka köçirib işlayapti, şuning uçun sekin.
-Mac переносит лишнее на диск, поэтому медленно.
-The Mac keeps moving what does not fit to the disk, so it is slow.
+Xotira yetarli emas. Maʼlumotning bir qismi diskka köçirilmoqda.
+Памяти недостаточно. Часть данных переносится на диск.
+There is not enough memory. Part of the data is being moved to the disk.
 
-Maʼlumotlari bilan ketadi, ilovani keyin qayta örnatsa böladi.
-Уйдут вместе с данными, саму программу можно поставить снова.
-They go with their data; the app itself can be installed again.
+Maʼlumotlari bilan birga öçiriladi. Ilovani qayta örnatiş mumkin.
+Удаляются вместе с данными. Программу можно установить снова.
+Deleted together with its data. The app can be installed again.
 
-Menyu qatoridagi Cubeam belgisini bosing va «Internet»ni tanlang. Raqam past bölsa, sabab Macʼda emas, tarmoqda.
-Нажмите значок Cubeam в строке меню и выберите «Интернет». Если число низкое, дело не в Mac, а в сети.
-Click the Cubeam icon in the menu bar and choose “Internet”. If the number is low, the cause is the network, not the Mac.
+Menyu qatoridagi Cubeam panelida «Internet» bölimini tanlang. Tezlik past bölsa, sabab tarmoqda.
+В панели Cubeam в строке меню выберите «Интернет». Если скорость низкая, причина в сети.
+In the Cubeam panel in the menu bar, choose “Internet”. If the speed is low, the cause is the network.
 
 Murakkab savollar uçun
 Для сложных вопросов
 For harder questions
 
-Nimani bilmoqçisiz?
-Что хотите узнать?
-What’s your question?
+Savolingizni yozing
+Напишите вопрос
+Write a question
 
 Nimani tozalasa böladi?
 Что можно очистить?
 What can I clean up?
 
-Nomini boşqaça yozib köring yoki disk xaritasidan qidiring.
-Напишите название иначе или поищите на карте диска.
-Try another spelling, or look for it on the disk map.
+Nomini tekşiring yoki disk xaritasidan izlang.
+Проверьте название или найдите на карте диска.
+Check the name or look for it on the disk map.
 
 Nusxalarni köriş
 Посмотреть копии
 See the duplicates
-
-Ortiqça narsa topmadim
-Лишнего я не нашёл
-I found nothing to spare
 
 Oxirgi %@ kunda qöşilgani
 Прибавилось за %1 {1:день|дня|дней}
@@ -4711,17 +4563,17 @@ Oxirgi marta %@ oçilgan.
 Последний раз открывали %1.
 Last opened %1.
 
-Oxirgi oçilgan kuniga qaradim. Kerakmi, yöqmi, özingiz bilasiz.
-Я смотрел, когда их открывали. Нужны ли они, решать вам.
-I went by the day they were last opened. Whether you need them is for you to say.
+Oxirgi oçilgan sana böyiça aniqlandi.
+Определено по дате последнего открытия.
+Found by the date last opened.
 
-Qaçon oçilganini macOS bilmaydi.
-Когда её открывали, macOS не знает.
-macOS does not know when it was last opened.
+Oxirgi oçilgan sana aniqlanmadi.
+Дата последнего открытия не определена.
+The date last opened is unknown.
 
-Qidirişni öz bölimida boşlaysiz.
-Поиск запускается в своём разделе.
-You start the search in its own section.
+Qidiruv “Bir xil fayllar” bölimida boşlanadi.
+Поиск запускается в разделе «Дубликаты».
+The search starts in “Duplicates”.
 
 Qolgan ilovalar
 Остальные программы
@@ -4731,25 +4583,21 @@ Qolgani, körib çiqiladi
 Остальное, нужно посмотреть
 The rest, to look through
 
-Salom! Mac haqida sörang
-Здравствуйте! Спросите о своём Mac
-Hello! Ask about your Mac
-
-Savatni böşatsa böladi
+Savatni böşatiş mumkin
 Корзину можно очистить
 You can empty the Trash
 
-Savolda aytilgani
-То, о чём вы спросили
-What you asked about
+Savolda tilga olingan
+Упомянуто в вопросе
+Named in the question
 
 Serverni töxtatiş
 Остановить сервер
 Stop the server
 
-Sovigunça macOS uni özi sekinlatib turadi.
-Пока он не остынет, macOS сама его замедляет.
-macOS slows it down until it cools.
+Mac soviguniça uning tezligi pasaytiriladi.
+До остывания скорость Mac снижена.
+Its speed is reduced until it cools.
 
 Söraş
 Спросить
@@ -4767,65 +4615,49 @@ Tugagan loyiha nusxasi yöq
 Копий законченных работ нет
 No copies of finished work
 
-U işlatilmoqda yoki uni macOS himoya qiladi.
-Это используется, или его защищает macOS.
-It is in use, or macOS protects it.
+Işlatilmoqda yoki macOS tomonidan himoyalangan.
+Используется или защищено macOS.
+It is in use or protected by macOS.
 
-Unda %@ turibdi.
-В ней лежит %1.
-It holds %1.
+Savatdagi fayllar hajmi %@.
+Объём файлов в Корзине %1.
+The files in the Trash take %1.
 
-Uzoq oçilmagan ilova topmadim
-Давно не открытых программ я не нашёл
-I found no app that has gone unopened for long
-
-Uzoq oçilmagan. Keraklisini belgilamang.
-Давно не открывали. Нужное не отмечайте.
-Not opened for long. Leave what you need unticked.
+Uzoq vaqt oçilmagan. Öçiriladiganlarini tanlang.
+Давно не открывали. Отметьте то, что нужно удалить.
+Not opened for long. Select what to delete.
 
 Xaritada köriş
 Открыть карту
 See the map
 
-Yana %@ bor, uni özingiz körib çiqasiz.
-Есть ещё %1, это посмотрите сами.
-There is %1 more for you to look through.
+Yana %@ fayl orasidan tanlaş mumkin.
+Ещё %1 файлов можно просмотреть и выбрать.
+Another %1 can be looked through and chosen.
 
-Sekinlaşgan payti sörang: öşanda ölçab, sababini aytaman.
-Спросите, когда станет медленно: тогда измерю и скажу причину.
-Ask while it is slow: I will measure it then and tell you why.
+Sababni aniqlaş uçun Mac sekinlaşgan paytda tekşiriş kerak.
+Чтобы определить причину, проверку нужно провести во время замедления.
+To find the cause, the Mac must be checked while it is slow.
 
-Yöq, tegmang
-Нет, не трогайте
-No, leave it alone
+Öçiriş mumkin emas
+Удалять нельзя
+It must not be deleted
 
-«%@» %@ joy oladi.
+«%@» %@ joy egallagan.
 «%1» занимает %2.
-“%1” takes %2.
+“%1” takes up %2.
 
-«%@» degan narsani topmadim
-Не нашёл ничего с названием «%1»
-I found nothing called “%1”
-
-«%@» macOSʼga kerak. Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.
-«%1» нужно macOS. Если удалить, Mac или программы могут перестать работать.
-macOS needs “%1”. Without it the Mac or its apps may stop working.
+«%@» macOS uçun zarur. Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.
+«%1» нужно для macOS. После удаления Mac или программы могут перестать работать.
+macOS needs “%1”. If it is deleted, the Mac or its apps may stop working.
 
 Çip harorati %@.
 Температура чипа %1.
 The chip is at %1.
 
-Ölçayapman
-Измеряю
-Measuring
-
-Öz sözingiz bilan yozing. Javobni Cubeam şu Macʼni ölçab topadi, tekin.
-Пишите своими словами. Ответ Cubeam находит сам, измеряя этот Mac, бесплатно.
-Write it in your own words. Cubeam finds the answer by measuring this Mac, free.
-
-Özingiz körib çiqing
-Посмотрите сами
-Look through these yourself
+Tanlanadigan fayllar
+Файлы на выбор
+Files to choose from
 
 %@ butunlay öçiriladi
 Будет удалено навсегда: %1
@@ -4843,121 +4675,113 @@ Savatda %@ qoldi
 В Корзине осталось %1
 %1 left in the Trash
 
-Köp ilovaniki, butunini öçirmang
-Папка многих программ, целиком не удаляйте
-Many apps share it, do not delete all of it
+Papka bir neça ilovaga tegişli
+Папка принадлежит нескольким программам
+The folder belongs to several apps
 
-Undan şulari bemalol ketadi.
-Вот это из неё можно удалить спокойно.
-These parts of it can go safely.
+Faqat quyidagi qismini öçiriş mumkin.
+Удалить можно только следующую часть.
+Only the part below can be deleted.
 
-Har bir ilova özinikini şu yerda saqlaydi.
-Каждая программа хранит здесь своё.
-Every app keeps its own things here.
+Uni öçiriş mumkin emas.
+Удалять её нельзя.
+It must not be deleted.
 
-Ilovalar özi qayta yaratadi.
-Программы создадут это заново сами.
-Apps make it again by themselves.
+Kerak bölganda qayta yaratiladi.
+Создаётся заново при необходимости.
+Created again when needed.
 
-«%@» degan papka %@ ta
-Папок с названием «%1»: %2
-There are %2 folders called “%1”
+«%@» nomli %@ ta papka aniqlandi
+Найдено папок с названием «%1»: %2
+%2 {2:folder|folders} named “%1” found
 
-Qaysi birini aytyapsiz?
-О чём вы говорите?
-Which one do you mean?
+Keraklisini tanlang.
+Выберите нужную.
+Choose the right one.
 
 Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.
-Если удалить, Mac или программы могут перестать работать.
-Without it the Mac or its apps may stop working.
+После удаления Mac или программы могут перестать работать.
+If it is deleted, the Mac or its apps may stop working.
 
-%@ʼni yopsangiz, yana %@ çiqadi.
+%@ yopilsa, yana %@ böşaydi.
 Если закрыть %1, освободится ещё %2.
-Close %1 and another %2 can go.
+Closing %1 frees another %2.
 
-Nomini yozing, papkani şu yerga taşlang yoki körsating.
-Напишите название, перетащите папку сюда или покажите её.
-Write its name, drop the folder here, or show it to me.
+Nomini yozing yoki papkani tanlang.
+Напишите название или выберите папку.
+Write the name or choose the folder.
 
-%@ʼniki, öçirsa böladi
-Принадлежит %1, удалить можно
-It belongs to %1 and can go
+%@ dasturiga tegişli, öçiriş mumkin
+Принадлежит %1, можно удалить
+It belongs to %1 and can be deleted
 
-Ilova uni özi qayta yaratadi.
-Программа создаст это заново сама.
-The app makes it again by itself.
+%@ dasturiga tegişli, bir qismini öçiriş mumkin
+Принадлежит %1, часть можно удалить
+It belongs to %1, part of it can be deleted
 
-%@ʼniki, şu qismi ketsa böladi
-Принадлежит %1, эту часть можно удалить
-It belongs to %1, and this part can go
+%@ dasturiga tegişli, dastur oçiq
+Принадлежит %1, программа открыта
+It belongs to %1, which is open
 
-%@ʼniki, hozir oçiq
-Принадлежит %1, а она сейчас открыта
-It belongs to %1, which is open now
+Avval ilovani yopiş kerak.
+Сначала нужно закрыть программу.
+The app must be closed first.
 
-Ilovani yoping, keyin yana sörang.
-Закройте программу и спросите ещё раз.
-Close the app and ask again.
+%@ dasturiga tegişli, öçiriş mumkin emas
+Принадлежит %1, удалять нельзя
+It belongs to %1 and must not be deleted
 
-%@ʼniki, öçirmang
-Принадлежит %1, не удаляйте
-It belongs to %1, keep it
+Ilova işlaşi uçun zarur.
+Нужно для работы программы.
+The app needs it to work.
 
-Ilova turganda bu unga kerak.
-Пока программа стоит, ей это нужно.
-The app needs it as long as it is here.
+%@ dasturidan qolgan, öçiriş mumkin
+Осталось от %1, можно удалить
+Left behind by %1, it can be deleted
 
-%@ʼdan qolgan, öçirsa böladi
-Осталось от %1, удалить можно
-Left behind by %1, it can go
+Ilova bu Macʼda örnatilmagan.
+Программа не установлена на этом Mac.
+The app is not installed on this Mac.
 
-Ilovaning özi bu Macʼda yöq.
-Самой программы на этом Mac нет.
-The app itself is not on this Mac.
+%@ dasturidan qolgan, bir qismini öçiriş mumkin
+Осталось от %1, часть можно удалить
+Left behind by %1, part of it can be deleted
 
-%@ʼdan qolgan, şu qismi ketsa böladi
-Осталось от %1, эту часть можно удалить
-Left behind by %1, and this part can go
+%@ dasturidan qolgan, öçiriş mumkin emas
+Осталось от %1, удалять нельзя
+Left behind by %1, it must not be deleted
 
-%@ʼdan qolgan, lekin öçirmang
-Осталось от %1, но не удаляйте
-Left behind by %1, but keep it
+Içida şaxsiy fayllar bölişi mumkin.
+Внутри могут быть личные файлы.
+There may be personal files in it.
 
-Içida özingizning işingiz bölişi mumkin.
-Внутри может быть ваша работа.
-Your own work may be in it.
+Bir neça ilovaga tegişli, öçiriş mumkin emas
+Принадлежит нескольким программам, удалять нельзя
+It belongs to several apps and must not be deleted
 
-Bir neça ilovaniki, öçirmang
-Принадлежит нескольким программам, не удаляйте
-Several apps share it, keep it
+macOS uçun zarur, öçiriş mumkin emas
+Нужно для macOS, удалять нельзя
+macOS needs it, it must not be deleted
 
-macOSʼniki, tegmang
-Это часть macOS, не трогайте
-It belongs to macOS, leave it
+«%@» dasturiga tegişli, öçiriş mumkin
+Принадлежит «%1», можно удалить
+It belongs to “%1” and can be deleted
 
-Bu özingizniki
-Это ваше
-This is yours
-
-«%@» dasturiniki, öçirsa böladi
-Принадлежит программе «%1», удалить можно
-It belongs to “%1” and can go
-
-«%@» dasturiniki
-Принадлежит программе «%1»
+«%@» dasturiga tegişli
+Принадлежит «%1»
 It belongs to “%1”
 
-Terminalda işlaydi. Öçirsa bölişini isbotlay olmadim.
-Она работает в Терминале. Доказать, что это можно удалить, я не смог.
-It runs in Terminal. I could not prove that this can go.
+Terminal dasturi. Öçiriş mumkinligi tasdiqlanmadi.
+Программа Терминала. Возможность удаления не подтверждена.
+A Terminal tool. Whether it can be deleted is not confirmed.
 
-Kimniki ekani nomaʼlum, lekin öçirsa böladi
-Чьё это, неизвестно, но удалить можно
-Its owner is unknown, but it can go
+Egasi aniqlanmadi, öçiriş mumkin
+Владелец не определён, можно удалить
+Its owner was not identified, it can be deleted
 
-Kimniki ekani nomaʼlum
-Чьё это, неизвестно
-Its owner is unknown
+Egasi aniqlanmadi
+Владелец не определён
+Its owner was not identified
 
 Papkani körsatiş
 Показать папку
@@ -4979,8 +4803,8 @@ macOS bu papkani unga açgan
 macOS создала эту папку для неё
 macOS made this folder for it
 
-Ilovaning özi bu papkani özimniki deydi
-Программа сама называет эту папку своей
+Ilova bu papkani öziniki deb körsatgan
+Программа указывает эту папку как свою
 The app itself claims this folder
 
 Bu fayl uni işga tuşiradi
@@ -5039,7 +4863,7 @@ Oçiq röyxatda bu papka şu ilovaniki deb yozilgan
 В открытом списке эта папка указана как папка этой программы
 A public list names this folder as the app’s
 
-Ilova uni hozir işlatyapti
+Ilova uni hozir işlatmoqda
 Программа использует её прямо сейчас
 The app is using it right now
 
@@ -5047,7 +4871,7 @@ Ilova işlagan paytlarda özgargan
 Менялось, когда программа работала
 It changed while the app was running
 
-Ilovaning papkasi içida turibdi
+Ilovaning papkasi içida joylaşgan
 Лежит внутри папки программы
 It lies inside the app’s folder
 
@@ -5611,10 +5435,6 @@ Find junk files
 Обнаружены личные файлы
 Personal files found
 
-Öçiriş uçun tasdiq kerak
-Для удаления нужно подтверждение
-Deleting needs your confirmation
-
 Papka qaysi dasturga tegişli ekani aniqlanmadi
 Не удалось определить, какой программе принадлежит папка
 The app this folder belongs to was not identified
@@ -5642,5 +5462,9 @@ Kuniga örtaça %@ joy egallanmoqda
 Diskda böş joy kamayganda xabar yuboriladi
 Уведомление придёт, когда на диске станет мало места
 You will be notified when the disk runs low on space
+
+Papka aniqlanmadi
+Папка не определена
+The folder was not identified
 """#
 }

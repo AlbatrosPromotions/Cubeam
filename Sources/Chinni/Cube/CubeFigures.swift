@@ -173,7 +173,7 @@ extension AppModel {
         default: break
         }
         // Another page of this section is at work.
-        if m.phase == .cleaning || m.meter != nil { return tr("Iş davom etyapti") }
+        if m.phase == .cleaning || m.meter != nil { return tr("Jarayon davom etmoqda") }
         if cubeStage != .cleaning, isLooking(s) { return tr("Tekşirilmoqda") }
         guard isTold(s) else { return cubeStage == .start || cubeStage == .scanning ? "" : tr("Tekşirilmagan") }
         if p == .apps { return tr("\(m.apps.count { !$0.isGone }) ta ilova") }
@@ -200,7 +200,7 @@ extension AppModel {
         case .disk:
             if let word = history.forecast.warning { return word }
             return disk.map { tr("Disk hajmi \(Format.size($0.total))") } ?? ""
-        case .ice, .back: return tr("Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi")
+        case .ice, .back: return tr("Uzoq vaqt oçilmagan loyihalar siqiladi")
         default: break
         }
         guard isTold(s) else { return isLooking(s) ? tr("Tekşirilmoqda") : tr("Tekşiruv ötkazilmagan") }
@@ -210,7 +210,7 @@ extension AppModel {
         case .apps: return tr("\(m.apps.count { !$0.isGone }) ta ilova") + ticked
         default:
             let count = m.items.count { $0.parentID == nil }
-            if count == 0 { return tr("Bu yer toza") }
+            if count == 0 { return tr("Keraksiz fayllar aniqlanmadi") }
             return m.found > m.selectedSize && m.selectedSize > 0 ? tr("\(count) ta topildi, jami \(Format.size(m.found))") : tr("\(count) ta topildi")
         }
     }

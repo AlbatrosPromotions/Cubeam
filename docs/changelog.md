@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- Qolgan boʻlimlarning yozuvlari ham qayta yozildi (worktree oynalaridan tashqari): boʻlim ichi, qidiruv, nusxalar, disk tarixi, menyu qatori, yordamchi, muzlatgich, yangilanish va fikr bildirish. Yordamchi ham "men" demaydi; AIʼga beriladigan yoʻriqnoma ham shu ohangga oʻtdi.
+- Yordamchining sarlavhasi hali belgilanmagan joyni vaʼda qilmaydi: "65 GB böş joy qiliş mumkin".
+
 ## 0.18.0 (2026-12-28)
 - Tugagan worktreeʼlarni oʻchirish (Sozlamalar → Worktree, odatda oʻchiq). AI agent ochgan worktreeʼning ishi GitHubʼga yetib borsa, Cubeam uni oʻchirib joy ochadi. Uch xil: joy kam qolganda aytadi, PR yuborilishi bilan menyu qatoridan soʻraydi, merge boʻlganini soʻramay oʻchiradi. Har birini alohida belgilasa boʻladi.
 - Saqlanmagan ishi bor yoki agent ichida ishlayotgan worktreeʼga tegilmaydi. `.env` kabi fayllar 30 kun saqlanadi va "Qaytariş" worktreeʼni oʻz joyida yana ochadi. Faqat shu yerda bor katta fayl boʻlsa, alohida soʻraydi.

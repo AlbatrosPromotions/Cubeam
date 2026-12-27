@@ -74,7 +74,7 @@ public struct ProjectScanner: Sendable {
             guard r.size >= Self.smallest else { return nil }
             meter.note(path: folder.path, bytes: r.size, items: 1)
             let ratio = Self.ratio(of: r.samples), frozen = Int64(Double(r.whole) * ratio)
-            let why = world.obstacle(to: folder) ?? (Double(frozen) > Double(r.size) * Freezer.worth ? "Siqişdan foyda yöq, içi allaqaçon siqilgan" : nil)
+            let why = world.obstacle(to: folder) ?? (Double(frozen) > Double(r.size) * Freezer.worth ? "Içidagi fayllar allaqaçon siqilgan" : nil)
             return OldProject(url: folder, name: folder.lastPathComponent, place: folder.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~"),
                               kind: Self.kind(of: folder), size: r.size, frozenSize: frozen, lastUsed: max(r.newest, Self.lastWork(in: folder, home: workspace.home)), blocked: why)
         }.compactMap { $0 }.sorted { ($1.blocked == nil ? 0 : 1, $0.size) > ($0.blocked == nil ? 0 : 1, $1.size) }
@@ -232,17 +232,17 @@ public struct ProjectScanner: Sendable {
         func obstacle(to folder: URL) -> Phrase? {
             let real = SafetyGuard.canonical(folder).path, inside = real + "/"
             if ProjectScanner.isInUse(folder, busy: busy, open: open) { return ProjectScanner.inUse }
-            if let agent = agents.first(where: { $0.text.contains(inside) || $0.text.contains(folder.path + "/") }) { return "macOS undan özi foydalanadi: \(agent.name)" }
+            if let agent = agents.first(where: { $0.text.contains(inside) || $0.text.contains(folder.path + "/") }) { return "macOS tomonidan işlatiladi: \(agent.name)" }
             if let other = leaning.first(where: { $0.on.hasPrefix(inside) && !$0.repository.hasPrefix(inside) && $0.repository != folder.path }) {
-                return "Boşqa loyiha uning git tarixiga tayanadi: \((other.repository as NSString).lastPathComponent)"
+                return "Git tarixi boşqa loyihaga kerak: \((other.repository as NSString).lastPathComponent)"
             }
             let worktrees = folder.appending(path: ".git/worktrees")
             for name in (try? FileManager.default.contentsOfDirectory(atPath: worktrees.path)) ?? [] {
                 guard let text = try? String(contentsOf: worktrees.appending(path: "\(name)/gitdir"), encoding: .utf8) else { continue }
                 let link = SafetyGuard.canonical(URL(filePath: text.trimmingCharacters(in: .whitespacesAndNewlines))).path
-                if !link.hasPrefix(inside), FileManager.default.fileExists(atPath: link) { return "Taşqarida uning nusxasi bor: \(name)" }
+                if !link.hasPrefix(inside), FileManager.default.fileExists(atPath: link) { return "Boşqa joyda nusxasi bor: \(name)" }
             }
-            if (try? folder.resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem == true { return "iCloud bilan sinxronlanadi, boşqa qurilmalardan ham yöqolardi" }
+            if (try? folder.resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem == true { return "iCloud bilan sinxronlanadi, boşqa qurilmalardan ham öçiriladi" }
             return nil
         }
     }

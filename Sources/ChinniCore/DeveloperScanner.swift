@@ -31,15 +31,15 @@ public struct DeveloperScanner: Sendable {
 
     static func places(in w: Workspace) -> [Place] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }
-        let ide = ["com.apple.dt.Xcode"], again: Phrase = "Kerak bölsa, özi qayta yuklaydi"
-        let history: Phrase = "Kodingiz özgarişlari tarixi (Local History) ham şu yerda"
+        let ide = ["com.apple.dt.Xcode"], again: Phrase = "Kerak bölganda qayta yuklanadi"
+        let history: Phrase = "Kod özgarişlari tarixi (Local History) ham şu yerda"
         let browsers: Phrase = "Sinov brauzerlari, keyin qölda qayta yuklanadi"
         func cache(_ path: String, _ label: String, _ note: Phrase? = nil, _ verdict: Verdict = .safe) -> Place {
             Place(url: h(path), group: packages, note: note ?? again, verdict: verdict, label: label)
         }
         func editor(_ app: String, _ name: String, _ id: String) -> [Place] {
             [("CachedData", tr("yiğilgan kod")), ("Cache", tr("keş")), ("CachedExtensionVSIXs", tr("kengaytma fayllari"))].map {
-                Place(url: h("Library/Application Support/\(app)/\($0.0)"), group: editors, note: "\(name) özi qayta yaratadi", verdict: .safe, label: "\(name): \($0.1)", owners: [id])
+                Place(url: h("Library/Application Support/\(app)/\($0.0)"), group: editors, note: "\(name) qayta yaratadi", verdict: .safe, label: "\(name): \($0.1)", owners: [id])
             }
         }
         return [
@@ -53,7 +53,7 @@ public struct DeveloperScanner: Sendable {
             Place(url: h("Library/Developer/XCTestDevices"), group: simulators, note: "Avtomatik sinovdan qolgan simulyator nusxasi", verdict: .review, label: tr("Sinov nusxasi"), each: true, owners: ide),
 
             cache(".npm/_cacache", "npm"),
-            cache(".npm/_npx", tr("npx vositalari"), "Hozir işlayotgan vosita şu yerdan oçilgan bölişi mumkin", .review),
+            cache(".npm/_npx", tr("npx vositalari"), "Işlayotgan vosita şu papkada bölişi mumkin", .review),
             cache("Library/Caches/Yarn", "Yarn"),
             cache(".yarn/berry/cache", tr("Yarn (yangi)"), "Loyihalar kutubxonani şu yerdan oçadi", .review),
             cache("Library/Caches/pnpm", "pnpm"),
@@ -72,8 +72,8 @@ public struct DeveloperScanner: Sendable {
             cache(".cargo/git", "Cargo (git)"),
             cache(".gradle/caches", "Gradle"),
             cache(".gradle/wrapper/dists", tr("Gradle versiyalari")),
-            cache(".m2/repository", "Maven", "Özingiz örnatgan kutubxonalar ham bölişi mumkin", .review),
-            cache(".pub-cache/hosted", tr("Dart va Flutter"), "Loyihalarda qaytadan pub get kerak böladi", .review),
+            cache(".m2/repository", "Maven", "Qölda örnatilgan kutubxonalar ham bölişi mumkin", .review),
+            cache(".pub-cache/hosted", tr("Dart va Flutter"), "Loyihalarda pub get qayta işga tuşirilişi kerak", .review),
             cache(".nuget/packages", "NuGet"),
             cache("Library/Caches/node-gyp", "node-gyp"),
             cache("Library/Caches/typescript", "TypeScript"),
@@ -86,13 +86,13 @@ public struct DeveloperScanner: Sendable {
             Place(url: h(".android/cache"), group: android, note: again, verdict: .safe, label: tr("Android SDK keşi"), owners: ["com.google.android.studio"]),
             // Its small .ini stays behind, so an emulator taken back out of the Trash works again.
             Place(url: h(".android/avd"), group: android, note: "Emulyator, içida ilovalari va maʼlumotlari bor", verdict: .review, label: tr("Emulyator"), each: true, owners: ["com.google.android.studio"]),
-            Place(url: h("Library/Android/sdk/system-images"), group: android, note: "Emulyatorlar şu tizim bilan işlaydi, qayta yuklanadi", verdict: .review, label: tr("Tizim fayli"), each: true, owners: ["com.google.android.studio"]),
+            Place(url: h("Library/Android/sdk/system-images"), group: android, note: "Emulyatorlar uçun kerak, qayta yuklab olinadi", verdict: .review, label: tr("Tizim fayli"), each: true, owners: ["com.google.android.studio"]),
         ] + editor("Code", "VS Code", "com.microsoft.VSCode") + [
             // The history of the person's code lies among their caches, and nothing makes that anew.
             Place(url: h("Library/Caches/JetBrains"), group: editors, note: history, verdict: .review, each: true),
             Place(url: h("Library/Caches/Google"), group: editors, note: history, verdict: .review, each: true, prefix: "AndroidStudio", owners: ["com.google.android.studio"]),
-            Place(url: h(".cache"), group: other, note: "Nima ekanini bilsangiz, tanlang", verdict: .review, each: true, notes: [
-                "puppeteer": browsers, "uv": "uvx vositalari şu yerdan oçilgan bölişi mumkin",
+            Place(url: h(".cache"), group: other, note: "Vazifasi aniqlanmadi", verdict: .review, each: true, notes: [
+                "puppeteer": browsers, "uv": "Işlayotgan uvx vositalari şu papkada bölişi mumkin",
             ], except: AgentScanner.claimed(in: ".cache")),
         ]
     }
@@ -159,7 +159,7 @@ public struct DeveloperScanner: Sendable {
     }
     /// Why it has to wait, if it has to.
     static func hold(on url: URL, _ owners: [String], _ running: Set<String>, _ open: OpenFiles) -> Phrase? {
-        !running.isDisjoint(with: owners) ? "Ilova hozir oçiq, avval yoping" : open.touch(url) ? "Hozir işlatilmoqda, işi tugagaç tozalang" : nil
+        !running.isDisjoint(with: owners) ? "Ilova oçiq. Avval uni yoping" : open.touch(url) ? "Hozir işlatilmoqda. Keyinroq qayta urinib köring" : nil
     }
 
     private static func name(_ url: URL, _ place: Place) -> String {
@@ -184,7 +184,7 @@ public struct DeveloperScanner: Sendable {
                              note: s.isAvailable ? "Içida sinov ilovalari va maʼlumotlari bor" : "\(s.system) örnatilmagan, bu simulyator oçilmaydi",
                              size: measure.size, lastUsed: s.booted ?? (measure.newest == .distantPast ? nil : measure.newest),
                              verdict: .review)
-            return s.isBooted ? item.waiting("Hozir oçiq, avval öçiring", .blocked) : item
+            return s.isBooted ? item.waiting("Hozir işlamoqda. Avval öçiriş kerak", .blocked) : item
         }.compactMap { $0 }
     }
 
@@ -192,14 +192,14 @@ public struct DeveloperScanner: Sendable {
     private func direct(_ meter: ProgressMeter) async throws -> [CleanItem] {
         let tools = workspace.tools
         func row(_ id: String, _ job: ToolJob, _ name: String, _ group: Phrase, _ note: Phrase, _ size: Int64, _ used: Date? = nil) -> CleanItem {
-            CleanItem(url: URL(filePath: "/tool/\(id)"), kind: .tool(job), name: name, group: group, note: "Savatsiz öçadi. \(note)", size: size, lastUsed: used, verdict: .review)
+            CleanItem(url: URL(filePath: "/tool/\(id)"), kind: .tool(job), name: name, group: group, note: "Savatga tuşmaydi, butunlay öçiriladi. \(note)", size: size, lastUsed: used, verdict: .review)
         }
         var rows = tools.runtimes().map {
-            row("runtime/\($0.id)", .simulatorRuntime(id: $0.id), tr("\($0.name) tizimi"), Self.simulators, "Kerak bölsa, Xcodeʼdan qayta yuklanadi", $0.size, $0.used)
+            row("runtime/\($0.id)", .simulatorRuntime(id: $0.id), tr("\($0.name) tizimi"), Self.simulators, "Kerak bölganda Xcodeʼdan qayta yuklanadi", $0.size, $0.used)
         }
         if let waste = tools.dockerWaste() {
             rows.append(row("docker/cache", .dockerBuildCache, tr("Yiğiş keşi"), Self.docker, "Keyingi yiğişda qayta yaratiladi", waste.buildCache))
-            rows.append(row("docker/images", .dockerDanglingImages, tr("Nomsiz qolgan obrazlar"), Self.docker, "Ularni heç bir konteyner işlatmaydi", waste.danglingImages))
+            rows.append(row("docker/images", .dockerDanglingImages, tr("Nomsiz obrazlar"), Self.docker, "Konteynerlarda işlatilmaydi", waste.danglingImages))
         }
         rows.removeAll { $0.size < 1_000_000 }
         for r in rows { meter.note(path: r.name, bytes: r.size, items: 1) }

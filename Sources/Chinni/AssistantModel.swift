@@ -333,7 +333,7 @@ final class AssistantModel {
 
     func send() {
         guard let provider, let key = Self.keys.key(provider) else {
-            fail("Kalit Keychainʼda topilmadi. Uni qaytadan qöying.", isKey: true)
+            fail("Kalit Keychainʼda topilmadi. Uni qayta kiritiş kerak.", isKey: true)
             return
         }
         let offer = going, ask = ask, model = model
@@ -469,7 +469,7 @@ final class AssistantModel {
                 if await Task.detached(operation: { Stopper.left([id]).isEmpty }).value { acts[id] = .done; return }
                 try? await Task.sleep(for: .milliseconds(250))
             }
-            acts[id] = .said("Töxtaşi söraldi, hali tugamadi")
+            acts[id] = .said("Töxtatiş buyruği yuborildi, jarayon davom etmoqda")
         }
     }
 

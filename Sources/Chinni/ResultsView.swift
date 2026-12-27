@@ -140,7 +140,7 @@ struct ConfirmSheet: View {
             // Nobody's app disappears from the screen without a word.
             let open = Closing.needed(for: items, running: app.openApps)
             if let name = open.values.first {
-                Label(open.count == 1 ? tr("\(name) hozir oçiq, avval yopiladi.") : tr("\(open.count) ta ilova hozir oçiq, avval yopiladi."), systemImage: "power").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
+                Label(open.count == 1 ? tr("\(name) hozir oçiq, avval yopiladi") : tr("\(open.count) ta ilova hozir oçiq, avval yopiladi"), systemImage: "power").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             }
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
@@ -175,7 +175,7 @@ struct ConfirmSheet: View {
         return HStack {
             Text(part.title).font(.ui(.note, .semibold)).lineLimit(1).truncationMode(.middle)
             Spacer()
-            Text(on.isEmpty ? tr("olinmaydi") : Format.size(on.reduce(0) { $0 + $1.size })).font(.ui(.note, .semibold, digits: true))
+            Text(on.isEmpty ? tr("qoladi") : Format.size(on.reduce(0) { $0 + $1.size })).font(.ui(.note, .semibold, digits: true))
         }
         .foregroundStyle(.soft)
         .padding(.horizontal, 14)
@@ -422,7 +422,7 @@ struct GroupHeader: View {
             Text(tr("\(group.count) ta")).font(.ui(.note)).foregroundStyle(.soft)
             Spacer()
             if !quick.isEmpty {
-                Button(all ? tr("Belgini oliş") : !group.sets.isEmpty ? tr("Ortiqçasini tanlaş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
+                Button(all ? tr("Belgini oliş") : !group.sets.isEmpty ? tr("Keraksizlarini tanlaş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
                     .buttonStyle(.words)
                     .font(.ui(.note))
             }
@@ -443,7 +443,7 @@ struct AppRow: View {
     /// Whether it is open now goes away by itself as soon as it is closed.
     private var line: String {
         let isOpen = all.isOpen(app)
-        if app.isGone { return app.isOnlyMemory ? tr("Ilovaning özi yöq, içki maʼlumoti qolgan") : tr("Ilovaning özi yöq, \(app.places) ta qoldiği bor") }
+        if app.isGone { return app.isOnlyMemory ? tr("Ilova öçirilgan, içki maʼlumotlari qolgan") : tr("Ilova öçirilgan, \(app.places) ta qoldiq aniqlandi") }
         let left = app.places == 0 ? nil : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))")
         return isOpen ? [tr("Hozir oçiq"), left].compactMap { $0 }.joined(separator: ", ") : left ?? tr("Ilovaning özi")
     }

@@ -122,7 +122,7 @@ struct IceCard: View {
         .contextMenu {
             if !isBack {
                 Button(tr("Finderʼda körsatiş")) { NSWorkspace.shared.activateFileViewerSelecting([item.archive]) }
-                if item.isTaken { Button(tr("Soliştiriş va ortiqça nusxani oliş")) { app.dropSpare(item) }.disabled(!isFree) }
+                if item.isTaken { Button(tr("Soliştiriş va keraksiz nusxani öçiriş")) { app.dropSpare(item) }.disabled(!isFree) }
             }
         }
         .onAppear {
@@ -173,9 +173,9 @@ struct IceCard: View {
     private var subtitle: Text {
         switch fate {
         case .failed(let why): Text(why).foregroundStyle(Warn())
-        case .back(let url, let isElsewhere): Text(isElsewhere ? tr("Yangi joyga qöyildi: \(place(url))") : tr("Joyiga qaytdi: \(place(url.deletingLastPathComponent()))"))
+        case .back(let url, let isElsewhere): Text(isElsewhere ? tr("Yangi joyga saqlandi: \(place(url))") : tr("Joyiga qaytarildi: \(place(url.deletingLastPathComponent()))"))
         default:
-            if item.isTaken { Text(tr("Eski joyida şu nomli papka turibdi")) }
+            if item.isTaken { Text(tr("Eski joyida şu nomli papka mavjud")) }
             else if let r = item.record { Text("\(Format.size(r.took)) → \(Format.size(item.archiveSize))") }
             else { Text(Format.size(item.archiveSize)) }
         }
