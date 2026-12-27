@@ -45,6 +45,33 @@ import Testing
         let o = try #require(objection([Town.unit(place, [0, 30], "m1"), settings]) { _ in })
         #expect(o.bits >= OriginObjection.keeps && o.who?.id == "com.fakeother.code" && o.reasons == [.pointedAt])
     }
+    /// The paper it left in a browser's folder leads to it: that is nobody else who needs it, and it goes too.
+    @Test func itsOwnNoteToABrowser() throws {
+        let notes = "Library/Application Support/Zzbrowser/NativeMessagingHosts/", u = Town.unit(place, [0, 30], "m1")
+        func note(_ name: String, _ to: String) -> OriginFacts.Unit { Town.unit(notes + name, [7], file: true) { $0.pointsAt = [to] } }
+        #expect((objection([u, note("com.fakes.meeting.json", place + "/host")]) { _ in }?.bits ?? 0) < OriginObjection.doubts)
+        #expect((objection([u, Town.unit("Library/Zzother/list.json", [7], file: true) { $0.pointsAt = [place + "/host"] }]) { _ in }?.bits ?? 0) >= OriginObjection.doubts)
+        let t = Town([paint, code], both + [note("com.fakes.meeting.json", "Library/Application Support/\(paint.id)/host"), note("com.fakes.two.json", "Library/Zznobody")])
+        t.check(notes + "com.fakes.meeting.json", "app:\(paint.id)"); t.check(notes + "com.fakes.two.json", "unknown", "kept")
+    }
+    /// The engine of Safari keeps pictures for an app under both names.
+    @Test func whatSafarisEngineKeepsForIt() {
+        let c = "/private/var/folders/zz/zzzz/C/", at = "com.apple.WebKit.GPU+"
+        let t = Town([paint, code], both + [Town.unit(c + at + paint.id, [7]), Town.unit(c + "com.apple.WebKit.GPU", [7])])
+        t.check(c + at + paint.id, "app:\(paint.id)"); t.check(c + "com.apple.WebKit.GPU", "macOS")
+        // One place the guard refuses would hold back the whole row (Spotify and IINA in the exam).
+        let w = Workspace(home: URL(filePath: "/Users/zz"), applicationFolders: []), caches = "/Users/zz/Library/Caches/"
+        for (n, may) in [(at + paint.id, true), (at + "com.apple.Safari", false), (at, false), ("com.apple.WebKit.GPU", false), ("com.apple.Safari", false), (paint.id, true)] { #expect(OriginPlaces.holds(URL(filePath: caches + n), in: w) == may, "\(n)") }
+    }
+    /// Two programs of one name: what the gone one brought, the other one does not miss.
+    @Test func anotherOfTheSameName() throws {
+        let twin = Town.other("com.fakeother.paintdesktop", "Fakepaint Desktop", names: ["fakepaint"]), u = Town.unit(place, [0, 30], "m1")
+        var w = OriginWitness(); w.files = 10; w.read = 10; w.agents = ["Fakepaint": 9]
+        let judge = OriginJudge(Town([paint, twin], Town.usual(paint.id, "m1") + Town.usual(twin.id, "m2", [5, 41, 77]) + [u]).facts)
+        #expect((judge.objection(to: Town.home + "/" + place, going: paint.id, seen: w)?.bits ?? 0) < OriginObjection.doubts)
+        w.agents = ["Fakecode": 9]
+        let other = OriginJudge(Town([paint, code], both + [u]).facts).objection(to: Town.home + "/" + place, going: paint.id, seen: w); #expect(other?.reasons == [.brought] && other!.bits >= OriginObjection.doubts)
+    }
     @Test func whatIsThePersonsOwnStays() throws {
         let u = Town.unit(place, [0, 30], "m1")
         for see in [{ $0.secrets = ["id_ed25519"] }, { $0.works = ["wedding.psd"] }, { $0.repositories = ["x"] }, { $0.isUnreadable = true }] as [(inout OriginWitness) -> Void] {
@@ -72,6 +99,11 @@ import Testing
         try write("deep/er/plain.txt", Data("nothing".utf8))
         var w = OriginWitness.read(root.path, names: names)
         #expect(w.files == 5 && w.read == 5 && w.named == ["com.foo.bar": 2] && w.secrets.isEmpty && w.works.isEmpty && w.repositories.isEmpty && !w.isUnreadable)
+        // A password manager that stays has left its note in a browser that is gone (Bitwarden and Brave in the exam).
+        try write("NativeMessagingHosts/com.zoo.aaa.json", Data(#"{"path":"/Applications/x","name":"com.zoo.aaa"}"#.utf8))
+        w = OriginWitness.read(root.path, names: names); #expect(w.files == 6 && w.named == ["com.foo.bar": 2])
+        #expect(OriginWitness.read(root.path + "/NativeMessagingHosts/com.zoo.aaa.json", names: names).named == ["com.zoo.aaa": 1])
+        try s.fm.removeItem(at: root.appending(path: "NativeMessagingHosts"))
         try write("my.pem", Data("-----BEGIN PRIVATE KEY-----".utf8)); try write("house.blend", Data([1])); try write("code/.git/HEAD", Data("ref".utf8))
         w = .read(root.path, names: names, atWork: [.init(line: ["/x/a"], places: [root.path + "/deep"]), .init(line: ["/x/b"], places: [root.path + "2"])])
         #expect(w.secrets == ["my.pem"] && w.works == ["house.blend"] && w.repositories.count == 1 && w.atWork == [["/x/a"]])

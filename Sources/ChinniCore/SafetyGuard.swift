@@ -128,6 +128,13 @@ public struct SafetyGuard: Sendable {
         if lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFLNK { throw SafetyError.protectedPlace }
     }
 
+    /// An empty folder a program had made. The folders that are everybody's stay, empty or not.
+    func allowsTidying(_ folder: URL) -> Bool {
+        let url = Self.canonical(folder)
+        var st = stat()
+        return OriginPlaces.holds(url, in: workspace) && lstat(url.path, &st) == 0 && st.st_mode & S_IFMT == S_IFDIR && st.st_uid == getuid()
+    }
+
     /// A linked worktree has a `.git` *file*. A main repository has a folder and is never touched.
     private static func isLinkedWorktree(_ url: URL) -> Bool {
         var g = stat()

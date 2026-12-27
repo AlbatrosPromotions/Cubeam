@@ -4,7 +4,7 @@ import Foundation
 public struct Trace: Sendable, Equatable, Codable {
     struct Part: Sendable, Equatable, Codable { var path: String, size: Int64 }
     /// What a part is for, in words that need no knowledge of macOS.
-    public enum Sort: String, Sendable, Codable, CaseIterable { case files, settings, logs, code, state, all
+    public enum Sort: String, Sendable, Codable, CaseIterable { case files, settings, logs, code, state, inner, all
         /// May go while the app stays. The others would sign the person out, or take from the app what it does not get back by itself.
         public var goesAlone: Bool { [.files, .logs].contains(self) }
     }
@@ -13,6 +13,9 @@ public struct Trace: Sendable, Equatable, Codable {
     /// The program itself is not on this Mac any more.
     public let isGone: Bool
     let team: String?, ids: [String], packages: [String]
+    var talks: Bool?, strangers: [String]?
+    /// Places inside its own that another program was proved to own, one that stays.
+    var guests: [String]?
     var parts: [Part]
     /// Folders in which a browser engine worked when the list was made. What tells it goes to the Trash too, and the last things of it would look like nobody's.
     var engines: [String]?
@@ -23,22 +26,31 @@ public struct Trace: Sendable, Equatable, Codable {
     public var count: Int { parts.count }
     var id: String { "/traces/\(bundleID)/\(sort.rawValue)" + (place ?? "") }
 
-    func owner() -> OriginContents.Owner { OriginContents.Owner(team: team, ids: Set(ids), packages: Set(packages)) }
-    /// The last look: all of it still has to be something that comes back.
+    func owner() -> OriginContents.Owner { var o = OriginContents.Owner(team: team, ids: Set(ids), packages: Set(packages)); o.talks = talks ?? false; o.strangers = Set(strangers ?? []); o.guests = Set(guests ?? []); return o }
+    /// The last look: all of it still has to be something that comes back, or, in its own row, the memory of the program.
     /// `isAlone`: the app stays.
     func confirm(_ url: URL, of owner: OriginContents.Owner, in w: Workspace, isAlone: Bool = false) throws {
         let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false, engines: engines ?? []).pieces
         if isAlone, !now.allSatisfy(\.reason.goesAlone) { throw SafetyError.changedSinceScan(Self.onlyWithItsApp) }
-        guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable }) else { throw SafetyError.changedSinceScan("Içida qayta tiklanmaydigan narsa bor") }
+        guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable || sort == .inner && $0.kind == .inner }) else { throw SafetyError.changedSinceScan("Içida qayta tiklanmaydigan narsa bor") }
+    }
+    /// What has to go together or stay together: a database, and the files beside it with its newest entries.
+    var sets: [[Part]] {
+        var at: [String: Int] = [:], out: [[Part]] = []
+        for p in parts {
+            let base = ["-wal", "-shm", "-journal"].first(where: p.path.hasSuffix).map { String(p.path.dropLast($0.count)) } ?? p.path
+            if let n = at[base] { out[n].append(p) } else { at[base] = out.count; out.append([p]) }
+        }
+        return out
     }
     static let onlyWithItsApp: Phrase = "Bu faqat ilova bilan birga öçadi"
-    func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts, engines: engines, was: was, place: place) }
+    func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, talks: talks, strangers: strangers, guests: guests, parts: parts, engines: engines, was: was, place: place) }
 }
 
 /// What happens to everything a program left when it goes: a part goes along, the rest stays and is counted.
 public struct OriginLeaving: Sendable {
     public let id: String, name: String, isGone: Bool
-    /// Comes back by itself, so it may go to the Trash.
+    /// Comes back by itself, or is the program's own memory: that one has a row of its own.
     public private(set) var goes: [OriginContents.Piece] = []
     /// The person's own work, and what nobody can prove anything about.
     public private(set) var stays: [OriginContents.Piece] = []
@@ -46,7 +58,8 @@ public struct OriginLeaving: Sendable {
 
     /// What has to be looked into for one program. The judge names all of it at once, and then many can look at the same time.
     struct Errand: Sendable {
-        let trace: Trace, name: String
+        var trace: Trace
+        let name: String
         /// It is in a folder for apps. One that is neither here nor gone lies somewhere else, and what it left is no rubbish.
         let isHere: Bool
         /// `isIts` is false where somebody else may need it, or where the whole place is the person's.
@@ -55,8 +68,11 @@ public struct OriginLeaving: Sendable {
     struct Look: Sendable { let path: String, isIts: Bool, pieces: [OriginContents.Piece], seen: OriginWitness? }
 
     static func errands(_ judge: OriginJudge, _ rulings: [OriginRuling]? = nil, for ids: Set<String>? = nil) -> [Errand] {
-        let units = Set(judge.units.map(\.path)), programs = Dictionary(judge.facts.programs.map { ($0.id.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
-        return Dictionary(grouping: (rulings ?? judge.rulings()).filter { $0.owner != nil && ids?.contains($0.owner!.id) != false }, by: { $0.owner!.id }).map { id, all in
+        let units = Set(judge.units.map(\.path)), here = Set(judge.facts.programs.map { $0.id.lowercased() })
+        // Of one that is gone all is still known that was read while it was here.
+        let programs = Dictionary((judge.facts.programs + (judge.facts.departed ?? []).map(\.program)).map { ($0.id.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        let rulings = rulings ?? judge.rulings()
+        var errands = Dictionary(grouping: rulings.filter { $0.owner != nil && ids?.contains($0.owner!.id) != false }, by: { $0.owner!.id }).map { id, all in
             let p = programs[id], all = all.sorted { $0.path < $1.path }
             func up(_ r: OriginRuling) -> String { (r.path as NSString).deletingLastPathComponent }
             // Folders of which the program certainly has a part. A doubtful part of one is told too, or it would be missing from the sum.
@@ -66,9 +82,23 @@ public struct OriginLeaving: Sendable {
                 guard [.app, .leftover, .person, .kept].contains(r.verdict) || r.verdict == .unknown && its.contains(up(r)) else { continue }
                 places.append((r.path, [.app, .leftover].contains(r.verdict)))
             }
-            return Errand(trace: Trace(bundleID: id, sort: .all, isGone: all.contains { $0.verdict == .leftover }, team: p?.team, ids: (p?.ids ?? []).union([id]).sorted(), packages: (p?.packages ?? []).sorted(), parts: [], was: all.compactMap { $0.owner!.was }.first),
-                          name: p?.name ?? AppNames.spelled(id, all[0].owner!.name, in: places.map(\.0)), isHere: p != nil, places: places)
+            let strangers = judge.strangers(to: id)
+            return Errand(trace: Trace(bundleID: id, sort: .all, isGone: all.contains { $0.verdict == .leftover }, team: p?.team, ids: (p?.ids ?? []).union([id]).sorted(), packages: (p?.packages ?? []).sorted(), talks: p?.kind == "public.app-category.social-networking", strangers: strangers.isEmpty ? nil : strangers, parts: [], was: all.compactMap { $0.owner!.was }.first),
+                          name: p?.name ?? AppNames.spelled(id, all[0].owner!.name, in: places.map(\.0)), isHere: here.contains(id), places: places)
         }.sorted { $0.trace.bundleID < $1.trace.bundleID }
+        var whose: [String: Int] = [:]
+        for (n, e) in errands.enumerated() { for p in e.places where p.isIts { whose[p.path] = n } }
+        // A part may be another program's where the whole is told to be of one.
+        for r in judge.everything() where r.verdict == .app && r.owner != nil {
+            var up = r.path[...]
+            while let cut = up.lastIndex(of: "/"), cut > up.startIndex {
+                up = up[..<cut]
+                guard let n = whose[String(up)] else { continue }
+                if errands[n].trace.bundleID != r.owner!.id { errands[n].trace.guests = (errands[n].trace.guests ?? []) + [r.path] }
+                break
+            }
+        }
+        return errands
     }
     /// In the order of the errands. Many hands take one place after another, whosever it is: a few of them hold more than all the others together.
     static func look(_ all: [Errand], _ names: OriginWitness.Names, home: String, guarded: [String] = [], hands: Int = 6, note: @escaping @Sendable (String) -> Void = { _ in }) async throws -> [[Look]] {
@@ -91,7 +121,7 @@ public struct OriginLeaving: Sendable {
             // Where somebody else may need it not even a cache goes.
             let isFree = x.isIts && x.seen.map { (judge.objection(to: x.path, going: l.id, seen: $0, ofPerson: false)?.bits ?? 0) < OriginObjection.doubts } == true
             for p in x.pieces {
-                if isFree, p.kind == .renewable { l.goes.append(p) } else {
+                if isFree, p.kind == .renewable || p.kind == .inner { l.goes.append(p) } else {
                     l.stays.append(OriginContents.Piece(path: p.path, kind: p.kind == .work ? .work : .unknown, reason: p.kind == .work ? p.reason : .none, bytes: p.bytes, files: p.files))
                 }
             }
@@ -113,7 +143,9 @@ public struct OriginLeaving: Sendable {
         Trace.Sort.allCases.compactMap { sort in item(goes.filter { $0.reason.sort == sort }, sort, sort.title.text, isOpen) }.sorted { $0.size > $1.size }
     }
     /// All of it as one row, for a program that is not here any more.
-    public var whole: CleanItem? { item(goes, .all, name, false) }
+    public var whole: CleanItem? { item(goes.filter { $0.reason.sort != .inner }, .all, name, false) }
+    /// The memory of one that is not here any more. Somebody may want to put the program in again and find it: so it is never ticked with the rest.
+    public var memory: CleanItem? { item(goes.filter { $0.reason.sort == .inner }, .inner, Trace.Sort.inner.title.text, false) }
     private func item(_ pieces: [OriginContents.Piece], _ sort: Trace.Sort, _ title: String, _ isOpen: Bool) -> CleanItem? {
         let parts = pieces.filter { !Self.isLocked($0.path) }.sorted { ($1.bytes, $0.path) < ($0.bytes, $1.path) }.map { Trace.Part(path: $0.path, size: $0.bytes) }
         guard let first = parts.first else { return nil }
@@ -155,6 +187,7 @@ extension OriginContents.Reason {
         case .log: .logs
         case .ownCode, .ownPackage, .gallery: .code
         case .cache, .temporary: .files
+        case .profile, .innerBase, .innerState, .delivered: .inner
         default: .state
         }
     }
@@ -166,6 +199,7 @@ extension Trace.Sort {
         case .logs: "Iş yozuvlari"
         case .code: "Ilovaning öz qismlari"
         case .state: "Kiriş va holat yozuvlari"
+        case .inner: "Içki maʼlumoti: yozişmalar, tarix, profil"
         case .files, .all: "Vaqtinça fayllar"
         }
     }

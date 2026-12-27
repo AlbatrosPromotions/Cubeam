@@ -442,7 +442,7 @@ struct AppRow: View {
                 if app.isGone { Image(systemName: "app.dashed").font(.system(size: 27, weight: .light)).foregroundStyle(.soft).frame(width: 32, height: 32).accessibilityHidden(true) } else { AppPicture(path: app.app.url.path, size: 32) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.app.name).font(.ui(.body, .medium)).lineLimit(1)
-                    Text(app.app.verdict == .blocked ? app.app.note.text : app.isGone ? tr("Ilovaning özi yöq, \(app.places) ta qoldiği bor") : app.places == 0 ? tr("Ilovaning özi") : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))"))
+                    Text(app.app.verdict == .blocked ? app.app.note.text : app.isOnlyMemory ? tr("Ilovaning özi yöq, içki maʼlumoti qolgan") : app.isGone ? tr("Ilovaning özi yöq, \(app.places) ta qoldiği bor") : app.places == 0 ? tr("Ilovaning özi") : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))"))
                         .font(.ui(.note)).foregroundStyle(.soft)
                 }
                 Spacer(minLength: 12)

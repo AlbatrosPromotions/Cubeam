@@ -170,6 +170,7 @@ enum HandMade {
         while p.count > 1, (1...8).contains(p.last!.count), p.last!.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }) { p.removeLast() }
         return p.joined(separator: ".").trimmingCharacters(in: .whitespaces)
     }
+    static func isMachines(_ name: String) -> Bool { isMachines(name, stem(name)) }
     private static func isMachines(_ name: String, _ stem: String) -> Bool {
         if name.hasPrefix(".") || ["com.", "org.", "io.", "net."].contains(where: name.hasPrefix) || stem.count > 90 { return true }
         // A whole sentence is a person's, even with the long number of a contract in it.

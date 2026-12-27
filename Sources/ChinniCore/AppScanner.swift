@@ -12,6 +12,10 @@ public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     /// Dragged to the Trash some day, while what it kept elsewhere is still here.
     public var isGone = false
     public var total: Int64 { app.size + leftovers.reduce(0) { $0 + $1.size } }
+    /// What goes when somebody says yes to the whole of it.
+    public var parts: [CleanItem] { ([app] + leftovers).filter { !$0.needsOwnTick } }
+    /// Nothing is left of it but what it remembered.
+    public var isOnlyMemory: Bool { app.needsOwnTick }
     /// In how many places there is something of it.
     public var places: Int { ([app] + leftovers).reduce(0) { if case .trace(let t) = $1.kind { $0 + t.count } else { $0 } } }
 }
@@ -63,7 +67,7 @@ public struct AppScanner: Sendable {
             let l = OriginLeaving.weigh(e, look, judge)
             if let n = at.removeValue(forKey: l.id) {
                 apps[n].leftovers = l.items(isOpen: apps[n].app.verdict == .blocked)
-            } else if l.isGone, let whole = l.whole { apps.append(InstalledApp(app: whole, leftovers: [], bundleID: l.id, isGone: true)) }
+            } else if l.isGone, let whole = l.whole ?? l.memory?.named(l.name) { apps.append(InstalledApp(app: whole, leftovers: l.whole == nil ? [] : [l.memory].compactMap { $0 }, bundleID: l.id, isGone: true)) }
         }
         return apps.sorted { $0.total > $1.total }
     }

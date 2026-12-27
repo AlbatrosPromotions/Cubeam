@@ -84,6 +84,8 @@ public struct OriginWitness: Codable, Sendable {
             w.days[st.st_mtimespec.tv_sec / 86_400, default: 0] += 1
             if let m = Marks.origin(p) { w.marks[m, default: 0] += 1 }
             if let a = Marks.agent(p) { w.agents[a, default: 0] += 1 }
+            // A note for a browser is about the program that left it there, and is judged on its own: it says nothing of the folder.
+            if p != path, p.contains("/NativeMessagingHosts/"), p.hasSuffix(".json") { continue }
             guard budget > 0, st.st_size > 0, let f = FileHandle(forReadingAtPath: p) else { continue }
             defer { try? f.close() }
             guard let d = try? f.read(upToCount: min(500_000, budget)) else { continue }
@@ -194,14 +196,15 @@ extension OriginJudge {
                 }
             }
         }
-        for (g, n) in w.agents where !g.lowercased().hasPrefix("com.apple") {
+        // Two programs may go by one name (Telegram): then the one that goes brought it itself.
+        for (g, n) in w.agents where !g.lowercased().hasPrefix("com.apple") && !going.contains(where: { $0.names.contains(InnerName.plain(g)) }) {
             for o in apps where lives(o) && o.names.contains(InnerName.plain(g)) { add(.owner(o), .brought, 6 * min(1, 0.35 + Double(n) / Double(max(1, w.files)))) }
         }
 
         // Somebody's settings lead here. One that leads to many places says less.
         for n in units where n.depth == 0 && n !== u && n.unit.pointsAt.count <= 12 && n.unit.pointsAt.contains(where: { $0 == u.place || $0.hasPrefix(u.place + "/") }) {
             let many = log2(Double(max(1, n.unit.pointsAt.count)))
-            if let o = n.taught?.end { if lives(o) { add(.owner(o), .pointedAt, 7 - many) } } else { add(.somebody, .pointedAt, 4 - many) }
+            if let o = n.taught?.end { if lives(o) { add(.owner(o), .pointedAt, 7 - many) } } else if !n.isNote { add(.somebody, .pointedAt, 4 - many) }
         }
 
         // A program is at work here: the app it is a part of, or was started by.

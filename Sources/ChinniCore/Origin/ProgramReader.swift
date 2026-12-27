@@ -10,6 +10,7 @@ enum ProgramReader {
         p.ids.insert(id)
         p.names.formUnion(["CFBundleName", "CFBundleDisplayName", "CFBundleExecutable"].compactMap { info[$0] as? String } + [p.name])
         p.names.subtract(["Electron", "applet", "app"])
+        p.kind = info["LSApplicationCategoryType"] as? String
         func take(_ s: Signature?, isWhole: Bool = false) {
             guard let s else { return }
             if let own = s.id?.lowercased(), own.contains(".") { p.ids.insert(own) }
