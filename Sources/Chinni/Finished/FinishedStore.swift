@@ -37,7 +37,7 @@ struct FinishedStore {
     var silent: [String] { get { d.stringArray(forKey: "finished.silent") ?? [] } nonmutating set { if newValue != silent { d.set(newValue, forKey: "finished.silent") } } }
     func note(_ look: FinishedDesk.Look, of repositories: [String]) {
         pulls = pulls.merging(look.pulls) { $1 }
-        silent = Set(silent).subtracting(repositories).union(look.silent).sorted()
+        silent = Set(silent).subtracting(repositories).intersection(self.repositories).union(look.silent).sorted()
     }
 
     /// Found by the last look through the home folder, the same list the daily watch uses.

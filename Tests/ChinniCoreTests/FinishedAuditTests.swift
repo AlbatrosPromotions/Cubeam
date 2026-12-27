@@ -12,9 +12,11 @@ import Testing
 
     @Test func whatAFilterLeavesOutIsNotSaved() throws {
         let s = try Sandbox(), repo = try s.repository()
+        // A name with a dot, as good as any other.
+        try s.git.run(["config", "filter.a.b.clean", "cat"], in: repo)
         try s.git.run(["config", "filter.strip.clean", "grep -v OUTPUT || true"], in: repo)
         try s.git.run(["config", "filter.strip.smudge", "cat"], in: repo)
-        try "*.nb filter=strip\n".write(to: repo.appending(path: ".git/info/attributes"), atomically: true, encoding: .utf8)
+        try "*.nb filter=strip\n*.txt filter=a.b\n*.bin filter=lfs\n".write(to: repo.appending(path: ".git/info/attributes"), atomically: true, encoding: .utf8)
         let w = try s.worktree("notes", in: repo), book = w.appending(path: "study.nb")
         try "code\n".write(to: book, atomically: true, encoding: .utf8)
         try s.commit(in: w)
@@ -44,6 +46,13 @@ import Testing
         for words in [["config", "user.email", "t@example.com"], ["config", "user.name", "T"], ["checkout", "-q", "--detach"]] { try s.git.run(words, in: inner) }
         try s.commit(in: inner)
         try s.git.run(["tag", "mine"], in: inner)
+        // Merged with the submodule still standing on it, and the submodule itself was never sent.
+        try s.git.run(["commit", "-qam", "pointer"], in: w)
+        try s.hub([Pull(number: 1, state: .merged, head: s.head(w), branch: "mods")])
+        #expect(try s.git.run(["status", "--porcelain"], in: w).isEmpty)
+        #expect(s.judge.judge(try s.found("mods", in: repo)).stay == .nested)
+        try s.git.run(["reset", "-q", "--hard", "HEAD~1"], in: w)
+        try s.hub([Pull(number: 1, state: .merged, head: s.head(w), branch: "mods")])
         try s.git.run(["checkout", "-q", before], in: inner)
         #expect(try s.git.run(["status", "--porcelain"], in: w).isEmpty)
         #expect(s.judge.judge(try s.found("mods", in: repo)).stay == .nested)
@@ -59,6 +68,16 @@ import Testing
         // Kept by a branch, it is safe.
         try s.git.run(["branch", "idea", "HEAD@{1}"], in: w)
         #expect(s.judge.judge(try s.found("login", in: repo)).isFinished)
+    }
+
+    /// The first was squashed into one commit and its branch deleted; the second came after it in the same folder.
+    @Test func twoWorksInARow() throws {
+        let s = try Sandbox(), repo = try s.repository(), w = try s.work("one", in: repo)
+        try s.git.run(["push", "-q", "origin", "--delete", "one"], in: repo)
+        for words in [["checkout", "-q", "-b", "two", "origin/main"], ["branch", "-q", "-D", "one"]] { try s.git.run(words, in: w) }
+        try s.commit(in: w)
+        try s.hub([Pull(number: 2, state: .merged, head: s.head(w), branch: "two")])
+        #expect(s.judge.judge(try s.found("one", in: repo)).isFinished)
     }
 
     @Test func whatHasNotBegunIsNotFinished() throws {
@@ -93,6 +112,8 @@ import Testing
         #expect(found.stage == nil && found.pull?.state == .draft)
         try #"[{"number":5,"state":"MERGED","isDraft":true,"headRefName":"login","headRefOid":"\#(s.head(w))"}]"#.write(to: s.root.appending(path: "bin/pulls.json"), atomically: true, encoding: .utf8)
         #expect(try s.found("login", in: repo).stage == .merged)
+        // Known as a draft, and now GitHub is silent.
+        #expect(try s.judge.stages(in: repo, known: [found.pull!], asks: false).first?.stage == nil)
     }
 
     /// The branch was deleted on the server after the merge, and the worktree has none of its own.
@@ -130,6 +151,9 @@ import Testing
         file = try say([line("assistant", worktree), line("assistant", "x", stop: "end_turn")], in: claude)
         var now = s.judge.judge(quick)
         #expect(now.isFinished && now.presence == .resting && FinishedWay.mayAsk(now) && !FinishedWay.merged.allows(now) && !FinishedWay.listed.allows(now))
+        // Named from where the project is.
+        file = try say([line("assistant", ".claude/worktrees/login")], in: claude)
+        #expect(s.judge.judge(quick).stay == .working)
         // Another worktree with a longer name, what a command has printed, long ago, or a talk nobody goes on with.
         for lines in [[line("assistant", worktree + "-2")], [line("user", worktree)], [line("assistant", worktree, minutes: 45), line("assistant", "x")]] {
             file = try say(lines, in: claude)
@@ -174,6 +198,28 @@ import Testing
             try s.fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: docker.path)
             #expect(Elsewhere.isInContainer(w, docker: docker) == isIn, "\(said)")
         }
+        // Not running, and not answering.
+        try "#!/bin/sh\nexit 1\n".write(to: docker, atomically: true, encoding: .utf8)
+        try s.fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: docker.path)
+        #expect(Elsewhere.isInContainer(w, docker: docker, wait: 5) == false)
+        try "#!/bin/sh\nexec sleep 300\n".write(to: docker, atomically: true, encoding: .utf8)
+        try s.fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: docker.path)
+        #expect(Elsewhere.isInContainer(w, docker: docker, wait: 1) == nil)
+    }
+
+    /// The list of open files is one for everybody and may be made while a git of Cubeam itself reads here.
+    @Test func itsOwnGitIsNobody() throws {
+        let s = try Sandbox(), file = try s.file("x.bin", in: s.root.appending(path: "w"))
+        let own = Process(), its = Process()
+        for (p, words) in [(own, ["20"]), (its, ["-c", "sleep 20; true"])] {
+            p.executableURL = URL(filePath: p === own ? "/bin/sleep" : "/bin/sh")
+            (p.arguments, p.standardInput) = (words, try FileHandle(forReadingFrom: file))
+            try p.run()
+        }
+        defer { own.terminate(); its.terminate() }
+        Thread.sleep(forTimeInterval: 0.5)
+        let open = OpenFiles.now()
+        #expect(open.touch(file) && !open.hold(s.root.appending(path: "w")))
     }
 
     /// Another server, another account or no network: said by name, and only git's word is left.

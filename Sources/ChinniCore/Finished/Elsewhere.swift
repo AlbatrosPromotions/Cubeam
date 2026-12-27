@@ -7,15 +7,18 @@ struct Elsewhere: Sendable {
     static let alive: TimeInterval = 900
     /// The agent may have gone on to another worktree since it named this one.
     static let recent: TimeInterval = 1800
-    private static let tail: UInt64 = 524_288
+    private static let tail: UInt64 = 2_000_000
 
     // MARK: Talks
 
     /// By the records Claude Code and Codex write themselves. Only where the folder is named and whether the last turn has ended is looked at.
     func talk(about folder: URL, of repository: URL, now: Date = .now) -> Presence {
-        let names = Set([folder.path, SafetyGuard.canonical(folder).path]).map { Data($0.utf8) }
+        let full = Set([folder.path, SafetyGuard.canonical(folder).path]).map { Data($0.utf8) }
+        // From the project one step is enough: `cd .claude/worktrees/login`.
+        let short = folder.path.hasPrefix(repository.path + "/") ? [Data(folder.path.dropFirst(repository.path.count + 1).utf8)] : []
         var out = Presence.nobody
         for f in claudeRecords(folder, repository) + codexRecords() where out < .working && now.timeIntervalSince(f.changed) < Self.alive {
+            let names = f.isCodex ? full : full + short
             guard let data = Self.end(of: f.url), names.contains(where: { Self.isNamed($0, in: data) }) || f.isCodex && Self.start(of: f.url).map({ d in names.contains { Self.isNamed($0, in: d) } }) == true else { continue }
             guard let isOver = f.isCodex ? Self.isCodexOver(data) : Self.isClaudeOver(data, about: names, isPart: f.isPart, now: now) else { continue }
             // The one that stands in the folder itself is known by its program.
@@ -110,10 +113,14 @@ struct Elsewhere: Sendable {
         }
     }
 
-    /// A container that was started from this folder or sees it. It keeps no file open while it waits.
-    static func isInContainer(_ folder: URL, docker: URL?) -> Bool {
-        guard let docker, FileManager.default.isExecutableFile(atPath: docker.path),
-              let data = try? Command.run(docker, ["ps", "--no-trunc", "--format", "{{.Mounts}},{{.Label \"com.docker.compose.project.working_dir\"}}"], timeout: 10) else { return false }
+    /// A container that was started from this folder or sees it. It keeps no file open while it waits. nil when Docker is there and says nothing.
+    static func isInContainer(_ folder: URL, docker: URL?, wait: TimeInterval = 10) -> Bool? {
+        guard let docker, FileManager.default.isExecutableFile(atPath: docker.path) else { return false }
+        let began = ContinuousClock.now, data: Data
+        do { data = try Command.run(docker, ["ps", "--no-trunc", "--format", "{{.Mounts}},{{.Label \"com.docker.compose.project.working_dir\"}}"], timeout: wait) }
+        // Where it does not run at all, it says so itself and at once.
+        catch is Command.Failure where ContinuousClock.now - began < .seconds(wait * 0.9) { return false }
+        catch { return nil }
         let real = SafetyGuard.canonical(folder).path
         return String(decoding: data, as: UTF8.self).split(whereSeparator: { $0 == "\n" || $0 == "," }).contains { one in
             // Docker Desktop writes the way as its own machine sees it.

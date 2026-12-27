@@ -19,7 +19,7 @@ struct OpenFiles: Sendable {
             // A program keeps no open file for its own code, yet needs it to the end.
             var own = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4), name = ""
             if proc_pidpath(pid, &own, UInt32(own.count)) > 0 { name = String(cString: own); paths.append(name); busy.append(name) }
-            let isPersons = name != me && !["/System/", "/usr/libexec/", "/usr/sbin/"].contains(where: name.hasPrefix)
+            let isPersons = name != me && !["/System/", "/usr/libexec/", "/usr/sbin/"].contains(where: name.hasPrefix) && !isOurs(pid)
             for fd in descriptors(of: pid) where fd.proc_fdtype == UInt32(PROX_FDTYPE_VNODE) {
                 var info = vnode_fdinfowithpath()
                 let size = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
@@ -30,6 +30,18 @@ struct OpenFiles: Sendable {
             }
         }
         return OpenFiles(paths: paths, busy: busy, held: held)
+    }
+
+    /// The gits this very program has started, and what those have started.
+    private static func isOurs(_ pid: pid_t) -> Bool {
+        var one = pid, facts = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        for _ in 0..<6 where one > 1 {
+            if one == getpid() { return true }
+            guard proc_pidinfo(one, PROC_PIDTBSDINFO, 0, &facts, size) == size else { return false }
+            one = pid_t(facts.pbi_ppid)
+        }
+        return false
     }
 
     /// A program may open more between the two questions. A list that filled its room is asked for again, or what did not fit would count as closed.

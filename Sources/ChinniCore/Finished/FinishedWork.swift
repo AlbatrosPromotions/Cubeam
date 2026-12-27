@@ -110,7 +110,8 @@ public struct FinishedJudge: Sendable {
             var out = FinishedWork(path: w.path, repository: repository.path, branch: w.branch, head: w.head)
             out.hasBegun = begun.contains(w.path)
             (out.pull, out.stage) = stage(w, pulls.filter { names[i].contains($0.branch) || $0.head == w.head && out.hasBegun }, hasBegun: out.hasBegun, in: repository, asks: asks)
-            if out.stage == nil, isAlone, out.hasBegun {
+            // What was a draft or was turned down when GitHub last spoke of it is no finished work because GitHub is silent now.
+            if out.stage == nil, isAlone, out.hasBegun, out.pull?.state != .draft, out.pull?.state != .closed {
                 if let trunk, (try? git.run(["merge-base", "--is-ancestor", w.head, trunk], in: repository)) != nil { out.stage = .merged }
                 else if (try? git.count([w.head, "--not", "--remotes"], in: repository)) == 0 { out.stage = .sent }
                 if out.stage != nil { out.pull = nil }
@@ -203,10 +204,10 @@ public struct FinishedJudge: Sendable {
         }
     }
     /// Commits made here without a branch and then left for another place. Only the notes of this very folder still know them, and those go with it.
-    /// One that was changed or put into another afterwards lives on in its successor and is not meant.
+    /// One that was changed or put into another afterwards lives on in its successor and is not meant, and neither is one whose branch somebody has deleted.
     private func leftBehind(_ folder: URL, _ gitFolder: URL, keptBy refs: [String]) throws -> Int {
-        let steps = Self.steps(in: gitFolder), made = Set(steps.filter(\.isMadeHere).map(\.new))
-        let left = made.intersection(steps.filter { $0.what.hasPrefix("checkout: ") }.map(\.old))
+        let steps = Self.steps(in: gitFolder), made = Set(steps.filter(\.isMadeHere).map(\.new)), from = "checkout: moving from "
+        let left = made.intersection(steps.filter { s in s.what.hasPrefix(from) && s.old == s.what.dropFirst(from.count).prefix { $0 != " " } }.map(\.old))
         return left.isEmpty ? 0 : try git.count(["--ignore-missing"] + left.sorted() + ["--not"] + refs, in: folder)
     }
 
@@ -234,7 +235,7 @@ public struct FinishedJudge: Sendable {
         do {
             let status = try git.run(["status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=none"], in: url).split(separator: "\0").count
             if status > 0 { return stays(.unsaved(status)) }
-            let hidden = try editsGitWasToldToHide(url) + editsAFilterHides(url)
+            let hidden = try editsGitWasToldToHide(url)
             if hidden > 0 { return stays(.unsaved(hidden)) }
             // Merged as this very commit, or kept by a branch, a tag or a server.
             if listed.branch == nil, w.pull?.head != listed.head {
@@ -250,8 +251,11 @@ public struct FinishedJudge: Sendable {
             if open.workOn(url) { w.presence = .working }
             if w.presence < .working { w.presence = max(w.presence, Elsewhere(home: workspace.home).talk(about: url, of: repository)) }
             if w.presence < .open, open.hold(url) || Elsewhere.isInEditor(url, open.paths) { w.presence = .open }
-            if w.presence < .working, Elsewhere.isInContainer(url, docker: workspace.tools.docker) { w.presence = .working }
+            // Docker that does not answer may well have one.
+            if w.presence < .working, let isIn = Elsewhere.isInContainer(url, docker: workspace.tools.docker) { if isIn { w.presence = .working } } else { w.presence = max(w.presence, .open) }
             if w.presence == .working { return stays(.working) }
+            let filtered = try editsAFilterHides(url)
+            if filtered > 0 { return stays(.unsaved(filtered)) }
             let measure = try TreeWalker.measure(url)
             w.lastTouched = max(w.lastTouched, measure.newest)
             if measure.nestedRepositories.count > 80 || measure.nestedRepositories.contains(where: { !isKeptElsewhere(URL(filePath: $0)) }) { return stays(.nested) }
@@ -267,11 +271,18 @@ public struct FinishedJudge: Sendable {
     private func isKeptElsewhere(_ folder: URL) -> Bool {
         guard let changed = try? git.run(["status", "--porcelain", "--untracked-files=normal"], in: folder), changed.isEmpty,
               (try? editsGitWasToldToHide(folder)) == 0, (try? editsAFilterHides(folder)) == 0,
-              // A tag may be the person's own and never have left this Mac.
               let place = try? gitFolder(of: folder), (try? leftBehind(folder, place, keptBy: ["--remotes"])) == 0,
+              (try? madeHereAndNotSent(folder, place)) == 0,
               (try? git.run(["rev-parse", "-q", "--verify", "refs/stash"], in: folder)) == nil,
               let own = try? git.count(["HEAD", "--branches", "--not", "--tags", "--remotes"], in: folder) else { return false }
         return own == 0
+    }
+
+    /// A tag may be the person's own and never have left this Mac. One a tool has fetched holds no commit that was made here.
+    private func madeHereAndNotSent(_ folder: URL, _ gitFolder: URL) throws -> Int {
+        let made = Set(Self.steps(in: gitFolder).filter(\.isMadeHere).map(\.new))
+        guard !made.isEmpty else { return 0 }
+        return try git.run(["rev-list", "HEAD", "--branches", "--tags", "--not", "--remotes"], in: folder).split(separator: "\n").count { made.contains(String($0)) }
     }
 
     private func gitFolder(of folder: URL) throws -> URL { URL(filePath: try git.run(["rev-parse", "--absolute-git-dir"], in: folder).trimmingCharacters(in: .newlines)) }
@@ -281,15 +292,26 @@ public struct FinishedJudge: Sendable {
         let set = (try? git.run(["config", "--get-regexp", "--name-only", "^filter\\..*\\.(clean|process)$"], in: folder)) ?? ""
         // Git LFS brings back every byte.
         let names = Set(set.split(separator: "\n").map { $0.dropFirst(7).split(separator: ".").dropLast().joined(separator: ".") }).subtracting(["lfs"])
-        var edits = 0
-        for name in names {
-            let paths = try git.run(["ls-files", "-z", "--", ":(attr:filter=\(name))"], in: folder).split(separator: "\0").map(String.init)
-            if paths.count > 2000 { return paths.count }
-            for path in paths {
-                let place = folder.appending(path: path).path
-                var st = stat()
-                guard lstat(place, &st) == 0, st.st_mode & S_IFMT == S_IFREG else { continue }
-                if try git.data(["cat-file", "--filters", "HEAD:" + path], in: folder) != Data(contentsOf: URL(filePath: place)) { edits += 1 }
+        guard !names.isEmpty else { return 0 }
+        var some: [(path: String, id: String)] = [], edits = 0
+        // Only those with a filter at all, and then only those with one of these.
+        for line in try git.run(["ls-files", "-s", "-z", "--", ".", ":(exclude,attr:!filter)"], in: folder).split(separator: "\0") where line.hasPrefix("100") {
+            guard let tab = line.firstIndex(of: "\t") else { continue }
+            some.append((String(line[line.index(after: tab)...]), String(line[..<tab].split(separator: " ")[1])))
+        }
+        for start in stride(from: 0, to: some.count, by: 200) {
+            let part = some[start..<min(start + 200, some.count)]
+            let said = try git.run(["check-attr", "-z", "filter", "--"] + part.map(\.path), in: folder).split(separator: "\0", omittingEmptySubsequences: false)
+            let mine = Set(stride(from: 0, to: said.count - 2, by: 3).filter { names.contains(String(said[$0 + 2])) }.map { String(said[$0]) })
+            var st = stat()
+            let here = part.filter { mine.contains($0.path) && lstat(folder.appending(path: $0.path).path, &st) == 0 && st.st_mode & S_IFMT == S_IFREG }
+            guard !here.isEmpty else { continue }
+            // What lies there just as it was committed needs no second look. Everything else is compared with what git would write there.
+            let ids = try git.run(["hash-object", "--no-filters", "--"] + here.map(\.path), in: folder).split(separator: "\n").map(String.init)
+            for (i, file) in here.enumerated() where ids.count != here.count || ids[i] != file.id {
+                if try git.data(["cat-file", "--filters", "HEAD:" + file.path], in: folder) != Data(contentsOf: folder.appending(path: file.path)) { edits += 1 }
+                // Enough to know that it stays.
+                if edits >= 20 { return edits }
             }
         }
         return edits
