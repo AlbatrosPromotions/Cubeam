@@ -83,6 +83,19 @@ struct Town {
         let updater = Town.unit(place, [0, 30, 90], "m1") { $0.agents = ["Fakeweb": 5]; $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.updater"] }
         Town([a, b], Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [updater]).check(place, "shared", "unknown", "kept")
     }
+    /// Chrome carries the updater inside, Drive only uses it. What the updater keeps, and what starts it, must not go with Chrome.
+    @Test func whatStartsAnUpdaterThatServesTwo() {
+        let id = "com.fakemaker.updater", a = Town.app("com.fakemaker.web", "Fakeweb", ids: [id]), b = Town.app("com.fakemaker.drive", "Fakedrive"), place = "Library/Application Support/Fakemaker/Updater"
+        let its = [Town.unit(place, [0, 30, 90], "m1") { $0.agents = ["Fakeweb": 5]; $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/\(id)"] }, Town.unit("Library/Caches/\(id)", [0, 30], "m1"), Town.unit("Library/HTTPStorages/\(id)", [0], "m1"),
+                   Town.unit("Library/LaunchAgents/\(id).wake.plist", [0], "m1", file: true), Town.unit("Library/LaunchAgents/com.fakemaker.wake.plist", [0], "m1", file: true) { $0.leadsTo = ["id:\(id)", "\(Town.home)/\(place)/U.app/Contents/MacOS/U"] }]
+        let two = Town([a, b], Town.usual(a.id, "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + its), one = Town([a], Town.usual(a.id, "m1") + its)
+        for u in its.dropFirst() { two.check(u.path, "shared", "unknown", "kept"); one.check(u.path, "app:com.fakemaker.web") }
+    }
+    @Test func theHelperOfAGoneProgramBesideItsRelative() {
+        let b = Town.app("com.fakemaker.player", "Fakeplayer"), place = "Library/Application Support/Fakeeditor"
+        let folder = Town.unit(place, [0, 30, 90], "m1") { u in u.parts = [Town.unit(u.path + "/Logs", [0, 30], "m1"), Town.unit(u.path + "/Panel.app", [5]) { $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.panel"] }] }
+        Town([b], Town.usual("com.fakemaker.fakeeditor", "m1") + Town.usual(b.id, "m2", [5, 41, 77]) + [folder]).check(place + "/Panel.app", "shared", "unknown", "kept", "leftover")
+    }
     @Test func anUpdaterThatServesOne() {
         let a = Town.app("com.fakemaker.web", "Fakeweb", ids: ["com.fakemaker.updater"]), place = "Library/Application Support/Fakemaker Updater"
         let updater = Town.unit(place, [0, 30, 90], "m1") { $0.agents = ["Fakeweb": 5]; $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/com.fakemaker.updater"] }

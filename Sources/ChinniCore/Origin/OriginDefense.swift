@@ -99,7 +99,7 @@ public struct OriginWitness: Codable, Sendable {
         return w
     }
 
-    private static func isSecret(_ path: String, _ name: String) -> Bool {
+    static func isSecret(_ path: String, _ name: String) -> Bool {
         let n = name.lowercased(), e = (n as NSString).pathExtension
         if ["p12", "pfx", "jks", "keystore", "ppk", "mobileprovision", "kdbx", "ovpn"].contains(e) || ["credentials", ".netrc", ".pgpass", ".env", "id_rsa", "id_ed25519", "id_ecdsa"].contains(n) || n.hasPrefix(".env.") { return true }
         // Lists of public certificates end the same way.
@@ -108,7 +108,7 @@ public struct OriginWitness: Codable, Sendable {
         return (try? f.read(upToCount: 4000))?.range(of: Data("PRIVATE KEY".utf8)) != nil
     }
     private static let workEndings: Set<String> = ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "psd", "ai", "sketch", "fig", "blend", "drp", "drt", "prproj", "aep", "logicx", "band", "als", "flp", "dwg", "skp", "c4d", "xcodeproj", "unity", "lrcat", "indd", "afphoto", "afdesign", "procreate"]
-    private static func isWork(_ name: String) -> Bool {
+    static func isWork(_ name: String) -> Bool {
         let n = name.lowercased()
         return workEndings.contains((n as NSString).pathExtension) && !n.contains("pref") && !n.contains("startup")
     }
@@ -166,7 +166,8 @@ extension OriginJudge {
     }
 
     /// The strongest objection to taking `path` away when the program `going` goes, or nil when nobody speaks up.
-    public func objection(to path: String, going id: String, seen w: OriginWitness) -> OriginObjection? {
+    /// `ofPerson`: also speak for the person. Not needed where every piece is looked at on its own: then their work stays and the cache beside it may go.
+    public func objection(to path: String, going id: String, seen w: OriginWitness, ofPerson: Bool = true) -> OriginObjection? {
         guard let u = units.first(where: { $0.depth == 0 && $0.path == path }), let a = (apps + ghosts).first(where: { $0.id == id })?.end else { return nil }
         let going = Set([a] + (apps + ghosts).filter { $0.end === a })
         enum Who: Hashable { case owner(Owner), person, somebody, tool(String) }
@@ -224,9 +225,11 @@ extension OriginJudge {
         }
 
         if w.isUnreadable { add(.somebody, .unreadable, 10) }
-        if !w.secrets.isEmpty { add(.person, .secret, 10) }
-        if !w.works.isEmpty { add(.person, .work, 10) }
-        if !w.repositories.isEmpty { add(.person, .repository, 10) }
+        if ofPerson {
+            if !w.secrets.isEmpty { add(.person, .secret, 10) }
+            if !w.works.isEmpty { add(.person, .work, 10) }
+            if !w.repositories.isEmpty { add(.person, .repository, 10) }
+        }
         // The program is gone, yet the place went on changing.
         if a.standing == .ghost {
             let last = units.filter { $0.depth == 0 && $0.taught?.end === a }.compactMap(\.unit.days).flatMap { $0 }.max() ?? 0

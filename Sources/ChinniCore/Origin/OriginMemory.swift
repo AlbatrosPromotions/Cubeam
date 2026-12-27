@@ -87,6 +87,9 @@ enum Treasure {
     private static let names = ["ibdata1": "MySQL", "mysql.ibd": "MySQL", "PG_VERSION": "PostgreSQL", "WiredTiger": "MongoDB", "dump.rdb": "Redis", "appendonly.aof": "Redis", "diffdisk": "disk", "datadisk": "disk", "Docker.raw": "disk"]
     private static let endings: Set<String> = ["vmdk", "vdi", "qcow2", "vhd", "vhdx", "hdd", "pvm", "utm", "vmwarevm", "sparsebundle", "sparseimage", "photoslibrary", "keychain-db", "kdbx", "raw"]
 
+    static func isDatabase(_ names: Set<String>) -> Bool { !names.isDisjoint(with: self.names.keys) }
+    static func isDisk(_ name: String, _ st: stat) -> Bool { endings.contains((name as NSString).pathExtension.lowercased()) && st.st_size > 64 << 20 }
+
     static func find(in root: String, levels: Int = 7, isTop: Bool = true) -> [String: String] {
         var found: [String: String] = [:], queue = [(path: root, level: 0)], next = 0, seen = 0
         while next < queue.count, seen < 30_000, found.count < 100 {
@@ -139,6 +142,9 @@ enum HandMade {
         }
         guard !kinds.isEmpty, lstat(folder, &st) == 0 else { return false }
         let made = Double(st.st_birthtimespec.tv_sec)
+        // A text, its picture and its table are one work, whatever their endings.
+        let files = kinds.filter { $0.key != "/" }.values.joined()
+        if files.count(where: { isTyped(stem($0.name)) }) >= 2, Set(files.map { Int($0.born / 86_400) }).count >= 2 { return true }
         // What came together with its folder came with the program.
         if isHome, kinds.values.joined().contains(where: { $0.born - made > 120 }) { return true }
         return kinds.contains { kind, all in
@@ -164,6 +170,8 @@ enum HandMade {
     }
     private static func isMachines(_ name: String, _ stem: String) -> Bool {
         if name.hasPrefix(".") || ["com.", "org.", "io.", "net."].contains(where: name.hasPrefix) || stem.count > 90 { return true }
+        // A whole sentence is a person's, even with the long number of a contract in it.
+        if stem.split(separator: " ").count(where: { $0.count > 2 && $0.allSatisfy { $0.isLetter || "'\u{2BB}\u{2BC}\u{2019}`-".contains($0) } }) >= 3 { return false }
         var letters = 0, hasWord = false, digits = 0, hex = 0
         for c in stem {
             letters = c.isLetter ? letters + 1 : 0; if letters >= 2 { hasWord = true }
@@ -173,6 +181,8 @@ enum HandMade {
         return !hasWord
     }
     /// Two words with a space between, or letters no programmer names a file with.
+    /// Somebody typed this name.
+    static func isNamed(_ name: String) -> Bool { let s = stem(name); return !isMachines(name, s) && isTyped(s) }
     private static func isTyped(_ stem: String) -> Bool {
         if stem.contains(where: { !$0.isASCII }) { return true }
         var before: Character = " ", isSpace = false

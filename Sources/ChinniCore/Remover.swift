@@ -81,6 +81,11 @@ public struct Remover: Sendable {
             try WorktreeScanner(workspace, git: git).confirmCache(item.url, in: worktree)
         case .application(let id), .leftover(let id):
             if runningApps().contains(id) { throw SafetyError.appIsRunning }
+        case .trace(let trace):
+            if runningApps().contains(where: { $0.lowercased() == trace.bundleID.lowercased() }) { throw SafetyError.appIsRunning }
+            // The person may have saved something there since the list was made.
+            try trace.confirm(item.url, in: workspace)
+            if await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
         case .developer:
             let owners = DeveloperScanner.place(of: item.url, in: workspace)?.owners ?? []
             if !runningApps().isDisjoint(with: owners) { throw SafetyError.appIsRunning }
@@ -111,7 +116,7 @@ public struct Remover: Sendable {
         // The list may be some days old, and the app open by now.
         case .junk:
             if JunkScanner.isOpen(item.url, runningApps()) { throw SafetyError.appIsRunning }
-            if OpenFiles.now().workOn(item.url) { throw SafetyError.inUse }
+            if await OpenFiles.isWorkedOn(item.url) { throw SafetyError.inUse }
         case .largeFile: if OpenFiles.recent(for: item.url).workOn(item.url) { throw SafetyError.inUse }
         }
 

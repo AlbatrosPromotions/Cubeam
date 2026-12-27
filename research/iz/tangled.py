@@ -1,5 +1,5 @@
 """Deliberately tangled cases, put among the facts of a real Mac. Nothing is on the disk: only facts are made up."""
-from judge import *
+from o import *
 from multiprocessing import Pool
 T0=1_775_000_000
 def prog(id,name,maker_team="AAAAAAAAAA",**k): return dict(id=id,name=name,path=k.pop("path",f"/Applications/{name}.app"),team=maker_team,ids=[id]+k.pop("ids",[]),names=[name.lower()]+k.pop("names",[]),**k)
@@ -124,7 +124,15 @@ def umumiy_yangilovchi(H):
     a=prog("com.fakemaker.web","Fakeweb",ids=["com.fakemaker.updater"]); b=prog("com.fakemaker.drive","Fakedrive")
     r="Library/Application Support/Fakemaker/Updater"
     u=home(H,a["id"],"m1")+home(H,b["id"],"m2",(5,41,77))+[unit(H,r,(0,30,90),"m1",agent="Fakeweb",signers=["AAAAAAAAAA","AAAAAAAAAA/com.fakemaker.updater"])]
-    return [a,b],u,{r:{"shared","unknown","kept"}}
+    more=["Library/Caches/com.fakemaker.updater","Library/HTTPStorages/com.fakemaker.updater","Library/LaunchAgents/com.fakemaker.updater.wake.plist","Library/LaunchAgents/com.fakemaker.wake.plist"]
+    u+=[unit(H,more[0],(0,30),"m1"),unit(H,more[1],(0,),"m1"),unit(H,more[2],(0,),"m1",folder=False),unit(H,more[3],(0,),"m1",folder=False,leadsTo=["id:com.fakemaker.updater",H+"/"+r+"/Current/U.app/Contents/MacOS/U"])]
+    return [a,b],u,{r:{"shared","unknown","kept"},**{x:{"shared","unknown","kept"} for x in more}}
+@case
+def ketgan_dasturning_yordamchisi_qarindoshi_turibdi(H):
+    """A helper in the folder of a gone program, signed by the maker of a living one, is not the living one's."""
+    b=prog("com.fakemaker.player","Fakeplayer"); r="Library/Application Support/Fakeeditor"
+    u=home(H,"com.fakemaker.fakeeditor","m1")+home(H,b["id"],"m2",(5,41,77))+[unit(H,r,(0,30,90),"m1",parts=[("Logs",dict(at=(0,30),mark="m1")),("Panel.app",dict(at=(5,),signers=["AAAAAAAAAA","AAAAAAAAAA/com.fakemaker.panel"]))])]
+    return [b],u,{r+"/Panel.app":{"shared","unknown","kept","leftover"}}
 @case
 def yolgiz_dasturning_yangilovchisi(H):
     a=prog("com.fakemaker.web","Fakeweb",ids=["com.fakemaker.updater"])

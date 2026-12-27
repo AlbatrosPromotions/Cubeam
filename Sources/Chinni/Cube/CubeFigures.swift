@@ -222,7 +222,7 @@ extension CubePart {
         switch item.kind {
         case .junk: self = .junk
         case .largeFile, .copy: self = .large
-        case .application, .leftover: self = .apps
+        case .application, .leftover, .trace: self = .apps
         case .worktree, .buildCache, .agent, .pieces: self = .agents
         case .developer, .simulator, .tool: self = .developer
         case .project, .thawed: self = .ice

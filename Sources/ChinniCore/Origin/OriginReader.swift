@@ -353,6 +353,19 @@ struct Packages: Codable, Sendable {
         return p
     }
     func owners(of path: String) -> Set<String>? { files[path] }
+    /// Every single file these packages brought, and when.
+    static func contents(of ids: Set<String>) -> [String: Date] {
+        var all: [String: Date] = [:]
+        for id in ids {
+            var base = "/", at = Date.distantPast
+            for line in run(["--pkg-info", id]) {
+                if line.hasPrefix("volume: ") { base = String(line.dropFirst(8)) } else if line.hasPrefix("location: ") { base = (base as NSString).appendingPathComponent(String(line.dropFirst(10))) }
+                else if line.hasPrefix("install-time: "), let t = Double(line.dropFirst(14)) { at = Date(timeIntervalSince1970: t) }
+            }
+            for file in run(["--files", id]).prefix(400_000) { all[(base as NSString).appendingPathComponent(file)] = at }
+        }
+        return all
+    }
 
     private static func run(_ arguments: [String]) -> [String] {
         let p = Process(), pipe = Pipe()

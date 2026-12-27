@@ -41,6 +41,16 @@ case "defend" where arguments.count > 2:
     let each = spent.values.map(\.seconds).sorted()
     FileHandle.standardError.write(Data("one program: middle \(each[each.count / 2]) s, nine of ten under \(each[each.count * 9 / 10]) s, longest \(each.last ?? 0) s; getting ready \(ready) s\n".utf8))
     FileHandle.standardError.write(Data("\(count) places, \(Date().timeIntervalSince(began)) s\n".utf8))
+case "contents" where arguments.count > 2:
+    // Of everything that belongs to a program: what comes back by itself, what the person made, what nobody can tell.
+    let facts = try JSONDecoder().decode(OriginFacts.self, from: Data(contentsOf: URL(filePath: arguments[2])))
+    let judge = OriginJudge(facts), rulings = judge.rulings(), began = Date(), ids = Set(rulings.compactMap(\.owner?.id)), here = Set(facts.programs.map { $0.id.lowercased() })
+    for id in ids.sorted() {
+        let l = OriginLeaving.of(id, judge: judge, in: .live, rulings: rulings), state = here.contains(id) ? "app" : "leftover"
+        for x in l.items { print([state, id, x.url.path, x.url.path, "renewable", "-", "\(x.size)", "1"].joined(separator: "\t")) }
+        for x in l.stays { print([state, id, x.path, x.path, x.kind.rawValue, x.reason.rawValue, "\(x.bytes)", "\(x.files)"].joined(separator: "\t")) }
+    }
+    FileHandle.standardError.write(Data("\(ids.count) programs, \(Date().timeIntervalSince(began)) s\n".utf8))
 case "births" where arguments.count > 3:
     // Watches for so many seconds who makes what in places nobody is known for.
     let facts = try JSONDecoder().decode(OriginFacts.self, from: Data(contentsOf: URL(filePath: arguments[2]))), seconds = Double(arguments[3]) ?? 60

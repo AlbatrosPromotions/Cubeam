@@ -114,14 +114,14 @@ public final class OriginJudge {
     let facts: OriginFacts, now: Double
     var apps: [Owner] = [], ghosts: [Owner] = [], units: [Node] = []
     private var byOwn: [String: [Owner]] = [:], byBorrowed: [String: [Owner]] = [:], byMaker: [String: [Owner]] = [:], byTeam: [String: Set<String>] = [:], byName: [String: [Owner]] = [:]
-    private var wordCount: [String: Int] = [:], placeCount: [String: Int] = [:], homes: [String] = [], ofSystem: Set<String> = [], systemMakers: Set<String> = [], ghostNamed: [String: Owner] = [:]
+    private var wordCount: [String: Int] = [:], placeCount: [String: Int] = [:], homes: [String] = [], commons: Set<String> = [], ofSystem: Set<String> = [], systemMakers: Set<String> = [], ghostNamed: [String: Owner] = [:]
     // Learned from what is certain.
     private var marks: [String: [Owner: Int]] = [:], agents: [String: [Owner: Int]] = [:], births: [(at: Double, who: Owner, of: Node)] = [], minutes: [Int: [(who: Owner, of: Node)]] = [:]
     private var leaves: [Owner: Double] = [:], meetings: [Owner: Int] = [:], meetsOwn = 0.5, sittingCount = 0, count = 2.0
 
     public init(_ facts: OriginFacts) {
         self.facts = facts; now = facts.at.timeIntervalSince1970
-        gather(); index(); join(); index(); findGhosts(); learn(); resolve(); learn()
+        gather(); index(); join(); index(); findCommons(); findGhosts(); learn(); resolve(); learn()
     }
 
     // MARK: Who and what there is
@@ -604,6 +604,7 @@ public final class OriginJudge {
         let a = top[0], who = a.who, base = bare(u.name).lowercased(), plain = InnerName.plain(base), name = a[.name]
         if [.unsure, .alive, .fresh, .weak].contains(who.standing) { return .kept }
         if isPersons(u) { return .person }
+        if isCommon(u, who) { return .shared }
         if who.standing == .ghost, u.depth == 0, byName[plain.trimmingCharacters(in: CharacterSet(charactersIn: "_"))] != nil { return .shared }
         if !a.isNamed, u.depth == 0, a.said[.name] == nil, ofSystem.contains(base) || ofSystem.contains(plain) { return .macOS }
         // A second one close behind: contested, so it stays.
@@ -647,7 +648,10 @@ public final class OriginJudge {
             if let a = top.first, a.value >= 2, top.count < 2 || a.value >= 2 * top[1].value { lead = [a.key] }
         }
         guard !lead.isEmpty else { return }
-        for (c, s) in all where !lead.contains(s[0].who) && ![.proof, .inside, .name].contains(where: { s[0][$0] >= 4 && s[0].said[$0]!.why != .samePackage }) { forget(c); c.ruling = (.shared, s) }
+        for (c, s) in all where !lead.contains(s[0].who) && ![.proof, .inside, .name].contains(where: { k in
+            // The maker's own signature does not tell which of its programs.
+            s[0][k] >= 4 && s[0].said[k]!.why != .samePackage && !([.signedPart, .teamInside].contains(s[0].said[k]!.why) && lead.contains { $0.maker == s[0].who.maker })
+        }) { forget(c); c.ruling = (.shared, s) }
     }
 
     private func forget(_ u: Node) { u.ruling = nil; u.parts.forEach(forget) }
@@ -679,6 +683,19 @@ public final class OriginJudge {
     private func serves(_ u: Node, _ p: Owner) -> Bool {
         guard let t = p.team, (byTeam[t]?.count ?? 0) > 1 else { return false }
         return u.unit.signers.contains { x in x.hasPrefix(t + "/") && { $0 != p.id && !$0.hasPrefix(p.id + ".") }(x.dropFirst(t.count + 1).lowercased()) }
+    }
+
+    /// What goes by the name of such a program, or starts it, serves them all as well: also when only one of them carries it inside.
+    private func isCommon(_ u: Node, _ p: Owner) -> Bool {
+        let isOwn = u.core == p.id || u.core.hasPrefix(p.id + ".")
+        return commons.contains { u.core == $0 || u.core.hasPrefix($0 + ".") || !isOwn && u.unit.leadsTo.contains("id:" + $0) }
+    }
+    private func findCommons() {
+        for u in units { for s in u.unit.signers {
+            guard let cut = s.firstIndex(of: "/"), let kin = byTeam[String(s[..<cut])], kin.count > 1 else { continue }
+            let i = s[s.index(after: cut)...].lowercased()
+            if i.count(where: { $0 == "." }) > 1, !kin.contains(where: { i == $0 || i.hasPrefix($0 + ".") }) { commons.insert(i) }
+        } }
     }
 
     /// Another program of the same maker whose mark fits as well or better: which of the two is not told by the hour alone.

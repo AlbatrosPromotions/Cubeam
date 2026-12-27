@@ -1,0 +1,230 @@
+import Foundation
+
+/// What of a place may really go. Whose it is does not tell that: the projects made with a film editor lie in the editor's folder.
+/// Nothing goes because it was not recognised as the person's work. It goes only when something proves that the program, or its maker, brings it back.
+public struct OriginContents: Sendable {
+    public enum Kind: String, Sendable { case renewable, work, unknown }
+    public enum Reason: String, Sendable, CaseIterable {
+        /// Proof that it comes back by itself.
+        case cache, log, temporary, settings, session, launcher, ownCode, ownPackage, gallery, empty
+        /// Signs of the person's own.
+        case handMade, document, database, repository, secret, licence
+        case none
+        var isProof: Bool { [.cache, .log, .temporary, .settings, .session, .launcher, .ownCode, .ownPackage, .gallery, .empty].contains(self) }
+    }
+    public struct Piece: Sendable { public let path: String; public let kind: Kind; public var reason: Reason; public var bytes: Int64; public var files: Int }
+    /// The program all this goes with.
+    public struct Owner: Sendable {
+        let team: String?, ids: Set<String>, packaged: [String: Date]
+        /// `packages`: those that put the program here. A gone program has neither a team nor a package, only its inner names.
+        public init(team: String?, ids: Set<String>, packages: Set<String> = []) { self.team = team; self.ids = ids; packaged = packages.isEmpty ? [:] : Packages.contents(of: packages) }
+        /// Keeps files that also lie on a server. In its store may be the only copy of one that was not sent yet, whatever the folder is called.
+        var isCourier: Bool { ids.contains { i in i.contains("fileprovider") || i.hasSuffix(".fpext") || Self.couriers.contains(where: i.contains) } }
+        private static let couriers = ["drivefs", "dropbox", "onedrive", "nextcloud", "owncloud", "seafile", "megasync", "yandex.disk", "pcloud", "syncthing", "resilio", "box.desktop"]
+        func made(_ s: Signature) -> Bool {
+            if let team, s.team == team { return true }
+            guard let id = s.id?.lowercased() else { return false }
+            return ids.contains { id == $0 || id.hasPrefix($0 + ".") }
+        }
+    }
+
+    public private(set) var pieces: [Piece] = []
+    /// `isPlace`: the whole place of a program, not a part of one that was looked through before.
+    public static func read(_ path: String, owner: Owner, home: String, isPlace: Bool = true) -> OriginContents {
+        var c = OriginContents(); let r = Reader(owner: owner, home: home, isPlace: isPlace)
+        c.pieces = r.read(path); return c
+    }
+    public func bytes(_ kind: Kind) -> Int64 { pieces.reduce(0) { $0 + ($1.kind == kind ? $1.bytes : 0) } }
+
+    // MARK: Reading
+
+    private struct Reader {
+        let owner: Owner, home: String, isPlace: Bool
+
+        func read(_ path: String) -> [Piece] {
+            var st = stat()
+            guard lstat(path, &st) == 0 else { return [] }
+            // What the folders above it are for holds for it as well.
+            var above = path.hasPrefix(home + "/") ? home : "", given: Reason?
+            for part in (path as NSString).deletingLastPathComponent.dropFirst(above.count).split(separator: "/") { above += "/" + part; given = purpose(of: above, given); given = engines(path, in: above, given) }
+            if st.st_mode & S_IFMT == S_IFDIR { return folder(path, purpose(of: path, given), 0) }
+            return file(path, st, given, isInDatabase: Self.isDatabase(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? []))).map { [$0] } ?? [Piece(path: path, kind: .renewable, reason: .empty, bytes: 0, files: 1)]
+        }
+
+        private func folder(_ path: String, _ given: Reason?, _ level: Int) -> [Piece] {
+            var st = stat(); let all = (try? FileManager.default.contentsOfDirectory(atPath: path))
+            guard let all, level < 60 else { return [Piece(path: path, kind: .unknown, reason: .none, bytes: 0, files: 1)] }
+            func whole(_ kind: Kind, _ reason: Reason) -> [Piece] { let s = Self.size(path); return [Piece(path: path, kind: kind, reason: reason, bytes: s.bytes, files: s.files)] }
+            let names = Set(all)
+            if names.contains(".git") || names.isSuperset(of: ["HEAD", "refs", "objects"]) { return whole(.work, .repository) }
+            if Treasure.isDatabase(names) { return whole(.work, .database) }
+            // A signed bundle of the owner, or an extension that lies in a public gallery under its number.
+            if Self.bundles.contains((path as NSString).pathExtension.lowercased()), let s = Signature.read(URL(filePath: path)), owner.made(s) { return whole(.renewable, .ownCode) }
+            if names.contains("package.json") || names.contains("manifest.json"), Gallery.has(path, names) { return whole(.renewable, .gallery) }
+            // A whole release of the owner as it was unpacked: its engine carries the owner's signature, and nothing was touched since.
+            if names.count >= 4, let engine = all.first(where: { !$0.contains(".") && Self.isRunnable(path + "/" + $0) }), let s = Signature.read(URL(filePath: path + "/" + engine)), let team = owner.team, s.team == team, Gallery.isUntouched(path) { return whole(.renewable, .ownCode) }
+            var inside: [(name: String, isFolder: Bool)] = [], stats: [String: stat] = [:]
+            for n in all { guard lstat(path + "/" + n, &st) == 0 else { continue }; stats[n] = st; inside.append((n, st.st_mode & S_IFMT == S_IFDIR)) }
+            if HandMade.isIn(path, inside, isTop: isPlace && level == 0) { return whole(.work, .handMade) }
+
+            let isEngine = Self.isEngine(names), isDatabase = Self.isDatabase(names)
+            var pieces: [Piece] = [], bare: Int64 = 0, bareCount = 0
+            for (n, isFolder) in inside.sorted(by: { $0.name < $1.name }) {
+                let p = path + "/" + n
+                if isFolder { pieces += folder(p, isEngine && given == nil && Self.engineOwn.contains(n) ? .session : purpose(of: p, given), level + 1); continue }
+                if let x = file(p, stats[n]!, isEngine && given == nil && Self.engineOwn.contains(n) ? .session : given, isInDatabase: isDatabase) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
+            }
+            // All of one kind: the folder itself is.
+            let kinds = Set(pieces.map(\.kind))
+            guard kinds.count <= 1 else { return pieces }
+            var by: [Reason: Int64] = [:]; for p in pieces { by[p.reason, default: 0] += p.bytes + 1 }
+            return [Piece(path: path, kind: pieces.first?.kind ?? .renewable, reason: by.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? .empty, bytes: pieces.reduce(bare) { $0 + $1.bytes }, files: pieces.reduce(bareCount) { $0 + $1.files })]
+        }
+
+        /// nil: it says nothing by itself and goes the way of its folder.
+        private func file(_ path: String, _ st: stat, _ given: Reason?, isInDatabase: Bool) -> Piece? {
+            let name = (path as NSString).lastPathComponent, low = name.lowercased(), ending = (low as NSString).pathExtension
+            if st.st_mode & S_IFMT != S_IFREG || st.st_size == 0 || [".ds_store", ".localized", ".com.apple.containermanagerd.metadata.plist"].contains(low) { return nil }
+            func say(_ k: Kind, _ r: Reason) -> Piece { Piece(path: path, kind: k, reason: r, bytes: Int64(st.st_blocks) * 512, files: 1) }
+            if OriginWitness.isSecret(path, name) { return say(.work, .secret) }
+            if OriginWitness.isWork(name) { return say(.work, .document) }
+            if Treasure.isDisk(name, st) { return say(.work, .database) }
+            if given == .log, Self.isTalk(path) { return say(.unknown, .none) }
+            if let given { return given == .settings ? settings(path, st, say) : say(.renewable, given) }
+            // Inside a database a file called .log holds the newest entries.
+            if isInDatabase { return say(.unknown, .none) }
+            // One with a name somebody typed is a record of something, not of the program.
+            if Self.isLog(low), !Self.isTalk(path), Self.isAmongLogs(path) || !HandMade.isNamed(name) { return say(.renewable, .log) }
+            if ["tmp", "temp", "lock", "pid", "sock", "dmp", "ips", "crash"].contains(ending) || low == "lock" { return say(.renewable, .temporary) }
+            if let d = owner.packaged[path], Double(st.st_mtimespec.tv_sec) <= d.timeIntervalSince1970 + 60 { return say(.renewable, .ownPackage) }
+            if Self.settingNames.contains((low as NSString).deletingPathExtension) || Self.settingNames.contains(low), ["", "json", "plist", "xml", "ini", "yaml", "yml", "toml", "cfg", "conf", "config"].contains(ending) { return settings(path, st, say) }
+            if st.st_size > 4096, st.st_mode & 0o111 != 0 || ["dylib", "so", "node"].contains(ending), Self.isCode(path), let s = Signature.read(URL(filePath: path)), owner.made(s) { return say(.renewable, .ownCode) }
+            return say(.unknown, .none)
+        }
+        /// Settings come back as they were at first. A key the person paid for does not, and what is too long for settings holds something else.
+        private func settings(_ path: String, _ st: stat, _ say: (Kind, Reason) -> Piece) -> Piece {
+            guard st.st_size < 1 << 20, let d = FileManager.default.contents(atPath: path) else { return say(.unknown, .none) }
+            return Licence.isIn(d) ? say(.work, .licence) : say(.renewable, .settings)
+        }
+
+        /// What the engine of a browser makes anew in the folder `above`, when `path` leads through it.
+        private func engines(_ path: String, in above: String, _ given: Reason?) -> Reason? {
+            guard given == nil, let n = path.dropFirst(above.count + 1).split(separator: "/").first.map(String.init), Self.engineOwn.contains(n) else { return given }
+            return Self.isEngine(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? [])) ? .session : nil
+        }
+        static func isEngine(_ names: Set<String>) -> Bool { names.intersection(engine).count >= 2 || names.contains("Local State") && !names.isDisjoint(with: ["Crashpad", "Default", "BrowserMetrics", "ShaderCache", "GrShaderCache"]) }
+        static func isDatabase(_ names: Set<String>) -> Bool { names.contains("CURRENT") && names.contains { $0.hasPrefix("MANIFEST-") } }
+
+        /// What macOS and everybody who writes programs keep in a folder of this name.
+        private func purpose(of path: String, _ given: Reason?) -> Reason? {
+            let name = (path as NSString).lastPathComponent, low = name.lowercased(), parent = ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent
+            // Something unfinished was saved here, wherever the folder lies.
+            if ["autosave", "autorecover", "recover", "unsaved", "backup", "draft", "saves", "savegame", "saved games", "upload", "outbox", "pending", "unsent", "offline"].contains(where: low.contains) { return nil }
+            if let given { return given }
+            if parent == "Library" {
+                switch name {
+                case "Caches": return .cache
+                case "Logs": return .log
+                case "HTTPStorages", "Saved Application State", "Cookies": return .session
+                case "Preferences", "SyncedPreferences": return .settings
+                case "LaunchAgents", "LaunchDaemons": return .launcher
+                default: break
+                }
+            }
+            if path.hasPrefix("/private/var/folders/"), !path.hasPrefix(home + "/") {
+                let p = path.split(separator: "/"); if p.count == 6 { return p[5] == "C" ? .cache : p[5] == "T" ? .temporary : nil }
+                return nil
+            }
+            if path == home + "/.cache" { return .cache }
+            if ["crashpad", "crashes", "crash reports", "crashreports", "diagnosticreports"].contains(low) { return .log }
+            if name == "NativeMessagingHosts" { return .launcher }
+            if name == "com.apple.LSSharedFileList.ApplicationRecentDocuments" { return .session }
+            // macOS itself may empty its own folder for caches. For any other there is only the name.
+            if owner.isCourier { return nil }
+            if ["cache", "caches"].contains(where: low.hasSuffix) || Self.cacheNames.contains(low) { return .cache }
+            if ["tmp", "temp"].contains(low) { return .temporary }
+            return nil
+        }
+
+        static let bundles: Set<String> = ["app", "framework", "bundle", "appex", "xpc", "kext", "plugin", "qlgenerator", "prefpane", "saver", "driver", "systemextension"]
+        static let cacheNames: Set<String> = ["cache_data", "cacheddata", "cachedprofilesdata", "cachedextensionvsixs", "cachedconfigurations", "cachestorage", "scriptcache", "component_crx_cache", "extensions_crx_cache", "networkcache", "mediacache"]
+        static let settingNames: Set<String> = ["settings", "preferences", "prefs", "config", "configuration", "options", "window-state", "windowstate", "window_state"]
+        /// A browser engine at work: it is inside of every other program today. `engineOwn` it makes anew; bookmarks, passwords and what pages have stored are not among them.
+        static let engine: Set<String> = ["Local Storage", "Session Storage", "Network Persistent State", "TransportSecurity", "GPUCache", "Local State", "IndexedDB", "Code Cache", "Cookies", "blob_storage", "Shared Dictionary", "Service Worker", "DIPS"]
+        static let engineOwn: Set<String> = ["Session Storage", "Network Persistent State", "TransportSecurity", "Trust Tokens", "Trust Tokens-journal", "Reporting and NEL", "Reporting and NEL-journal", "SharedStorage", "SharedStorage-wal", "DIPS", "DIPS-wal", "Shared Dictionary",
+            "blob_storage", "VideoDecodeStats", "GCM Store", "shared_proto_db", "Site Characteristics Database", "Segmentation Platform", "Safe Browsing", "Safe Browsing Network", "SafetyTips", "ZxcvbnData", "hyphen-data", "WidevineCdm", "Subresource Filter", "CertificateRevocation",
+            "OriginTrials", "FileTypePolicies", "MEIPreload", "Crowd Deny", "TrustTokenKeyCommitments", "Cookies", "Cookies-journal", "QuotaManager", "QuotaManager-journal", "Local State", "Preferences", "Secure Preferences", "Variations", "Last Version", "Last Browser", "First Run",
+            "SingletonLock", "SingletonCookie", "SingletonSocket", "PKIMetadata", "SSLErrorAssistant", "OptimizationHints", "OnDeviceHeadSuggestModel", "AutofillStates", "component_crx_cache", "BrowserMetrics", "Network", "heavy_ad_intervention_opt_out.db", "PersistentOriginTrials", "LOG", "LOG.old", "LOCK", "README"]
+
+        static func isLog(_ low: String) -> Bool { low.hasSuffix(".log") || low.contains(".log.") }
+        /// Programs to talk with keep the talks in files of the same ending.
+        static func isTalk(_ path: String) -> Bool {
+            guard let f = FileHandle(forReadingAtPath: path) else { return true }
+            defer { try? f.close() }
+            let text = String(decoding: (try? f.read(upToCount: 8000)) ?? Data(), as: UTF8.self)
+            return text.split(separator: "\n").count { $0.prefix(60).contains(#/\d\d:\d\d[^<]{0,12}<[^<>/ ]{1,30}> |^[\d-]{10} \d\d:\d\d:\d\d\t[^\t\/]{1,30}\t/#) } >= 2
+        }
+        static func isAmongLogs(_ path: String) -> Bool { path.split(separator: "/").dropLast().contains { ["log", "logs"].contains($0.lowercased()) } }
+        static func isRunnable(_ path: String) -> Bool { var st = stat(); return lstat(path, &st) == 0 && st.st_mode & S_IFMT == S_IFREG && st.st_mode & 0o111 != 0 && st.st_size > 4096 && isCode(path) }
+        static func isCode(_ path: String) -> Bool {
+            guard let f = FileHandle(forReadingAtPath: path), let d = try? f.read(upToCount: 4) else { return false }
+            try? f.close(); return [[0xCF, 0xFA, 0xED, 0xFE], [0xCA, 0xFE, 0xBA, 0xBE], [0xCA, 0xFE, 0xBA, 0xBF]].contains(d.map { Int($0) })
+        }
+        static func size(_ path: String) -> (bytes: Int64, files: Int) {
+            var bytes: Int64 = 0, files = 0, queue = [path], st = stat()
+            while let f = queue.popLast() { for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] { guard lstat(f + "/" + n, &st) == 0 else { continue }; if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else { bytes += Int64(st.st_blocks) * 512; files += 1 } } }
+            return (bytes, files)
+        }
+    }
+}
+
+/// An extension that was taken from a public gallery and never changed since: the program fetches it again by its name.
+enum Gallery {
+    static func has(_ folder: String, _ names: Set<String>) -> Bool {
+        func json(_ n: String) -> [String: Any]? { FileManager.default.contents(atPath: folder + "/" + n).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
+        let isListed: Bool
+        func fromGallery(_ m: Any?) -> Bool { (m as? [String: Any]).map { $0["source"] as? String == "gallery" && $0["publisherId"] != nil } ?? false }
+        if names.contains("package.json") {
+            let own = (folder as NSString).lastPathComponent
+            // The editor writes down for every extension where it came from, in the extension itself or in a list beside it.
+            isListed = fromGallery(json("package.json")?["__metadata"]) || (FileManager.default.contents(atPath: (folder as NSString).deletingLastPathComponent + "/extensions.json").flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[String: Any]])?.contains { $0["relativeLocation"] as? String == own && fromGallery($0["metadata"]) } ?? false
+        // The gallery signs the list of all its files.
+        } else if names.contains("manifest.json"), names.contains("_metadata"), names.contains("manifest.fingerprint") || json("manifest.json")?["update_url"] is String { isListed = FileManager.default.fileExists(atPath: folder + "/_metadata/verified_contents.json") }
+        else { return false }
+        return isListed && isUntouched(folder)
+    }
+    /// Nothing in it was changed after it had been unpacked.
+    static func isUntouched(_ folder: String) -> Bool {
+        var st = stat(), queue = [folder]
+        guard lstat(folder, &st) == 0 else { return false }
+        let unpacked = Double(st.st_birthtimespec.tv_sec) + 3600
+        while let f = queue.popLast() {
+            for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] where n != ".DS_Store" {
+                guard lstat(f + "/" + n, &st) == 0 else { return false }
+                if st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) } else if Double(st.st_mtimespec.tv_sec) > unpacked { return false }
+            }
+        }
+        return true
+    }
+}
+
+/// A key the person paid for: in no backup of the maker, and lost with the settings.
+enum Licence {
+    static func isIn(_ d: Data) -> Bool {
+        if let p = try? PropertyListSerialization.propertyList(from: d, format: nil) { return look(p, 0) }
+        if let j = try? JSONSerialization.jsonObject(with: d) { return look(j, 0) }
+        return String(decoding: d, as: UTF8.self).split(separator: "\n").contains { line in
+            let p = line.split(maxSplits: 1, whereSeparator: { $0 == "=" || $0 == ":" }); return p.count == 2 && isName(String(p[0])) && isValue(String(p[1]).trimmingCharacters(in: .whitespaces))
+        }
+    }
+    private static func look(_ x: Any, _ level: Int) -> Bool {
+        guard level < 8 else { return false }
+        if let d = x as? [String: Any] { return d.contains { isName($0.key) && isValue($0.value) || look($0.value, level + 1) } }
+        return (x as? [Any])?.contains { look($0, level + 1) } ?? false
+    }
+    private static func isName(_ name: String) -> Bool {
+        let n = name.lowercased().filter(\.isLetter)
+        return ["licens", "licenc", "serialnumber", "serialkey", "activationcode", "activationkey", "registrationcode", "registrationkey", "regcode", "productkey"].contains(where: n.contains) && !["accept", "agree", "eula", "shown", "seen", "url", "date", "version"].contains(where: n.contains)
+    }
+    private static func isValue(_ v: Any) -> Bool { (v as? String).map { $0.count >= 8 && !$0.hasPrefix("http") } ?? (v as? Data).map { $0.count >= 8 } ?? (v as? [String: Any]).map { $0.values.contains(where: isValue) } ?? false }
+}

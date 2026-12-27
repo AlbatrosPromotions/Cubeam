@@ -90,6 +90,9 @@ public struct SafetyGuard: Sendable {
                       Self.canonical(url.deletingLastPathComponent()).path == Self.canonical($0).path
                   })
             else { throw SafetyError.outsideAllowedArea }
+        case .trace(let trace):
+            guard !trace.bundleID.hasPrefix("com.apple."), !url.pathComponents.contains(".."), OriginPlaces.holds(url, in: workspace) else { throw SafetyError.outsideAllowedArea }
+            guard (st.st_mode & S_IFMT) != S_IFLNK else { throw SafetyError.protectedPlace }
         case .worktree:
             guard Self.isInside(url, home) else { throw SafetyError.outsideAllowedArea }
             guard Self.isLinkedWorktree(url) else { throw SafetyError.notAWorktree }

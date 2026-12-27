@@ -47,6 +47,13 @@ struct OpenFiles: Sendable {
     /// A download, a recording, a virtual machine or an app at work. Whoever only looks at a film loses nothing when it moves.
     func workOn(_ url: URL) -> Bool { Self.lead(busy, to: url) }
 
+    /// Asked twice: a program just being started holds what its parent had open for some thousandths of a second.
+    static func isWorkedOn(_ url: URL) async -> Bool {
+        guard now().workOn(url) else { return false }
+        try? await Task.sleep(for: .milliseconds(100))
+        return now().workOn(url)
+    }
+
     private static func lead(_ paths: [String], to url: URL) -> Bool {
         let folder = SafetyGuard.canonical(url).path
         return paths.contains { $0 == folder || $0.hasPrefix(folder + "/") }

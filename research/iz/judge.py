@@ -447,6 +447,7 @@ class Judge:
                 rival=len(s)>1 and not kind(s[0]) and s[1][0]>0 and s[0][0]-s[1][0]<5
                 if q and top[0][1] is q[0][1]: res=("kept",s)
                 elif j.persons(u): res=("person",s)
+                elif j.common(u,top[0][1]): res=("shared",s)
                 elif top[0][1].kind=="ghost" and any(norm(base).strip("_") in p.names for p in j.apps) and u["depth"]==0: res=("shared",s)
                 elif not kind(top[0]) and u["depth"]==0 and (base in j.ofsys or norm(base) in j.ofsys) and "name" not in top[0][2]: res=("macOS",s)
                 elif rival: res=("shared",s)
@@ -510,6 +511,16 @@ class Judge:
             t,i=x.split("/",1); i=i.lower()
             if t==p.team and i!=p.id and not i.startswith(p.id+".") and len(j.byteam.get(t,()))>1: return True
         return False
+    def common(j,u,p):
+        """What goes by the name of such a program, or starts it, serves them all as well: also when only one of them carries it inside."""
+        if not hasattr(j,"commons"):
+            j.commons=set()
+            for x in j.units:
+                for y in x.get("signers",[]):
+                    t,_,i=y.partition("/"); i=i.lower()
+                    if i.count(".")>1 and len(j.byteam.get(t,()))>1 and not any(i==p or i.startswith(p+".") for p in j.byteam[t]): j.commons.add(i)
+        own=u["c"]==p.id or u["c"].startswith(p.id+".")
+        return any(u["c"]==i or u["c"].startswith(i+".") or not own and "id:"+i in u.get("leadsTo",[]) for i in j.commons)
     def twin(j,s):
         """Another program of the same maker whose mark fits as well or better: which of the two is not told by the hour alone."""
         t=s[0]; mine=t[2].get("trace",(0,))[0]
@@ -523,7 +534,7 @@ class Judge:
         n=norm(u["name"]); named=[p for p in j.apps+list(j.ghosts.values()) if n in p.names and len(n)>4]
         top=own.most_common(2); lead=named or ([top[0][0]] if top and top[0][1]>=2 and (len(top)<2 or top[0][1]>=2*top[1][1]) else [])
         for c,v,s in vs:
-            if lead and s[0][1] not in lead and not any(k in s[0][2] and s[0][2][k][0]>=4 and not s[0][2][k][1].startswith("bitta oʻrnatish") for k in("proof","inside","name")): j.forget(c); j.memo[id(c)]=("shared",s)
+            if lead and s[0][1] not in lead and not any(k in s[0][2] and s[0][2][k][0]>=4 and not s[0][2][k][1].startswith("bitta oʻrnatish") and not (s[0][2][k][1] in("ichida uning imzoli qismi","ichida shu muallif imzosi") and any(p.maker==s[0][1].maker for p in lead)) for k in("proof","inside","name")): j.forget(c); j.memo[id(c)]=("shared",s)
     def persons(j,u):
         """Where a person keeps their own work no mark of a program makes it the program's."""
         t=u["r"].split("/")[0]

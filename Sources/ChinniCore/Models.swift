@@ -22,6 +22,8 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
         case largeFile
         case application(bundleID: String)
         case leftover(bundleID: String)
+        /// A part of a program's traces that is proven to come back by itself. Looked through again before it goes.
+        case trace(Trace)
         case worktree(repository: URL)
         /// A rebuildable folder inside a worktree that itself has to stay.
         case buildCache(worktree: URL)

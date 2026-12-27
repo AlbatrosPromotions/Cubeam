@@ -2891,6 +2891,14 @@ Activity logs
 Часть, которая запускается сама
 Part that starts by itself
 
+Ilovaning öz qismlari
+Части самой программы
+Parts of the app itself
+
+Içida qayta tiklanmaydigan narsa bor
+Внутри есть то, что не восстановить
+Something inside could not be brought back
+
 Ilovaning özi
 Само приложение
 The app itself
