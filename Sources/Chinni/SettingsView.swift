@@ -163,7 +163,7 @@ private struct General: View {
             LookPicker(chosen: app.look) { app.wear($0) }.padding(12)
             Row(symbol: "globe", title: tr("Til")) { Capsules(items: Language.allCases, chosen: app.language, title: \.name) { app.speak($0) } }
             VStack(spacing: 0) {
-                Row(symbol: music.isOn ? "speaker.wave.2" : "speaker.slash", title: tr("Tozalaş musiqasi"), isOn: music.isOn, help: tr("Faqat tozalaş paytida çalinadi, joy rostdan böşaganda çöqqisiga çiqadi. Boşqa ilovada ovoz bölsa, jim turadi.")) {
+                Row(symbol: music.isOn ? "speaker.wave.2" : "speaker.slash", title: tr("Tozalaş musiqasi"), isOn: music.isOn) {
                     Slider(value: $music.level, in: 0.2...1).controlSize(.small).frame(width: 130).disabled(!music.isOn && !music.isListening).accessibilityLabel(tr("Musiqa balandligi"))
                     Toggle(tr("Tozalaş musiqasi"), isOn: $music.isOn).labelsHidden()
                 }
@@ -175,8 +175,7 @@ private struct General: View {
         }
         Card {
             VStack(spacing: 0) {
-                SwitchRow(symbol: "chevron.left.forwardslash.chevron.right", title: tr("Dasturçilar uçun bölimlar"), isOn: Binding(get: { app.showsDeveloper }, set: { app.showDeveloper($0) }),
-                          help: tr("AI agentlar, Dasturçi axlati va Muzlatgiç. Dastur yozmasangiz, kerak emas."))
+                SwitchRow(symbol: "chevron.left.forwardslash.chevron.right", title: tr("Dasturçilar uçun bölimlar"), isOn: Binding(get: { app.showsDeveloper }, set: { app.showDeveloper($0) }))
                 HStack(spacing: 8) {
                     ForEach([Section.agents, .developer, .freezer], id: \.self) { s in
                         Label(s.title, systemImage: s.symbol).font(.ui(.note, .medium)).lineLimit(1).fixedSize()
@@ -189,7 +188,7 @@ private struct General: View {
                 .opacity(app.showsDeveloper ? 1 : 0.4)
             }
             Row(symbol: Section.history.symbol, title: tr("Disk tarixi"), isOn: !isOff,
-                help: tr("Kuniga bir marta diskni jimgina ölçaydi. Yozuv faqat şu Macʼda turadi, içida papka nomlari va hajmlari bor.")) {
+                help: tr("Disk hajmi kuniga bir marta ölçanadi. Maʼlumot faqat şu Macʼda saqlanadi")) {
                 HStack(alignment: .bottom, spacing: 3) {
                     ForEach([8, 5, 12, 7, 16, 10, 22], id: \.self) { Capsule().fill(isOff ? AnyShapeStyle(.primary.opacity(0.15)) : AnyShapeStyle(Palette.mark(scheme).opacity(0.75))).frame(width: 5, height: $0) }
                 }
@@ -201,12 +200,12 @@ private struct General: View {
         Card {
             // Where macOS does not say, there is nothing to show.
             if app.fullAccess || app.asksForAccess {
-                Row(symbol: "key", title: tr("Töliq disk ruxsati"), isOn: app.fullAccess, help: tr("Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi.")) {
+                Row(symbol: "key", title: tr("Töliq disk ruxsati"), isOn: app.fullAccess, help: tr("Tozalaş samarali bölişi uçun diskka töliq ruxsat kerak")) {
                     if app.fullAccess { Given(text: tr("Berilgan")) } else { Button(tr("Ruxsat beriş")) { AccessNote.openSettings() } }
                 }
             }
-            Row(symbol: "arrow.down.circle", title: "Cubeam \(Updates.current)", help: tr("Yangi versiyani tekşiriş…")) {
-                Button(tr("Yangilaniş bormi?")) {
+            Row(symbol: "arrow.down.circle", title: "Cubeam \(Updates.current)") {
+                Button(tr("Yangilanişni tekşiriş")) {
                     openWindow(id: "main")
                     updates.check()
                 }
@@ -231,15 +230,14 @@ private struct MenuBar: View {
     var body: some View {
         Scene { desk }
         Card {
-            SwitchRow(symbol: "menubar.rectangle", title: tr("Menyu qatorida tursin"), isOn: Binding(get: { isWanted }, set: { BarControl.set($0); look() }),
-                      help: tr("Ekran tepasidagi kiçik kub: disk, xotira, protsessor va batareya holati."))
+            SwitchRow(symbol: "menubar.rectangle", title: tr("Menyu qatorida körsatiş"), isOn: Binding(get: { isWanted }, set: { BarControl.set($0); look() }))
             if isWanted {
                 BesidePicker(chosen: beside, free: app.disk?.free) { BarStore().beside = $0; look(); BarControl.tellChanged() }.padding(14)
-                SwitchRow(symbol: "power", title: tr("Mac yonganda özi çiqsin"), isOn: Binding(get: { startsAtLogin }, set: { on in
+                SwitchRow(symbol: "power", title: tr("Mac yonganda işga tuşiriş"), isOn: Binding(get: { startsAtLogin }, set: { on in
                     startsAtLogin = on
                     Task { isRefused = await !BarControl.setLoginHere(on); look() }
                 }))
-                if isRefused { Text(tr("macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang.")).font(.ui(.note)).foregroundStyle(Warn()).padding(14) }
+                if isRefused { Text(tr("macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak")).font(.ui(.note)).foregroundStyle(Warn()).padding(14) }
             }
         }
         .animation(.snappy(duration: 0.25), value: isWanted)
@@ -365,11 +363,11 @@ private struct Notices: View {
             .frame(maxHeight: .infinity)
         }
         Card {
-            SwitchRow(symbol: "internaldrive", title: tr("Disk tölişidan oldin"), isOn: Binding(get: { watch.warns }, set: { watch.set($0, .filling) }),
-                      help: tr("Ikki hafta qolganda bitta xabar keladi: neça kun qolgani va kim eng köp joy olayotgani. Haftasiga köpi bilan bir marta."))
+            SwitchRow(symbol: "internaldrive", title: tr("Disk tölişi haqida xabar"), isOn: Binding(get: { watch.warns }, set: { watch.set($0, .filling) }),
+                      help: tr("Disk tölişiga ikki hafta qolganda yuboriladi"))
             if app.showsDeveloper {
-                SwitchRow(symbol: Section.agents.symbol, title: tr("Loyiha nusxalari yiğilsa"), isOn: Binding(get: { watch.isOn }, set: { watch.set($0) }),
-                          help: tr("Cubeam yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi."))
+                SwitchRow(symbol: Section.agents.symbol, title: tr("Keraksiz loyiha nusxalari haqida xabar"), isOn: Binding(get: { watch.isOn }, set: { watch.set($0) }),
+                          help: tr("Diskda böş joy kamayganda yuboriladi"))
             }
             if let trouble = watch.trouble {
                 HStack(spacing: 12) {
@@ -551,7 +549,7 @@ private struct Keys: View {
         Card {
             ForEach(AIProvider.allCases) { p in
                 let isOn = app.assistant.connected.contains(p)
-                Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: tr("Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham Cubeam töliq işlaydi.")) {
+                Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: tr("Murakkab savollar uçun Claude, OpenAI yoki Gemini kaliti kerak")) {
                     if isOn {
                         Given(text: tr("Ulangan"))
                         Button { parting = p } label: { Image(systemName: "trash") }.help(tr("Kalitni öçiriş…")).accessibilityLabel(tr("Kalitni öçiriş…"))
@@ -566,7 +564,7 @@ private struct Keys: View {
             }
         }
         .modifier(PartingKey(provider: $parting))
-        Label(tr("Kalitlar faqat şu Macʼda turadi"), systemImage: "lock").font(.ui(.note)).foregroundStyle(.soft)
+        Label(tr("Kalitlar faqat şu Macʼda saqlanadi"), systemImage: "lock").font(.ui(.note)).foregroundStyle(.soft)
     }
 
     private func answer(_ section: Section, _ share: CGFloat) -> some View {

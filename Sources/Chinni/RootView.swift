@@ -81,8 +81,8 @@ struct LanguageMenu: View {
 struct AccessSteps: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            step("1.circle.fill", tr("Cubeamʼni yopib, qayta oçing"))
-            step("2.circle.fill", tr("Bölmasa, röyxatda − bilan olib, + bilan qayta qöşing"))
+            step("1.circle.fill", tr("Ruxsat berilgan bölsa, dasturni qayta işga tuşiriş lozim"))
+            step("2.circle.fill", tr("Natija bölmasa, Cubeamʼni röyxatdan − bilan olib taşlab, + bilan qayta qöşing"))
             Button(tr("Sozlamani oçiş")) { AccessNote.openSettings() }.buttonStyle(QuietButtonStyle()).padding(.leading, 28)
         }
         .padding(18)
@@ -119,8 +119,8 @@ struct AccessNote: View {
             HStack(spacing: 10) {
                 SettingTile(symbol: hasAsked ? "arrow.clockwise" : "key", isOn: false, size: 30)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(hasAsked ? tr("Ruxsat hali kelmadi") : tr("Töliq disk ruxsati yöq")).font(.ui(.note, .semibold))
-                    Text(hasAsked ? tr("Nima qilay?") : tr("Ruxsat beriş")).font(.ui(.note, .medium)).foregroundStyle(Palette.mark(scheme))
+                    Text(hasAsked ? tr("Ruxsat aniqlanmadi") : tr("Töliq disk ruxsati yöq")).font(.ui(.note, .semibold))
+                    Text(hasAsked ? tr("Hal qiliş yöli") : tr("Ruxsat beriş")).font(.ui(.note, .medium)).foregroundStyle(Palette.mark(scheme))
                 }
                 .lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
@@ -130,7 +130,7 @@ struct AccessNote: View {
             .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
         }
-        .help(hasAsked ? "" : tr("Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi."))
+        .help(hasAsked ? "" : tr("Tozalaş samarali bölişi uçun diskka töliq ruxsat kerak"))
         .popover(isPresented: $isExplaining, arrowEdge: .trailing) { AccessSteps() }
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {

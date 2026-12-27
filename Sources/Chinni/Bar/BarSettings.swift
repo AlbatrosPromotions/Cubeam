@@ -17,7 +17,7 @@ struct BarSettings: View {
                 HStack(spacing: 6) { side(1); side(3) }
             }
             Text(held == nil ? tr("Ikkitasini bosing, örni almaşadi") : tr("Endi örnini oladiganini bosing")).font(.ui(.note)).foregroundStyle(CubeInk.soft)
-            Toggle(isOn: Binding(get: { model.startsAtLogin }, set: { model.setLogin($0) })) { Text(tr("Mac yonganda özi çiqsin")).frame(maxWidth: .infinity, alignment: .leading) }
+            Toggle(isOn: Binding(get: { model.startsAtLogin }, set: { model.setLogin($0) })) { Text(tr("Mac yonganda işga tuşiriş")).frame(maxWidth: .infinity, alignment: .leading) }
                 .toggleStyle(.switch).controlSize(.small).tint(Color(hex: 0x1c4fd6))
                 .padding(.horizontal, 12).frame(height: 45)
                 .background(BarInk.cell, in: RoundedRectangle(cornerRadius: 12, style: .continuous))

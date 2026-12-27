@@ -292,15 +292,15 @@ private struct InsideTitle: View {
         let o = m.outcome, f = app.freezer
         if let list { return name(list) }
         switch stage {
-        case .start: return tr("Hali tekşirilmagan")
+        case .start: return tr("Tekşiruv ötkazilmagan")
         case .scanning: return m.progress.bytesFound > 0 && part != .disk ? tr("\(Format.size(m.progress.bytesFound)) topildi") : tr("Tekşirilmoqda")
         case .found: return found()
         case .cleaning: return part == .ice ? f.current?.name ?? (f.share < 1 ? tr("Yakunlanmoqda") : tr("Muzladi")) : CubeWords.amount(m.meter, isErasing: false)
         case .erasing: return part == .ice ? tr("Muz yana bir tekşirilmoqda") : CubeWords.amount(m.meter, isErasing: true)
         case .trash:
             if part == .ice, o.removed.isEmpty { return f.fresh.isEmpty ? tr("Heç narsa muzlatilmadi") : tr("Bir narsaga qaraş kerak") }
-            return o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("\(Format.size(app.trashed(part).reduce(0) { $0 + $1.item.size })) Savatda")
-        case .asking: return tr("Butunlay öçirilsinmi?")
+            return o.removed.isEmpty ? tr("Fayllar köçirilmadi") : tr("\(Format.size(app.trashed(part).reduce(0) { $0 + $1.item.size })) Savatga köçirildi")
+        case .asking: return tr("\(Format.size(app.trashed(part).reduce(0) { $0 + $1.item.size })) butunlay öçiriladi")
         case .free: return part == .ice ? tr("\(o.removed.count) ta loyiha muzda") : CubeWords.free(o)
         }
     }
@@ -333,7 +333,7 @@ private struct InsideTitle: View {
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
         if let list { Text(about(list)) } else if let spot, stage == .found, let word = app.detail(spot, of: part) { Text(word) } else {
             switch stage {
-            case .start: Text(app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text ?? tr("Siz tasdiqlamagunça heç narsa öçmaydi"))
+            case .start: Text(app.isLooking(m.section) ? tr("Tekşirilmoqda") : m.notice?.text ?? " ")
             case .scanning:
                 Text(m.progress.path.isEmpty ? tr("Boşlanmoqda") : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
@@ -350,10 +350,10 @@ private struct InsideTitle: View {
             case .trash, .free:
                 HStack(spacing: 10) {
                     Text(m.notice?.text ?? ended(m.outcome))
-                    if !m.outcome.failures.isEmpty { Button(tr("\(m.outcome.failures.count) tasi joyida qoldi"), action: showFailures).buttonStyle(CubeLinkStyle()) }
+                    if !m.outcome.failures.isEmpty { Button(tr("\(m.outcome.failures.count) tasi öçirilmadi"), action: showFailures).buttonStyle(CubeLinkStyle()) }
                 }
             case .asking:
-                Text(part == .ice ? tr("Loyihalar muzda qoladi, faqat Savatdagi asli öçadi") : tr("\(app.trashed(part).count) ta narsani qaytarib bölmaydi. Savatdagi boşqa fayllaringizga tegilmaydi."))
+                Text(part == .ice ? tr("Loyihalar muzda saqlanadi, Savatdagi asli öçiriladi") : tr("Fayllarni qayta tiklab bölmaydi"))
             }
         }
     }
@@ -368,9 +368,9 @@ private struct InsideTitle: View {
             return app.map.isAtTop ? tr("\(section), jami \(Format.size(root.size))") : app.map.focus.map { MapText.name($0) + ", " + MapText.share(Double($0.size) / Double(max(1, root.size))) } ?? section
         case .ice:
             let all = app.shelves(.ice), on = app.freezer.picked.count, count = on > 0 ? on : all.reduce(0) { $0 + $1.count }
-            return count > 0 ? tr("\(count) ta eski loyiha muzlatilsa") : app.freezer.projects == nil ? tr("Uzoq vaqt oçilmaganlarini topib, qança joy böşaşini aytaman.") : tr("Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.")
+            return count > 0 ? tr("\(count) ta eski loyiha muzlatilsa") : app.freezer.projects == nil ? tr("Uzoq vaqt oçilmagan loyihalar aniqlanadi") : tr("Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.")
         default:
-            if app.isRefused(part) { return tr("Ruxsat bersangiz, bu yerda nima borligini aytaman") }
+            if app.isRefused(part) { return tr("Bu bölimni tekşiriş uçun diskka ruxsat kerak") }
             let sum = app.whole(part)
             return sum > 0 ? tr("\(section), jami \(Format.size(sum))") : section
         }
@@ -392,7 +392,7 @@ private struct InsideTitle: View {
             func pressed(_ list: [Removed]) -> Int64 { list.reduce(0) { n, r in if case .project(let f) = r.item.kind { n + f.archiveSize } else { n } } }
             guard !o.removed.isEmpty else { return " " }
             if stage == .free, o.tellsHeld { return CubeWords.held(o.held) }
-            return tr("\(o.removed.count) ta loyiha: \(Format.size(o.bytes)) edi, muzda \(Format.size(pressed(o.removed))).") + (stage == .trash ? " " + tr("Joy hali böşamadi") : "")
+            return tr("\(o.removed.count) ta loyiha: \(Format.size(o.bytes)) edi, muzda \(Format.size(pressed(o.removed))).")
         }
         let how = stage == .free ? CubeWords.room(o) : CubeWords.trash(o)
         // Taking an app away is not cleaning.
@@ -452,7 +452,7 @@ private struct InsideFoot: View {
                 else { Button(tr("Töxtatiş")) { m.meter?.stop() }.keyboardShortcut(.cancelAction).disabled(m.meter.map { $0.wasStopped || $0.progress.isOver } ?? true) }
             // Without a key: what cannot be brought back is not to be pressed in passing.
             case .trash: if app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.finish(m.section) }.keyboardShortcut(.defaultAction) } else { Button(tr("Joyni böşatiş")) { app.inside.asks = true } }
-            case .asking: Button(tr("Ha, öçiriş")) { app.inside.asks = false; if part == .ice { app.eraseOriginals() } else { app.eraseTrashed(m.section) } }
+            case .asking: Button(tr("Butunlay öçiriş")) { app.inside.asks = false; if part == .ice { app.eraseOriginals() } else { app.eraseTrashed(m.section) } }
             case .free: Button(tr("Tayyor")) { app.finish(m.section) }.keyboardShortcut(.defaultAction)
             }
         }
@@ -487,13 +487,13 @@ private struct InsideFoot: View {
 
     @ViewBuilder private func left(_ m: SectionModel) -> some View {
         if stage == .trash, part != .ice, !m.outcome.trashed.isEmpty, !m.outcome.isOld {
-            Button(tr("Qaytariş")) { app.putBack(m.section) }.keyboardShortcut("z").help(tr("Hammasi oldingi joyiga qaytadi"))
+            Button(tr("Qaytariş")) { app.putBack(m.section) }.keyboardShortcut("z")
         }
     }
     @ViewBuilder private func right(_ m: SectionModel) -> some View {
         switch stage {
         case .trash: if !app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.finish(m.section) }.keyboardShortcut(.defaultAction) }
-        case .asking: Button(tr("Yöq")) { app.inside.asks = false }.keyboardShortcut(.cancelAction)
+        case .asking: Button(tr("Bekor qiliş")) { app.inside.asks = false }.keyboardShortcut(.cancelAction)
         default: EmptyView()
         }
     }

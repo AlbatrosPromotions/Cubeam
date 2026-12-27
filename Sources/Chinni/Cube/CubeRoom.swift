@@ -118,14 +118,14 @@ extension AppModel {
 /// Words about a clean-up, the same on every page of the cube.
 enum CubeWords {
     @MainActor static func amount(_ meter: EraseMeter?, isErasing: Bool) -> String {
-        guard let p = meter?.progress else { return isErasing ? tr("Savatdan öçirilmoqda") : tr("Supurilmoqda") }
+        guard let p = meter?.progress else { return isErasing ? tr("Savatdan öçirilmoqda") : tr("Tozalanmoqda") }
         let size = Format.progress(p.bytes, of: p.total)
         return size.done + " " + size.rest
     }
     @MainActor static func count(_ meter: EraseMeter, isErasing: Bool) -> String {
         let p = meter.progress
-        if meter.wasStopped { return tr("Hozirgi narsa tugagaç töxtaydi") }
-        let done = isErasing ? tr("\(p.count) tadan \(p.finished) tasi öçdi") : tr("\(p.count) tadan \(p.finished) tasi tayyor")
+        if meter.wasStopped { return tr("Joriy fayldan keyin töxtatiladi") }
+        let done = isErasing ? tr("\(p.count) tadan \(p.finished) tasi öçirildi") : tr("\(p.count) tadan \(p.finished) tasi tozalandi")
         guard let s = meter.secondsLeft(at: AppModel.uptime) else { return done }
         return done + ", " + (s < 60 ? tr("\(s) soniya qoldi") : tr("\(Int((Double(s) / 60).rounded(.up))) daqiqa qoldi"))
     }
@@ -133,33 +133,32 @@ enum CubeWords {
     static func trash(_ o: Outcome) -> String {
         guard !o.removed.isEmpty else { return " " }
         let trash = o.trashed.reduce(0) { $0 + $1.item.size }
-        if o.isHalfway { return tr("Yana \(Format.size(trash)) Savatda") }
-        let rest = tr("Joy hali böşamadi")
-        return o.bytes > trash ? tr("\(Format.size(o.bytes - trash)) darhol öçdi. \(rest)") : rest
+        if o.isHalfway { return tr("Savatda \(Format.size(trash)) qoldi") }
+        return o.bytes > trash ? tr("\(Format.size(o.bytes - trash)) butunlay öçirildi") : " "
     }
     static func room(_ o: Outcome) -> String {
         if o.tellsHeld { return held(o.held) }
         guard let r = o.room else { return " " }
-        guard o.hasMadeRoom else { return tr("macOS bu joyni hali böş deb hisoblamayapti") }
+        guard o.hasMadeRoom else { return tr("Böş joy macOS hisobida hali özgarmadi") }
         let before = Format.size(r.before), after = Format.size(r.after)
         // "It was 102 GB, now it is 102 GB" would read as if nothing had happened.
-        return before == after ? tr("\(after) böş") : tr("Böş joy: \(before) edi, endi \(after).")
+        return before == after ? tr("\(after) böş") : tr("Böş joy \(before) dan \(after) ga yetdi")
     }
     /// Why less came free than was erased. Said only of what was proven file by file.
     static func held(_ h: [HeldRoom]) -> String {
-        h.isByMacOS ? tr("\(Format.size(h.bytes)) ni macOS nusxasi uşlab turibdi, keyin özi böşaydi") : tr("\(Format.size(h.bytes)) ni disk nusxasi uşlab turibdi, u öçsa böşaydi")
+        h.isByMacOS ? tr("\(Format.size(h.bytes)) joyni macOS nusxasi egallab turibdi. Nusxa keyinroq avtomatik öçiriladi") : tr("\(Format.size(h.bytes)) joyni disk nusxasi egallab turibdi. Joy nusxa öçirilganda böşaydi")
     }
     /// "Free" is said only when macOS really counts more room than before.
     static func free(_ o: Outcome) -> String {
         // Whoever asked for room is told what there really is more of, not what the files weighed.
         // The same where a snapshot keeps a part of it.
-        if o.isForGood || o.tellsHeld, o.hasMadeRoom, let r = o.room { return tr("\(Format.size(r.gained)) joy oçildi") }
-        return o.hasMadeRoom ? tr("\(Format.size(o.cleared)) böşadi") : tr("\(Format.size(o.cleared)) öçirildi")
+        if o.isForGood || o.tellsHeld, o.hasMadeRoom, let r = o.room { return tr("\(Format.size(r.gained)) joy böşatildi") }
+        return o.hasMadeRoom ? tr("\(Format.size(o.cleared)) joy böşatildi") : tr("\(Format.size(o.cleared)) öçirildi")
     }
     /// Beside what they wanted.
     static func room(_ o: Outcome, goal: RoomGoal?) -> String {
         guard let goal, goal.want > 0, let r = o.room, o.hasMadeRoom, goal.isMet(r.after) || !o.tellsHeld else { return room(o) }
-        return goal.isMet(r.after) ? tr("Endi \(Format.size(r.after)) böş, \(Format.size(goal.want)) bemalol siğadi") : tr("Endi \(Format.size(r.after)) böş, yana \(Format.size(goal.whole - r.after)) kerak")
+        return goal.isMet(r.after) ? tr("Böş joy \(Format.size(r.after)) ga yetdi, \(Format.size(goal.want)) uçun yetarli") : tr("Böş joy \(Format.size(r.after)) ga yetdi, yana \(Format.size(goal.whole - r.after)) kerak")
     }
 }
 
