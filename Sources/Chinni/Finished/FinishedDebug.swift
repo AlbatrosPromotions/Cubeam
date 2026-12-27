@@ -44,6 +44,7 @@ enum FinishedDebug {
                 case "click": say("click on the icon"); g.bringBack()
                 case "sh": say("$ " + step.dropFirst().joined(separator: " ")); _ = OwnName.run("/bin/sh", ["-c", step.dropFirst().joined(separator: " ")], limit: 60)
                 case "report": await report(store)
+                case "first": await first(store, step.last ?? "")
                 case "watch":
                     let end = Date.now.addingTimeInterval(number)
                     while Date.now < end { try? await Task.sleep(for: .seconds(min(300, max(1, end.timeIntervalSinceNow)))); spent() }
@@ -56,6 +57,26 @@ enum FinishedDebug {
         }
         RunLoop.main.run()
         exit(0)
+    }
+
+    /// The settings page as somebody sees it who switches it on for the first time: `first quit`, `first later`, `first clean`.
+    @MainActor private static func first(_ store: FinishedStore, _ answer: String) async {
+        let c = FinishedChoice()
+        c.read()
+        c.isOn = true
+        try? await Task.sleep(for: .milliseconds(300))
+        while c.isLooking || c.pile?.isBusy == true { try? await Task.sleep(for: .milliseconds(100)) }
+        say("GitHub \(c.link), no answer about \(c.silent), offered before \(store.hasOffered), pile \(c.pile.map { p in p.projects.map { "\($0.name) \($0.works.map(\.name))" }.joined(separator: ", ") + "; \(p.unfinished) unfinished, \(Format.size(p.freed))" } ?? "none")")
+        switch answer {
+        case "later": c.leavePile()
+        case "clean":
+            c.cleanPile()
+            while c.pile?.isBusy == true { try? await Task.sleep(for: .milliseconds(100)) }
+            if let out = c.pile?.outcome { let w = FinishedText.done(out); say("\(w.title) / \(w.line) \(out.failed)") }
+            c.leavePile()
+        default: break
+        }
+        say("then: offered \(store.hasOffered), \(store.repositories.count) projects known, \(c.gone.count) gone, book \(store.book)".prefix(700).description)
     }
 
     private static func spent() {
@@ -71,6 +92,7 @@ enum FinishedDebug {
         let judged: [FinishedWork] = await FinishedWords.ask(.judge, look.works, limit: 1800) ?? []
         for w in judged.sorted(by: { ($0.repository, $0.name) < ($1.repository, $1.name) }) {
             say("  \(URL(filePath: w.repository).lastPathComponent)/\(w.name): \(w.stage.map { "\($0)" } ?? "not sent") PR \(w.pull.map { "\($0.number)" } ?? "-"), stays: \(w.stay.map { "\($0)" } ?? "-"), quiet \(Int(w.quiet(at: .now) / 60)) min, only here \(w.onlyHere.count) (\(Format.size(w.onlyHere.reduce(0) { $0 + $1.size })))")
+            for f in w.onlyHere.prefix(4) { say("      \(f.path)\(f.isFolder ? "/" : "") \(Format.size(f.size))") }
         }
         for way in [FinishedWay.listed, .asked, .merged] { say("\(way): \(judged.filter { way.allows($0) && (way != .merged || $0.stage == .merged) }.count)") }
         guard let o: RoomOffer = await FinishedWords.ask(.room, FinishedWords.Room(works: look.works, goal: 500_000_000_000), limit: 1800) else { return }
@@ -153,6 +175,7 @@ enum FinishedDebug {
                 ("sozlama-1-off", { $0.pretend(isOn: false, asks: false, merged: false, limit: 15, always: [], gone: [], link: .ready) }),
                 ("sozlama-2-yoqildi", { $0.pretend(isOn: true, asks: false, merged: false, limit: 15, always: [], gone: [], link: .ready) }),
                 ("sozlama-3-hammasi", { $0.pretend(isOn: true, asks: true, merged: true, limit: 20, always: ["/x/shop-api", "/x/landing"], gone: list, link: .ready) }),
+                ("sozlama-5-jim", { $0.pretend(isOn: true, asks: true, merged: true, limit: 15, always: [], gone: [], link: .ready, silent: ["gitlab-app", "crm", "landing", "bot", "shop"]) }),
                 ("sozlama-4-gh", { $0.pretend(isOn: true, asks: true, merged: false, limit: 15, always: [], gone: [], link: .missing) })]
             for (name, set) in pages {
                 let choice = FinishedChoice()

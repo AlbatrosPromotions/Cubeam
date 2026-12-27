@@ -2,7 +2,7 @@ import Foundation
 
 /// A pull request as GitHub tells of it.
 public struct Pull: Sendable, Equatable, Codable {
-    public enum State: String, Sendable, Codable { case open, merged, closed }
+    public enum State: String, Sendable, Codable { case open, draft, merged, closed }
     public let number: Int, state: State
     /// The commit and the branch it was opened from.
     public let head: String, branch: String
@@ -41,10 +41,10 @@ public struct GitHub: Sendable {
 
     /// The last hundred of a project, and one question more for each branch that went to the server and is not among them.
     /// Throws when GitHub did not answer: not knowing is never the same as "there is none".
-    func pulls(of branches: Set<String>, sent: Set<String>, heads: Set<String> = [], in repository: URL, git: Git) throws -> [Pull] {
-        guard !branches.isEmpty else { return [] }
+    func pulls(of branches: Set<String>, sent: Set<String>, heads: Set<String> = [], nameless: Set<String> = [], in repository: URL, git: Git) throws -> [Pull] {
+        guard !branches.isEmpty || !nameless.isEmpty else { return [] }
         let place = try self.place(of: repository, git: git)
-        var found = branches.count > 2 || !branches.isSubset(of: sent) ? try ask(["--limit", "100"], place, repository) : []
+        var found = !nameless.isEmpty || branches.count > 2 || !branches.isSubset(of: sent) ? try ask(["--limit", "100"], place, repository) : []
         for b in branches.intersection(sent).subtracting(found.map(\.branch)).sorted().prefix(40) { found += try ask(["--head", b, "--limit", "10"], place, repository) }
         return found.filter { branches.contains($0.branch) || heads.contains($0.head) }
     }
@@ -65,7 +65,15 @@ public struct GitHub: Sendable {
         if lines.contains(where: { $0[0].hasSuffix(".gh-resolved") }) { return [] }
         let remotes = Dictionary(lines.map { (String($0[0].dropFirst(7).dropLast(4)), $0[1]) }, uniquingKeysWith: { a, _ in a })
         guard remotes.count > 1, let url = remotes["upstream"] ?? remotes["origin"] ?? remotes.values.first, let name = Self.name(of: url) else { return [] }
-        return ["--repo", name]
+        return ["--repo", Self.realHost(name, of: url)]
+    }
+    /// Whoever has two accounts gives each a host name of its own in the settings of ssh. `gh` sees through that only where it looks for the project itself.
+    private static func realHost(_ name: String, of address: String) -> String {
+        let parts = name.split(separator: "/").map(String.init)
+        guard parts.count == 3, parts[0] != "github.com", !address.hasPrefix("http"), !parts[0].hasPrefix("-"),
+              let said = try? Command.run(URL(filePath: "/usr/bin/ssh"), ["-G", parts[0]], timeout: 5),
+              let host = String(decoding: said, as: UTF8.self).split(separator: "\n").first(where: { $0.hasPrefix("hostname ") })?.dropFirst(9) else { return name }
+        return ([host == "ssh.github.com" ? "github.com" : String(host)] + parts[1...]).joined(separator: "/")
     }
     /// "github.com/owner/project" out of any way to write its address. nil for a folder on this Mac.
     static func name(of address: String) -> String? {
@@ -79,11 +87,12 @@ public struct GitHub: Sendable {
     }
 
     private func ask(_ words: [String], _ place: [String], _ repository: URL) throws -> [Pull] {
-        struct Line: Decodable { let number: Int, state: String, headRefName: String, headRefOid: String }
-        let data = try Command.run(executable, ["pr", "list", "--state", "all", "--json", "number,state,headRefName,headRefOid"] + words + place,
+        struct Line: Decodable { let number: Int, state: String, isDraft: Bool?, headRefName: String, headRefOid: String }
+        let data = try Command.run(executable, ["pr", "list", "--state", "all", "--json", "number,state,isDraft,headRefName,headRefOid"] + words + place,
                                    environment: environment, folder: repository, timeout: 40)
         return try JSONDecoder().decode([Line].self, from: data).compactMap { l in
-            Pull.State(rawValue: l.state.lowercased()).map { Pull(number: l.number, state: $0, head: l.headRefOid, branch: l.headRefName) }
+            // Whoever opens a draft says that the work goes on.
+            Pull.State(rawValue: l.state.lowercased()).map { Pull(number: l.number, state: $0 == .open && l.isDraft == true ? .draft : $0, head: l.headRefOid, branch: l.headRefName) }
         }
     }
 }

@@ -414,13 +414,18 @@ private struct Worktrees: View {
     @State private var showsGone = false
     /// Without the menu bar there is nobody to ask, and one that is not opened at login is gone after a restart.
     private var needsBar: Bool { !isBarOn || finished.isOn && !startsAtLogin }
+    /// Where GitHub says nothing, neither a question nor a merge can come.
+    private var silent: String? {
+        let all = finished.silent, some = all.prefix(3).joined(separator: ", ")
+        return all.isEmpty ? nil : tr("GitHub javob bermadi: \(all.count > 3 ? tr("\(some) va yana \(all.count - 3) ta") : some). Ularda faqat joy kam qolganda aytadi")
+    }
     private func look() { let store = BarStore(); (isBarOn, startsAtLogin) = (store.wanted, store.startsAtLogin) }
 
     var body: some View {
         @Bindable var finished = finished
         let knows = finished.link == .ready
         Card {
-            Row(symbol: "arrow.triangle.branch", title: tr("Tugagan worktreeʼlarni öçiriş"), isOn: finished.isOn, note: tr("Faqat AI agent oçgan va işi GitHubʼga yetib borgan bölsa")) {
+            Row(symbol: "arrow.triangle.branch", title: tr("Tugagan worktreeʼlarni öçiriş"), isOn: finished.isOn, note: tr("Claude Code, Codex va Cursor oçganlari, işi GitHubʼga yetib borgan bölsa")) {
                 if finished.isLooking { ProgressView().controlSize(.small) }
                 Toggle(tr("Tugagan worktreeʼlarni öçiriş"), isOn: $finished.isOn).labelsHidden()
             }
@@ -441,7 +446,7 @@ private struct Worktrees: View {
             mode($finished.goesWhenMerged, tr("Merge bölganini söramay öçir"), tr("Bir soat heç kim tegmagan bölsa, jimgina öçiradi"), isPossible: knows) {}
         }
         Card {
-            Row(symbol: "key", title: "GitHub", isOn: knows, note: knows ? tr("PR va mergeʼni gh dasturi orqali biladi") : finished.link == .missing ? tr("gh topilmadi. Usiz faqat joy kam qolganda aytadi") : tr("gh hisobga kirmagan. Usiz faqat joy kam qolganda aytadi")) {
+            Row(symbol: "key", title: "GitHub", isOn: knows, note: knows ? silent ?? tr("PR va mergeʼni gh dasturi orqali biladi") : finished.link == .missing ? tr("gh topilmadi. Usiz faqat joy kam qolganda aytadi") : tr("gh hisobga kirmagan. Usiz faqat joy kam qolganda aytadi")) {
                 if knows { Given(text: tr("Ulangan")) } else {
                     Button(tr("Qanday ulanadi?")) { explains = true }
                         .popover(isPresented: $explains, arrowEdge: .bottom) { ConnectingGitHub(link: finished.link) }
