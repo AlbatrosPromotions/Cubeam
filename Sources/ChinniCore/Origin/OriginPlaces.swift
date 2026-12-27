@@ -5,6 +5,8 @@ enum OriginPlaces {
     struct Place { let url: URL; let folder: String; let isHidden: Bool }
 
     /// Folders of the library whose children are named after the program itself.
+    /// Data of other apps. Opening these without Full Disk Access makes macOS ask the person about each, so then only their names are read.
+    static func guarded(in w: Workspace) -> [String] { ["Library/Containers/", "Library/Group Containers/", "Library/Daemon Containers/"].map { w.home.path + "/" + $0 } }
     static let named: Set<String> = ["Containers", "Group Containers", "Application Scripts", "Preferences", "ByHost", "Saved Application State", "HTTPStorages", "WebKit", "Cookies", "LaunchAgents", "LaunchDaemons", "PrivilegedHelperTools", "Caches"]
     private static let library = ["Application Support", "Caches", "HTTPStorages", "WebKit", "Containers", "Group Containers", "Application Scripts", "Preferences", "Preferences/ByHost",
                                   "Saved Application State", "Logs", "Logs/DiagnosticReports", "Cookies", "LaunchAgents", "Internet Plug-Ins", "QuickLook", "PreferencePanes", "Services", "Input Methods",

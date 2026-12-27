@@ -2863,6 +2863,10 @@ Uninstall %1?
 Удалить приложения: %1?
 Uninstall %1 apps?
 
+Savatga köçadi, u yerdan qaytarsa böladi.
+Переедет в Корзину, оттуда можно вернуть.
+It moves to the Trash. You can put it back from there.
+
 Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.
 Приложение и его остатки переедут в Корзину, оттуда их можно вернуть.
 The app and its leftovers move to the Trash. You can put them back from there.
@@ -3744,8 +3748,8 @@ The app is gone, %1 {1:leftover|leftovers} still here
 In %1 {1:place|places}
 
 joyida qoladi
-останется на месте
-stays where it is
+на прежнем месте
+left in place
 
 Özingiz yaratgan narsalar
 Созданное вами
@@ -3762,6 +3766,10 @@ Files of unknown purpose
 macOS parol söraydigan joydagi fayllar
 Файлы там, где macOS просит пароль
 Files where macOS asks for a password
+
+Töliq disk ruxsatisiz körinmaydigan papkalar
+Папки, которые не видны без полного доступа к диску
+Folders that cannot be seen without Full Disk Access
 
 Ilova yana örnatilgan
 Программа снова установлена

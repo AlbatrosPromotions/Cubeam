@@ -24,11 +24,13 @@ public struct AppScanner: Sendable {
     let ownBundleID: String?
     /// Where the memory of earlier readings lies. Without one all is read anew.
     let memory: URL?
-    public init(_ workspace: Workspace, runningApps: Set<String>, ownBundleID: String? = nil, memory: URL? = nil) {
+    let fullAccess: Bool
+    public init(_ workspace: Workspace, runningApps: Set<String>, ownBundleID: String? = nil, memory: URL? = nil, fullAccess: Bool = true) {
         self.workspace = workspace
         self.runningApps = runningApps
         self.ownBundleID = ownBundleID
         self.memory = memory
+        self.fullAccess = fullAccess
     }
 
     public func scan(progress: @escaping ProgressHandler) async throws -> [InstalledApp] {
@@ -47,13 +49,13 @@ public struct AppScanner: Sendable {
             meter.note(path: url.path, bytes: m.size, items: 1)
             return InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened)
         }
-        let facts = try await OriginKeeper.shared.facts(in: workspace, file: memory) { meter.note(path: $0) }
+        let facts = try await OriginKeeper.shared.facts(in: workspace, file: memory, fullAccess: fullAccess) { meter.note(path: $0) }
         var apps = try await measured
         // Two copies of one app share their files, so those stay until the last copy goes.
         let copies = Dictionary(found.map { ($0.1.lowercased(), 1) }, uniquingKeysWith: +)
         let judge = OriginJudge(facts)
         let errands = OriginLeaving.errands(judge).filter { copies[$0.trace.bundleID] == 1 || $0.trace.isGone && !$0.isHere && !isOwn($0.trace.bundleID) }
-        let looks = try await OriginLeaving.look(errands, judge.namesToLookFor(), home: home) { meter.note(path: $0) }
+        let looks = try await OriginLeaving.look(errands, judge.namesToLookFor(), home: home, guarded: fullAccess ? [] : OriginPlaces.guarded(in: workspace)) { meter.note(path: $0) }
         try Task.checkCancellation()
         var at = Dictionary(apps.enumerated().map { ($1.bundleID.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
         for (e, look) in zip(errands, looks) {

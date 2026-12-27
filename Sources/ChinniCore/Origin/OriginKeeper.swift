@@ -8,11 +8,11 @@ public actor OriginKeeper {
     public static func file(in w: Workspace, id: String) -> URL { w.library.appending(path: "Application Support/\(id)/origin/facts") }
 
     /// Whoever asks while it is being read waits for the same reading. It goes on when they leave, so that next time it is there.
-    public func facts(in w: Workspace, file: URL?, isWaitedFor: Bool = true, note: @escaping @Sendable (String) -> Void = { _ in }) async throws -> OriginFacts {
+    public func facts(in w: Workspace, file: URL?, fullAccess: Bool = true, isWaitedFor: Bool = true, note: @escaping @Sendable (String) -> Void = { _ in }) async throws -> OriginFacts {
         let key = file ?? w.home
         if let now = readings[key] { return try await now.value }
         let task = Task.detached(priority: isWaitedFor ? .userInitiated : .utility) {
-            let old = file.flatMap(Self.load), new = try await OriginReader(w, isLive: w.trashOverride == nil, isWaitedFor: isWaitedFor, note: note).read(after: old)
+            let old = file.flatMap(Self.load), new = try await OriginReader(w, isLive: w.trashOverride == nil, isWaitedFor: isWaitedFor, fullAccess: fullAccess, note: note).read(after: old)
             if let file { Self.save(new, to: file) }
             return new.facts
         }

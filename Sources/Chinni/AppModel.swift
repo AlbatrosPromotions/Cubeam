@@ -798,7 +798,8 @@ final class AppModel {
             freezer.reload(workspace)
             return
         case .apps:
-            let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier, memory: OriginKeeper.file(in: workspace, id: BarControl.mainID)).scan(progress: report)
+            let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier, memory: OriginKeeper.file(in: workspace, id: BarControl.mainID),
+                                            fullAccess: workspace.trashOverride != nil || Self.hasFullAccess()).scan(progress: report)
             target.renew(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
         }
         read.insert(section)

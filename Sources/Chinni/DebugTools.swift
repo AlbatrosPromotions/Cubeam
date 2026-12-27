@@ -108,7 +108,7 @@ import SwiftUI
                 async let developer = DeveloperScanner(w, runningApps: running).scan { _ in }
                 async let junk = JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
                 async let large = LargeFileScanner(w).scan { _ in }
-                async let apps = AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
+                async let apps = AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID, fullAccess: AppModel.hasFullAccess()).scan { _ in }
                 if let git = Git.locate() {
                     let scanner = WorktreeScanner(w, git: git)
                     if let all = try? await scanner.repositories(progress: { _ in }) { s.agents = (try? await scanner.scan(all) { _ in }) ?? [] }

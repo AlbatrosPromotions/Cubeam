@@ -12,11 +12,13 @@ public struct OriginReader: Sendable {
     let isWaitedFor: Bool
     private var width: Int { isWaitedFor ? 4 : 2 }
     private var priority: TaskPriority { isWaitedFor ? .userInitiated : .utility }
+    /// Without it the containers of other apps are known by their names only.
+    let fullAccess: Bool
     /// Told after each step, to see where the time goes.
     let step: @Sendable (String) -> Void
     /// Told each place it comes to.
     let note: @Sendable (String) -> Void
-    public init(_ workspace: Workspace, isLive: Bool = false, limit: Int = 240, isWaitedFor: Bool = true, note: @escaping @Sendable (String) -> Void = { _ in }, step: @escaping @Sendable (String) -> Void = { _ in }) { self.workspace = workspace; self.isLive = isLive; self.limit = limit; self.isWaitedFor = isWaitedFor; self.note = note; self.step = step }
+    public init(_ workspace: Workspace, isLive: Bool = false, limit: Int = 240, isWaitedFor: Bool = true, fullAccess: Bool = true, note: @escaping @Sendable (String) -> Void = { _ in }, step: @escaping @Sendable (String) -> Void = { _ in }) { self.workspace = workspace; self.isLive = isLive; self.limit = limit; self.isWaitedFor = isWaitedFor; self.fullAccess = fullAccess; self.note = note; self.step = step }
 
     public func read() async throws -> OriginFacts { try await read(after: nil).facts }
 
@@ -25,11 +27,11 @@ public struct OriginReader: Sendable {
     public func read(after old: OriginMemory?, births: OriginBirths.Seen = [:]) async throws -> OriginMemory {
         var new = OriginMemory(), facts = OriginFacts()
         let roots = [workspace.home.path] + (isLive ? ["/Library", "/Users/Shared", "/private/var/folders"] : [])
-        new.event = FileEvents.now; new.disk = FileEvents.disk(of: workspace.home.path)
+        new.fullAccess = fullAccess; new.event = FileEvents.now; new.disk = FileEvents.disk(of: workspace.home.path)
         facts.home = workspace.home.path
         facts.system = ProcessInfo.processInfo.operatingSystemVersionString
         // A new macOS brings new marks and new names of its own, so it is a new beginning.
-        var before = old.flatMap { $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home ? $0 : nil }
+        var before = old.flatMap { $0.disk == new.disk && $0.facts.system == facts.system && $0.facts.home == facts.home && $0.fullAccess == fullAccess ? $0 : nil }
         var changed: Set<String> = []
         if let b = before { if let c = FileEvents.folders(under: roots, since: b.event) { changed = c } else { before = nil } }
         new.work.isWhole = before == nil; new.work.changes = changed.count; new.whole = before?.whole ?? .now
@@ -51,12 +53,14 @@ public struct OriginReader: Sendable {
         // A unit is read again when something in it changed, and all are when an app came or went: small files name apps by their place.
         let jobs = jobs(), sameApps = Set(before?.stamps.keys.map { $0 } ?? []) == Set(stamps.keys)
         let touched = Touched(changed)
+        let guarded = fullAccess ? [] : OriginPlaces.guarded(in: workspace)
         let known = Dictionary((before?.facts.units ?? []).map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a }), treasure = before?.facts.treasure ?? [:]
         let results = try await concurrentMap(jobs, limit: width, priority: priority) { url, place -> (OriginFacts.Unit, [String: String], Bool) in
             reader.note(url.path)
             let u = known[url.path]
             if let u, touched.spares(u), sameApps || u.gone.isEmpty && u.speaksOf.isEmpty { return (reader.reopened(u, open), treasure[u.path] ?? [:], false) }
             let depth = ["Application Support", "Caches", "Logs", ".config", "Shared", "Library", "Shared library"].contains(place.folder) ? 2 : place.folder == "home" ? 1 : 0
+            if guarded.contains(where: url.path.hasPrefix) { return (reader.unit(url, depth: 0, packages: packages, open: open, bundles: bundles, only: 0), [:], true) }
             // What macOS keeps for itself is known by its name, and looking into its containers is what takes longest.
             if OriginPlaces.isOfMac(url.lastPathComponent) { return (reader.unit(url, depth: 0, packages: packages, open: open, bundles: bundles, only: 1), [:], true) }
             let n = reader.unit(url, depth: depth, packages: packages, open: open, bundles: bundles, before: sameApps ? u : nil, touched: touched)

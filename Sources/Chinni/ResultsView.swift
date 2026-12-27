@@ -198,7 +198,9 @@ struct ConfirmSheet: View {
         let risky = items.count { $0.verdict == .review }
         if section == .apps {
             let ids = Set(items.map(\.id)), work = (parts.first?.model.apps ?? []).filter { ids.contains($0.id) }.flatMap(\.stays).filter { $0.kind == .work }.reduce(0) { $0 + $1.size }
-            return tr("Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.") + (work > 0 ? " " + tr("Özingiz yaratgan \(Format.size(work)) joyida qoladi.") : "")
+            // Only what gone apps left, or what somebody ticked one by one.
+            let isWhole = items.contains { if case .application = $0.kind { true } else { false } }
+            return (isWhole ? tr("Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.") : tr("Savatga köçadi, u yerdan qaytarsa böladi.")) + (work > 0 ? " " + tr("Özingiz yaratgan \(Format.size(work)) joyida qoladi.") : "")
         }
         if direct > 0 { return tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.") }
         if risky == 0 {
@@ -424,7 +426,8 @@ struct AppRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 13) {
                 Tick(isOn: on, enabled: app.app.verdict != .blocked)
-                AppPicture(path: app.app.url.path, size: 32)
+                // Of one that is gone there is no picture, only the place where it stood.
+                if app.isGone { Image(systemName: "app.dashed").font(.system(size: 27, weight: .light)).foregroundStyle(.soft).frame(width: 32, height: 32).accessibilityHidden(true) } else { AppPicture(path: app.app.url.path, size: 32) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.app.name).font(.ui(.body, .medium)).lineLimit(1)
                     Text(app.app.verdict == .blocked ? app.app.note.text : app.isGone ? tr("Ilovaning özi yöq, \(app.places) ta qoldiği bor") : app.places == 0 ? tr("Qoldiq topilmadi") : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))"))
@@ -477,12 +480,12 @@ struct AppRow: View {
                 // Nothing to tick here: it stays, and the person can see where.
                 ForEach(app.stays) { stay in
                     HStack(spacing: 10) {
-                        Image(systemName: "minus").font(.system(size: 9, weight: .semibold)).foregroundStyle(.soft).frame(width: 18).accessibilityHidden(true)
+                        Image(systemName: "minus").font(.system(size: 9, weight: .semibold)).foregroundStyle(.soft).frame(width: 19).accessibilityHidden(true)
                         Text(stay.kind.title.text).font(.ui(.note)).lineLimit(1)
                         Text(tr("joyida qoladi")).font(.ui(.small)).foregroundStyle(.soft)
                         Spacer()
                         RevealButton(url: stay.place)
-                        Text(Format.size(stay.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
+                        if stay.kind != .closed { Text(Format.size(stay.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft) }
                     }
                     .padding(.leading, 58).padding(.trailing, 12)
                     .frame(height: 38)
