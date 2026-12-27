@@ -301,6 +301,7 @@ final class AssistantModel {
             s.junk = app[.junk].items
             s.large = app[.large].items
             s.apps = app[.apps].apps
+            s.running = AppModel.runningApps()
             let sets = app[.copies].groups.flatMap(\.sets)
             if !sets.isEmpty { s.copies = (sets.count, sets.reduce(0) { $0 + $1.size }) }
             s.map = app.map.map

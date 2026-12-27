@@ -203,6 +203,15 @@ Agent ochgan worktreeʼning ishi GitHubʼga yetib borgach, uni soʻrab yoki soʻ
 - Toʻliq disk ruxsati boʻlmasa, `Containers` va `Group Containers` ichi ochilmaydi (`OriginPlaces.guarded`), yoʻqsa macOS har biri uchun soʻraydi. Ruxsat berilsa, xotira boshidan oʻqiladi.
 - Yangi xato turi topilsa, `OriginTests`, `OriginDefenseTests`, `OriginLeavingTests` yoki `OriginInnerTests` ga doimiy test boʻlib kiradi. Haqiqiy Macʼda faqat oʻqiydigan tekshiruv vositalari (`izchi`, `research/iz`) bu yerda yoʻq: ular Olimjonning Macʼidagi `claude/iz-tekshiruv` tarmogʻida.
 
+## Ochiq ilova (`Closing`, `AppModel.openApps`)
+- Qoida: foydalanuvchini "avval yoping" deb qaytarmaymiz. Ochiq ilova ham belgilanadi, qatorida faqat "Hozir oçiq" turadi. Uni Cubeam oʻzi yopadi, tasdiqlash oynasi buni oldindan aytadi.
+- Ochiqlik roʻyxat bilan birga saqlanmaydi: `AppModel.openApps` macOSʼdan jonli soʻraydi (`NSWorkspace.runningApplications` ustidan KVO, oynasiz dasturlar ham). 0.17.0 gacha u tekshiruv paytida qatorga yozilardi va ilova yopilgach ham qulf turaverardi.
+- Yopish ⌘Q bilan bir xil (`terminate`), majburlash yoʻq. 4 soniyada yopilmagan ilova oldinga chiqariladi (Cubeam oldinda turgan boʻlsa): saqlash haqida soʻrayotgan boʻlishi mumkin. Bir daqiqada yopilmasa yoki "Töxtatiş" bosilsa, uning hamma qatori joyida qoladi (`SafetyError.notClosed`) va qayta urinsa boʻladi. Yopilgandan keyin yordamchi jarayonlari ham tugashi kutiladi (5 soniyagacha).
+- "Ilovalar"da faqat vaqtinchalik fayli belgilansa ham ilova avval yopiladi. Boshqa boʻlimlardagi kesh uchun hech narsa yopilmaydi.
+- Kesh, dasturchi axlati, AI agentlar va simulyator qatori dasturni kutib turgan boʻlsa, boʻsh paytdagi holatini eslab turadi (`CleanItem.whenFree`). Dastur yopilganda va oynaga qaytilganda `CleanItem.freed` qayta tekshiradi, qator oʻzi ochiladi, lekin oʻzi belgilanmaydi.
+- `Remover` dagi oxirgi tekshiruv (`appIsRunning`) oʻz joyida: ilova shu orada qayta ochilsa, hech narsa koʻchmaydi.
+- Sinov nusxasi (`CHINNI_SANDBOX`) faqat soxta Mac ichidagi ilovani yopadi, bir xil ichki nomli haqiqiysiga tegmaydi.
+
 ## Keraksiz fayllar (`JunkScanner`, `AppNames`)
 - `Library/Caches` dagi papka nomi ilovaning ichki nomi. `AppNames` uni odam biladigan nomga aylantiradi: avval oʻrnatilgan ilovalar, keyin maʼlum nomlar roʻyxati, oxirida nomning oʻzidan taxmin. Bu faqat koʻrsatish uchun, oʻchirish yoʻl boʻyicha. Qidiruv papka nomi bilan ham topadi.
 - Ilova oxirgi qarashdan keyin ochilgan boʻlishi mumkin, shuning uchun `Remover` koʻchirishdan oldin yana soʻraydi (`JunkScanner.isOpen`). Katta faylni biror dastur yozayotgan yoki yurgizayotgan boʻlsa (`OpenFiles.workOn`), u ham joyida qoladi.
@@ -366,6 +375,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
 ## Tozalash va oʻchirishning borishi (`Sources/ChinniCore/EraseProgress.swift`)
+- Hisoblagich ekranga xabar bermaydi, shuning uchun `SectionModel.meter` ni oʻqigan har oyna soniyasiga besh marta qayta soʻraydi (`beat`). Usiz bitta katta narsa oʻchayotganda yoki ilova yopilishi kutilayotganda yozuv qotib turardi.
 - Savatga koʻchirish ham, Savatdan oʻchirish ham bitta `EraseMeter` dan foydalanadi (`SectionModel.meter`), ekrani ham bitta (`WorkProgress`). Koʻchirish narsama-narsa sanaladi, oʻchirish fayl-fayl. Toʻxtatish faqat `meter.stop()` orqali, `Task.cancel()` emas.
 - `Eraser` `removefile` bilan oʻchiradi. Katta papkaning ichki papkalari `Readers.most` ta oqimga boʻlinadi (`parts`: bir-birining ichida emas, havola va boshqa diskka oʻtmaydi), oxirida qolgani bitta chaqiruv bilan ketadi va xatoni faqat shu aytadi. Oʻlchov (M1 Pro, 53 ming mayda fayl): 1 oqim 3,0 s va 9,3 J, 4 oqim 1,3–1,6 s va 11–11,6 J, 6 oqim foyda bermaydi. Har fayldan keyin `EraseMeter` ga xabar beradi. Boshqa nomi (hard link) bor fayl sanalmaydi: joyi boʻshamaydi.
 - Narsa toʻliq faqat oʻchib boʻlgach sanaladi, chiziq ishdan oldinga oʻtib ketmaydi.

@@ -149,14 +149,17 @@ public struct DeveloperScanner: Sendable {
             meter.note(path: url.path)
             let measure = try TreeWalker.measure(url)
             guard measure.size >= 1_000_000 else { return nil }
-            let warning: Phrase? = !running.isDisjoint(with: place.owners) ? "Ilova hozir oçiq, avval yoping" : open.touch(url) ? "Hozir işlatilmoqda, işi tugagaç tozalang" : nil
-            let verdict = warning == nil ? place.verdict : .review
             meter.note(path: url.path, bytes: measure.size, items: 1)
-            return CleanItem(url: url, kind: .developer, name: Self.name(url, place), group: place.group,
-                             note: warning ?? place.notes[url.lastPathComponent] ?? place.note,
-                             size: measure.size, lastUsed: measure.newest == .distantPast ? nil : measure.newest,
-                             verdict: verdict, preselected: verdict == .safe)
+            let item = CleanItem(url: url, kind: .developer, name: Self.name(url, place), group: place.group,
+                                 note: place.notes[url.lastPathComponent] ?? place.note,
+                                 size: measure.size, lastUsed: measure.newest == .distantPast ? nil : measure.newest,
+                                 verdict: place.verdict, preselected: place.verdict == .safe)
+            return Self.hold(on: url, place.owners, running, open).map { item.waiting($0) } ?? item
         }.compactMap { $0 }
+    }
+    /// Why it has to wait, if it has to.
+    static func hold(on url: URL, _ owners: [String], _ running: Set<String>, _ open: OpenFiles) -> Phrase? {
+        !running.isDisjoint(with: owners) ? "Ilova hozir oçiq, avval yoping" : open.touch(url) ? "Hozir işlatilmoqda, işi tugagaç tozalang" : nil
     }
 
     private static func name(_ url: URL, _ place: Place) -> String {
@@ -177,10 +180,11 @@ public struct DeveloperScanner: Sendable {
             // A simulator never opened holds next to nothing.
             guard measure.size >= (s.isAvailable ? 50_000_000 : 1_000_000) else { return nil }
             meter.note(path: url.path, bytes: measure.size, items: 1)
-            return CleanItem(url: url, kind: .simulator(id: s.id), name: "\(s.name), \(s.system)", group: s.isAvailable ? Self.simulators : Self.deadSimulators,
-                             note: s.isBooted ? "Hozir oçiq, avval öçiring" : s.isAvailable ? "Içida sinov ilovalari va maʼlumotlari bor" : "\(s.system) örnatilmagan, bu simulyator oçilmaydi",
+            let item = CleanItem(url: url, kind: .simulator(id: s.id), name: "\(s.name), \(s.system)", group: s.isAvailable ? Self.simulators : Self.deadSimulators,
+                             note: s.isAvailable ? "Içida sinov ilovalari va maʼlumotlari bor" : "\(s.system) örnatilmagan, bu simulyator oçilmaydi",
                              size: measure.size, lastUsed: s.booted ?? (measure.newest == .distantPast ? nil : measure.newest),
-                             verdict: s.isBooted ? .blocked : .review)
+                             verdict: .review)
+            return s.isBooted ? item.waiting("Hozir oçiq, avval öçiring", .blocked) : item
         }.compactMap { $0 }
     }
 

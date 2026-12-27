@@ -9,6 +9,8 @@ public struct EraseProgress: Sendable, Equatable {
     public fileprivate(set) var finished = 0
     /// What is being moved or erased at the moment.
     public fileprivate(set) var name = ""
+    /// Open apps that are closing before anything moves, and whether one of them takes its time.
+    public fileprivate(set) var closing: [String] = [], isClosingLate = false
     fileprivate var before: Int64 = 0, size: Int64 = 0, current: Int64 = 0
 
     public var bytes: Int64 { min(total, before + min(size, current)) }
@@ -43,6 +45,11 @@ public final class EraseMeter: @unchecked Sendable {
 
     /// Asked by the screen a few times a second. Nil while it would be a guess.
     public func secondsLeft(at now: TimeInterval) -> Int? { lock.withLock { guess.secondsLeft(done: state.done, at: now) } }
+
+    /// Nothing moves until these apps are closed.
+    public func wait(for apps: [String], isLate: Bool = false) { lock.withLock { state.closing = apps; state.isClosingLate = isLate } }
+    /// The time spent waiting says nothing about the time the work takes.
+    public func goOn(at now: TimeInterval) { lock.withLock { state.closing = []; state.isClosingLate = false; guess = EraseGuess(at: now) } }
 
     public func begin(_ item: CleanItem) {
         lock.withLock { state.name = item.name; state.size = max(0, item.size); state.current = 0 }
