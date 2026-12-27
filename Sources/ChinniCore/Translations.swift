@@ -2571,17 +2571,17 @@ Taklif
 Идея
 Idea
 
-Bajarilgan amal va yuz bergan xato
-Выполненное действие и возникшая ошибка
-What was being done and what went wrong
+Masalan: tekşiriş yarmida töxtab qoldi
+Например: проверка остановилась на середине
+For example: the scan stopped halfway
 
-Qöşiladigan yoki özgartiriladigan imkoniyat
-Что добавить или изменить
-What to add or change
+Masalan: har hafta avtomatik tekşirilsa, yaxşi bölardi
+Например: хорошо бы проверять автоматически раз в неделю
+For example: a weekly automatic scan would be nice
 
-Fikr yoki savol
-Отзыв или вопрос
-An opinion or a question
+Masalan: töliq disk ruxsati nima uçun kerak?
+Например: зачем нужен полный доступ к диску?
+For example: why is full disk access needed?
 
 Xabar matni
 Текст сообщения
