@@ -1,4 +1,4 @@
-<a href="https://albatrospromotions.github.io/chinni/">
+<a href="https://albatrospromotions.github.io/Cubeam/">
   <picture>
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/muqova-tun-telefon-tinch.webp">
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px)" srcset="docs/img/muqova-telefon-tinch.webp">
@@ -12,15 +12,15 @@
 </a>
 
 <p align="center">
-  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-yuklash-tun.webp"><img src="docs/img/tugma-yuklash.webp" height="52" alt="Yuklab oliş"></picture></a>&nbsp;
-  <a href="https://albatrospromotions.github.io/chinni/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-sayt-tun.webp"><img src="docs/img/tugma-sayt.webp" height="52" alt="Saytni oçiş"></picture></a>
+  <a href="https://github.com/AlbatrosPromotions/Cubeam/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-yuklash-tun.webp"><img src="docs/img/tugma-yuklash.webp" height="52" alt="Yuklab oliş"></picture></a>&nbsp;
+  <a href="https://albatrospromotions.github.io/Cubeam/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-sayt-tun.webp"><img src="docs/img/tugma-sayt.webp" height="52" alt="Saytni oçiş"></picture></a>
 </p>
 
 <p align="center"><b>Özbekça</b> · <a href="README.ru.md">Русский</a> · <a href="README.en.md">English</a></p>
 
 <p align="center">M çipli Mac uçun (M1 va undan keyingi), macOS 15 va undan yangi.<br>Bepul, Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça.</p>
 
-<a href="https://albatrospromotions.github.io/chinni/#nima">
+<a href="https://albatrospromotions.github.io/Cubeam/#nima">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/oyna-telefon.webp">
@@ -29,7 +29,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/#junk">
+<a href="https://albatrospromotions.github.io/Cubeam/#junk">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/fayllar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/fayllar-telefon.webp">
@@ -38,7 +38,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/#apps">
+<a href="https://albatrospromotions.github.io/Cubeam/#apps">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ilovalar-telefon.webp">
@@ -47,7 +47,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/#tarix">
+<a href="https://albatrospromotions.github.io/Cubeam/#tarix">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/tarix-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/tarix-telefon.webp">
@@ -56,7 +56,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/#search">
+<a href="https://albatrospromotions.github.io/Cubeam/#search">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/qidiruv-telefon.webp">
@@ -65,7 +65,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/#menyu">
+<a href="https://albatrospromotions.github.io/Cubeam/#menyu">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/menyu-telefon.webp">
@@ -78,7 +78,7 @@
 
 Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 
-<a href="https://albatrospromotions.github.io/chinni/#agents">
+<a href="https://albatrospromotions.github.io/Cubeam/#agents">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/agentlar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/agentlar-telefon.webp">
@@ -87,7 +87,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/#developer">
+<a href="https://albatrospromotions.github.io/Cubeam/#developer">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/muzlatgich-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/muzlatgich-telefon.webp">
@@ -106,11 +106,11 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 
 ### Örnatiş
 
-1. [Cubeam.dmg](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg) ni yuklab olib, oçing.
+1. [Cubeam.dmg](https://github.com/AlbatrosPromotions/Cubeam/releases/latest/download/Cubeam.dmg) ni yuklab olib, oçing.
 2. Oçilgan oynada Cubeamʼni Applications papkasiga sudrang.
 3. Oçib, “Birinçi tekşiruv” tugmasini bosing.
 
-Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun [0.8.2 versiyasi](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) bor, u endi yangilanmaydi.
+Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun [0.8.2 versiyasi](https://github.com/AlbatrosPromotions/Cubeam/releases/download/v0.8.2/Chinni.zip) bor, u endi yangilanmaydi.
 
 <details>
 <summary>Kodidan yiğiş</summary>
