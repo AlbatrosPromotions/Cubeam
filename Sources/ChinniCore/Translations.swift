@@ -1211,9 +1211,9 @@ Processor load
 Температура чипа
 Chip temperature
 
-Muammolar aniqlanmadi
-Проблем не обнаружено
-No problems found
+Hammasi joyida
+Всё в порядке
+All is well
 
 Xotira yetişmayapti
 Не хватает памяти

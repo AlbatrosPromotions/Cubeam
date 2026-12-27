@@ -161,7 +161,7 @@ import Foundation
     static func title(_ d: Diagnosis?, _ m: MemoryState?) -> String {
         switch d?.cause {
         case nil: tr("Tekşirilmoqda")
-        case .fine: tr("Muammolar aniqlanmadi")
+        case .fine: tr("Hammasi joyida")
         case .memory: m?.strain == .critical ? tr("Xotira yetişmayapti") : tr("Xotira kam qoldi")
         case .heat: tr("Mac qizib ketgan")
         case .disk: tr("Diskda joy qolmadi")

@@ -86,7 +86,7 @@ extension BarModel {
         guard isWhole else { return BarWords(title: tr("Tekşirilmoqda")) }
         var w = BarWords(title: "")
         switch headline {
-        case .fine: w.title = tr("Muammolar aniqlanmadi")
+        case .fine: w.title = tr("Hammasi joyida")
         case .busy(let p):
             w = BarWords(title: tr("\(BarText.name(p)) Macʼni band qilmoqda"), line: tr("Protsessor \(BarText.percent(load))"), deeds: [BarDeed(tr("Yopiş")) { [weak self] in self?.quit(p) }])
         case .froze(let f):
