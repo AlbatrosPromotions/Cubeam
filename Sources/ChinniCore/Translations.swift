@@ -79,7 +79,7 @@ Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or g
 Не удалось удалить из Корзины: %1. Попробуйте ещё раз чуть позже или очистите Корзину в Finder.
 Could not erase %1 {1:item|items} from the Trash. Try again in a moment, or empty the Trash in Finder.
 
-Loyiha nusxalari yiğilsa, ogohlantirsin
+Keraksiz loyiha nusxalari haqida xabar
 Предупреждать, если накопятся копии проектов
 Warn me when project copies pile up
 
@@ -115,10 +115,6 @@ Scan again
 Найдено: %1
 %1 found
 
-Heç narsa tanlanmagan
-Ничего не выбрано
-Nothing selected
-
 %@ tanlandi
 Выбрано %1
 %1 selected
@@ -127,21 +123,13 @@ Tozalaş
 Очистить
 Clean up
 
-%@ Savatga köçirilsinmi?
-Переместить %1 в Корзину?
-Move %1 to the Trash?
+%@ Savatga köçiriladi
+Будет перемещено в Корзину: %1
+%1 will move to the Trash
 
-Hammasi qayta yaratiladi, serverda bor yoki eskirgan vaqtinça fayl.
-Всё это создастся заново, есть на сервере или это старые временные файлы.
-All of it gets recreated, is on the server, or is an old temporary file.
-
-Hammasi qayta yaratiladi yoki serverda saqlangan.
-Всё это создастся заново или уже есть на сервере.
-All of it can be recreated or is saved on the server.
-
-%@ tasini özingiz tanladingiz. Ularni yana bir körib çiqing.
-Вы сами отметили %1 {1:объект|объекта|объектов}. Просмотрите ещё раз.
-You selected %1 {1:item|items} yourself. Please take one more look.
+%@ ta fayl qölda tanlangan. Yana bir körib çiqing
+Файлов выбрано вручную: %1. Просмотрите их ещё раз
+%1 {1:file|files} selected by hand. Please check once more
 
 Bekor qiliş
 Отмена
@@ -195,21 +183,21 @@ Töliq disk ruxsati yöq
 Нет полного доступа
 No full disk access
 
-Ruxsat hali kelmadi
-Доступ не сработал
-No access yet
+Ruxsat aniqlanmadi
+Доступ не обнаружен
+Access not detected
 
-Nima qilay?
-Что делать?
-What to do?
+Hal qiliş yöli
+Как исправить
+How to fix it
 
-Cubeamʼni yopib, qayta oçing
-Закройте Cubeam и откройте снова
-Quit Cubeam and open it again
+Ruxsat berilgan bölsa, dasturni qayta işga tuşiriş lozim
+Если доступ предоставлен, перезапустите приложение
+If access was given, restart the app
 
-Bölmasa, röyxatda − bilan olib, + bilan qayta qöşing
-Не помогло? Удалите её из списка кнопкой − и добавьте снова кнопкой +
-Still no? Remove it from the list with − and add it again with +
+Natija bölmasa, Cubeamʼni röyxatdan − bilan olib taşlab, + bilan qayta qöşing
+Если не помогло, удалите Cubeam из списка кнопкой − и добавьте снова кнопкой +
+If that does not help, remove Cubeam from the list with − and add it again with +
 
 Til
 Язык
@@ -275,14 +263,6 @@ Topilgani şu yerda körinadi.
 Найденное появится здесь.
 What is found will appear here.
 
-Avval Macʼni körib çiqay
-Сначала осмотрим Mac
-First, a look at your Mac
-
-Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.
-После одной проверки поиск отвечает сразу. Ничего не удалится.
-After one scan, search answers at once. Nothing gets removed.
-
 Bunday narsa topilmadi
 Ничего не нашлось
 Nothing found
@@ -311,21 +291,21 @@ Boşlanmoqda
 Начинаем
 Starting
 
-Supurilmoqda
-Подметаем
-Sweeping
+Tozalanmoqda
+Очистка
+Cleaning up
 
-Heç narsa köçirilmadi
-Ничего не перемещено
-Nothing was moved
+Fayllar köçirilmadi
+Файлы не перемещены
+No files were moved
 
 Tayyor
 Готово
 Done
 
-%@ tasi joyida qoldi
-Осталось на месте: %1
-%1 left in place
+%@ tasi öçirilmadi
+Не удалено: %1
+%1 not deleted
 
 Yangilab bölmadi. Hozirgi versiya joyida turibdi.
 Обновить не удалось. Текущая версия осталась на месте.
@@ -335,9 +315,9 @@ Cubeam özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib
 Отсюда Cubeam не может обновиться. Переместите его в папку «Программы» и откройте снова.
 Cubeam cannot update from where it is. Move it to the Applications folder and open it again.
 
-Internetga ulanib bölmadi. Keyinroq yana urinib köring.
-Нет связи с интернетом. Попробуйте позже.
-No internet connection. Please try again later.
+Yangi versiyani yuklab bölmadi. Keyinroq qayta urinib köring
+Не удалось загрузить новую версию. Повторите попытку позже
+The new version could not be downloaded. Please try again later
 
 Yuklangan faylning imzosi tasdiqlanmadi, şuning uçun u örnatilmadi. Hozirgi versiya joyida turibdi.
 Подпись загруженного файла не подтвердилась, поэтому он не установлен. Текущая версия осталась на месте.
@@ -475,25 +455,13 @@ Kuting
 Подождите
 Please wait
 
-Loyiha nusxalari %@ joy egallab turibdi
+Loyiha nusxalari %@ joy egalladi
 Копии проектов занимают %1
 Project copies take up %1
 
 Diskda %@ böş joy qoldi.
 На диске осталось %1.
 %1 left on the disk.
-
-%@ Hammasini bexatar tozalaş mumkin.
-%1 Всё можно безопасно очистить.
-%1 All of it is safe to clean up.
-
-%@ %@ qismini bexatar tozalaş mumkin.
-%1 Из них %2 можно безопасно очистить.
-%1 Of that, %2 is safe to clean up.
-
-%@ Keraksizlarini özingiz tanlaysiz.
-%1 Ненужные выберете сами.
-%1 You choose which ones to let go.
 
 Sozlamani oçiş
 Открыть настройки
@@ -535,25 +503,13 @@ Avval Cubeamʼni Applications papkasiga köçirib, qayta oçing.
 Сначала переместите Cubeam в папку «Программы» и откройте снова.
 First move Cubeam to the Applications folder and open it again.
 
-Cubeam yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.
-Смотрит раз в день, даже когда Cubeam закрыт. Если диск заполняется, пришлёт не больше одного сообщения в неделю. Сам ничего не удаляет.
-Looks once a day, even when Cubeam is closed. If the disk is filling up, you get one message a week at most. It never removes anything itself.
-
-Yaxşi. Yana yiğilib, disk töla boşlasa, aytaman.
-Хорошо. Скажу, если снова накопятся и диск начнёт заполняться.
-Good. I will tell you if they pile up and the disk fills again.
-
-Yana yiğilib ketsa, aytib turaymi?
-Сказать, если снова накопятся?
-Tell you if they pile up again?
+Diskda böş joy kamayganda yuboriladi
+Приходит, когда на диске остаётся мало места
+Sent when free space runs low
 
 macOS ruxsat bermadi.
 macOS не разрешила.
 macOS did not allow it.
-
-Ha, ogohlantir
-Да, предупредить
-Yes, warn me
 
 Ogohlantiriş
 Уведомления
@@ -835,21 +791,17 @@ Musiqa papkasida
 В папке «Музыка»
 In Music
 
-%@ tozalansinmi?
-Очистить %1?
-Clean %1?
+%@ tozalanadi
+Будет очищено: %1
+%1 will be cleaned up
 
-%@ tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.
-Не попадут в Корзину: %1. Они удалятся сразу, вернуть их нельзя.
-%1 of them {1:skips|skip} the Trash: deleted at once, with no way back.
+%@ tasi butunlay öçiriladi, ularni qayta tiklab bölmaydi
+Будет удалено навсегда: %1. Восстановить их нельзя
+%1 will be deleted for good and cannot be restored
 
 Hammasini tanlaş
 Выбрать все
 Select all
-
-%@ darhol öçdi. %@
-%1 удалено сразу. %2
-%1 deleted at once. %2
 
 Disk
 Диск
@@ -1147,7 +1099,7 @@ Kod muharrirlari
 Редакторы кода
 Code editors
 
-Menyu qatorida tursin
+Menyu qatorida körsatiş
 Показывать в строке меню
 Show in the menu bar
 
@@ -1155,9 +1107,9 @@ Show in the menu bar
 %1 закрывается
 %1 is closing
 
-%@ hali oçiq. Balki saqlaş haqida sörayotgandir.
-%1 ещё открыто. Возможно, спрашивает о сохранении.
-%1 is still open. It may be asking about saving.
+%@ yopilmadi. Oçiq oynalarni yopganingizga işonç hosil qiling
+%1 не закрывается. Убедитесь, что закрыли открытые окна
+%1 did not quit. Please make sure its windows are closed
 
 macOS buni töxtatişga ruxsat bermadi
 macOS не разрешила это остановить
@@ -1167,9 +1119,9 @@ Töxtaşi söraldi, hali tugamadi
 Попросили остановиться, но ещё работает
 Asked to stop, still running
 
-macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang.
-macOS не разрешила. Проверьте «Объекты входа» в Системных настройках.
-macOS did not allow it. Check Login Items in System Settings.
+macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak
+macOS не дала разрешения. Включите в Системных настройках, раздел «Объекты входа»
+macOS did not allow it. Turn it on in System Settings, under Login Items
 
 Yöq
 Нет
@@ -1675,7 +1627,7 @@ Uziş
 Извлечь
 Eject
 
-Mac yonganda özi çiqsin
+Mac yonganda işga tuşiriş
 Запускать вместе с Mac
 Open at login
 
@@ -1767,9 +1719,9 @@ Ortiqçasini tanlaş
 Выбрать лишние
 Select extras
 
-Har bir fayldan kamida bitta nusxa joyida qoladi.
-Хотя бы одна копия каждого файла останется на месте.
-At least one copy of every file stays where it is.
+Har bir fayldan kamida bitta nusxa saqlanadi
+От каждого файла сохраняется хотя бы одна копия
+At least one copy of every file is kept
 
 Yordamçi
 Помощник
@@ -2103,9 +2055,9 @@ parol söraladi
 нужен пароль
 asks for the password
 
-macOS parolingizni söraydi. Cubeam uni körmaydi.
-macOS спросит ваш пароль. Cubeam его не увидит.
-macOS will ask for your password. Cubeam never sees it.
+Öçiriş uçun macOS paroli kerak
+Для удаления нужен пароль macOS
+Deleting needs your macOS password
 
 Bu faqat ilova bilan birga öçadi
 Это удаляется только вместе с программой
@@ -2327,9 +2279,9 @@ Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.
 Искали папки больше 5 МБ с git или файлом проекта.
 Looked for folders over 5 MB with git or a project file.
 
-Uzoq vaqt oçilmaganlarini topib, qança joy böşaşini aytaman.
-Найду те, что давно не открывали, и скажу, сколько места освободится.
-I will find those not opened for long and say how much room they would free.
+Uzoq vaqt oçilmagan loyihalar aniqlanadi
+Поиск проектов, которые давно не открывали
+Finds projects not opened for a long time
 
 siqilsa, %@ böladi
 после сжатия %1
@@ -2463,7 +2415,7 @@ Oxirgi 30 kun fayllardan tiklanadi, keyin har kun yozib boriladi. Heç narsa ö�
 Последние 30 дней восстановятся по файлам, дальше каждый день записывается. Ничего не удаляется.
 The last 30 days are restored from the files, then every day is written down. Nothing is deleted.
 
-Disk tölişidan oldin ogohlantirsin
+Disk tölişi haqida xabar
 Предупредить, пока диск не заполнился
 Warn me before the disk is full
 
@@ -2647,21 +2599,13 @@ Har kuni yozib borsin
 Записывать каждый день
 Write down every day
 
-Ikki hafta qolganda bitta xabar keladi: neça kun qolgani va kim eng köp joy olayotgani. Haftasiga köpi bilan bir marta.
-Когда останется две недели, придёт одно уведомление: сколько дней осталось и кто занимает больше всего. Не чаще раза в неделю.
-One notice when two weeks are left: how many days remain and who takes the most space. Once a week at most.
+Disk tölişiga ikki hafta qolganda yuboriladi
+Приходит, когда до заполнения остаётся две недели
+Sent when the disk is two weeks from full
 
-Kuniga bir marta diskni jimgina ölçaydi. Yozuv faqat şu Macʼda turadi, içida papka nomlari va hajmlari bor.
-Раз в день тихо измеряет диск. Запись хранится только на этом Mac, в ней имена папок и их размеры.
-Measures the disk quietly once a day. The record stays on this Mac only and holds folder names and their sizes.
-
-Kuniga örtaça %@ qöşilyapti. Kim qöşayotganini körsataman.
-В среднем прибавляется %1 в день. Покажу, кто занимает место.
-About %1 is added a day. I’ll show you who is adding it.
-
-Kuniga örtaça %@ qöşilyapti. Oxirgi haftada eng köpi: %@, %@.
-В среднем прибавляется %1 в день. Больше всего за неделю: %2, %3.
-About %1 is added a day. Most this week: %2, %3.
+Disk hajmi kuniga bir marta ölçanadi. Maʼlumot faqat şu Macʼda saqlanadi
+Диск измеряется раз в день. Данные хранятся только на этом Mac
+The disk is measured once a day. The data is kept on this Mac only
 
 Fikr
 Отзыв
@@ -2763,33 +2707,29 @@ Yuborilmoqda
 Отправляется
 Sending
 
-Macʼingizda ortiqça\nnarsa qolmasin
-Ничего лишнего\nна вашем Mac
-Nothing extra\non your Mac
+Diskni keraksiz\nfayllardan tozalaş
+Очистка диска\nот лишних файлов
+Clear your disk\nof junk files
 
-Joy olgan narsani topadi
-Находит, что занимает место
-Finds what takes up room
+Keraksiz fayllar aniqlanadi
+Поиск лишних файлов
+Junk files are found
 
-Avval sizdan söraydi
-Сначала спрашивает вас
-Asks you first
+Öçirilgan fayllar Savatga tuşadi
+Удалённые файлы попадают в Корзину
+Deleted files go to the Trash
 
-Fayllaringiz Macʼda qoladi
-Файлы остаются на Mac
-Your files stay on your Mac
-
-Birinçi tekşiruv
-Первая проверка
-First check
+Fayllar heç qayerga yuborilmaydi
+Файлы никуда не отправляются
+Files are never sent anywhere
 
 Ruxsat beriş
 Дать доступ
 Allow access
 
-%@ Savatda turibdi, joyi hali böşamagan
-%1 лежит в Корзине, место ещё не освободилось
-%1 still in the Trash, its space is not free yet
+Savatdagi %@ hali öçirilmagan
+%1 в Корзине ещё не удалено
+%1 in the Trash is not deleted yet
 
 Qayta uriniş
 Попробовать снова
@@ -2803,9 +2743,9 @@ They were not touched. The reason is under each one.
 выбрано %1
 %1 selected
 
-Hammasi toza
-Всё чисто
-All clean
+Keraksiz fayllar aniqlanmadi
+Лишних файлов не обнаружено
+No junk files found
 
 Bu yer toza
 Здесь чисто
@@ -2875,29 +2815,13 @@ Qoldiqlarni yaşiriş
 Скрыть остатки
 Hide leftovers
 
-Belgilasangiz, şu yerda çiqadi.
-Отметьте что‑нибудь, и оно появится здесь.
-Tick something and it will show up here.
-
 olinmaydi
 останется
 stays
 
-%@ öçirilsinmi?
-Удалить %1?
-Uninstall %1?
-
-%@ ta ilova öçirilsinmi?
-Удалить приложения: %1?
-Uninstall %1 apps?
-
-Savatga köçadi, u yerdan qaytarsa böladi.
-Переедет в Корзину, оттуда можно вернуть.
-It moves to the Trash. You can put it back from there.
-
-Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.
-Приложение и его остатки переедут в Корзину, оттуда их можно вернуть.
-The app and its leftovers move to the Trash. You can put them back from there.
+%@ ta ilova Savatga köçiriladi
+Будет перемещено в Корзину приложений: %1
+%1 {1:app|apps} will move to the Trash
 
 %@ öçirildi
 %1 удалено
@@ -2939,13 +2863,9 @@ Ilovaning özi
 Само приложение
 The app itself
 
-Tekşiruv tugamagan
-Проверка не закончена
+Tekşiruv yakunlanmagan
+Проверка не завершена
 Scan not finished
-
-Hali tekşirilmagan
-Ещё не проверялось
-Not scanned yet
 
 Iş davom etyapti
 Работа идёт
@@ -2966,14 +2886,6 @@ Sections
 Cubeam bilan tanişiş
 Знакомство с Cubeam
 Welcome to Cubeam
-
-AI agentlar, Dasturçi axlati va Muzlatgiç. Dastur yozmasangiz, kerak emas.
-ИИ-агенты, Разработка и Морозилка. Если вы не пишете программы, они не нужны.
-AI agents, Developer junk and Freezer. You don’t need them unless you write code.
-
-Ekran tepasidagi kiçik kub: disk, xotira, protsessor va batareya holati.
-Маленький куб вверху экрана: диск, память, процессор и батарея.
-A small cube at the top of the screen: disk, memory, processor and battery.
 
 Menyu qatori
 Строка меню
@@ -2999,17 +2911,17 @@ Töliq disk ruxsati
 Полный доступ к диску
 Full disk access
 
-Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi.
-С ним macOS не спросит о каждой папке. Без него тоже всё работает.
-With it macOS won’t ask about each folder. It works without it too.
+Tozalaş samarali bölişi uçun diskka töliq ruxsat kerak
+Для полной очистки нужен полный доступ к диску
+A full clean-up needs full disk access
 
 Kalitni öçiriş…
 Удалить ключ…
 Delete the key…
 
-Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham Cubeam töliq işlaydi.
-Помощник работает с вашим ключом Claude, OpenAI или Gemini. Без ключа Cubeam тоже работает полностью.
-The assistant works with your own Claude, OpenAI or Gemini key. Cubeam works fully without one.
+Murakkab savollar uçun Claude, OpenAI yoki Gemini kaliti kerak
+Для сложных вопросов нужен ключ Claude, OpenAI или Gemini
+Complex questions need a Claude, OpenAI or Gemini key
 
 Yana joy kerakmi?
 Нужно ещё место?
@@ -3019,39 +2931,23 @@ Nomi, turi, hajmi va vaqti böyiça qidiradi
 Ищет по имени, типу, размеру и дате
 Searches by name, kind, size and date
 
-Katta video, bir xil fayl, eski qoldiq
-Большие видео, дубликаты, старые остатки
-Big videos, duplicates, old leftovers
+Vaqtinça va bir xil fayllar, ilova qoldiqlari
+Временные файлы, дубликаты, остатки приложений
+Temporary files, duplicates, app leftovers
 
-Fayllar oldin Savatga köçadi
-Файлы сначала попадают в Корзину
-Files move to the Trash first
-
-Heç qayerga yuborilmaydi
-Никуда не отправляются
-Never sent anywhere
-
-macOS kamroq söraydi
-macOS будет реже спрашивать
-macOS will ask less often
+Töliq tekşiriş uçun kerak
+Нужен для полной проверки
+Needed for a full scan
 
 Harorat
 Температура
 Temperature
 
-Yangilaniş bormi?
-Есть обновления?
-Any updates?
+Yangilanişni tekşiriş
+Проверить обновления
+Check for updates
 
-Disk tölişidan oldin
-Пока диск не заполнился
-Before the disk is full
-
-Loyiha nusxalari yiğilsa
-Если накопятся копии проектов
-When project copies pile up
-
-Kalitlar faqat şu Macʼda turadi
+Kalitlar faqat şu Macʼda saqlanadi
 Ключи хранятся только на этом Mac
 Keys stay on this Mac only
 
@@ -3343,33 +3239,33 @@ Savatdan öçirilmoqda
 Удаляем из Корзины
 Erasing from the Trash
 
-%@ tadan %@ tasi öçdi
+%@ tadan %@ tasi öçirildi
 Удалено %2 из %1
-%2 of %1 erased
+%2 of %1 deleted
 
 Hozir: %@
 Сейчас: %1
 Now: %1
 
-Hozirgi narsa tugagaç töxtaydi
-Остановится, когда закончит текущее
-Stops after the current item
+Joriy amal tugagaç töxtatiladi
+Остановится после текущего действия
+Stops after the current step
 
 Töxtatildi. Qolgan %@ ta narsa Savatda turibdi
 Остановлено. В Корзине осталось: %1
 Stopped. %1 {1:item is|items are} still in the Trash
 
-Böş joy: %@ edi, endi %@.
-Свободно: было %1, стало %2.
-Free space: %1 before, %2 now.
+Böş joy %@ dan %@ ga yetdi
+Свободное место: было %1, стало %2
+Free space went from %1 to %2
 
-Iş hali tugamadi
-Работа ещё не закончена
-Still working
+Jarayon davom etmoqda
+Процесс продолжается
+Still in progress
 
-Cubeam işni orqada tugatib, keyin özi yopiladi. Töxtatsangiz, hozirgi narsadan keyin yopiladi, qolganlariga tegilmaydi.
-Cubeam закончит в фоне и закроется. Если остановить, он закроется после текущего объекта и не тронет остальные.
-Cubeam can finish in the background and then quit. If you stop it, it quits after the current item and leaves the rest alone.
+Tugatib çiqilsa, fon rejimida oxiriga yetkaziladi
+При выходе с завершением процесс закончится в фоновом режиме
+If you finish and quit, it completes in the background
 
 Tugatib çiqiş
 Закончить и выйти
@@ -3387,13 +3283,9 @@ Belgilaganlaringizdan %@ tasi öçgan yoki özgargan
 Из отмеченного вами исчезло или изменилось: %1
 %1 of the items you ticked {1:is|are} gone or changed
 
-%@ tadan %@ tasi tayyor
-Готово %2 из %1
-%2 of %1 done
-
-Hammasi oldingi joyiga qaytadi
-Всё вернётся на прежнее место
-Everything returns to where it was
+%@ tadan %@ tasi tozalandi
+Очищено %2 из %1
+%2 of %1 cleaned up
 
 %@ ta narsa joyiga qaytdi
 %1 {1:объект вернулся|объекта вернулись|объектов вернулись} на место
@@ -3415,11 +3307,11 @@ Everything returns to where it was
 На этом месте уже есть новое
 Something new is in its place
 
-%@ ortiqça
-%1 лишнего
-%1 can go
+%@ keraksiz fayl
+%1 лишних файлов
+%1 of junk files
 
-%@ kun tekşirilmagan
+%@ kundan beri tekşirilmagan
 Без проверки %1 {1:день|дня|дней}
 Not scanned for %1 {1:day|days}
 
@@ -3427,17 +3319,13 @@ Bugun tekşirilgan
 Сегодня уже проверено
 Scanned today
 
-Siz tasdiqlamagunça heç narsa öçmaydi
-Без вашего подтверждения ничего не удалится
-Nothing is deleted until you confirm
-
 Oxirgi natija
 Прошлый результат
 Last results
 
-%@ Savatda
-%1 в Корзине
-%1 in the Trash
+%@ Savatga köçirildi
+Перемещено в Корзину: %1
+%1 moved to the Trash
 
 Savatda
 в Корзине
@@ -3455,21 +3343,21 @@ clean
 %1 {1:проект|проекта|проектов}
 %1 {1:project|projects}
 
-Joy hali böşamadi
-Место ещё не освободилось
-The space is not free yet
-
 macOS bu joyni hali böş deb hisoblamayapti
 macOS пока не считает это место свободным
 macOS does not count this space as free yet
 
-%@ ni macOS nusxasi uşlab turibdi, keyin özi böşaydi
-Снимок macOS пока удерживает %1, позже они освободятся сами
-A macOS snapshot still holds %1, which will come free by itself later
+Böş joy macOS hisobida hali özgarmadi
+В расчёте macOS свободное место пока не изменилось
+macOS does not report more free space yet
 
-%@ ni disk nusxasi uşlab turibdi, u öçsa böşaydi
-Снимок диска пока удерживает %1, они освободятся вместе с ним
-A snapshot of the disk still holds %1, which will come free when it goes
+%@ joyni macOS nusxasi egallab turibdi. Nusxa keyinroq avtomatik öçiriladi
+%1 занимает снимок macOS. Позже он удалится автоматически
+A macOS snapshot still takes %1. It is removed automatically later
+
+%@ joyni disk nusxasi egallab turibdi. Joy nusxa öçirilganda böşaydi
+%1 занимает снимок диска. Место освободится после его удаления
+A disk snapshot still takes %1. The space comes free once it is deleted
 
 macOS nusxalari
 Снимки macOS
@@ -3523,25 +3411,13 @@ Joyni böşatiş
 Освободить место
 Free the space
 
-Butunlay öçirilsinmi?
-Удалить навсегда?
-Delete for good?
-
-%@ ta narsani qaytarib bölmaydi. Savatdagi boşqa fayllaringizga tegilmaydi.
-%1 {1:объект|объекта|объектов} нельзя будет вернуть. Другие ваши файлы в Корзине останутся.
-%1 {1:item|items} cannot be brought back. Your other files in the Trash stay.
-
-Ha, öçiriş
-Да, удалить
-Yes, delete
+Butunlay öçiriş
+Удалить навсегда
+Delete for good
 
 %@ böşadi
 Освободилось %1
 %1 freed
-
-%@ bor, nimasi öçişini bölimlarda özingiz tanlaysiz
-Есть ещё %1, что удалить, решаете вы в разделах
-%1 is left, you choose what goes in the sections
 
 Kub
 Куб
@@ -3711,13 +3587,13 @@ Hammasi körib çiqildi
 Всё просмотрено
 All looked through
 
-Loyihalar muzda qoladi, faqat Savatdagi asli öçadi
-Проекты останутся во льду, удалятся только оригиналы в Корзине
-The projects stay on ice, only the originals in the Trash go
+Loyihalar muzda saqlanadi, Savatdagi asli öçiriladi
+Проекты сохранятся во льду, оригиналы в Корзине удалятся
+The projects stay in ice, the originals in the Trash are deleted
 
-Ruxsat bersangiz, bu yerda nima borligini aytaman
-Дайте доступ, и я скажу, что здесь есть
-Allow access and I will tell you what is here
+Bu bölimni tekşiriş uçun diskka ruxsat kerak
+Для проверки этого раздела нужен доступ к диску
+Scanning this section needs disk access
 
 Savatga
 В Корзину
@@ -4427,13 +4303,9 @@ Musiqani yoqiş
 Включить музыку
 Turn the music on
 
-Faqat Cubeam oldinda turganda çalinadi. Boşqa ilovada ovoz bölsa, kutib turadi.
-Играет, только когда Cubeam на переднем плане. Если звук идёт из другой программы, ждёт.
-Plays only while Cubeam is in front. When another app is using sound, it waits.
-
-Boşqa ilovada ovoz bor, musiqa kutib turibdi
-Звук идёт из другой программы, музыка ждёт
-Another app is using sound, so the music is waiting
+Boşqa ilovada ovoz aniqlandi. Musiqa töxtatib turilibdi
+Звук идёт из другого приложения. Музыка приостановлена
+Another app is playing sound. The music is paused
 
 %@ bemalol böşaydi
 %1 можно освободить спокойно
@@ -4931,21 +4803,21 @@ Write it in your own words. Cubeam finds the answer by measuring this Mac, free.
 Посмотрите сами
 Look through these yourself
 
-%@ butunlay öçirilsinmi?
-Удалить %1 навсегда?
-Erase %1 for good?
+%@ butunlay öçiriladi
+Будет удалено навсегда: %1
+%1 will be deleted for good
 
-%@ butunlay öçadi, uni ilovalar özi qayta yaratadi. Qolgan %@ Savatga tuşadi.
-%1 удалятся навсегда, программы создадут их сами. Остальные %2 попадут в Корзину.
-%1 will be deleted for good, and apps make it again. The other %2 goes to the Trash.
+%@ butunlay öçiriladi, %@ Savatga köçiriladi
+%1 будет удалено навсегда, %2 переместится в Корзину
+%1 will be deleted for good, %2 will move to the Trash
 
-Öçgani qaytmaydi, lekin hammasini ilovalar özi qayta yaratadi.
-Вернуть будет нельзя, но всё это программы создадут сами.
-It cannot be brought back, but apps make all of it again.
+Kerakli fayllar keyin qayta yaratiladi
+Нужные файлы создадутся заново
+The files that are needed will be created again
 
-Yana %@ Savatda
-Ещё %1 в Корзине
-Another %1 in the Trash
+Savatda %@ qoldi
+В Корзине осталось %1
+%1 left in the Trash
 
 Köp ilovaniki, butunini öçirmang
 Папка многих программ, целиком не удаляйте
@@ -5043,10 +4915,6 @@ Bu özingizniki
 Это ваше
 This is yours
 
-Içida öz işingiz bor. Kerakmi, yöqmi, faqat özingiz bilasiz.
-Внутри ваша работа. Нужна ли она, знаете только вы.
-Your own work is in it. Only you know whether you need it.
-
 «%@» dasturiniki, öçirsa böladi
 Принадлежит программе «%1», удалить можно
 It belongs to “%1” and can go
@@ -5066,18 +4934,6 @@ Its owner is unknown, but it can go
 Kimniki ekani nomaʼlum
 Чьё это, неизвестно
 Its owner is unknown
-
-Kimniki ekaniga isbot topmadim
-Не нашёл доказательств, чьё это
-I found no proof of whose it is
-
-%@ʼniki bölişi mumkin, lekin bu isbot emas.
-Возможно, принадлежит %1, но это не доказательство.
-It may belong to %1, but that is no proof.
-
-Şuning uçun tegmagan maʼqul.
-Поэтому лучше не трогать.
-So it is better left alone.
 
 Papkani körsatiş
 Показать папку
@@ -5195,17 +5051,17 @@ Make room
 Освободить %1
 Free up %1
 
-%@ joy oçildi
-Освободилось %1
-%1 more is free
+%@ joy böşatildi
+Освобождено %1
+%1 freed
 
-Endi %@ böş, %@ bemalol siğadi
-Теперь свободно %1, %2 точно поместится
-%1 is free now, so %2 fits easily
+Böş joy %@ ga yetdi, %@ uçun yetarli
+Свободно %1, для %2 достаточно
+%1 is free, enough for %2
 
-Endi %@ böş, yana %@ kerak
-Теперь свободно %1, нужно ещё %2
-%1 is free now, %2 more to go
+Böş joy %@ ga yetdi, yana %@ kerak
+Свободно %1, нужно ещё %2
+%1 is free, %2 more is needed
 
 Tugagan worktreeʼlarni öçiriş
 Удалять законченные worktree
@@ -5698,5 +5554,69 @@ Git could not open it again
 Worktree qaytdi, lekin saqlangan fayllarining hammasi joyiga tuşmadi
 Worktree вернулся, но не все сохранённые файлы встали на место
 The worktree is back, but not all of its kept files could be put in place
+
+Tekşiruv ötkazilmagan
+Проверка не проводилась
+Not scanned yet
+
+%@ fayl aniqlandi
+Найдено файлов: %1
+%1 of files found
+
+Öçiriladigan fayllarni tanlaş kerak
+Выберите файлы для удаления
+Choose the files to delete
+
+Fayllarni qayta tiklab bölmaydi
+Восстановить файлы нельзя
+The files cannot be restored
+
+%@ butunlay öçirildi
+Удалено навсегда: %1
+%1 deleted for good
+
+Fayllar tanlanmagan
+Файлы не выбраны
+No files selected
+
+Keraksiz fayllarni izlaş
+Поиск лишних файлов
+Find junk files
+
+Şaxsiy fayllar aniqlandi
+Обнаружены личные файлы
+Personal files found
+
+Öçiriş uçun tasdiq kerak
+Для удаления нужно подтверждение
+Deleting needs your confirmation
+
+Papka qaysi dasturga tegişli ekani aniqlanmadi
+Не удалось определить, какой программе принадлежит папка
+The app this folder belongs to was not identified
+
+%@ dasturiga tegişli bölişi mumkin, lekin bu tasdiqlanmadi.
+Возможно, она принадлежит %1, но это не подтверждено.
+It may belong to %1, but this is not confirmed.
+
+Kuniga örtaça %@ joy egallanmoqda
+В среднем занимается %1 в день
+%1 a day is being taken up on average
+
+%@ oxirgi bir haftada %@ joy egalladi
+%1: за последнюю неделю занято %2
+%1 took up %2 in the last week
+
+%@ Nusxalarning hammasi keraksiz.
+%1 Все копии лишние.
+%1 None of the copies are needed.
+
+%@ Nusxalarning %@ qismi keraksiz.
+%1 Лишних копий на %2.
+%1 %2 of the copies are not needed.
+
+Diskda böş joy kamayganda xabar yuboriladi
+Уведомление придёт, когда на диске станет мало места
+You will be notified when the disk runs low on space
 """#
 }

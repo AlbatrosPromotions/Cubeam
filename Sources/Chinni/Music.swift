@@ -285,7 +285,7 @@ struct MusicButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(music.isOn && music.isWaiting ? says + "\n" + tr("Boşqa ilovada ovoz bor, musiqa kutib turibdi") : says)
+        .help(music.isOn && music.isWaiting ? says + "\n" + tr("Boşqa ilovada ovoz aniqlandi. Musiqa töxtatib turilibdi") : says)
         .accessibilityLabel(tr("Musiqa"))
         .accessibilityValue(music.isOn ? tr("Yoqilgan") : tr("Öçiq"))
     }

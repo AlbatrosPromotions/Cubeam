@@ -189,18 +189,18 @@ private struct CubeTitle: View {
         let o = m.outcome, pending = app.pendingSize
         switch stage {
         case .start:
-            guard let at = app.lookedAt(.home) else { return tr("Hali tekşirilmagan") }
+            guard let at = app.lookedAt(.home) else { return tr("Tekşiruv ötkazilmagan") }
             let days = Format.days(since: at)
-            return days > 0 ? tr("\(days) kun tekşirilmagan") : tr("Bugun tekşirilgan")
-        case .scanning: return pending > 0 ? tr("\(Format.size(pending)) ortiqça") : tr("Tekşirilmoqda")
+            return days > 0 ? tr("\(days) kundan beri tekşirilmagan") : tr("Bugun tekşirilgan")
+        case .scanning: return pending > 0 ? tr("\(Format.size(pending)) keraksiz fayl") : tr("Tekşirilmoqda")
         case .found:
-            if pending > 0 { return tr("\(Format.size(pending)) ortiqça") }
-            guard app.unlooked.isEmpty else { return tr("Tekşiruv tugamagan") }
+            if pending > 0 { return tr("\(Format.size(pending)) keraksiz fayl") }
+            guard app.unlooked.isEmpty else { return tr("Tekşiruv yakunlanmagan") }
             // What only the person can judge is still there, so this is no moment to call it clean.
-            return app.undecidedSize > 0 ? tr("Heç narsa tanlanmagan") : tr("Hammasi toza")
+            return app.undecidedSize > 0 ? tr("\(Format.size(app.undecidedSize)) fayl aniqlandi") : tr("Keraksiz fayllar aniqlanmadi")
         case .cleaning, .erasing: return CubeWords.amount(m.meter, isErasing: stage == .erasing)
-        case .trash: return o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) Savatda")
-        case .asking: return tr("Butunlay öçirilsinmi?")
+        case .trash: return o.removed.isEmpty ? tr("Fayllar köçirilmadi") : tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) Savatga köçirildi")
+        case .asking: return tr("\(Format.size(m.phase == .done ? o.trashed.reduce(0) { $0 + $1.item.size } : app.waitingSize)) butunlay öçiriladi")
         case .free: return CubeWords.free(o)
         }
     }
@@ -211,12 +211,12 @@ private struct CubeTitle: View {
         } else {
             switch stage {
             case .start:
-                Text(app.history.forecast.warning ?? tr("Siz tasdiqlamagunça heç narsa öçmaydi"))
+                Text(app.history.forecast.warning ?? " ")
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
                 if let notice = m.notice { Text(notice.text) }
-                else if app.pendingSize == 0, app.unlooked.isEmpty, app.undecidedSize > 0 { Text(tr("\(Format.size(app.undecidedSize)) bor, nimasi öçişini bölimlarda özingiz tanlaysiz")) }
+                else if app.pendingSize == 0, app.unlooked.isEmpty, app.undecidedSize > 0 { Text(tr("Öçiriladigan fayllarni tanlaş kerak")) }
                 else {
                     CubeLooked(isLooking: app.isLooking(.home), at: app.lookedAt(.home), canAsk: app.pendingSize > 0) { app.scan(.home) }
                 }
@@ -226,12 +226,11 @@ private struct CubeTitle: View {
                 HStack(spacing: 10) {
                     Text(m.notice?.text ?? (stage == .free ? CubeWords.room(m.outcome) : CubeWords.trash(m.outcome)))
                     if !m.outcome.failures.isEmpty {
-                        Button(tr("\(m.outcome.failures.count) tasi joyida qoldi"), action: showFailures).buttonStyle(CubeLinkStyle())
+                        Button(tr("\(m.outcome.failures.count) tasi öçirilmadi"), action: showFailures).buttonStyle(CubeLinkStyle())
                     }
                 }
             case .asking:
-                let things = m.phase == .done ? m.outcome.trashed : app.waiting
-                Text(tr("\(things.count) ta narsani qaytarib bölmaydi. Savatdagi boşqa fayllaringizga tegilmaydi."))
+                Text(tr("Fayllarni qayta tiklab bölmaydi"))
             }
         }
     }
@@ -273,7 +272,7 @@ private struct CubeFoot: View {
             case .cleaning, .erasing: Button(tr("Töxtatiş")) { m.meter?.stop() }.keyboardShortcut(.cancelAction).disabled(m.meter.map { $0.wasStopped || $0.progress.isOver } ?? true)
             // Without a key: what cannot be brought back is not to be pressed in passing.
             case .trash: if m.outcome.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction) } else { Button(tr("Joyni böşatiş")) { app.asksWaiting = true } }
-            case .asking: Button(tr("Ha, öçiriş")) { erase(m) }
+            case .asking: Button(tr("Butunlay öçiriş")) { erase(m) }
             case .free: Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction)
             }
         }
@@ -283,14 +282,14 @@ private struct CubeFoot: View {
 
     @ViewBuilder private func left(_ m: SectionModel) -> some View {
         if stage == .trash, !m.outcome.trashed.isEmpty, !m.outcome.isOld {
-            Button(tr("Qaytariş")) { app.putBack(.home) }.keyboardShortcut("z").help(tr("Hammasi oldingi joyiga qaytadi"))
+            Button(tr("Qaytariş")) { app.putBack(.home) }.keyboardShortcut("z")
         }
     }
     @ViewBuilder private func right(_ m: SectionModel) -> some View {
         switch stage {
         case .start: if app.lookedAt(.home) != nil { Button(tr("Oxirgi natija")) { app.showLastLook() } }
         case .trash: if !m.outcome.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction) }
-        case .asking: Button(tr("Yöq")) { app.asksWaiting = false }.keyboardShortcut(.cancelAction)
+        case .asking: Button(tr("Bekor qiliş")) { app.asksWaiting = false }.keyboardShortcut(.cancelAction)
         default: EmptyView()
         }
     }
@@ -305,7 +304,7 @@ private struct CubeFoot: View {
         case .start, .found:
             if !app.waiting.isEmpty {
                 HStack(spacing: 10) {
-                    Text(tr("\(Format.size(app.waitingSize)) Savatda turibdi, joyi hali böşamagan")).foregroundStyle(CubeInk.soft)
+                    Text(tr("Savatdagi \(Format.size(app.waitingSize)) hali öçirilmagan")).foregroundStyle(CubeInk.soft)
                     Button(tr("Joyni böşatiş")) { app.asksWaiting = true }.buttonStyle(CubeLinkStyle())
                 }
                 .font(.ui(.body))

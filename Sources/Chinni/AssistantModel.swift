@@ -451,7 +451,7 @@ final class AssistantModel {
         acts[p.id] = .busy
         Task {
             for _ in 0..<24 where !running.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
-            acts[p.id] = running.isTerminated ? .done : .said("\(BarText.name(p)) hali oçiq. Balki saqlaş haqida sörayotgandir.")
+            acts[p.id] = running.isTerminated ? .done : .said("\(BarText.name(p)) yopilmadi. Oçiq oynalarni yopganingizga işonç hosil qiling")
         }
     }
 
