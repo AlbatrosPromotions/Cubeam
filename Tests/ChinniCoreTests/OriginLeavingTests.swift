@@ -148,6 +148,12 @@ extension Trace {
         #expect(contents(s, kept + Self.programs) == before)
     }
     /// Two copies of one app share their files; one that is open keeps them; what Cubeam and its trial copies write is nobody's rubbish.
+    /// A part of a folder is read as a place of its own too. It is told and removed once.
+    @Test func aPlaceReadTwiceIsToldOnce() {
+        let a = Town.app("com.fakemaker.paint", "Fakepaint"), twice = Town.unit("Library/Caches/com.fakemaker.paint", [0, 30, 90], "m1")
+        let judge = OriginJudge(Town([a], Town.usual(a.id, "m1") + [twice]).facts), places = OriginLeaving.errands(judge, for: [a.id]).flatMap(\.places).map(\.path)
+        #expect(!places.isEmpty && Set(places).count == places.count)
+    }
     @Test func whoseFilesAreNotOffered() async throws {
         let s = try town(isHere: true), second = s.root.appending(path: "Applications/Eski/Fakestudio.app")
         #expect(try await apps(s, running: [Self.id]).first { $0.bundleID == Self.id }?.leftovers.allSatisfy { $0.verdict == .blocked } == true)

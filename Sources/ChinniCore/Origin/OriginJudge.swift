@@ -30,7 +30,7 @@ public struct OriginTrace: Sendable {
         case namedInside, partsAgree, teamInside, saysAddress
         case mark, agent, markAgainst
         case sameName, nameAndVersion, likeName, makerName
-        case speaksPlace, speaksName, openNow, workedTogether, sameMaker, inItsFolder
+        case speaksPlace, speaksName, openNow, workedTogether, sameMaker, inItsFolder, cameAlong
     }
     public let kind: Kind, bits: Double, reason: Reason, times: Int
 }
@@ -106,6 +106,8 @@ public final class OriginJudge {
         let who: Owner
         var said: [Kind: (bits: Double, why: Reason, times: Int)] = [:]
         var score = 0.0
+        /// Something says whose it is: a name, an address, a signature. Marks and hours alone only make it likely.
+        var isTold = false
         subscript(_ k: Kind) -> Double { said[k]?.bits ?? 0 }
         var isNamed: Bool { said[.proof].map { $0.bits >= Weight.part } ?? false || said[.up] != nil }
         var isCertain: Bool { said[.proof].map { $0.bits >= Weight.package } ?? false }
@@ -171,12 +173,23 @@ public final class OriginJudge {
                 let rest = e.id.hasPrefix(p.id + ".") ? e.id.dropFirst(p.id.count + 1).split(separator: ".").first : nil
                 let isPart = rest.map { !InnerName.editions.contains(String($0)) } ?? false || p.path.map { e.path!.hasPrefix($0 + "/") } ?? false
                 guard isPart || units.contains(where: { u in
-                    u.unit.isFolder && u.depth < 3 && e.path!.hasPrefix(u.path + "/") && (p.spoken.contains(u.place) || p.declared.contains(u.place) || p.names.contains(InnerName.plain(u.name)) || u.unit.signers.contains((p.team ?? "") + "/" + p.id))
+                    u.unit.isFolder && u.depth < 3 && e.path!.hasPrefix(u.path + "/") && (p.spoken.contains(u.place) || p.declared.contains(u.place) || isNamed(u, after: p) || u.unit.signers.contains((p.team ?? "") + "/" + p.id))
                 }) else { continue }
                 p.own.formUnion(e.own); p.borrowed.formUnion(e.borrowed); p.names.formUnion(e.names)
                 apps.removeAll { $0 === e }; break
             }
         }
+    }
+
+    /// "Google/Chrome" is Chrome's. "somebody/firefox" is what somebody else keeps of Firefox.
+    private func isNamed(_ u: Node, after p: Owner) -> Bool {
+        guard p.names.contains(InnerName.plain(u.name)) else { return false }
+        let own = p.names.union(p.id.split(separator: ".").map { InnerName.plain(String($0)) })
+        // "Logitech.localized" is Logi's.
+        let maker = p.maker.split(separator: ".").last.map(String.init) ?? "", m = InnerName.hosts.contains(p.maker) || maker.count < 4 ? nil : maker
+        var up = u.up
+        while let x = up { let n = InnerName.plain(x.name); if !own.contains(n), m.map(n.hasPrefix) != true { return false }; up = x.up }
+        return true
     }
 
     private func isApple(_ u: Node) -> Bool {
@@ -387,19 +400,24 @@ public final class OriginJudge {
         func place(_ p: Owner) -> Int { if let i = at[p] { return i }; at[p] = all.count; all.append(Claim(who: p)); return all.count - 1 }
         func add(_ p: Owner, _ k: Kind, _ b: Double, _ why: Reason, _ times: Int = 1) {
             let i = place(p.end)
+            switch why {
+            case .innerName, .helperName, .longerName, .crashReport, .container, .declared, .launches, .onlyServes, .samePackage, .signedPart, .namedInside, .saysAddress, .openNow, .sameName, .nameAndVersion: if b >= 3 { all[i].isTold = true }
+            case .teamInside: if b >= Weight.team { all[i].isTold = true }
+            default: break
+            }
             if let o = all[i].said[k], o.bits >= b { return }
             all[i].said[k] = (b, why, times)
         }
         let x = u.unit, everyone = apps + ghosts, n = log2(count)
         for p in proofs(u) { add(p.who, .proof, p.bits, p.why) }
         if let r = report(u) { for g in ghosts where g.said.contains(where: { $0.lowercased() == r }) || r.count > 4 && g.names.contains(InnerName.plain(r)) { add(g, .proof, Weight.part, .crashReport) } }
-        if let g = u.ghost ?? ghostNamed[u.core] { add(g, .proof, Weight.own, .innerName) }
+        if let g = u.ghost ?? ghostNamed[u.core] { add(g, .proof, Weight.own, isKin(g) ? .innerName : .cameAlong) }
 
         if !u.parts.isEmpty {
             var inside: Set<Owner> = []
             for c in u.parts where !isApple(c) && InnerName.isInner(c.core) {
                 let o = named(c.core).filter { $0.bits >= Weight.part }.map(\.who)
-                inside.formUnion((o.isEmpty ? [ghostNamed[c.core]].compactMap { $0 } : o).map(\.end))
+                inside.formUnion((o.isEmpty ? [ghostNamed[c.core]].compactMap { $0 }.filter(isKin) : o).map(\.end))
             }
             for p in inside { add(p, .inside, inside.count < 8 ? 10 - 3 * log2(Double(inside.count)) : 0, .namedInside) }
             if u.parts.count <= 120 {
@@ -445,13 +463,21 @@ public final class OriginJudge {
         for o in x.openBy { for p in apps where p.path != nil && o.hasPrefix(p.path! + "/") { add(p, .open, Weight.open, .openNow) } }
         for r in rhythm(u) { add(r.who, .time, r.bits, .workedTogether, r.times) }
         if InnerName.isInner(u.core), let same = byMaker[InnerName.maker(u.core)], !InnerName.hosts.contains(InnerName.maker(u.core)) { for p in same { add(p, .maker, Weight.maker - log2(Double(same.count)), .sameMaker) } }
+        // Speaking of a place is not owning it, but whoever speaks of it and left its mark there made it.
+        // "com.fakemaker.paintfs" and the folder "PaintFS".
+        let plain = InnerName.plain(u.name)
+        if u.depth < 2, plain.count > 4, !InnerName.common.contains(plain) { for i in all.indices where all[i].who.id.split(separator: ".").count > 2 && InnerName.plain(String(all[i].who.id.split(separator: ".").last!)) == plain { all[i].isTold = true } }
+        // A folder with the app's name and no trace of it: anybody may have made it.
+        for i in all.indices where all[i].said[.name]?.why == .sameName && all[i].said[.code]?.why != .speaksPlace && !Kind.allCases.contains(where: { $0 != .name && $0 != .code && all[i][$0] > 0 }) { all[i].isTold = false }
+        for i in all.indices where all[i].said[.code]?.why == .speaksPlace && all[i][.code] >= 4 && all[i][.trace] >= 4 { all[i].isTold = true }
         for i in all.indices { all[i].score = -n - 1 + Kind.allCases.reduce(0) { $0 + all[i][$1] } }
         u.claims = all.sorted { ((-$0.score * 1e6).rounded(), $0.who.id) < ((-$1.score * 1e6).rounded(), $1.who.id) }
         return u.claims!
     }
 
     private func weighName(_ u: Node, _ everyone: [Owner], _ add: (Owner, Kind, Double, Reason, Int) -> Void) {
-        let bare = u.name.hasSuffix(".plist") ? String(u.name.dropLast(6)) : u.name, name = InnerName.plain(bare).trimmingCharacters(in: CharacterSet(charactersIn: "_"))
+        // "chatty-updater": where an app keeps the new version of itself.
+        let bare = u.name.hasSuffix(".plist") ? String(u.name.dropLast(6)) : u.name.hasSuffix("-updater") ? String(u.name.dropLast(8)) : u.name, name = InnerName.plain(bare).trimmingCharacters(in: CharacterSet(charactersIn: "_"))
         guard name.count > 2, !u.isTemporary else { return }
         let same = everyone.filter { $0.names.contains(name) }
         for p in same {
@@ -461,7 +487,9 @@ public final class OriginJudge {
                 let up = u.up.map { InnerName.plain($0.name) }
                 b = Weight.name * (up == nil || p.names.contains(up!) || p.maker.split(separator: ".").last.map(String.init) == up ? 1 : 0.5)
             }
-            add(p, .name, b - log2(Double(same.count)), .sameName, 1)
+            // "Browser" is the name of too many things, and "Dia" of many that lie deep in somebody else's folder.
+            let isItsOwn = !InnerName.common.contains(name) && (name.count > 4 || u.depth == 0)
+            add(p, .name, b - log2(Double(same.count)), isItsOwn ? .sameName : .likeName, 1)
         }
         guard same.isEmpty else { return }
         // "AndroidStudio2025.3.1": the name and a version.
@@ -496,6 +524,19 @@ public final class OriginJudge {
             if o.units.count >= g.units.count, o.into == nil { g.into = o; g.standing = .ghostpart }
         }
         for g in ghosts { while let further = g.into?.into { g.into = further } }
+    }
+
+    /// A part of a gone program that goes by its name, or that leads to it. Another one of the maker's, or a kit many are built with, only came along.
+    private func isKin(_ g: Owner) -> Bool {
+        guard let o = g.into else { return true }
+        if g.scores.contains(where: { $0.who === o && $0.isHard }) { return true }
+        // What it starts lies in the other one's folder.
+        if g.units.contains(where: { u in u.unit.leadsTo.contains { l in units.contains { $0.depth < 2 && l.hasPrefix($0.path + "/") && isNamed($0, after: o) } } }) { return true }
+        guard g.maker == o.maker, !InnerName.hosts.contains(g.maker) else { return false }
+        var p = g.id.split(separator: ".").map(String.init)
+        while p.count > 2, InnerName.isHelper(p.last!) { p.removeLast() }
+        let id = p.joined(separator: ".")
+        return p.count < 3 || id == o.id || o.id.hasPrefix(id + ".") || id.hasPrefix(o.id + ".")
     }
 
     private func settle(_ g: Owner) {
@@ -575,6 +616,12 @@ public final class OriginJudge {
             if let held = u.held, top.first?.who !== held { u.ruling = (.shared, s); return u.ruling! }
             v = top.isEmpty ? decideUnclaimed(u) : decide(u, s, top)
         }
+        // What only came and went together with a program is likely its, and stays: nobody says so.
+        if v == .app || v == .leftover, let a = s.first, !isTold(u, a) {
+            u.parts.forEach(forget); u.ruling = (.mixed, s)
+            if !u.parts.contains(where: { [.app, .leftover, .person, .mixed].contains(decide($0).verdict) }) { u.ruling = (.kept, s) }
+            return u.ruling!
+        }
         // A person's own databases and disks never go with a program: only what lies beside them does.
         let whole = v
         if v == .app || v == .leftover, holds(u) {
@@ -593,6 +640,14 @@ public final class OriginJudge {
             judgeGuests(u)
         }
         return u.ruling!
+    }
+
+    /// Said of the thing itself, or of a folder it lies in.
+    private func isTold(_ u: Node, _ c: Claim) -> Bool {
+        if c.isTold || c.said[.up] != nil || isOfSeries(u, c) { return true }
+        var up = u.up
+        while let x = up { if claims(x).contains(where: { $0.who === c.who && $0.isTold }) { return true }; up = x.up }
+        return false
     }
 
     private func decideUnclaimed(_ u: Node) -> Verdict {

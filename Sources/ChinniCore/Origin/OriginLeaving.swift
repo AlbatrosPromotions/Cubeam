@@ -50,7 +50,7 @@ public struct OriginLeaving: Sendable {
             // Folders of which the program certainly has a part. A doubtful part of one is told too, or it would be missing from the sum.
             let its = Set(all.filter { [.app, .leftover, .person].contains($0.verdict) }.map(up)).intersection(units)
             var places: [(String, Bool)] = []
-            for r in all where !places.contains(where: { r.path.hasPrefix($0.0 + "/") }) {
+            for r in all where !places.contains(where: { r.path == $0.0 || r.path.hasPrefix($0.0 + "/") }) {
                 guard [.app, .leftover, .person, .kept].contains(r.verdict) || r.verdict == .unknown && its.contains(up(r)) else { continue }
                 places.append((r.path, [.app, .leftover].contains(r.verdict)))
             }
