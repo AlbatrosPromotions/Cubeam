@@ -215,7 +215,7 @@ struct UpdateNote: View {
         let mark = Palette.mark(scheme)
         Button(action: open) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(tr("Cubeam \(version) çiqdi")).font(.ui(.note, .semibold)).foregroundStyle(mark)
+                Text(tr("Cubeam \(version)")).font(.ui(.note, .semibold)).foregroundStyle(mark)
                 Text(tr("Yangi versiya mavjud"))
                     .font(.ui(.small))
                     .foregroundStyle(.soft)
@@ -259,7 +259,7 @@ struct UpdateSheet: View {
         switch updates.stage {
         case .idle, .checking: tr("Yangi versiya qidirilmoqda")
         case .upToDate: tr("Eng yangi versiya örnatilgan")
-        case .available: tr("Cubeam \(updates.version) çiqdi")
+        case .available: tr("Cubeam \(updates.version)")
         case .downloading: tr("Yuklanmoqda")
         case .verifying: tr("Fayl tekşirilmoqda")
         case .waiting: tr("Tozalaş tugaşi kutilmoqda")

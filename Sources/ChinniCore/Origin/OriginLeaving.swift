@@ -139,22 +139,22 @@ public struct OriginLeaving: Sendable {
     }
 
     /// What the person's own hand can move, as few rows: one for each purpose.
-    public func items(isOpen: Bool = false) -> [CleanItem] {
-        (Trace.Sort.allCases.compactMap { sort in item(goes.filter { $0.reason.sort == sort }, sort, sort.title.text, isOpen) } + [guarded(isOpen: isOpen)].compactMap { $0 }).sorted { $0.size > $1.size }
+    public func items() -> [CleanItem] {
+        (Trace.Sort.allCases.compactMap { sort in item(goes.filter { $0.reason.sort == sort }, sort, sort.title.text) } + [guarded()].compactMap { $0 }).sorted { $0.size > $1.size }
     }
     /// What lies in folders only an administrator may change: launchers that start with the Mac, helpers, updaters. macOS asks for the password when they go.
     /// Its memory in such a place stays: nobody would look for that in this row.
-    public func guarded(isOpen: Bool = false) -> CleanItem? { item(goes.filter { $0.kind == .renewable }, .guarded, Trace.Sort.guarded.title.text, isOpen) }
+    public func guarded() -> CleanItem? { item(goes.filter { $0.kind == .renewable }, .guarded, Trace.Sort.guarded.title.text) }
     /// All of it as one row, for a program that is not here any more.
-    public var whole: CleanItem? { item(goes.filter { $0.reason.sort != .inner }, .all, name, false) }
+    public var whole: CleanItem? { item(goes.filter { $0.reason.sort != .inner }, .all, name) }
     /// The memory of one that is not here any more. Somebody may want to put the program in again and find it: so it is never ticked with the rest.
-    public var memory: CleanItem? { item(goes.filter { $0.reason.sort == .inner }, .inner, Trace.Sort.inner.title.text, false) }
-    private func item(_ pieces: [OriginContents.Piece], _ sort: Trace.Sort, _ title: String, _ isOpen: Bool) -> CleanItem? {
+    public var memory: CleanItem? { item(goes.filter { $0.reason.sort == .inner }, .inner, Trace.Sort.inner.title.text) }
+    private func item(_ pieces: [OriginContents.Piece], _ sort: Trace.Sort, _ title: String) -> CleanItem? {
         let parts = pieces.filter { Self.isLocked($0.path) == (sort == .guarded) }.sorted { ($1.bytes, $0.path) < ($0.bytes, $1.path) }.map { Trace.Part(path: $0.path, size: $0.bytes) }
         guard let first = parts.first else { return nil }
         var listed = trace.with(parts, sort); listed.engines = OriginContents.engines(above: parts.map(\.path))
         return CleanItem(url: URL(filePath: first.path), kind: .trace(listed), name: title, group: .plain(name), note: "\(parts.count) ta joyda", size: parts.reduce(0) { $0 + $1.size },
-                         verdict: isOpen ? .blocked : .review)
+                         verdict: .review)
     }
     /// Only an administrator could take it from its folder.
     static func isLocked(_ path: String) -> Bool {

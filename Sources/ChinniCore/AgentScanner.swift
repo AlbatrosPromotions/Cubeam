@@ -168,12 +168,23 @@ public struct AgentScanner: Sendable {
     private func isOpen(_ owners: [String]) -> Bool { !runningApps.isDisjoint(with: owners) }
     private static let closeFirst: Phrase = "Ilova oçiq. Avval uni yoping", busy: Phrase = "Hozir işlatilmoqda. Keyinroq qayta urinib köring"
 
+    /// Why it has to wait, if it has to.
+    private func hold(_ owners: [String], _ paths: [String], _ open: OpenFiles) -> Phrase? {
+        isOpen(owners) ? Self.closeFirst : paths.contains { open.touch(URL(filePath: $0)) } ? Self.busy : nil
+    }
+    private static func owners(of pieces: Pieces) -> [String] { pieces.sort == .machine ? claudeApp : programs.first { row(of: $0) == pieces.id }?.owners ?? [] }
+    /// The same for a row of the list.
+    func hold(on item: CleanItem, _ open: OpenFiles) -> Phrase? {
+        if case .pieces(let p) = item.kind { return hold(Self.owners(of: p), p.parts.map(\.path), open) }
+        return hold(Self.spot(of: item.url, in: workspace)?.owners ?? [], [item.url.path], open)
+    }
+
     private func item(_ url: URL, _ kind: CleanItem.Kind, _ name: String, _ group: Phrase, _ note: Phrase, _ size: Int64, _ newest: Date,
                       _ verdict: Verdict, warning: Phrase? = nil, _ meter: ProgressMeter) -> CleanItem {
         meter.note(path: url.path, bytes: size, items: 1)
-        let verdict = warning == nil ? verdict : .review
-        return CleanItem(url: url, kind: kind, name: name, group: group, note: warning ?? note, size: size,
-                         lastUsed: newest == .distantPast ? nil : newest, verdict: verdict, preselected: verdict == .safe)
+        let item = CleanItem(url: url, kind: kind, name: name, group: group, note: note, size: size,
+                             lastUsed: newest == .distantPast ? nil : newest, verdict: verdict, preselected: verdict == .safe)
+        return warning.map { item.waiting($0) } ?? item
     }
 
     private func folders(_ meter: ProgressMeter) async throws -> [CleanItem] {
@@ -182,7 +193,7 @@ public struct AgentScanner: Sendable {
             let url = URL(filePath: path), measure = try TreeWalker.measure(url)
             guard measure.size >= Self.smallest else { return nil }
             return item(url, .agent, Self.name(url, spot), spot.group, spot.note, measure.size, measure.newest, spot.verdict,
-                        warning: isOpen(spot.owners) ? Self.closeFirst : open.touch(url) ? Self.busy : nil, meter)
+                        warning: hold(spot.owners, [path], open), meter)
         }.compactMap { $0 }
     }
 
@@ -214,9 +225,8 @@ public struct AgentScanner: Sendable {
             let found = try program.patterns.flatMap(list).map { ($0, try TreeWalker.measure(URL(filePath: $0))) }
             let size = found.reduce(0) { $0 + $1.1.size }
             guard size >= Self.smallest, let biggest = found.max(by: { $0.1.size < $1.1.size }) else { return nil }
-            let warning = isOpen(program.owners) ? Self.closeFirst : found.contains { open.touch(URL(filePath: $0.0)) } ? Self.busy : nil
             return item(URL(filePath: biggest.0), .pieces(Pieces(.cache, id: Self.row(of: program), found.map { .init(path: $0.0, size: $0.1.size) })),
-                        tr("\(program.name) keşi"), Self.caches, "\(program.name) qayta yaratadi", size, found.map(\.1.newest).max() ?? .distantPast, .safe, warning: warning, meter)
+                        tr("\(program.name) keşi"), Self.caches, "\(program.name) qayta yaratadi", size, found.map(\.1.newest).max() ?? .distantPast, .safe, warning: hold(program.owners, found.map(\.0), open), meter)
         }.compactMap { $0 }
     }
 
@@ -386,11 +396,10 @@ public struct AgentScanner: Sendable {
             }
             let size = pieces.reduce(0) { $0 + $1.size }
             guard size >= Self.smallest, let first = model.manifests.first else { return nil }
-            let busy = pieces.contains { open.touch(URL(filePath: $0.path)) }
             let row = CleanItem(url: URL(filePath: first), kind: .pieces(Pieces(.ollama, id: "/agents/ollama/\(model.names[0])", pieces)), name: "Ollama: \(model.names.joined(separator: ", "))", group: Self.models,
-                                note: busy ? Self.busy : "Yuklab olingan model, qayta yuklaş uzoq vaqt oladi", size: size, lastUsed: Self.changed(first), verdict: .review)
+                                note: "Yuklab olingan model, qayta yuklaş uzoq vaqt oladi", size: size, lastUsed: Self.changed(first), verdict: .review)
             meter?.note(path: first, bytes: size, items: 1)
-            return row
+            return hold([], pieces.map(\.path), open).map { row.waiting($0) } ?? row
         }
     }
 
@@ -425,8 +434,7 @@ public struct AgentScanner: Sendable {
             let valid = Set(try await judge(units, pieces.sort, liveSessions(), nil).flatMap { $0.pieces.map(\.path) })
             left.removeAll { !valid.contains($0.path) }
         case .cache, .machine:
-            let owners = pieces.sort == .machine ? Self.claudeApp : Self.programs.first { Self.row(of: $0) == pieces.id }?.owners ?? []
-            if isOpen(owners) { throw SafetyError.appIsRunning }
+            if isOpen(Self.owners(of: pieces)) { throw SafetyError.appIsRunning }
             let open = OpenFiles.now()
             if left.contains(where: { open.touch(URL(filePath: $0.path)) }) { throw SafetyError.inUse }
         case .ollama:

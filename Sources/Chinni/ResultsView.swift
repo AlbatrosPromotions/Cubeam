@@ -85,6 +85,7 @@ struct ConfirmSheet: View {
     let section: Section, isForGood: Bool
     let confirm: ([Part]) -> Void
     let cancel: () -> Void
+    @Environment(AppModel.self) private var app
 
     init(section: Section, parts: [Part], isForGood: Bool = false, confirm: @escaping ([Part]) -> Void, cancel: @escaping () -> Void) {
         self.section = section
@@ -135,6 +136,11 @@ struct ConfirmSheet: View {
             // Said beforehand: a password window that nobody expects frightens.
             if items.contains(where: \.asksPassword) {
                 Label(tr("Öçiriş uçun macOS paroli kerak"), systemImage: "lock").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
+            }
+            // Nobody's app disappears from the screen without a word.
+            let open = Closing.needed(for: items, running: app.openApps)
+            if let name = open.values.first {
+                Label(open.count == 1 ? tr("\(name) hozir oçiq, avval yopiladi") : tr("\(open.count) ta ilova hozir oçiq, avval yopiladi"), systemImage: "power").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             }
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
@@ -387,7 +393,7 @@ struct NoteLine: View {
         let warns = item.verdict != .safe && item.kind != .largeFile && !item.isOfApp
         HStack(spacing: 5) {
             if warns { Image(systemName: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(Warn()).accessibilityHidden(true) }
-            if case .application = item.kind, item.verdict != .blocked { Text(tr("Ilovaning özi")) } else { Text(item.note.text) }
+            if case .application = item.kind { Text(tr("Ilovaning özi")) } else { Text(item.note.text) }
         }
             .font(.ui(.note))
             .foregroundStyle(.soft)
@@ -431,19 +437,27 @@ struct GroupHeader: View {
 struct AppRow: View {
     let model: SectionModel
     let app: InstalledApp
+    @Environment(AppModel.self) private var all
     @State private var hovering = false
+
+    /// Whether it is open now goes away by itself as soon as it is closed.
+    private var line: String {
+        let isOpen = all.isOpen(app)
+        if app.isGone { return app.isOnlyMemory ? tr("Ilova öçirilgan, içki maʼlumotlari qolgan") : tr("Ilova öçirilgan, \(app.places) ta qoldiq aniqlandi") }
+        let left = app.places == 0 ? nil : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))")
+        return isOpen ? [tr("Hozir oçiq"), left].compactMap { $0 }.joined(separator: ", ") : left ?? tr("Ilovaning özi")
+    }
 
     var body: some View {
         let on = model.selection.contains(app.app.id), open = model.unfolded.contains(app.id)
         VStack(spacing: 0) {
             HStack(spacing: 13) {
-                Tick(isOn: on, enabled: app.app.verdict != .blocked)
+                Tick(isOn: on)
                 // Of one that is gone there is no picture, only the place where it stood.
                 if app.isGone { Image(systemName: "app.dashed").font(.system(size: 27, weight: .light)).foregroundStyle(.soft).frame(width: 32, height: 32).accessibilityHidden(true) } else { AppPicture(path: app.app.url.path, size: 32) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.app.name).font(.ui(.body, .medium)).lineLimit(1)
-                    Text(app.app.verdict == .blocked ? app.app.note.text : app.isOnlyMemory ? tr("Ilova öçirilgan, içki maʼlumotlari qolgan") : app.isGone ? tr("Ilova öçirilgan, \(app.places) ta qoldiq aniqlandi") : app.places == 0 ? tr("Ilovaning özi") : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))"))
-                        .font(.ui(.note)).foregroundStyle(.soft)
+                    Text(line).font(.ui(.note)).foregroundStyle(.soft)
                 }
                 Spacer(minLength: 12)
                 RevealButton(url: app.app.url)

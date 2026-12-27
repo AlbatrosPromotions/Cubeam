@@ -16,11 +16,7 @@ struct OpenFiles: Sendable {
             // A program keeps no open file for its own code, yet needs it to the end.
             var own = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
             if proc_pidpath(pid, &own, UInt32(own.count)) > 0 { paths.append(String(cString: own)); busy.append(paths.last!) }
-            let need = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
-            guard need > 0 else { continue }
-            var list = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(need) / MemoryLayout<proc_fdinfo>.size)
-            let got = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &list, need)
-            for fd in list.prefix(max(0, Int(got)) / MemoryLayout<proc_fdinfo>.size) where fd.proc_fdtype == UInt32(PROX_FDTYPE_VNODE) {
+            for fd in descriptors(of: pid) where fd.proc_fdtype == UInt32(PROX_FDTYPE_VNODE) {
                 var info = vnode_fdinfowithpath()
                 let size = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
                 guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else { continue }
@@ -29,6 +25,20 @@ struct OpenFiles: Sendable {
             }
         }
         return OpenFiles(paths: paths, busy: busy)
+    }
+
+    /// A program may open more between the two questions. A list that filled its room is asked for again, or what did not fit would count as closed.
+    private static func descriptors(of pid: pid_t) -> [proc_fdinfo] {
+        let one = MemoryLayout<proc_fdinfo>.size
+        var room = Int(proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)) / one
+        guard room > 0 else { return [] }
+        while true {
+            room += 64
+            var list = [proc_fdinfo](repeating: proc_fdinfo(), count: room)
+            let got = max(0, Int(proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &list, Int32(room * one)))) / one
+            if got < room { return Array(list.prefix(got)) }
+            room *= 2
+        }
     }
 
     private static let last = Mutex<(at: Date, files: OpenFiles)?>(nil)

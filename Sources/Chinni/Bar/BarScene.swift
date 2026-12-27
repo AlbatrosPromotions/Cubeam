@@ -75,7 +75,7 @@ extension BarModel {
         case .battery: return battery
         case .projects:
             let n = vitals?.benches.count ?? 0, m = vitals?.benches.reduce(0) { $0 + $1.memory } ?? 0, lost = forgotten
-            return BarWords(title: n == 0 ? tr("Faol jarayonlar yöq") : tr("\(n) ta loyiha"), line: lost.isEmpty ? n == 0 ? "" : tr("\(Format.memory(m)) xotira") : tr("\(lost.count) ta işlatilmayotgan server"),
+            return BarWords(title: n == 0 ? tr("Faol jarayonlar yöq") : tr("\(n) ta loyiha"), line: lost.isEmpty ? n == 0 ? "" : tr("\(Format.memory(m)) xotira") : tr("\(lost.count) ta unutilgan server"),
                             deeds: lost.isEmpty ? [] : [BarDeed(lost.count == 1 ? tr("Serverni töxtatiş") : tr("Serverlarni töxtatiş")) { [weak self] in self?.ask(stop: lost) }])
         case .settings: return BarWords(title: tr("Sozlamalar"))
         }
@@ -86,7 +86,7 @@ extension BarModel {
         guard isWhole else { return BarWords(title: tr("Tekşirilmoqda")) }
         var w = BarWords(title: "")
         switch headline {
-        case .fine: w.title = tr("Muammolar aniqlanmadi")
+        case .fine: w.title = tr("Hammasi joyida")
         case .busy(let p):
             w = BarWords(title: tr("\(BarText.name(p)) Macʼni band qilmoqda"), line: tr("Protsessor \(BarText.percent(load))"), deeds: [BarDeed(tr("Yopiş")) { [weak self] in self?.quit(p) }])
         case .froze(let f):

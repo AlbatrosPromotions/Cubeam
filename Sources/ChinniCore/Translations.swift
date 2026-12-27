@@ -319,10 +319,6 @@ Yuklangan fayl imzosi tasdiqlanmadi. Yangi versiya örnatilmadi
 Подпись загруженного файла не подтверждена. Новая версия не установлена
 The signature of the download was not confirmed. The new version was not installed
 
-Cubeam %@ çiqdi
-Вышел Cubeam %1
-Cubeam %1 is out
-
 Yangi versiya mavjud
 Доступна новая версия
 A new version is available
@@ -499,6 +495,30 @@ Ogohlantiriş
 Уведомления
 Alerts
 
+Hozir oçiq
+Сейчас открыто
+Open now
+
+%@ hozir oçiq, avval yopiladi
+Приложение «%1» открыто, сначала оно закроется
+%1 is open and will be closed first
+
+%@ ta ilova hozir oçiq, avval yopiladi
+%1 {1:приложение открыто, сначала оно закроется|приложения открыты, сначала они закроются|приложений открыто, сначала они закроются}
+%1 apps are open and will be closed first
+
+%@ yopilmoqda
+Закрывается %1
+Closing %1
+
+%@ ta ilova yopilmoqda
+{1:Закрывается|Закрываются|Закрываются} %1 {1:приложение|приложения|приложений}
+Closing %1 apps
+
+Ilova saqlaş haqida sörayotgan bölişi mumkin
+Возможно, приложение спрашивает о сохранении
+The app may be asking whether to save
+
 Ilovalarning vaqtinça fayllari
 Временные файлы приложений
 Temporary app files
@@ -538,6 +558,10 @@ Not a project copy
 Tekşiruvdan keyin özgargan: %@
 Изменилось после проверки: %1
 Changed since the scan: %1
+
+Ilova yopilmadi, şuning uçun joyida qoldi
+Приложение не закрылось, поэтому осталось на месте
+The app did not close, so it stayed where it was
 
 Ilova oçiq. Avval uni yoping
 Приложение открыто. Сначала закройте его
@@ -1075,10 +1099,6 @@ Menyu qatorida körsatiş
 Показывать в строке меню
 Show in the menu bar
 
-%@ yopilmoqda
-%1 закрывается
-%1 is closing
-
 %@ yopilmadi. Oçiq oynalarni yopganingizga işonç hosil qiling
 %1 не закрывается. Убедитесь, что закрыли открытые окна
 %1 did not quit. Please make sure its windows are closed
@@ -1211,9 +1231,9 @@ Processor load
 Температура чипа
 Chip temperature
 
-Muammolar aniqlanmadi
-Проблем не обнаружено
-No problems found
+Hammasi joyida
+Всё в порядке
+All is well
 
 Xotira yetişmayapti
 Не хватает памяти
@@ -1243,9 +1263,9 @@ Quvvat tejalmoqda
 Экономия энергии
 Saving power
 
-%@ ta işlatilmayotgan server
-%1 {1:неиспользуемый сервер|неиспользуемых сервера|неиспользуемых серверов}
-%1 unused {1:server|servers}
+%@ ta unutilgan server
+%1 {1:забытый сервер|забытых сервера|забытых серверов}
+%1 forgotten {1:server|servers}
 
 Joy böşatiş
 Освободить место
@@ -1271,9 +1291,9 @@ plugged in
 %1 свободно
 %1 free
 
-Disk tölişi muddati %@ kundan keyin hisoblanadi.
-Срок заполнения диска будет рассчитан через %1 {1:день|дня|дней}.
-The date the disk fills up will be known in %1 {1:day|days}.
+Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik kuzatuv talab qilinadi.
+Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения.
+At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up.
 
 Oxirgi kunlarda diskda katta özgariş aniqlanmadi.
 За последние дни больших изменений на диске не обнаружено.
@@ -1339,21 +1359,21 @@ Ulangan
 Подключено
 Connected
 
-Bu Wi‑Fi himoyalangan (%@).
-Этот Wi‑Fi защищён (%1).
-This Wi‑Fi is protected (%1).
+Bu Wi‑Fi himoyalangan (%@). Parolini bilmagan odam yuborgan narsangizni öqiy olmaydi.
+Этот Wi‑Fi защищён (%1). Кто не знает пароля, не прочтёт то, что вы отправляете.
+This Wi‑Fi is protected (%1). Nobody without the password can read what you send.
 
-Bu Wi‑Fi himoyasi eskirgan (%@). Router sozlamalarida WPA2 yoki WPA3 tanlaniş kerak.
-Защита этого Wi‑Fi устарела (%1). В настройках роутера нужен WPA2 или WPA3.
-This Wi‑Fi uses outdated protection (%1). The router should be set to WPA2 or WPA3.
+Bu Wi‑Fi himoyasi eskirgan (%@). Router sozlamasidan WPA2 yoki WPA3 ni tanlang.
+Защита этого Wi‑Fi устарела (%1). Выберите WPA2 или WPA3 в настройках роутера.
+This Wi‑Fi uses outdated protection (%1). Choose WPA2 or WPA3 in the router settings.
 
-Bu Wi‑Fi himoyasiz. Parol va tölovlar uçun VPN yoki mobil internet kerak.
-Этот Wi‑Fi без защиты. Для паролей и платежей нужен VPN или мобильный интернет.
-This Wi‑Fi is not protected. Passwords and payments need a VPN or mobile internet.
+Bu Wi‑Fi himoyasiz. Parol va tölovlarni VPN orqali yoki telefon internetida qiling.
+Этот Wi‑Fi без защиты. Пароли и платежи лучше через VPN или мобильный интернет.
+This Wi‑Fi is not protected. Use a VPN or your phone’s internet for passwords and payments.
 
-Bu Wi‑Fi himoyasi aniqlanmadi.
-Защиту этого Wi‑Fi определить не удалось.
-The protection of this Wi‑Fi was not identified.
+macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi.
+macOS не сообщила о защите этого Wi‑Fi.
+macOS did not say how this Wi‑Fi is protected.
 
 %@ ta Claude
 Claude: %1
@@ -1395,25 +1415,25 @@ Uzilmoqda
 Отключается
 Ejecting
 
-%@ yopiladi. Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.
-Приложение %1 будет закрыто. О несохранённых изменениях оно предупредит.
-%1 will be closed. It will warn about unsaved changes.
+%@ yopilsinmi? Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.
+Закрыть %1? О несохранённых изменениях приложение предупредит.
+Close %1? It will warn about unsaved changes.
 
-%@ ta işlatilmayotgan server töxtatiladi. %@ xotira böşaydi.
-Будет остановлено неиспользуемых серверов: %1. Освободится %2 памяти.
-%1 unused {1:server|servers} will be stopped. %2 of memory will be freed.
+%@ ta unutilgan server töxtatilsinmi? %@ xotira böşaydi, kodga tegilmaydi.
+Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}? Освободится %2 памяти, код не изменится.
+Stop %1 forgotten {1:server|servers}? %2 of memory will be freed, the code is not touched.
 
-Baza töxtatiladi. Unga ulangan saytlar işlamay qoladi.
-База данных будет остановлена. Связанные с ней сайты перестанут работать.
-The database will be stopped. Sites that use it will stop working.
+Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.
+Остановить базу данных? Связанные с ней сайты перестанут работать.
+Stop the database? Sites that use it will stop working.
 
-%@ töxtatiladi. %@ oçilmay qoladi.
-Остановка: %1. %2 перестанет открываться.
-%1 will be stopped. %2 will no longer open.
+%@ töxtatilsinmi? %@ oçilmay qoladi, kodga tegilmaydi.
+Остановить %1? %2 перестанет открываться, код не изменится.
+Stop %1? %2 will no longer open, the code is not touched.
 
-%@ töxtatiladi. Uning sayti oçilmay qoladi.
-Остановка: %1. Сайт перестанет открываться.
-%1 will be stopped. Its site will no longer open.
+%@ töxtatilsinmi? Uning sayti oçilmay qoladi, kodga tegilmaydi.
+Остановить %1? Сайт перестанет открываться, код не изменится.
+Stop %1? Its site will no longer open, the code is not touched.
 
 %@ Mac qayta yonganda avtomatik işga tuşadi.
 %1 После перезагрузки Mac запустится автоматически.
@@ -1423,13 +1443,13 @@ The database will be stopped. Sites that use it will stop working.
 %1 Другая программа может запустить его снова.
 %1 Another program may start it again.
 
-%@ loyihasida Claude töxtatiladi. Joriy iş yakunlanmaydi, suhbat saqlanadi.
-Claude в проекте %1 будет остановлен. Текущая работа прервётся, чат сохранится.
-Claude in %1 will be stopped. Its current work will be cut off, the chat is kept.
+%@ loyihasida Claude töxtatilsinmi? Joriy iş yakunlanmaydi, suhbat saqlanadi.
+Остановить Claude в проекте %1? Текущая работа прервётся, чат сохранится.
+Stop Claude in %1? Its current work will be cut off, the chat is kept.
 
-%@ loyihasida %@ töxtatiladi. Joriy iş yakunlanmaydi.
-Остановка %2 в проекте %1. Текущая работа прервётся.
-%2 in %1 will be stopped. Its current work will be cut off.
+%@ loyihasida %@ töxtatilsinmi? Joriy iş yakunlanmaydi.
+Остановить %2 в проекте %1? Текущая работа прервётся.
+Stop %2 in %1? Its current work will be cut off.
 
 Mac uyqu rejimiga ötadi. Işlayotgan %@ ta Claude vaqtinça töxtaydi.
 Mac перейдёт в режим сна. Работающих Claude будет приостановлено: %1.
@@ -2575,17 +2595,17 @@ Taklif
 Идея
 Idea
 
-Bajarilgan amal va yuz bergan xato
-Выполненное действие и возникшая ошибка
-What was being done and what went wrong
+Masalan: tekşiriş yarmida töxtab qoldi
+Например: проверка остановилась на середине
+For example: the scan stopped halfway
 
-Qöşiladigan yoki özgartiriladigan imkoniyat
-Что добавить или изменить
-What to add or change
+Masalan: har hafta avtomatik tekşirilsa, yaxşi bölardi
+Например: хорошо бы проверять автоматически раз в неделю
+For example: a weekly automatic scan would be nice
 
-Fikr yoki savol
-Отзыв или вопрос
-An opinion or a question
+Masalan: töliq disk ruxsati nima uçun kerak?
+Например: зачем нужен полный доступ к диску?
+For example: why is full disk access needed?
 
 Xabar matni
 Текст сообщения
@@ -3671,13 +3691,13 @@ Macʼni qayta işga tuşiriş kerak
 Нужно перезагрузить Mac
 The Mac needs a restart
 
-Majburan töxtatiş
-Принудительная остановка
-Force stop
+Majburan töxtatilsinmi?
+Остановить принудительно?
+Force it to stop?
 
-Majburan yopiş
-Принудительное закрытие
-Force quit
+Majburan yopilsinmi?
+Закрыть принудительно?
+Force it to quit?
 
 Protsessor %@ dan %@ ga tuşdi
 Процессор: было %1, стало %2
@@ -4079,9 +4099,9 @@ Kub bölaklari
 Части куба
 Parts of the cube
 
-%@ ta işlatilmayotgan server xotirani egallamoqda
-Память занимают неиспользуемые серверы: %1
-%1 unused {1:server takes|servers take} up memory
+%@ ta unutilgan server xotirani egallamoqda
+Память занимают забытые серверы: %1
+%1 forgotten {1:server takes|servers take} up memory
 
 %@, avtomatik yakunlanadi
 %1, завершится автоматически
@@ -4143,9 +4163,9 @@ Oxirgi kunlarda özgariş yöq
 В последние дни без изменений
 No change in recent days
 
-Tölişi %@ kundan keyin hisoblanadi
-Прогноз через %1 {1:день|дня|дней}
-Forecast in %1 {1:day|days}
+Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik kuzatuv talab qilinadi
+Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения
+At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up
 
 Quloqçin
 Наушники

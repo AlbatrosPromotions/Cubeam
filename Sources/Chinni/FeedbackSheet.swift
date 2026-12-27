@@ -221,9 +221,9 @@ private struct MessageCard: View {
 
     private func hint(_ kind: Feedback.Kind) -> String {
         switch kind {
-        case .bug: tr("Bajarilgan amal va yuz bergan xato")
-        case .idea: tr("Qöşiladigan yoki özgartiriladigan imkoniyat")
-        case .other: tr("Fikr yoki savol")
+        case .bug: tr("Masalan: tekşiriş yarmida töxtab qoldi")
+        case .idea: tr("Masalan: har hafta avtomatik tekşirilsa, yaxşi bölardi")
+        case .other: tr("Masalan: töliq disk ruxsati nima uçun kerak?")
         }
     }
 }
