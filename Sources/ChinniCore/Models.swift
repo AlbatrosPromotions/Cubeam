@@ -100,6 +100,9 @@ extension CleanItem {
         return false
     }
 
+    /// The app this may only go together with: its sign-ins, settings and parts. nil for what an app that stays does not miss.
+    public var goesOnlyWith: String? { if case .trace(let t) = kind, !t.isGone, !t.sort.goesAlone { t.bundleID.lowercased() } else { nil } }
+
     /// What an app left lies in many places, and some of them may go by another way, as a cache does. nil when nothing is left of it.
     public func without(_ gone: Set<String>, lyingIn folders: Set<String>) -> CleanItem? {
         guard case .trace(let t) = kind else { return self }

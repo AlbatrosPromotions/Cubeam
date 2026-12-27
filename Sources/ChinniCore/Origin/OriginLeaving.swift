@@ -4,7 +4,10 @@ import Foundation
 public struct Trace: Sendable, Equatable, Codable {
     struct Part: Sendable, Equatable, Codable { var path: String, size: Int64 }
     /// What a part is for, in words that need no knowledge of macOS.
-    public enum Sort: String, Sendable, Codable, CaseIterable { case files, settings, logs, code, all }
+    public enum Sort: String, Sendable, Codable, CaseIterable { case files, settings, logs, code, state, all
+        /// May go while the app stays. The others would sign the person out, or take from the app what it does not get back by itself.
+        public var goesAlone: Bool { [.files, .logs].contains(self) }
+    }
 
     public let bundleID: String, sort: Sort
     /// The program itself is not on this Mac any more.
@@ -20,10 +23,13 @@ public struct Trace: Sendable, Equatable, Codable {
 
     func owner() -> OriginContents.Owner { OriginContents.Owner(team: team, ids: Set(ids), packages: Set(packages)) }
     /// The last look: all of it still has to be something that comes back.
-    func confirm(_ url: URL, of owner: OriginContents.Owner, in w: Workspace) throws {
+    /// `isAlone`: the app stays.
+    func confirm(_ url: URL, of owner: OriginContents.Owner, in w: Workspace, isAlone: Bool = false) throws {
         let now = OriginContents.read(url.path, owner: owner, home: w.home.path, isPlace: false, engines: engines ?? []).pieces
+        if isAlone, !now.allSatisfy(\.reason.goesAlone) { throw SafetyError.changedSinceScan(Self.onlyWithItsApp) }
         guard !now.isEmpty, now.allSatisfy({ $0.kind == .renewable }) else { throw SafetyError.changedSinceScan("Içida qayta tiklanmaydigan narsa bor") }
     }
+    static let onlyWithItsApp: Phrase = "Bu faqat ilova bilan birga öçadi"
     func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts, engines: engines, was: was) }
 }
 
@@ -129,7 +135,8 @@ extension OriginContents.Reason {
         case .settings, .launcher: .settings
         case .log: .logs
         case .ownCode, .ownPackage, .gallery: .code
-        default: .files
+        case .cache, .temporary: .files
+        default: .state
         }
     }
 }
@@ -139,6 +146,7 @@ extension Trace.Sort {
         case .settings: "Ilova sozlamalari"
         case .logs: "Iş yozuvlari"
         case .code: "Ilovaning öz qismlari"
+        case .state: "Kiriş va holat yozuvlari"
         case .files, .all: "Vaqtinça fayllar"
         }
     }

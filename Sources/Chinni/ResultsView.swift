@@ -461,9 +461,10 @@ struct AppRow: View {
             if open {
                 ForEach(app.leftovers) { item in
                     HStack(spacing: 10) {
-                        Tick(isOn: model.selection.contains(item.id), enabled: item.verdict != .blocked)
+                        let isFree = model.isFree(item)
+                        Tick(isOn: isFree && model.selection.contains(item.id), enabled: item.verdict != .blocked && isFree)
                         Text(item.fullName).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
-                        Text(item.note.text).font(.ui(.small)).foregroundStyle(.soft)
+                        Text(item.goesOnlyWith == nil ? item.note.text : item.note.text + ", " + tr("faqat ilova bilan")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
                         Spacer()
                         Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
                     }

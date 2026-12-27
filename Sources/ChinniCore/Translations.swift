@@ -2079,6 +2079,18 @@ Vaqtinça fayllar
 Временные файлы
 Temporary files
 
+Kiriş va holat yozuvlari
+Данные входа и состояния
+Sign-ins and state
+
+faqat ilova bilan
+только с программой
+only with the app
+
+Bu faqat ilova bilan birga öçadi
+Это удаляется только вместе с программой
+This only goes together with its app
+
 Keş va eski versiyalar
 Кэш и старые версии
 Caches and old versions
