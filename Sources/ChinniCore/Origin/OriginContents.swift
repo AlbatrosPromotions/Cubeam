@@ -119,7 +119,10 @@ public struct OriginContents: Sendable {
         private func purpose(of path: String, _ given: Reason?) -> Reason? {
             let name = (path as NSString).lastPathComponent, low = name.lowercased(), parent = ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent
             // Something unfinished was saved here, wherever the folder lies.
-            if ["autosave", "autorecover", "recover", "unsaved", "backup", "draft", "saves", "savegame", "saved games", "upload", "outbox", "pending", "unsent", "offline"].contains(where: low.contains) { return nil }
+            if ["autosave", "autorecover", "recover", "unsaved", "backup", "draft", "saves", "savegame", "saved games", "upload", "outbox", "pending", "unsent", "offline"].contains(where: low.contains) {
+                // A new version of the program itself, fetched and waiting to be installed.
+                return low == "pending" && (parent.hasSuffix("-updater") || parent.hasSuffix(".ShipIt")) && FileManager.default.fileExists(atPath: path + "/update-info.json") ? given : nil
+            }
             if let given { return given }
             if parent == "Library" {
                 switch name {

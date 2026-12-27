@@ -104,6 +104,11 @@ import Testing
         #expect(OriginContents.read(home + "/" + place, owner: owner, home: home).pieces.map(\.kind) == [isCourier ? .unknown : .renewable])
         #expect(OriginContents.read(home + "/Library/Caches/\(Self.id)", owner: owner, home: home).pieces.map(\.kind) == [.renewable])
     }
+    @Test(arguments: [true, false]) func aFetchedUpdateIsNoUnsentFile(isUpdate: Bool) throws {
+        let s = try Sandbox(), place = "Library/Application Support/Caches/fakestudio-updater", home = s.workspace.home.path
+        try put(s, place + "/pending/fakestudio-2.zip", "PK"); if isUpdate { try put(s, place + "/pending/update-info.json", "{}") }
+        #expect(OriginContents.read(home + "/" + place, owner: OriginContents.Owner(team: nil, ids: [Self.id]), home: home).pieces.map(\.kind) == [isUpdate ? .renewable : .unknown])
+    }
     /// An extension comes back from the gallery only as it was there.
     @Test func anExtensionTheyChangedStays() throws {
         let s = try Sandbox(), place = "Library/Application Support/\(Self.id)/extensions", home = s.workspace.home.path, owner = OriginContents.Owner(team: nil, ids: [Self.id])
