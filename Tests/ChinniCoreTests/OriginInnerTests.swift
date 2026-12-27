@@ -41,7 +41,7 @@ import Testing
                          "User Data/Default/Service Worker/CacheStorage/a/1", "sentry/scope_v3.json", "telemetry-state.json", "chatdb.sqlite", "globalStorage/state.vscdb", "fresh/state.db", "fresh/state.db-wal"].map { "\(place)/\($0)" }
     /// Made by the person, in places and under names that sound like the program's own.
     static let work = ["User Data/Default/IndexedDB/file__0.indexeddb.leveldb/000005.ldb", "User Data/Default/IndexedDB/app_studio_0.indexeddb.blob/1/00/1", "User Data/Default/Sync Data/Diplom.docx", "User Data/Default/BraveWallet/Brave Wallet Storage/000003.log",
-                       "storage/state.sqlite", "storage/cards.sqlite", "History/Shartnoma.txt", "state/Yangi loyiha.json", "storage/insomnia.Project.db", "Recordings/session-2.json", "messages/export.csv", "playlists/index.json", "Autosave/state.dat", "sessions/2026-lesson.db", "User/History/-4cd1f/entries.json", "User/History/-4cd1f/d5Fg.json", "scratch/a1/package.json", "scratch/a1/config/app.json", "scratch/a1/res/layout/state.xml"].map { "\(place)/\($0)" }
+                       "storage/state.sqlite", "storage/cards.sqlite", "History/Shartnoma.txt", "state/Yangi loyiha.json", "storage/insomnia.Project.db", "Recordings/session-2.json", "messages/export.csv", "playlists/index.json", "Autosave/state.dat", "sessions/2026-lesson.db", "User/History/-4cd1f/entries.json", "User/History/-4cd1f/d5Fg.json", "scratch/a1/package.json", "scratch/a1/config/app.json", "scratch/a1/res/layout/state.xml", "db/main.sqlite"].map { "\(place)/\($0)" }
     private func town(isHere: Bool) throws -> Sandbox {
         let s = try Sandbox()
         for x in Self.memory + Self.work where ![".sqlite", ".vscdb", "state.db", "state.db-wal"].contains(where: x.hasSuffix) { try put(s, x, x.hasSuffix("entries.json") ? #"{"version":1,"resource":"file:///Users/ali/ish/app.json","entries":[]}"# : "x \(x)") }
@@ -50,7 +50,7 @@ import Testing
         try base(s, "\(Self.place)/globalStorage/state.vscdb", ["ItemTable"])
         try base(s, "\(Self.place)/fresh/state.db", ["events", "sessions"], isFresh: true)
         // The names of the files are the program's, the tables tell what is in them.
-        try base(s, "\(Self.place)/storage/state.sqlite", ["meta", "events", "notes"]); try base(s, "\(Self.place)/storage/cards.sqlite", ["meta"])
+        try base(s, "\(Self.place)/storage/state.sqlite", ["meta", "events", "notes"]); try base(s, "\(Self.place)/storage/cards.sqlite", ["meta"]); try base(s, "\(Self.place)/db/main.sqlite", ["items", "meta", "settings"])
         try put(s, "Library/Caches/\(Self.id)/Cache.db", "x"); try put(s, "Library/HTTPStorages/\(Self.id)/httpstorages.sqlite", "x")
         try app(s, "Other", "net.othermaker.other"); try put(s, "Library/Caches/net.othermaker.other/Cache.db", "x")
         if isHere { try app(s, "Fakestudio", Self.id) }
@@ -136,8 +136,8 @@ import Testing
 
     @Test func tablesTellWhatABaseIs() {
         typealias Base = InnerData.Base
-        #expect(Base.kind(of: ["cookies", "meta"]) == .inner && Base.kind(of: ["ItemTable"]) == .inner && Base.kind(of: ["message", "chat", "handle", "attachment", "chat_message_join"]) == .inner)
-        for work in [["meta", "notes"], ["ZDOCUMENT", "metadata"], ["projects", "sessions"], ["Sm2Project", "config"], ["songs", "history"], ["recipes"], ["invoice_items", "meta"]] { #expect(Base.kind(of: work) != .inner, "\(work)") }
+        #expect(Base.kind(of: ["cookies", "meta"]) == .inner && Base.kind(of: ["ItemTable"]) == .inner && Base.kind(of: ["message", "chat", "handle", "chat_message_join"]) == .mostly)
+        for work in [["meta", "notes"], ["ZDOCUMENT", "metadata"], ["projects", "sessions"], ["Sm2Project", "config"], ["songs", "history"], ["recipes"], ["invoice_items", "meta"], ["items", "lists", "meta"], ["items", "meta", "settings"]] { #expect(Base.kind(of: work) != .inner, "\(work)") }
         #expect(Base.kind(of: []) == .unknown && Base.kind(of: ["foo", "bar", "meta"]) == .unknown)
         #expect(InnerData.split("chatSessions-v2.old") == ["chat", "sessions", "session", "old"] && InnerData.split("ZTelemetryDB").contains("ztelemetry"))
     }

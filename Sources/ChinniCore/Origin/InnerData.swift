@@ -54,7 +54,7 @@ enum InnerData {
     private static let work = words("project document doc note notebook recording recorder record draft export import scene snippet macro playlist composition sketch design board character screenshot song score save savegame slot world template preset brush script wallet vault keystore backup recovery recover unsaved autosave outbox pending unsent upload journal diary invoice case customer order book album photo picture image video movie film clip timeline drawing canvas palette workspace request collection task todo card lesson exam plan recipe budget expense transaction habit workout font lut theme sound sample track avd vm machine disk")
     private static let memory = words("state session config configuration setting preference pref option account auth token cookie login telemetry metric analytics statsig sentry crash crashpad experiment feature flag cache cached storage index history message chat conversation thread postbox notification metadata update updater install installer log sync layout registry manifest queue usage stats counter device guard permission window launch version instance identity credential statistic report reporting counters migration kv")
     /// Tables a program keeps for itself, and those in which somebody's work lies.
-    private static let innerTables = words("message chat conversation thread session cookie history visit url download kv key value item config setting meta metadata migration cache cached cfurl sync log event queue telemetry metric analytics permission account auth token device state flag experiment dictionary bucket bounce popup job usage statistic stat report observer policy statsig favicon icon site segment origin domain database schema version backfill snapshot prompt turn install notification inbox operating")
+    private static let innerTables = words("message chat conversation thread session cookie history visit url download kv key value config setting meta metadata migration cache cached cfurl sync log event queue telemetry metric analytics permission account auth token device state flag experiment dictionary bucket bounce popup job usage statistic stat report observer policy statsig favicon icon site segment origin domain database schema version backfill snapshot prompt turn install notification inbox operating")
     private static let workTables = words("note card document doc project drawing sketch song playlist snippet recording clip journal diary board canvas todo notebook scene timeline recipe book annotation highlight customer client invoice order product expense budget photo album habit workout password vault wallet deck invoice employee student patient case lesson")
     private static func words(_ s: String) -> Set<String> { Set(s.split(separator: " ").map(String.init)) }
 
@@ -92,7 +92,8 @@ enum InnerData {
         let base = isBeside && FileManager.default.fileExists(atPath: folder + "/" + name) ? folder + "/" + name : path
         if let kind = Base.read(base) {
             guard all.isDisjoint(with: work) || kind == .inner && own.isDisjoint(with: work) && talks else { return nil }
-            return kind == .inner || talks && kind == .unknown ? .innerBase : nil
+            // Most of its tables are the program's: that is enough only when its name says so too.
+            return kind == .inner || kind == .mostly && (talks || !all.isDisjoint(with: memory)) || talks && kind == .unknown ? .innerBase : nil
         }
         guard all.isDisjoint(with: work) else { return nil }
         if talks, HandMade.isMachines(name) || endings.contains(ending), !HandMade.isNamed(name) { return .innerState }
@@ -121,7 +122,7 @@ enum InnerData {
     // MARK: Databases
 
     enum Base {
-        case inner, work, unknown
+        case inner, mostly, work, unknown
         /// Only the names of the tables are read, and nothing is written beside it. nil: no database of this kind, or one nobody but its program can read.
         static func read(_ path: String) -> Base? {
             guard let f = FileHandle(forReadingAtPath: path), let head = try? f.read(upToCount: 16) else { return nil }
@@ -152,7 +153,9 @@ enum InnerData {
             let own = tables.filter { !$0.hasPrefix("sqlite_") && $0.wholeMatch(of: /.*_(fts\d?_)?(data|idx|content|docsize|segments|segdir|stat)/) == nil }
             let words = own.map(InnerData.split)
             if words.contains(where: { !$0.isDisjoint(with: workTables) }) { return .work }
-            return !own.isEmpty && words.count(where: { !$0.isDisjoint(with: innerTables) }) * 2 > own.count ? .inner : .unknown
+            // The one table of an editor's state is called so in every program made of that editor.
+            let count = zip(own, words).count { $0 == "ItemTable" || !$1.isDisjoint(with: innerTables) }
+            return own.isEmpty ? .unknown : count == own.count ? .inner : count * 2 > own.count ? .mostly : .unknown
         }
     }
 
