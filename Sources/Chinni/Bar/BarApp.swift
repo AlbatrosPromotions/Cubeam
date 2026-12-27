@@ -41,6 +41,8 @@ final class BarApp: NSObject, NSApplicationDelegate {
         } else { start() }
     }
 
+    func applicationWillTerminate(_ note: Notification) { model.leave() }
+
     private var isAnotherRunning: Bool {
         guard let id = Bundle.main.bundleIdentifier else { return false }
         return NSRunningApplication.runningApplications(withBundleIdentifier: id).contains { $0.processIdentifier != getpid() && !$0.isTerminated }

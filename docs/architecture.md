@@ -289,6 +289,21 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Olinmaydigan loyihalar: hozir ishlatilayotgan, tashqarida worktreeʼsi bor yoki boshqasining git tarixi unga tayangan, iCloud papkasidagi, siqishdan foyda yoʻq.
 - Ayoz (`Frost`) bir marta hisoblanadi: igna qachon paydo boʻlishi (`birth`) saqlanadi, keyin faqat `frost` 0…1 oʻzgaradi. Kartaning naqshi loyiha nomidan chiqadi, doim bir xil.
 
+## Tarmoqlar hisobi (`Sources/ChinniCore/Networks`)
+- Har tarmoqdan kuniga qancha trafik kirgani, chiqqani va Mac unda qancha vaqt turgani, muddatsiz. Faqat hisob va saqlash: panel `Recorder.networks` dan oladi (`book`: `now`, `use`, `shares`, `daily`, `days(of:)`; nom berish `rename`).
+- **Oʻlchov**: `Recorder` har soniyada baribir oʻqiydigan hisoblagichlar, alohida uygʻonish yoʻq. Qaysi tarmoqqa ulangani (`NetworkWatch`) faqat macOS "oʻzgardi" deganda oʻqiladi, yozuv oqimida emas: configd javob bermasa, bu qotishga oʻxshab koʻrinardi.
+- **Tarmoq belgisi** (`NetworkMarks`), hech qanday ruxsatsiz: routerning apparat manzili, macOSʼning Wi‑Fi uchun raqami (`ProfileID`, hujjatsiz), USB qurilmaning seriya raqami. Wi‑Fi nomi soʻralmaydi (joylashuv ruxsati kerak), shuning uchun nomni odam beradi. Belgilar faylda tuzlangan hash holida: ular Mac qayerda boʻlganini aytib qoʻyadi.
+- **iPhone**: kabelda ishlab chiqaruvchi va nomidan, havoda router manzilidan (`172.20.10.1`). iOS 18 dan bu manzil boʻlmasligi mumkin (Mac `192.0.0.2` oladi), unda `NWPath.isExpensive` "telefon" deydi, iPhone ekani aytilmaydi. Haqiqiy iPhoneʼda sinalmagan.
+- Har xil belgilar toʻplami alohida iz (`Trace`) boʻlib yoziladi, qaysi izlar bitta tarmoq ekani har safar qaytadan hisoblanadi (`families`). Qoida oʻzgarsa, eski hisob yoʻqolmaydi. Bitta tarmoq: routeri bir (Wi‑Fi va kabel alohida), yoki Wi‑Fi raqami bir. Bir nomli ikki telefon bittadek turadi, birining manzili qaytib kelib oʻzgarmasligi isbotlangach ajraladi (`isSteady`).
+- Tarmoq almashayotganda macOS bir lahza yangi Wi‑Fiʼni eski router bilan koʻrsatishi mumkin. Shuning uchun belgiga 5 soniya oʻzgarmay turgach ishoniladi, oradagi baytlar ushlab turiladi. Aks holda ikki tarmoq umrbod qoʻshilib qolardi.
+- Baytlar har kartaniki oʻziga, vaqt faqat internetga chiqadigan yoʻlga yoziladi: soatlar yigʻindisi haqiqiy vaqt. Uyqu vaqtga kirmaydi. Uyqu paytida tarmoq almashgan boʻlsa, oradagi baytlar hech kimga yozilmaydi.
+- **Tuzoq**: macOS 27.3 da Cubeam (mahalliy yigʻma) hisoblagichning faqat pastki 32 bitini oldi (`NET_RT_IFLIST2`, 1 KB gacha yaxlitlangan), yaʼni u har 4 GB da noldan boshlanadi; `netstat` ayni paytda toʻligʻini koʻrdi. Rasmiy imzoli nusxada qandayligi tekshirilmagan. `NetworkTally.passed` buni qoʻshib hisoblaydi.
+- Kartadan oʻtgan hamma narsa sanaladi: uy ichidagi fayl koʻchirish (NAS, boshqa Mac) ham kiradi.
+- **Ulanish** (`Stay`): uyqu va 10 daqiqagacha uzilish uni uzmaydi; boshqa tarmoq yoki Macʼni qayta yoqish uzadi.
+- **Fayl**: `Application Support/uz.chinni.app/networks` (lzfse plist, faqat egasi oʻqiydi), 5 daqiqada, tarmoq almashganda, uxlashdan va yopilishdan oldin. Faqat bitta jarayon yozadi (`networks.lock`). Oʻqib boʻlmagan fayl ustidan yozilmaydi, yoniga olib qoʻyiladi. Hisoblagichlarning oxirgi holati ham shunda: menyu qatori 10 daqiqa ichida qayta ochilsa (yangilanish), oradagi trafik yoʻqolmaydi. Menyu qatori yopiq boʻlsa, hisob yurmaydi.
+- `NetworkTally` ga yangi maydon faqat ixtiyoriy (`Optional`) boʻlib qoʻshiladi, aks holda eski fayl oʻqilmay qoladi.
+- Sinash: `CHINNI_NETWORKS=/yoʻl/fayl .build/debug/Chinni --record 60`. DEBUG nusxa haqiqiy faylga yozmaydi.
+
 ## Disk tarixi (`Sources/ChinniCore/History`, `Sources/Chinni/History`)
 - Savol bitta: "disk nega toʻldi?". Disk xaritasi bilan bitta oʻqishdan chiqadi (`DiskMapScanner.read`), shuning uchun ikkalasi bir marta kezadi va bir xil son beradi.
 - Birinchi kundanoq tarix bor: APFS har fayl papkaga qachon kelganini saqlaydi (`ATTR_CMN_ADDEDTIME`). Undan oxirgi 30 kun tiklanadi (`Arrival`, `isTraced`). Oʻchirilgan narsadan iz qolmaydi, oyna buni ochiq aytadi va birinchi kun "yozgan" deydi, "qoʻshdi" demaydi.
