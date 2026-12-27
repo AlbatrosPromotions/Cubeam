@@ -59,6 +59,15 @@ import Foundation
             p.detail = isTight ? tr("Lekin keyin atigi \(Format.size(free - goal)) qoladi, bu Macʼga kam. Oldin bir oz tozalab olgan maʼqul.") : tr("\(Format.size(goal)) işlatsangiz, yana \(Format.size(free - goal)) qoladi. Heç narsa öçiriş şart emas.")
         case .frees(let goal, let free, let safe, let look): room(&p, goal, free, safe, look)
         case .may(let j, let called, let size): judge(&p, j, called, size)
+        case .whose(let a, let called, let share, _): tell(&p, a, called, share)
+        case .shelf(_, let size):
+            p.answer = tr("Köp ilovaniki, butunini öçirmang")
+            p.detail = size > 0 ? tr("Undan şulari bemalol ketadi.") : tr("Har bir ilova özinikini şu yerda saqlaydi.")
+            if !safe.isEmpty { p.steps = [clean(0, Reason.caches.title.text, tr("Ilovalar özi qayta yaratadi."), safe)] }
+        case .which(let called, let paths):
+            p.isUnsure = true
+            p.answer = tr("«\(called)» degan papka \(paths.count) ta")
+            p.detail = tr("Qaysi birini aytyapsiz?")
         case .trash(let size):
             p.answer = tr("Savatni böşatsa böladi")
             p.detail = [size > 0 ? tr("Unda \(Format.size(size)) turibdi.") : nil, tr("Lekin avval içiga qarang: Savatdan öçgani qaytmaydi.")].compactMap(\.self).joined(separator: " ")
@@ -98,10 +107,12 @@ import Foundation
             p.goal = goal
             p.answer = free + safe >= goal ? tr("\(Format.size(goal)) çiqadi, bemalol") : free + all >= goal ? tr("\(Format.size(goal)) çiqadi, bir qismini özingiz tanlaysiz") : tr("Hozirça \(Format.size(free + all)) çiqadi, \(Format.size(goal)) emas")
             p.detail = tr("Hozir \(Format.size(free)) böş, yana \(Format.size(goal - free)) kerak.")
+            p.isForGood = true
         } else {
             p.answer = safe > 0 ? tr("\(Format.size(safe)) bemalol böşaydi") : look > 0 ? tr("\(Format.size(look)) böşaşi mumkin") : tr("Ortiqça narsa topmadim")
             p.detail = safe > 0 && look > 0 ? tr("Yana \(Format.size(look)) bor, uni özingiz körib çiqasiz.") : ""
         }
+        if let behind { p.detail += (p.detail.isEmpty ? "" : " ") + tr("\(behind.name)ʼni yopsangiz, yana \(Format.size(behind.size)) çiqadi.") }
         if !self.safe.isEmpty { p.steps.append(clean(0, tr("Bemalol tozalasa böladi"), tr("Ilovalar özi qayta yaratadi yoki serverda turibdi."), self.safe)) }
         if !self.look.isEmpty { p.steps.append(clean(1, tr("Özingiz körib çiqing"), tr("Uzoq oçilmagan. Keraklisini belgilamang."), self.look)) }
     }
@@ -134,13 +145,47 @@ import Foundation
             p.detail = [size > 0 ? tr("«\(called)» \(much) joy oladi.") : nil, Format.ago(used).map { tr("Oxirgi marta \($0) oçilgan.") }, tr("Kerakmi, yöqmi, faqat özingiz bilasiz.")].compactMap(\.self).joined(separator: " ")
         case .nameless:
             p.isUnsure = true
-            p.answer = tr("Nimani? Nomini yozing")
-            p.detail = tr("Masalan: «Telegramni öçirsam böladimi?»")
+            p.answer = tr("Qaysi birini aytyapsiz?")
+            p.detail = tr("Nomini yozing, papkani şu yerga taşlang yoki körsating.")
         }
         // Its own name stands on the row, so the step does not say it again.
         let all = safe + look, title = all.count == 1 || all.contains { if case .application = $0.kind { true } else { false } } ? called : all.first.map { Reason.of($0)?.title.text ?? $0.group.text } ?? called
         if !safe.isEmpty { p.steps = [clean(0, title, "", safe)] }
         if !look.isEmpty { p.steps = [clean(0, title, "", look)] }
+    }
+
+    /// Whose it is and whether it may go, in one breath; under it, what proved it.
+    private func tell(_ p: inout Plan, _ a: OriginAnswer, _ called: String, _ share: Share) {
+        var proof: [String] = []
+        // One that settles it is enough. A name that is only alike wants a second.
+        for r in a.proof where proof.count < (a.proof[0].settles ? 1 : 2) && !proof.contains(r.words.text) { proof.append(r.words.text) }
+        var why: [String] = proof.isEmpty ? [] : [proof.joined(separator: ", ").lowercasedAfterFirst + "."]
+        switch (a.whose, share) {
+        case (.app(let n), .whole): p.answer = tr("\(n)ʼniki, öçirsa böladi"); why.append(tr("Ilova uni özi qayta yaratadi."))
+        case (.app(let n), .some): p.answer = tr("\(n)ʼniki, şu qismi ketsa böladi"); why.append(tr("Ilova uni özi qayta yaratadi."))
+        case (.app(let n), .closed): p.answer = tr("\(n)ʼniki, hozir oçiq"); why.append(tr("Ilovani yoping, keyin yana sörang."))
+        case (.app(let n), .none): p.answer = tr("\(n)ʼniki, öçirmang"); why.append(tr("Ilova turganda bu unga kerak."))
+        case (.gone(let n), .whole): p.answer = tr("\(n)ʼdan qolgan, öçirsa böladi"); why.append(tr("Ilovaning özi bu Macʼda yöq."))
+        case (.gone(let n), .some): p.answer = tr("\(n)ʼdan qolgan, şu qismi ketsa böladi"); why.append(tr("Ilovaning özi bu Macʼda yöq."))
+        case (.gone(let n), _): p.answer = tr("\(n)ʼdan qolgan, lekin öçirmang"); why.append(tr("Içida özingizning işingiz bölişi mumkin."))
+        case (.shared(let all), _): p.answer = tr("Bir neça ilovaniki, öçirmang"); why = [all.prefix(4).joined(separator: ", ") + "."]
+        case (.macOS, _): p.answer = tr("macOSʼniki, tegmang"); why = [tr("Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.")]
+        case (.person, .none): p.answer = tr("Bu özingizniki"); why = [tr("Içida öz işingiz bor. Kerakmi, yöqmi, faqat özingiz bilasiz.")]
+        case (.person, _): p.answer = tr("Bu özingizniki"); why = [tr("Undan şulari bemalol ketadi.")]
+        case (.tool(let n), .whole(let r)): p.answer = tr("«\(n)» dasturiniki, öçirsa böladi"); why = [r.map { $0.why.text + "." } ?? ""]
+        case (.tool(let n), .some): p.answer = tr("«\(n)» dasturiniki"); why = [tr("Undan şulari bemalol ketadi.")]
+        case (.tool(let n), _): p.answer = tr("«\(n)» dasturiniki"); why = [tr("Terminalda işlaydi. Öçirsa bölişini isbotlay olmadim.")]; p.isUnsure = true
+        case (.unknown, .whole(let r)): p.answer = tr("Kimniki ekani nomaʼlum, lekin öçirsa böladi"); why = [r.map { $0.why.text + "." } ?? ""]
+        case (.unknown, .some): p.answer = tr("Kimniki ekani nomaʼlum"); why = [tr("Undan şulari bemalol ketadi.")]
+        case (.unknown(let maybe), _):
+            p.isUnsure = true
+            p.answer = tr("Kimniki ekaniga isbot topmadim")
+            why = [maybe.map { tr("\($0)ʼniki bölişi mumkin, lekin bu isbot emas.") }, tr("Şuning uçun tegmagan maʼqul.")].compactMap(\.self)
+        }
+        p.detail = why.filter { !$0.isEmpty }.joined(separator: " ")
+        // What goes says its size on the row, under the name of the folder.
+        let all = safe + look
+        if !all.isEmpty { p.steps = [clean(0, called, "", all)] }
     }
 
     // MARK: Pieces
@@ -150,6 +195,7 @@ import Foundation
         switch a {
         case .quit(let p): return .init(id: id, kind: .quit([p]), title: tr("\(BarText.name(p))ʼni yopiş"))
         case .stop(let l): return .init(id: id, kind: .stop(l), title: tr("Serverni töxtatiş"))
+        case .pick: return .init(id: id, kind: .pick, title: tr("Papkani körsatiş"))
         case .open(let place):
             let title = switch place {
             case "map": tr("Xaritada köriş")
@@ -200,4 +246,43 @@ extension Plan {
 
 private extension String {
     var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+    /// Two proofs in one sentence.
+    var lowercasedAfterFirst: String { split(separator: ", ", maxSplits: 1).enumerated().map { $0 == 0 ? String($1) : String($1).lowercasedFirst }.joined(separator: ", ") }
+}
+
+extension OriginTrace.Reason {
+    /// Nobody else would have it.
+    var settles: Bool {
+        switch self {
+        case .innerName, .partName, .siblingName, .helperName, .longerName, .container, .declared, .samePackage, .signedPart, .teamInside, .runsFrom, .crashReport: true
+        default: false
+        }
+    }
+    /// What told it, for somebody who never heard of inner names and signatures.
+    var words: Phrase {
+        switch self {
+        case .runsFrom: "Ilova şu yerdan işlagan"
+        case .innerName, .partName, .siblingName, .helperName, .longerName: "Papka ilovaning içki nomi bilan atalgan"
+        case .crashReport: "Bu uning xato hisoboti"
+        case .container: "macOS bu papkani unga açgan"
+        case .declared: "Ilovaning özi bu papkani özimniki deydi"
+        case .launches: "Bu fayl uni işga tuşiradi"
+        case .onlyServes: "Faqat unga xizmat qiladi"
+        case .samePackage: "U bilan birga örnatilgan"
+        case .signedPart: "Içida uning imzosi bor"
+        case .teamInside: "Içida uni çiqargan kompaniyaning imzosi bor"
+        case .namedInside: "Içida uning nomi yozilgan"
+        case .saysAddress: "Içida uning manzili yozilgan"
+        case .partsAgree: "Içidagi hamma narsa uniki"
+        case .mark, .agent, .markAgainst: "Fayllarida macOS qöygan belgi şu ilovaniki"
+        case .sameName, .nameAndVersion: "Nomi ilovaning nomi bilan bir xil"
+        case .likeName: "Nomi ilovaning nomiga öxşaydi"
+        case .makerName, .sameMaker: "Uni çiqargan kompaniyaning nomi bilan atalgan"
+        case .speaksPlace, .speaksName: "Ilovaning özida şu papka yozilgan"
+        case .openNow: "Ilova uni hozir işlatyapti"
+        case .workedTogether: "Ilova işlagan paytlarda özgargan"
+        case .inItsFolder: "Ilovaning papkasi içida turibdi"
+        case .cameAlong: "Ilova bilan birga paydo bölgan"
+        }
+    }
 }

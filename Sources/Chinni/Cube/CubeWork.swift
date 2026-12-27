@@ -62,7 +62,7 @@ struct CubeWork: View {
         case .asking: Text(tr("\(o.trashed.count) ta narsani qaytarib bölmaydi. Savatdagi boşqa fayllaringizga tegilmaydi."))
         default:
             HStack(spacing: 10) {
-                Text(model.notice?.text ?? (stage == .free ? CubeWords.room(o) : CubeWords.trash(o)))
+                Text(model.notice?.text ?? (stage == .free ? CubeWords.room(o, goal: o.isForGood ? app.assistant.plan?.goal : nil) : CubeWords.trash(o)))
                 if !o.failures.isEmpty { Button(tr("\(o.failures.count) tasi joyida qoldi")) { showsFailures = true }.buttonStyle(CubeLinkStyle()) }
             }
         }

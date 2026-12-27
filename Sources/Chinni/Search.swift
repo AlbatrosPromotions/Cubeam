@@ -212,15 +212,16 @@ struct SearchView: View {
 struct CleanFoot: View {
     let model: SectionModel
     let at: CubeLayout
+    var isForGood = false
     let confirm: @MainActor @Sendable () -> Void
     @State private var id = UUID()
 
     var body: some View {
         let size = model.selectedSize, isOff = size == 0 || model.phase != .results
         // Nothing of it would ever lie in the Trash.
-        let word = size > 0 && model.selected.allSatisfy(\.skipsTrash) ? tr("Öçiriş") : tr("Savatga")
+        let word = isForGood ? tr("Joy oçiş") : size > 0 && model.selected.allSatisfy(\.skipsTrash) ? tr("Öçiriş") : tr("Savatga")
         // With ⌘: Return alone, pressed twice, would go through the question as well.
-        Button(size == 0 ? word : word + " " + Format.size(size), action: confirm)
+        Button(size == 0 ? word : isForGood ? tr("\(Format.size(size)) joy oçiş") : word + " " + Format.size(size), action: confirm)
             .buttonStyle(CubeButtonStyle())
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(isOff)

@@ -94,9 +94,14 @@ import SwiftUI
     /// `--ask folder "question" …`: reads the real Mac and prints what Cubeam answers by itself and writes into the folder what would go to an AI. Nothing is sent, moved or remembered.
     private static func ask(_ questions: [String], into folder: URL) -> Never {
         TreeWalker.forbidCloudDownloads()
+        setlinebuf(stdout)
         Task.detached {
             let w = Workspace.live, running = AppModel.runningApps(), began = Date(), env = ProcessInfo.processInfo.environment
             func say(_ s: String) { print("\(Int(Date().timeIntervalSince(began))) s  \(s)") }
+            // The real memory of the owners is only read: a copy of it is what this run writes to.
+            let memory = folder.appending(path: "facts")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            if !FileManager.default.fileExists(atPath: memory.path) { try? FileManager.default.copyItem(at: OriginKeeper.file(in: w, id: BarControl.mainID), to: memory) }
             var s = MacFacts.Source(home: w.home)
             s.disk = DiskSpace.current(at: w.home)
             let diary = DiskDiary.load(DiskDiary.file(in: w, id: "uz.chinni.app"))
@@ -108,7 +113,7 @@ import SwiftUI
                 async let developer = DeveloperScanner(w, runningApps: running).scan { _ in }
                 async let junk = JunkScanner(w, runningApps: running, ownBundleID: BarControl.mainID).scan { _ in }
                 async let large = LargeFileScanner(w).scan { _ in }
-                async let apps = AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID, fullAccess: AppModel.hasFullAccess()).scan { _ in }
+                async let apps = AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID, memory: memory, fullAccess: AppModel.hasFullAccess()).scan { _ in }
                 if let git = Git.locate() {
                     let scanner = WorktreeScanner(w, git: git)
                     if let all = try? await scanner.repositories(progress: { _ in }) { s.agents = (try? await scanner.scan(all) { _ in }) ?? [] }
@@ -123,15 +128,29 @@ import SwiftUI
             _ = await monitor.look()
             try? await Task.sleep(for: .seconds(1.5))
             let vitals = await monitor.look()
+            var book: OriginBook?, facts: OriginFacts?
             for (n, q) in questions.enumerated() {
                 if let wish = Wish.of(q) {
                     var known = Finding.Source(home: w.home)
                     (known.disk, known.diary, known.forecast, known.vitals) = (s.disk, s.diary, s.forecast, wish.isAboutNow ? vitals : nil)
                     (known.items, known.apps) = (s.agents + s.developer + s.junk + s.large, s.apps)
+                    known.running = running
+                    if !s.apps.isEmpty { known.read = [.junk, .agents, .developer, .large, .apps] }
+                    while let missing = Finding.of(wish, known).missing(for: wish, known) {
+                        switch missing {
+                        case .owners:
+                            if book == nil { facts = try? await OriginKeeper.shared.facts(in: w, file: memory, fullAccess: AppModel.hasFullAccess()); book = facts.map { OriginBook(OriginJudge($0)) } ?? OriginBook(); say("owners") }
+                            known.origins = book
+                        case .app(let id):
+                            known.apps += (try? await AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID, memory: memory, fullAccess: AppModel.hasFullAccess()).scan(only: id, facts: facts) { _ in }) ?? []
+                            known.asked.insert(id); say("app \(id)")
+                        case .lists(let all): known.read.formUnion(all); say("would read \(all.map(\.rawValue).sorted())")
+                        }
+                    }
                     let source = known, p = await MainActor.run { Finding.of(wish, source).plan() }
                     if env["CHINNI_PARTS"] != nil {
                         let index = SearchIndex(items: known.items, apps: known.apps, home: w.home), query = index.query(q)
-                        print(wish, query.parts.map(\.label), index.ignored(query).map(\.label), index.search(query).prefix(5).map { "\($0.item.name) \($0.isNamed) \($0.item.verdict)" })
+                        print(wish, Finding.of(wish, known).kind, query.parts.map(\.label), index.ignored(query).map(\.label), index.search(query).prefix(5).map { "\($0.item.name) \($0.isNamed) \($0.item.verdict)" })
                     }
                     print("\n\(q)\n   \(p.answer)\n   \(p.detail)")
                     for b in p.bars { print("   · \(b.name) \(b.figure)") }
@@ -565,6 +584,13 @@ import SwiftUI
         for case .quit(let all) in a.plan?.steps.map(\.kind) ?? [] where env["CHINNI_VITALS"] != nil { all.forEach(a.quit) }
         guard step == "done", env["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
+        if a.plan?.isForGood == true {
+            model.makeRoom(.assistant)
+            while !section.outcome.erased { try? await Task.sleep(for: .milliseconds(50)) }
+            // Pretended sizes free nothing, so the room is pretended with them. `CHINNI_ROOM=0` shows macOS not counting it yet.
+            if env["CHINNI_TIMES"] != nil, env["CHINNI_ROOM"] != "0" { section.outcome.room = .init(before: 21_400_000_000, after: 21_400_000_000 + section.outcome.bytes) }
+            return
+        }
         model.clean(.assistant)
         await after(model, .assistant)
     }

@@ -40,29 +40,34 @@ struct CleanCommand: Equatable, Sendable {
 }
 
 extension View {
-    func confirmClean(isPresented: Binding<Bool>, section: Section) -> some View {
-        modifier(ConfirmClean(isPresented: isPresented, section: section))
+    /// `isForGood`: one yes covers the Trash and the erasing after it.
+    func confirmClean(isPresented: Binding<Bool>, section: Section, isForGood: Bool = false) -> some View {
+        modifier(ConfirmClean(isPresented: isPresented, section: section, isForGood: isForGood))
     }
 }
 
 private struct ConfirmClean: ViewModifier {
     @Binding var isPresented: Bool
-    let section: Section
+    let section: Section, isForGood: Bool
     @Environment(AppModel.self) private var app
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented) {
-            ConfirmSheet(section: section, parts: ConfirmSheet.parts(section, in: app)) { _ in
+            ConfirmSheet(section: section, parts: ConfirmSheet.parts(section, in: app), isForGood: isForGood) { _ in
                 isPresented = false
-                app.clean(section)
+                if isForGood { app.makeRoom(section) } else { app.clean(section) }
             } cancel: { isPresented = false }
             .presentationBackground(.dialog)
         }
         #if DEBUG
         .onAppear {
             guard let word = ProcessInfo.processInfo.environment["CHINNI_CONFIRM"] else { return }
-            if word == "all" { app[section].selection = Set(app[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
-            isPresented = true
+            Task {
+                // The assistant has nothing to ask about before its plan is there.
+                while section == .assistant, app.pending(section).isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
+                if word == "all" { app[section].selection = Set(app[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
+                isPresented = true
+            }
         }
         #endif
     }
@@ -77,12 +82,13 @@ struct ConfirmSheet: View {
     }
     /// As they were when the question came up: what is unticked here stays in sight.
     @State private var parts: [Part]
-    let section: Section
+    let section: Section, isForGood: Bool
     let confirm: ([Part]) -> Void
     let cancel: () -> Void
 
-    init(section: Section, parts: [Part], confirm: @escaping ([Part]) -> Void, cancel: @escaping () -> Void) {
+    init(section: Section, parts: [Part], isForGood: Bool = false, confirm: @escaping ([Part]) -> Void, cancel: @escaping () -> Void) {
         self.section = section
+        self.isForGood = isForGood
         _parts = State(initialValue: parts)
         self.confirm = confirm
         self.cancel = cancel
@@ -140,9 +146,9 @@ struct ConfirmSheet: View {
             HStack(spacing: 12) {
                 Spacer()
                 Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(direct == 0 ? tr("Savatga köçiriş") : tr("Tozalaş")) { confirm(parts) }.buttonStyle(GlazeButtonStyle())
+                Button(isForGood ? tr("Ha, öçiriş") : direct == 0 ? tr("Savatga köçiriş") : tr("Tozalaş")) { confirm(parts) }.buttonStyle(GlazeButtonStyle())
                     // What cannot be brought back needs a deliberate click.
-                    .keyboardShortcut(direct == 0 ? .defaultAction : nil)
+                    .keyboardShortcut(direct == 0 && !isForGood ? .defaultAction : nil)
                     .disabled(items.isEmpty)
             }
         }
@@ -189,6 +195,7 @@ struct ConfirmSheet: View {
 
     private func title(_ items: [CleanItem], _ size: String, _ direct: Int) -> String {
         if items.isEmpty { return tr("Heç narsa tanlanmagan") }
+        if isForGood { return tr("\(size) butunlay öçirilsinmi?") }
         let gone = items.filter { if case .application = $0.kind { true } else { false } }
         if section == .apps, let one = gone.first { return gone.count == 1 ? tr("\(one.name) öçirilsinmi?") : tr("\(gone.count) ta ilova öçirilsinmi?") }
         return direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")
@@ -196,6 +203,7 @@ struct ConfirmSheet: View {
 
     private func reason(_ items: [CleanItem], _ direct: Int) -> String {
         let risky = items.count { $0.verdict == .review }
+        if isForGood { return risky > 0 ? tr("Öçgani qaytmaydi. \(risky) tasini özingiz tanladingiz, yana bir qarang.") : tr("Öçgani qaytmaydi, lekin hammasini ilovalar özi yaratadi yoki serverda bor.") }
         if section == .apps {
             // Only what gone apps left, or what somebody ticked one by one.
             let isWhole = items.contains { if case .application = $0.kind { true } else { false } }
