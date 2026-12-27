@@ -124,7 +124,7 @@ enum CubeWords {
     }
     @MainActor static func count(_ meter: EraseMeter, isErasing: Bool) -> String {
         let p = meter.progress
-        if meter.wasStopped { return tr("Joriy amal tugagaç töxtatiladi") }
+        if meter.wasStopped { return tr("Joriy fayldan keyin töxtatiladi") }
         let done = isErasing ? tr("\(p.count) tadan \(p.finished) tasi öçirildi") : tr("\(p.count) tadan \(p.finished) tasi tozalandi")
         guard let s = meter.secondsLeft(at: AppModel.uptime) else { return done }
         return done + ", " + (s < 60 ? tr("\(s) soniya qoldi") : tr("\(Int((Double(s) / 60).rounded(.up))) daqiqa qoldi"))

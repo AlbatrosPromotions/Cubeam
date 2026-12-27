@@ -3171,9 +3171,9 @@ Hozir: %@
 Сейчас: %1
 Now: %1
 
-Joriy amal tugagaç töxtatiladi
-Остановится после текущего действия
-Stops after the current step
+Joriy fayldan keyin töxtatiladi
+Остановится после текущего файла
+Stops after the current file
 
 Töxtatildi. %@ ta fayl Savatda qoldi
 Остановлено. В Корзине осталось файлов: %1
