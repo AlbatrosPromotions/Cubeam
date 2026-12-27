@@ -192,7 +192,7 @@ import Foundation
         case (.gone(let n), _): p.answer = tr("\(n)ʼdan qolgan, lekin öçirmang"); why.append(tr("Içida özingizning işingiz bölişi mumkin."))
         case (.shared(let all), _): p.answer = tr("Bir neça ilovaniki, öçirmang"); why = [all.prefix(4).joined(separator: ", ") + "."]
         case (.macOS, _): p.answer = tr("macOSʼniki, tegmang"); why = [tr("Öçirilsa, Mac yoki ilovalar işlamay qolişi mumkin.")]
-        case (.person, .none): p.answer = tr("Bu özingizniki"); why = [tr("Içida öz işingiz bor. Kerakmi, yöqmi, faqat özingiz bilasiz.")]
+        case (.person, .none): p.answer = tr("Şaxsiy fayllar aniqlandi"); why = [tr("Öçiriş uçun tasdiq kerak")]
         case (.person, _): p.answer = tr("Bu özingizniki"); why = [tr("Undan şulari bemalol ketadi.")]
         case (.tool(let n), .whole(let r)): p.answer = tr("«\(n)» dasturiniki, öçirsa böladi"); why = [r.map { $0.why.text + "." } ?? ""]
         case (.tool(let n), .some): p.answer = tr("«\(n)» dasturiniki"); why = [tr("Undan şulari bemalol ketadi.")]
@@ -201,8 +201,8 @@ import Foundation
         case (.unknown, .some): p.answer = tr("Kimniki ekani nomaʼlum"); why = [tr("Undan şulari bemalol ketadi.")]
         case (.unknown(let maybe), _):
             p.isUnsure = true
-            p.answer = tr("Kimniki ekaniga isbot topmadim")
-            why = [maybe.map { tr("\($0)ʼniki bölişi mumkin, lekin bu isbot emas.") }, tr("Şuning uçun tegmagan maʼqul.")].compactMap(\.self)
+            p.answer = tr("Papka qaysi dasturga tegişli ekani aniqlanmadi")
+            why = maybe.map { [tr("\($0) dasturiga tegişli bölişi mumkin, lekin bu tasdiqlanmadi.")] } ?? []
         }
         p.detail = why.filter { !$0.isEmpty }.joined(separator: " ")
         // What goes says its size on the row, under the name of the folder.

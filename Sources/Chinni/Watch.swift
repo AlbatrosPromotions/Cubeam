@@ -272,18 +272,18 @@ extension Watch {
 
     nonisolated static func title(filling days: Int) -> String { days < 1 ? tr("Disk bugun töladi") : tr("Disk \(days) kunda töladi") }
     nonisolated static func text(perDay: Int64, who: DiskSum?) -> String {
-        guard let who else { return tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Kim qöşayotganini körsataman.") }
-        return tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Oxirgi haftada eng köpi: \(HistoryText.name(who.owner)), \(Format.size(who.net)).")
+        guard let who else { return tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda") }
+        return tr("\(HistoryText.name(who.owner)) oxirgi bir haftada \(Format.size(who.net)) joy egalladi")
     }
 
     /// What such a notice looks like, for the picture in the settings.
-    static func example(_ topic: Topic) -> String { topic == .filling ? title(filling: 12) : tr("Loyiha nusxalari \(Format.size(18_000_000_000)) joy egallab turibdi") }
+    static func example(_ topic: Topic) -> String { topic == .filling ? title(filling: 12) : tr("Loyiha nusxalari \(Format.size(18_000_000_000)) joy egalladi") }
 
-    nonisolated static func title(_ pile: PileWatch.Pile) -> String { tr("Loyiha nusxalari \(Format.size(pile.bytes)) joy egallab turibdi") }
+    nonisolated static func title(_ pile: PileWatch.Pile) -> String { tr("Loyiha nusxalari \(Format.size(pile.bytes)) joy egalladi") }
     nonisolated static func text(_ pile: PileWatch.Pile, disk: DiskSpace) -> String {
         let left = tr("Diskda \(Format.size(disk.free)) böş joy qoldi.")
-        if pile.safe >= pile.bytes / 100 * 99 { return tr("\(left) Hammasini bexatar tozalaş mumkin.") }
-        return pile.safe >= 100_000_000 ? tr("\(left) \(Format.size(pile.safe)) qismini bexatar tozalaş mumkin.") : tr("\(left) Keraksizlarini özingiz tanlaysiz.")
+        if pile.safe >= pile.bytes / 100 * 99 { return tr("\(left) Nusxalarning hammasi keraksiz.") }
+        return pile.safe >= 100_000_000 ? tr("\(left) Nusxalarning \(Format.size(pile.safe)) qismi keraksiz.") : left
     }
 }
 
@@ -297,7 +297,7 @@ struct WatchSwitch: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: Binding(get: { watch.isOn }, set: { watch.set($0) })) {
-                Text(tr("Loyiha nusxalari yiğilsa, ogohlantirsin")).font(.ui(.body, .medium)).padding(.trailing, 4)
+                Text(tr("Keraksiz loyiha nusxalari haqida xabar")).font(.ui(.body, .medium)).padding(.trailing, 4)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -314,7 +314,7 @@ struct WatchSwitch: View {
     }
 
     private var detail: String {
-        watch.trouble ?? tr("Cubeam yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.")
+        watch.trouble ?? tr("Diskda böş joy kamayganda yuboriladi")
     }
 }
 
@@ -338,8 +338,8 @@ struct FillingSwitch: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            part(tr("Disk tölişidan oldin ogohlantirsin"), isOn: Binding(get: { watch.warns }, set: { watch.set($0, .filling) }),
-                 tr("Ikki hafta qolganda bitta xabar keladi: neça kun qolgani va kim eng köp joy olayotgani. Haftasiga köpi bilan bir marta."))
+            part(tr("Disk tölişi haqida xabar"), isOn: Binding(get: { watch.warns }, set: { watch.set($0, .filling) }),
+                 tr("Disk tölişiga ikki hafta qolganda yuboriladi"))
             if let problem = watch.trouble {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(problem).font(.ui(.note)).foregroundStyle(Warn()).fixedSize(horizontal: false, vertical: true)
@@ -347,7 +347,7 @@ struct FillingSwitch: View {
                 }
             }
             part(tr("Har kuni yozib borsin"), isOn: Binding(get: { !isOff }, set: { isOff = !$0 }),
-                 tr("Kuniga bir marta diskni jimgina ölçaydi. Yozuv faqat şu Macʼda turadi, içida papka nomlari va hajmlari bor."))
+                 tr("Disk hajmi kuniga bir marta ölçanadi. Maʼlumot faqat şu Macʼda saqlanadi"))
         }
     }
 
@@ -369,10 +369,10 @@ struct WatchOffer: View {
     var body: some View {
         HStack(spacing: 8) {
             if watch.isOn, wasOff {
-                Text(tr("Yaxşi. Yana yiğilib, disk töla boşlasa, aytaman.")).foregroundStyle(.soft)
+                Text(tr("Diskda böş joy kamayganda xabar yuboriladi")).foregroundStyle(.soft)
             } else if !watch.isOn {
-                Text(watch.problem == nil ? tr("Yana yiğilib ketsa, aytib turaymi?") : tr("macOS ruxsat bermadi.")).foregroundStyle(.soft)
-                Button(watch.problem == nil ? tr("Ha, ogohlantir") : tr("Sozlamani oçiş")) { watch.problem == nil ? watch.set(true) : watch.openSettings() }
+                Text(watch.problem == nil ? tr("Keraksiz loyiha nusxalari haqida xabar") : tr("macOS ruxsat bermadi.")).foregroundStyle(.soft)
+                Button(watch.problem == nil ? tr("Yoqiş") : tr("Sozlamani oçiş")) { watch.problem == nil ? watch.set(true) : watch.openSettings() }
                     .buttonStyle(.words)
             }
         }

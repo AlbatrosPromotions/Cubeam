@@ -433,8 +433,7 @@ private struct NothingFound: View {
                 Text(tr("Bunday narsa topilmadi")).display(.large)
                 NearMisses()
             } else if unread {
-                Text(tr("Avval Macʼni körib çiqay")).display(.large)
-                Text(tr("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.")).font(.ui(.body)).foregroundStyle(.soft)
+                Text(tr("Keraksiz fayllarni izlaş")).display(.large)
                 Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(CubeButtonStyle()).padding(.top, 16)
             } else {
                 Text(tr("Bunday narsa topilmadi")).display(.large)

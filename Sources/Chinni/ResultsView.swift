@@ -129,11 +129,12 @@ struct ConfirmSheet: View {
         let anew = isForGood ? items.filter(\.comesBack) : [], isAll = !anew.isEmpty && anew.count == items.count
         VStack(alignment: .leading, spacing: 0) {
             Text(title(items, size, direct, anew, isAll)).display(.medium).contentTransition(.numericText())
-            Text(items.isEmpty ? tr("Belgilasangiz, şu yerda çiqadi.") : reason(items, direct, anew, isAll))
-                .font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            if let why = reason(items, direct, anew, isAll) {
+                Text(why).font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            }
             // Said beforehand: a password window that nobody expects frightens.
             if items.contains(where: \.asksPassword) {
-                Label(tr("macOS parolingizni söraydi. Cubeam uni körmaydi."), systemImage: "lock").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
+                Label(tr("Öçiriş uçun macOS paroli kerak"), systemImage: "lock").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             }
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
@@ -152,7 +153,7 @@ struct ConfirmSheet: View {
             HStack(spacing: 12) {
                 Spacer()
                 Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(isAll ? tr("Ha, öçiriş") : direct == 0 && anew.isEmpty ? tr("Savatga köçiriş") : tr("Tozalaş")) { confirm(parts) }.buttonStyle(GlazeButtonStyle())
+                Button(isAll ? tr("Butunlay öçiriş") : direct == 0 && anew.isEmpty ? tr("Savatga köçiriş") : tr("Tozalaş")) { confirm(parts) }.buttonStyle(GlazeButtonStyle())
                     // What cannot be brought back needs a deliberate click.
                     .keyboardShortcut(direct == 0 && anew.isEmpty ? .defaultAction : nil)
                     .disabled(items.isEmpty)
@@ -200,32 +201,27 @@ struct ConfirmSheet: View {
     }
 
     private func title(_ items: [CleanItem], _ size: String, _ direct: Int, _ anew: [CleanItem], _ isAll: Bool) -> String {
-        if items.isEmpty { return tr("Heç narsa tanlanmagan") }
-        if isAll { return tr("\(size) butunlay öçirilsinmi?") }
+        if items.isEmpty { return tr("Fayllar tanlanmagan") }
+        if isAll { return tr("\(size) butunlay öçiriladi") }
         let gone = items.filter { if case .application = $0.kind { true } else { false } }
-        if section == .apps, let one = gone.first { return gone.count == 1 ? tr("\(one.name) öçirilsinmi?") : tr("\(gone.count) ta ilova öçirilsinmi?") }
-        return direct == 0 && anew.isEmpty ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")
+        if section == .apps, let one = gone.first { return gone.count == 1 ? tr("\(one.name) Savatga köçiriladi") : tr("\(gone.count) ta ilova Savatga köçiriladi") }
+        return direct == 0 && anew.isEmpty ? tr("\(size) Savatga köçiriladi") : tr("\(size) tozalanadi")
     }
 
-    private func reason(_ items: [CleanItem], _ direct: Int, _ anew: [CleanItem], _ isAll: Bool) -> String {
+    /// Only what the list and the button do not say by themselves.
+    private func reason(_ items: [CleanItem], _ direct: Int, _ anew: [CleanItem], _ isAll: Bool) -> String? {
+        if items.isEmpty { return nil }
         let risky = items.count { $0.verdict == .review }
-        if isAll { return tr("Öçgani qaytmaydi, lekin hammasini ilovalar özi qayta yaratadi.") }
+        if isAll { return tr("Kerakli fayllar keyin qayta yaratiladi") }
         if !anew.isEmpty {
             let size = anew.reduce(0) { $0 + $1.size }
-            return tr("\(Format.size(size)) butunlay öçadi, uni ilovalar özi qayta yaratadi. Qolgan \(Format.size(items.reduce(0) { $0 + $1.size } - size)) Savatga tuşadi.")
+            return tr("\(Format.size(size)) butunlay öçiriladi, \(Format.size(items.reduce(0) { $0 + $1.size } - size)) Savatga köçiriladi")
         }
-        if section == .apps {
-            // Only what gone apps left, or what somebody ticked one by one.
-            let isWhole = items.contains { if case .application = $0.kind { true } else { false } }
-            return isWhole ? tr("Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.") : tr("Savatga köçadi, u yerdan qaytarsa böladi.")
-        }
-        if direct > 0 { return tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.") }
-        if risky == 0 {
-            return items.contains { if case .pieces(let p) = $0.kind { p.sort == .scratch } else { false } }
-                ? tr("Hammasi qayta yaratiladi, serverda bor yoki eskirgan vaqtinça fayl.") : tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
-        }
-        if items.allSatisfy({ if case .copy = $0.kind { true } else { false } }) { return tr("Har bir fayldan kamida bitta nusxa joyida qoladi.") }
-        return tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing.")
+        if section == .apps { return nil }
+        if direct > 0 { return tr("\(direct) tasi butunlay öçiriladi, ularni qayta tiklab bölmaydi") }
+        if risky == 0 { return nil }
+        if items.allSatisfy({ if case .copy = $0.kind { true } else { false } }) { return tr("Har bir fayldan kamida bitta nusxa saqlanadi") }
+        return tr("\(risky) ta fayl qölda tanlangan. Yana bir körib çiqing")
     }
 }
 

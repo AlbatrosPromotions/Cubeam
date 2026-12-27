@@ -175,7 +175,7 @@ extension AppModel {
         // Another page of this section is at work.
         if m.phase == .cleaning || m.meter != nil { return tr("Iş davom etyapti") }
         if cubeStage != .cleaning, isLooking(s) { return tr("Tekşirilmoqda") }
-        guard isTold(s) else { return cubeStage == .start || cubeStage == .scanning ? "" : tr("Hali tekşirilmagan") }
+        guard isTold(s) else { return cubeStage == .start || cubeStage == .scanning ? "" : tr("Tekşirilmagan") }
         if p == .apps { return tr("\(m.apps.count { !$0.isGone }) ta ilova") }
         let left = m.items.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
         if p == .large { return largeSize > 0 ? Format.size(largeSize) : tr("toza") }
@@ -203,7 +203,7 @@ extension AppModel {
         case .ice, .back: return tr("Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi")
         default: break
         }
-        guard isTold(s) else { return isLooking(s) ? tr("Tekşirilmoqda") : tr("Hali tekşirilmagan") }
+        guard isTold(s) else { return isLooking(s) ? tr("Tekşirilmoqda") : tr("Tekşiruv ötkazilmagan") }
         let ticked = m.selection.isEmpty ? "" : ", " + tr("\(Format.size(m.selectedSize)) tanlangan")
         switch p {
         case .large: return tr("\(m.items.count) ta katta fayl") + ticked

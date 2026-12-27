@@ -13,16 +13,16 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 LanguagePicker()
                 Spacer(minLength: 16)
-                Headline(text: tr("Macʼingizda ortiqça\nnarsa qolmasin"), size: min(46, geo.size.width * 0.041))
+                Headline(text: tr("Diskni keraksiz\nfayllardan tozalaş"), size: min(46, geo.size.width * 0.041))
                 VStack(alignment: .leading, spacing: 20) {
-                    promise("magnifyingglass", tr("Joy olgan narsani topadi"), tr("Katta video, bir xil fayl, eski qoldiq"))
-                    promise("hand.raised", tr("Avval sizdan söraydi"), tr("Fayllar oldin Savatga köçadi"))
-                    promise("lock", tr("Fayllaringiz Macʼda qoladi"), tr("Heç qayerga yuborilmaydi"))
+                    promise("magnifyingglass", tr("Keraksiz fayllar aniqlanadi"), tr("Vaqtinça va bir xil fayllar, ilova qoldiqlari"))
+                    promise("trash", tr("Öçirilgan fayllar Savatga tuşadi"))
+                    promise("lock", tr("Fayllar heç qayerga yuborilmaydi"))
                     access
                 }
                 .padding(.top, 28)
                 HStack(spacing: 12) {
-                    Button(tr("Birinçi tekşiruv")) { app.leaveWelcome(looking: true) }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.defaultAction)
+                    Button(tr("Tekşiriş")) { app.leaveWelcome(looking: true) }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.defaultAction)
                     Button(tr("Keyinroq")) { app.leaveWelcome() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction)
                 }
                 .padding(.top, 32)
@@ -44,21 +44,20 @@ struct WelcomeView: View {
     @ViewBuilder private var access: some View {
         if app.asksForAccess {
             HStack(spacing: 12) {
-                promise("key", tr("Töliq disk ruxsati"), tr("macOS kamroq söraydi"), isOn: false)
+                promise("key", tr("Töliq disk ruxsati"), tr("Töliq tekşiriş uçun kerak"), isOn: false)
                 Button(tr("Ruxsat beriş")) { AccessNote.openSettings() }.buttonStyle(CubeSideStyle())
             }
-            .help(tr("Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi."))
         } else if app.fullAccess, hasAsked {
             promise("key", tr("Töliq disk ruxsati"), tr("Berilgan"))
         }
     }
 
-    private func promise(_ symbol: String, _ title: String, _ text: String, isOn: Bool = true) -> some View {
+    private func promise(_ symbol: String, _ title: String, _ text: String = "", isOn: Bool = true) -> some View {
         HStack(spacing: 14) {
             SettingTile(symbol: symbol, isOn: isOn, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.ui(.lead, .semibold))
-                Text(text).font(.ui(.body)).foregroundStyle(.soft)
+                if !text.isEmpty { Text(text).font(.ui(.body)).foregroundStyle(.soft) }
             }
             .lineLimit(1).fixedSize()
         }
