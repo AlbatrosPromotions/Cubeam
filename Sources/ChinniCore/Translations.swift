@@ -4287,25 +4287,25 @@ Internetni hozir heç kim köp işlatmayapti
 Сейчас никто не нагружает интернет
 Nothing is using much internet right now
 
-Musiqa
-Музыка
-Music
+Tozalaş musiqasi
+Музыка очистки
+Clean-up music
+
+Musiqani eşitiş
+Послушать
+Listen
 
 Musiqa balandligi
 Громкость музыки
 Music volume
 
-Musiqani töxtatiş
-Выключить музыку
-Turn the music off
+Tozalaş musiqasini öçiriş
+Выключить музыку очистки
+Turn the clean-up music off
 
-Musiqani yoqiş
-Включить музыку
-Turn the music on
-
-Boşqa ilovada ovoz aniqlandi. Musiqa töxtatib turilibdi
-Звук идёт из другого приложения. Музыка приостановлена
-Another app is playing sound. The music is paused
+Tozalaş musiqasini yoqiş
+Включить музыку очистки
+Turn the clean-up music on
 
 %@ bemalol böşaydi
 %1 можно освободить спокойно
