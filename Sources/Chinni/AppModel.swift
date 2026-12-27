@@ -79,17 +79,21 @@ struct Outcome: Equatable {
     var left = 0
     /// Of those moved to the Trash, the ones no longer in it.
     var gone: Set<String> = []
-    /// Agreed to for good: what went to the Trash is erased from it without another question.
+    /// Asked for room: what comes back by itself is erased from the Trash without another question. The rest waits there for one.
     var isForGood = false
     /// Free space before the erasing and after it, as macOS counts it.
     var room: ClosedSpace?
     struct ClosedSpace: Equatable { var before: Int64, after: Int64; var gained: Int64 { after - before } }
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
+    /// Of those, what is really away and does not wait in the Trash.
+    var cleared: Int64 { trashed.reduce(bytes) { $0 - $1.item.size } }
     /// Of those, what lay in the Trash and gives its room back only when it is erased.
     var moved: Int64 { removed.reduce(0) { $1.trashed == nil ? $0 : $0 + $1.item.size } }
     /// macOS really counts more room, and about as much as was erased. A few megabytes more come and go by themselves.
     /// Whoever asked for room hears the measured figure itself, so there a part of it is worth telling too.
-    var hasMadeRoom: Bool { room.map { $0.gained > 0 && $0.gained >= (isForGood ? bytes / 10 : moved / 2) } ?? false }
+    var hasMadeRoom: Bool { room.map { $0.gained > 0 && $0.gained >= (isForGood ? cleared / 10 : moved / 2) } ?? false }
+    /// The caches are away, and what nothing makes anew still waits for its own question.
+    var isHalfway: Bool { isForGood && !trashed.isEmpty && trashed.count < removed.count }
     /// What can still be taken back.
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }
@@ -1052,7 +1056,8 @@ final class AppModel {
         clean(section, pending(section), again: false)
     }
 
-    /// One yes for the whole way: to the Trash, and what came there by this very clean-up is then erased from it. For whoever needs the room now.
+    /// One yes for the whole way: to the Trash, and what of this very clean-up comes back by itself is then erased from it. For whoever needs the room now.
+    /// `Remover.eraseAtOnce` decides what that is. Everything else stays in the Trash until a second yes, like after any other clean-up.
     func makeRoom(_ section: Section) {
         guard self[section].phase == .results else { return }
         clean(section, pending(section), again: false, forGood: true)
@@ -1143,7 +1148,7 @@ final class AppModel {
             refresh()
             // Stopped halfway, it waits in the Trash like after any other clean-up.
             guard forGood, !meter.wasStopped else { return }
-            if outcome.trashed.isEmpty { if !outcome.removed.isEmpty { watchRoom(section) } } else { eraseTrashed(section) }
+            if outcome.trashed.isEmpty { if !outcome.removed.isEmpty { watchRoom(section) } } else { eraseTrashed(section, atOnce: true) }
         }
     }
 
@@ -1155,7 +1160,7 @@ final class AppModel {
             for i in 0..<40 {
                 guard model.phase == .done, !model.isErasing, model.outcome.removed == all, let now = DiskSpace.current(at: home)?.free else { return }
                 if now > model.outcome.room?.after ?? 0 { model.outcome.room = .init(before: before, after: now); disk = DiskSpace.current(at: home) }
-                if now - before >= model.outcome.bytes / 10 * 9 { return }
+                if now - before >= model.outcome.cleared / 10 * 9 { return }
                 try? await Task.sleep(for: .milliseconds(i < 10 ? 500 : 2000))
             }
         }
@@ -1244,8 +1249,9 @@ final class AppModel {
     static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     /// Erases from the Trash only what this app just put there.
-    func eraseTrashed(_ section: Section) {
-        let model = self[section], removed = model.outcome.trashed, all = model.outcome.removed
+    /// `atOnce`: nobody was asked about the Trash itself, so only what comes back by itself goes.
+    func eraseTrashed(_ section: Section, atOnce: Bool = false) {
+        let model = self[section], removed = model.outcome.trashed.filter { !atOnce || $0.item.comesBack }, all = model.outcome.removed
         guard !model.isErasing, !model.isReturning, !removed.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         beginWork()
@@ -1255,11 +1261,14 @@ final class AppModel {
         let home = workspace.home, before = model.outcome.room?.before ?? DiskSpace.current(at: home)?.free
         Task {
             defer { endWork() }
-            let (gone, failed) = await Task.detached(priority: .userInitiated) { () -> (Set<String>, [Removed]) in
-                var gone: Set<String> = [], failed: [Removed] = []
+            let (gone, failed, kept) = await Task.detached(priority: .userInitiated) { () -> (Set<String>, [Removed], Int) in
+                var gone: Set<String> = [], failed: [Removed] = [], kept = 0
                 for r in removed where !meter.wasStopped {
                     meter.begin(r.item)
-                    do { try remover.erase(r, meter); gone.insert(r.item.id) } catch { failed.append(r) }
+                    do {
+                        if atOnce { if try !remover.eraseAtOnce(r, meter) { kept += 1; meter.end(); continue } } else { try remover.erase(r, meter) }
+                        gone.insert(r.item.id)
+                    } catch { failed.append(r) }
                     meter.end()
                 }
                 // macOS gives the space back a moment later, much of it after some seconds.
@@ -1268,17 +1277,17 @@ final class AppModel {
                     try? await Task.sleep(for: .milliseconds(300))
                     if i > 1, let before, let now = DiskSpace.current(at: home)?.free, now - before >= bytes / 10 * 9 { break }
                 }
-                return (gone, failed)
+                return (gone, failed, kept)
             }.value
             model.meter = nil
             defer { refresh() }
             guard model.phase == .done, model.outcome.removed == all else { return }
             model.outcome.gone.formUnion(gone)
             if let before, let after = DiskSpace.current(at: home)?.free { model.outcome.room = .init(before: before, after: after) }
-            if failed.isEmpty, gone.count < removed.count {
+            if failed.isEmpty, gone.count + kept < removed.count {
                 model.notice = "Töxtatildi. Qolgan \(removed.count - gone.count) ta narsa Savatda turibdi"
             } else if failed.isEmpty {
-                model.outcome.erased = true
+                model.outcome.erased = model.outcome.trashed.isEmpty
                 if model.outcome.isForGood { watchRoom(section) }
             } else {
                 model.notice = Self.access() == .missing

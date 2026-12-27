@@ -4787,13 +4787,17 @@ Look through these yourself
 Удалить %1 навсегда?
 Erase %1 for good?
 
-Öçgani qaytmaydi. %@ tasini özingiz tanladingiz, yana bir qarang.
-Вернуть будет нельзя. %1 {1:объект|объекта|объектов} вы выбрали сами, посмотрите ещё раз.
-It cannot be brought back. You picked %1 {1:item|items} yourself, so take another look.
+%@ butunlay öçadi, uni ilovalar özi qayta yaratadi. Qolgan %@ Savatga tuşadi.
+%1 удалятся навсегда, программы создадут их сами. Остальные %2 попадут в Корзину.
+%1 will be deleted for good, and apps make it again. The other %2 goes to the Trash.
 
-Öçgani qaytmaydi, lekin hammasini ilovalar özi yaratadi yoki serverda bor.
-Вернуть будет нельзя, но всё это программы создадут сами или оно есть на сервере.
-It cannot be brought back, but apps make all of it again or it is on a server.
+Öçgani qaytmaydi, lekin hammasini ilovalar özi qayta yaratadi.
+Вернуть будет нельзя, но всё это программы создадут сами.
+It cannot be brought back, but apps make all of it again.
+
+Yana %@ Savatda
+Ещё %1 в Корзине
+Another %1 in the Trash
 
 Köp ilovaniki, butunini öçirmang
 Папка многих программ, целиком не удаляйте
