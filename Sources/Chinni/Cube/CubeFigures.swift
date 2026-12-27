@@ -42,7 +42,9 @@ extension AppModel {
     /// What can go now, written down for the menu bar whenever a check or a cleaning has ended and when the person turns to something else.
     func leaveNote() {
         guard [.found, .trash, .free].contains(cubeStage), let at = lookedAt(.home) else { return }
-        let note = JunkNote(at: at, bytes: pendingSize), store = BarStore()
+        let all = CleanItem.once(parts.filter(isTold).flatMap { self[$0].selected }).filter { !leaving.contains($0.id) }, home = workspace.home.path
+        let shares = Dictionary(all.map { (DiskParts.kind(of: $0, home: home).rawValue, $0.size) }, uniquingKeysWith: +)
+        let note = JunkNote(at: at, bytes: pendingSize, shares: shares), store = BarStore()
         if store.junk != note { store.junk = note }
     }
 

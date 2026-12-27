@@ -1,0 +1,106 @@
+import ChinniCore
+import Observation
+import QuartzCore
+import SwiftUI
+
+/// The figures of the panel that move all the time. Kept apart from everything else, so that a new one draws only itself anew.
+@MainActor @Observable final class PanelLive {
+    /// Per cent, gigabytes, megabytes a second; as they stand on the screen.
+    private(set) var load = 0.0, memory = 0.0, swap = 0.0, down = 0.0, up = 0.0, written = 0.0
+    /// Gigabytes on this network since the Mac joined it, and today.
+    private(set) var spent = 0.0, today = 0.0
+    /// Every core, 0 to 1.
+    private(set) var cores: [Double] = []
+    /// Per cent of the whole processor by program, and gigabytes.
+    private(set) var loads: [Running.ID: Double] = [:], sizes: [Running.ID: Double] = [:]
+    /// Goes up with every reading.
+    private(set) var beat = 0
+    /// Whose names stand on the hills of the line, oldest first.
+    private(set) var hills: [Hill] = []
+
+    struct Hill: Identifiable, Equatable {
+        var id: Date { second.at }
+        let second: Second, time: Double, program: Program
+        /// It also has room on the line of five minutes, where hills stand closer.
+        let isRoomy: Bool
+    }
+
+    @ObservationIgnored private(set) var trace = LoadTrace(at: CACurrentMediaTime(), value: 0)
+    @ObservationIgnored private var steady: [Key: Steady] = [:], people: [Running.ID: Steady] = [:], weights: [Running.ID: Steady] = [:]
+    @ObservationIgnored private var finder = Hills(), found = Date.distantPast
+    private enum Key { case load, memory, swap, down, up, spent, today, written }
+
+    /// The first figures of an opening are shown as they are, and the line begins with what the recorder wrote down.
+    func begin(_ past: [Second], moment: (Second) -> Moment?) {
+        steady = [:]; people = [:]; weights = [:]; loads = [:]; sizes = [:]
+        hills = []; finder = Hills(); found = .distantPast
+        let now = CACurrentMediaTime(), date = Date.now
+        func time(_ s: Second) -> Double { now + s.at.timeIntervalSince(date) }
+        var level = Steady.processor
+        trace = LoadTrace(at: past.first.map(time) ?? now, value: (past.first?.load ?? 0) * 100)
+        for s in past {
+            level.take(s.load * 100, at: time(s), gap: 1)
+            trace.take(level.smooth ?? 0, at: time(s))
+        }
+        steady[.load] = level
+        if let last = past.last { load = last.load * 100 }
+        climb(past, moment)
+    }
+
+    /// Names the hills among new seconds.
+    func climb(_ new: [Second], _ moment: (Second) -> Moment?) {
+        let now = CACurrentMediaTime(), date = Date.now
+        for s in new where s.at > found {
+            found = s.at
+            guard let top = finder.take(s), let who = moment(top)?.busiest(by: { $0.cpu }).first else { continue }
+            let last = hills.last { $0.isRoomy }
+            hills.append(Hill(second: top, time: now + top.at.timeIntervalSince(date), program: who, isRoomy: last.map { top.at.timeIntervalSince($0.second.at) > 26 } ?? true))
+        }
+        if let first = hills.first, date.timeIntervalSince(first.second.at) > 330 { hills.removeAll { date.timeIntervalSince($0.second.at) > 330 } }
+    }
+
+    func take(_ p: Pulse) {
+        let t = CACurrentMediaTime()
+        load = put(.load, p.load * 100, .processor, t)
+        trace.take(steady[.load]?.smooth ?? 0, at: t)
+        memory = put(.memory, Self.gigabytes(p.memory.used), .memory, t)
+        swap = put(.swap, Self.gigabytes(p.memory.swap), .swap, t)
+        down = put(.down, p.down / 1e6, .down, t)
+        up = put(.up, p.up / 1e6, .up, t)
+        // Columns that tremble say nothing.
+        if cores.count != p.cores.count || zip(cores, p.cores).contains(where: { abs($0 - $1) > 0.06 }) {
+            cores = cores.count == p.cores.count ? zip(cores, p.cores).map { abs($0 - $1) > 0.06 ? $1 : $0 } : p.cores
+        }
+        beat += 1
+    }
+    func take(spent: Int64, today: Int64) {
+        let t = CACurrentMediaTime()
+        self.spent = put(.spent, Double(spent) / 1e9, .sum, t)
+        self.today = put(.today, Double(today) / 1e9, .sum, t)
+    }
+    func take(written bytes: Double) { written = put(.written, bytes / 1e6, .down, CACurrentMediaTime()) }
+    /// Another network begins with a sum of its own.
+    func forgetSums() { steady[.spent] = nil; steady[.today] = nil }
+
+    /// Everybody at work, every two seconds.
+    func take(_ all: [Program]) {
+        let t = CACurrentMediaTime(), cores = Measure.cores
+        func follow(_ old: inout [Running.ID: Steady], _ kind: Steady, _ value: (Program) -> Double) -> [Running.ID: Double] {
+            var next: [Running.ID: Steady] = [:]
+            for p in all { var s = old[p.id] ?? kind; s.take(value(p), at: t, gap: 2); next[p.id] = s }
+            old = next
+            return next.mapValues(\.shown)
+        }
+        loads = follow(&people, .share) { $0.cpu / cores * 100 }
+        sizes = follow(&weights, .swap) { Self.gigabytes($0.memory) }
+    }
+
+    private func put(_ k: Key, _ raw: Double, _ kind: Steady, _ t: Double) -> Double {
+        var s = steady[k] ?? kind
+        s.take(raw, at: t)
+        steady[k] = s
+        return s.shown
+    }
+    /// Memory is counted in powers of two.
+    static func gigabytes(_ bytes: Int64) -> Double { Double(bytes) / 1_073_741_824 }
+}

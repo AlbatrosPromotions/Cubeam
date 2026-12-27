@@ -150,7 +150,9 @@ public final class Recorder: @unchecked Sendable {
         f.isFrozen = pace == 1 && last.pace == 1 && slept <= 1 && r.awake > calmSince && awake > 1 + Self.patience
 
         flowing = Double(f.down + f.up)
-        if flowing > 200_000 { traffic.start(); quietNet = 0 } else { quietNet += 1; if quietNet == 20 { traffic.stop() } }
+        // Whoever counts by network wants to know every byte's owner, so the connections stay in sight and are only asked less often.
+        if flowing > 200_000 || networks != nil { traffic.start() }
+        if flowing > 200_000 { quietNet = 0 } else { quietNet += 1; if quietNet == 20, networks == nil { traffic.stop() } }
         let isBusy = f.load > 0.25 || f.read + f.written > 20_000_000 || f.swapped > 20_000_000 || flowing > 200_000 || f.isFrozen
         if isBusy || r.awake - sharedAt > 4.5 {
             // The first look after some calm seconds covers all of them.
@@ -166,6 +168,9 @@ public final class Recorder: @unchecked Sendable {
             t.add(f)
         }
     }
+    /// All that belongs to macOS is one user, or nobody could read the list.
+    private static func user(_ w: Tape.Who) -> NetworkBook.User { w.isSystem ? .macOS : NetworkBook.User(name: w.name, bundle: w.bundle, tool: w.tool?.rawValue) }
+    private var trafficAt = 0.0
     private var quietNet = 20, watts: Float = -1, wattsAreFresh = false
     /// Seconds in which nobody was asked.
     private var calm: [(span: Double, cpu: Double, disk: Double)] = []
@@ -233,11 +238,13 @@ public final class Recorder: @unchecked Sendable {
         for id in big where used[id] == nil { used[id] = book[id].map { Account(memory: $0.account.memory) } }
 
         var net: [Ledger.ID: Double] = [:]
-        if traffic.isOn {
+        if traffic.isOn, quietNet < 20 || awake - trafficAt > 15 {
+            trafficAt = awake
             let (moved, time) = traffic.take(), total = moved.values.reduce(0, +) / time
             // Both count the same bytes at slightly different moments. What nobody owns up to stays without a name.
             let scale = total > flowing ? flowing / total : 1
             for (pid, bytes) in moved { if let c = Ledger.coalition(of: pid) { net[c, default: 0] += bytes / time * scale } }
+            networks?.note(net.compactMap { id, rate in people[id].map { (Self.user($0), Int64(rate * time)) } })
         }
 
         var sums: [String: (who: Tape.Who, share: Tape.Share)] = [:]
