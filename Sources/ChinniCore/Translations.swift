@@ -1959,18 +1959,6 @@ Bajarildi
 Сделано
 Done
 
-Hozir %@ böş, maqsad %@
-Сейчас свободно %1, цель %2
-%1 free now, goal %2
-
-Maqsadga yetadi
-Цели хватает
-Enough for the goal
-
-Yana %@ kerak
-Нужно ещё %1
-%1 more needed
-
 Yopildi
 Закрыто
 Closed
@@ -4387,14 +4375,6 @@ It has been on for %1 {1:day|days}: a restart frees the memory in use.
 %1 {1:копия законченной работы|копии законченной работы|копий законченной работы}: %2
 %1 {1:copy|copies} of finished work: %2
 
-%@ çiqadi, bemalol
-%1 наберётся спокойно
-%1 is there, no worries
-
-%@ çiqadi, bir qismini özingiz tanlaysiz
-%1 наберётся, часть выберете вы
-%1 is there, part of it is your choice
-
 %@ʼni yopiş
 Закрыть %1
 Quit %1
@@ -4511,10 +4491,6 @@ Har biridan bittasi joyida qoladi.
 По одному экземпляру останется на месте.
 One of each stays where it is.
 
-Hozir %@ böş, yana %@ kerak.
-Сейчас свободно %1, нужно ещё %2.
-%1 is free now, %2 more is needed.
-
 Hozir qizib ketmagan: çip %@
 Сейчас не перегрет: чип %1
 It is not hot now: the chip is at %1
@@ -4559,6 +4535,94 @@ Joy qayerga ketgani, nega sekinligi, nimani öçirsa böliş: buni özim ölçab
 Куда ушло место, почему всё медленно, что можно удалить: это я измерю и скажу сам.
 Where the space went, why it is slow, what can be deleted: I measure that and tell you myself.
 
+Hozir %@ böş
+Сейчас свободно %1
+%1 free now
+
+%@ böladi
+Будет %1
+Will be %1
+
+Yetadi
+Хватит
+Enough
+
+yana %@ kerak
+нужно ещё %1
+%1 more needed
+
+Sizga
+Вам
+For you
+
+Macʼning öziga
+Самому Mac
+For the Mac itself
+
+Joyni eng köp «%@» olyapti
+Больше всего места забирает «%1»
+“%1” is taking the most space
+
+Oxirgi 7 kunda %@. Töxtatilmasa, joy yana tugaydi.
+За последние 7 дней %1. Если не остановить, место снова кончится.
+%1 in the last 7 days. Unless it stops, space will run out again.
+
+%@ böş qilamiz
+Освободим до %1
+Letʼs get to %1 free
+
+%@ sizga, %@ Macʼning öziga: joyi qolmasa, u sekinlaşadi va yangilana olmaydi.
+%1 вам, %2 самому Mac: без запаса он тормозит и не может обновиться.
+%1 for you, %2 for the Mac itself: with no room left it slows down and cannot update.
+
+%@ siğadi, lekin Macʼga kam qoladi
+%1 поместится, но самому Mac останется мало
+%1 will fit, but little is left for the Mac
+
+Keyin %@ qoladi, Macʼning öziga esa %@ kerak.
+Потом останется %1, а самому Mac нужно %2.
+%1 will be left then, and the Mac itself needs %2.
+
+Qolganini disk xaritasidan özingiz tanlaysiz.
+Остальное выберете сами на карте диска.
+Pick the rest yourself on the disk map.
+
+Örniga şulardan tanlasa ham böladi
+Вместо этого можно выбрать из этих
+Or choose from these instead
+
+Googleʼdan yuklab olingan nusxa. Asli hisobingizda turgan bölsa, ortiqça.
+Копия, скачанная из Google. Если оригинал есть в аккаунте, она лишняя.
+A copy downloaded from Google. If the original is in your account, it is spare.
+
+Katta va ançadan beri oçilmagan. Kerakmi, özingiz bilasiz.
+Большой и давно не открывался. Нужен ли он, решать вам.
+Large and not opened for long. Whether you need it is up to you.
+
+Yetiş uçun yana şular kerak
+Чтобы хватило, нужно ещё это
+To get there, these are needed too
+
+Keraklisini belgilamang.
+Нужное не отмечайте.
+Leave what you need unticked.
+
+Öz sözingiz bilan yozing. Sonlarni Cubeam ölçaydi, qolganini AI öylaydi.
+Пишите своими словами. Цифры измеряет Cubeam, остальное обдумывает ИИ.
+Write it in your own words. Cubeam measures the figures, the AI thinks about the rest.
+
+Keyingi savollarda söramay yubor
+Дальше отправлять без вопроса
+Send without asking from now on
+
+Joy qidiryapman
+Ищу место
+Looking for space
+
+Joy oçib ber
+Освободи место
+Free up space
+
 Joy yetadi: %@ böş
 Места хватит: свободно %1
 There is room: %1 free
@@ -4574,10 +4638,6 @@ Only you know whether you need it.
 Lekin avval içiga qarang: Savatdan öçgani qaytmaydi.
 Но сначала загляните в неё: удалённое из Корзины не вернуть.
 But look inside first: what is erased from the Trash does not come back.
-
-Lekin keyin atigi %@ qoladi, bu Macʼga kam. Oldin bir oz tozalab olgan maʼqul.
-Но потом останется всего %1, для Mac это мало. Лучше сначала немного очистить.
-But then only %1 is left, which is little for a Mac. Better clean up a bit first.
 
 macOSʼning özi va oçilmaydigan papkalar yana %@.
 Сама macOS и закрытые папки занимают ещё %1.
@@ -4770,10 +4830,6 @@ The chip is at %1.
 Ölçayapman
 Измеряю
 Measuring
-
-Öz sözingiz bilan yozing. Avval Cubeam özi javob beradi, bilmasa AIʼdan söraydi.
-Пишите своими словами. Сначала Cubeam отвечает сам, а если не знает, спрашивает ИИ.
-Write it in your own words. Cubeam answers first, and asks the AI when it does not know.
 
 Öz sözingiz bilan yozing. Javobni Cubeam şu Macʼni ölçab topadi, tekin.
 Пишите своими словами. Ответ Cubeam находит сам, измеряя этот Mac, бесплатно.

@@ -12,10 +12,10 @@ public struct Finding: Sendable {
         case holders(system: Int64)
         /// `grown` in the last seven days.
         case much(Bar.Label, Int64, grown: Int64)
-        /// There is that much free already. `isTight`: so little would be left that the Mac itself would run short.
-        case enough(goal: Int64, free: Int64, isTight: Bool)
+        /// There is that much free already, and enough for the Mac itself beside it.
+        case enough(RoomGoal, free: Int64)
         /// `safe` may go without a thought, `look` only after the person has looked at it.
-        case frees(goal: Int64?, free: Int64, safe: Int64, look: Int64)
+        case frees(goal: RoomGoal?, free: Int64, safe: Int64, look: Int64)
         case may(Judgement, name: String, size: Int64)
         /// Whose it is, by the same proof the list of apps goes by, and what of it may go.
         case whose(OriginAnswer, name: String, Share, size: Int64)
@@ -79,6 +79,10 @@ public struct Finding: Sendable {
     public var act: Act?
     /// To be ticked and confirmed like everywhere else. What is not safe is never ticked beforehand.
     public var safe: [CleanItem] = [], look: [CleanItem] = []
+    /// `look` as decisions: an app and all it left are one. `others` could go in their place.
+    public var choices: [Choice] = [], others: [CleanItem] = []
+    /// Who filled the disk most in the last week.
+    public var eater: Bar?
     /// What would go as well if this app were closed.
     public var behind: (name: String, size: Int64)?
     /// What was measured for it, for the words.
@@ -93,6 +97,7 @@ public struct Finding: Sendable {
         case .slow, .heat: ["Joy qayerga ketdi?", "Batareyani nima yeyapti?"]
         case .battery: ["Mac nega sekin?", "Mac nega qiziyapti?"]
         case .internet: ["Mac nega sekin?"]
+        case .room(let d, _) where d.free < RoomGoal.reserve(of: d.total): ["Joy oçib ber", "Joy qayerga ketdi?"]
         case .room, .grew: ["Eng köp joyni nima egallagan?", "Nimani tozalasa böladi?"]
         case .holders, .much, .files: ["Joy qayerga ketdi?", "Nimani tozalasa böladi?"]
         case .enough: ["Eng köp joyni nima egallagan?"]
@@ -146,6 +151,8 @@ public struct Finding: Sendable {
             guard let d = s.disk else { return Finding(.unread) }
             var f = Finding(.room(d, s.forecast))
             f.act = .open(MacFacts.Topic.map.rawValue)
+            // Little room is only half of the news. The other half is who is taking it.
+            if d.free < RoomGoal.reserve(of: d.total) { f.eater = eater(s, now, atLeast: 5_000_000_000) }
             if case .fills = s.forecast { f.act = .open("history") }
             return f
         case .grew: return grew(s, now)
@@ -178,7 +185,7 @@ public struct Finding: Sendable {
         }
     }
 
-    static func sum(_ items: [CleanItem]) -> Int64 {
+    public static func sum(_ items: [CleanItem]) -> Int64 {
         let ids = Set(items.map(\.id))
         // What lies in another one of them goes with it.
         return items.reduce(0) { $1.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
@@ -288,34 +295,37 @@ public struct Finding: Sendable {
 
     // MARK: Making room
 
-    private static func need(_ goal: Int64?, _ s: Source, _ now: Date) -> Finding {
-        guard let free = s.disk?.free else { return Finding(.unread) }
-        if let goal, free >= goal {
-            let isTight = free - goal < max(15_000_000_000, (s.disk?.total ?? 0) / 40)
-            var f = Finding(.enough(goal: goal, free: free, isTight: isTight))
-            if isTight { f.act = .open(MacFacts.Topic.junk.rawValue) }
-            return f
-        }
+    private static func need(_ want: Int64?, _ s: Source, _ now: Date) -> Finding {
+        guard let disk = s.disk else { return Finding(.unread) }
+        let free = disk.free, goal = RoomGoal.of(want, disk)
+        if let goal, free >= goal.whole { return Finding(.enough(goal, free: free)) }
         // A program goes on writing into its cache, so while it is open that room does not come free.
         let caches = s.items.filter { $0.kind == .junk && s.isOpen($0) && $0.size > 0 }, open = Set(caches.map(\.id))
         let safe = s.items.filter { $0.verdict == .safe && $0.size > 0 && !open.contains($0.id) }, ready = sum(safe)
-        let apps = s.apps.filter { a in Reason.of(a, now: now) != nil && !s.running.contains { $0.lowercased() == a.bundleID.lowercased() } }
-        var unsure = s.items.filter { $0.verdict == .review && $0.size >= 50_000_000 && Reason.of($0) != nil }.map { ($0.size, [$0]) }
-        unsure += apps.map { ($0.total, [$0.app] + $0.leftovers) }
-        unsure.sort { $0.0 > $1.0 }
-        // No longer a list than the wish asks for.
-        var look: [CleanItem] = [], more: Int64 = 0
-        let gap = goal.map { $0 - free - ready }
-        for (n, (size, items)) in unsure.enumerated() {
-            if let gap { if more >= gap + gap / 4 || gap <= 0 || n >= 24 { break } } else if n >= 6 { break }
-            look += items
-            more += size
-        }
+        let all = Choice.of(s, now: now)
+        // Without a figure to reach, the largest few.
+        let taken = goal.map { Choice.fewest(all, for: $0.whole - free - ready) } ?? Array(all.prefix(6)), more = Choice.sum(taken)
         var f = Finding(.frees(goal: goal, free: free, safe: ready, look: more))
-        (f.safe, f.look) = (safe, look)
-        if goal.map({ free + ready < $0 }) ?? true, let (name, size) = Dictionary(caches.map { ($0.name, $0.size) }, uniquingKeysWith: +).max(by: { ($0.value, $1.key) < ($1.value, $0.key) }), size >= 200_000_000 { f.behind = (name, size) }
-        if goal.map({ free + ready + more < $0 }) ?? (ready + more == 0) { f.act = .open(MacFacts.Topic.map.rawValue) }
+        (f.safe, f.look) = (safe, taken.flatMap(\.items))
+        f.choices = taken
+        let named = Set(f.look.map(\.id))
+        if goal != nil, !taken.isEmpty { f.others = all.filter { !named.contains($0.items[0].id) }.prefix(20).flatMap(\.items) }
+        if goal.map({ free + ready < $0.whole }) ?? true, let (name, size) = Dictionary(caches.map { ($0.name, $0.size) }, uniquingKeysWith: +).max(by: { ($0.value, $1.key) < ($1.value, $0.key) }), size >= 200_000_000 { f.behind = (name, size) }
+        if goal.map({ !$0.isMet(free, adding: ready + more) }) ?? (ready + more == 0) { f.act = .open(MacFacts.Topic.map.rawValue) }
+        f.eater = eater(s, now, atLeast: max(5_000_000_000, (goal?.whole ?? 0) / 10))
         return f
+    }
+    /// What is still missing when somebody else's choice does not reach the goal. Sizes are added up here, never there.
+    /// `turnedDown`: proposed before in this conversation and not wanted.
+    public static func more(for goal: RoomGoal, beside taken: [CleanItem], without turnedDown: Set<String> = [], _ s: Source, now: Date = .now) -> [CleanItem] {
+        guard let free = s.disk?.free, !goal.isMet(free, adding: sum(taken)) else { return [] }
+        let named = turnedDown.union(taken.map(\.id))
+        return Choice.fewest(Choice.of(s, now: now).filter { c in !c.items.contains { named.contains($0.id) } }, for: goal.whole - free - sum(taken)).flatMap(\.items)
+    }
+    /// Who took the most in the last week. While it goes on, whatever is opened today is full again soon.
+    static func eater(_ s: Source, _ now: Date, atLeast least: Int64) -> Bar? {
+        let own: Set<DiskOwner> = [.system, .shared, .small, .swap, .trash]
+        return DiskDiary.sums(s.diary.pages(last: 7, today: DiskHistory.day(now))).filter { $0.net >= least && !own.contains($0.owner) }.max { $0.net < $1.net }.map { Bar(.owner($0.owner), .grown($0.net)) }
     }
     private static func idle(_ s: Source, _ now: Date) -> Finding {
         let old = s.apps.filter { !$0.isGone && Reason.of($0, now: now) != nil }.sorted { $0.total > $1.total }

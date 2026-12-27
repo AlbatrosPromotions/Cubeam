@@ -383,7 +383,7 @@ extension Trace {
         let s = try town(isHere: true)
         for x in Self.missed { try put(s, x.path, "x \(x.what)") }
         try age(s)
-        let f = try await source(s), a = Finding.of(wish, f), all = a.safe + a.look, here = Set(all.compactMap { if case .application(let id) = $0.kind { id.lowercased() } else { nil } })
+        let f = try await source(s), a = Finding.of(wish, f), all = a.safe + a.look + a.others, here = Set(all.compactMap { if case .application(let id) = $0.kind { id.lowercased() } else { nil } })
         #expect(f.apps.contains { $0.leftovers.contains { $0.goesOnlyWith != nil } })
         for i in all { if let id = i.goesOnlyWith { #expect(here.contains(id), "\(wish): \(i.fullName)") } }
         #expect(a.safe.allSatisfy { $0.goesOnlyWith == nil })

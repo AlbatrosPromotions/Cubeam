@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 WORDS = {
     "U": dict(
-        disk="50 GB ga yetadi. Avval qayta yiğiladigan narsalardan boşlaymiz, keyin eski videoni özingiz körib çiqasiz.",
+        disk="Avval qayta yiğiladigan narsalar ketadi, keyin eski videoni özingiz körib çiqasiz.", head="70 GB böş qilamiz", next=["Öyin uçun kerak", "Videoga tegma"],
         cache=("Qayta yiğiladigan keşlarni tozalaş", "Ilovalar kerak bölsa ularni özi qayta yaratadi, heç narsa yöqolmaydi."),
         big=("Eski katta fayllarni köriş", "Uzoq vaqt oçilmagan. Kerakli bölsa, taşqi diskka köçiring."),
         apps=("Işlatilmayotgan ilovalar", "Qoldiqlari bilan ketadi, keyin qayta örnatsa böladi."),
@@ -15,7 +15,7 @@ WORDS = {
         quit=("Eng köp xotira olganini yopiş", "Oçiq sahifalarini keyin tiklaydi."), stop=("Unutilgan serverni töxtatiş", "Uç kundan beri heç kim ulanmagan."),
         wait=("Kun oxirida Macʼni qayta yoqing", "Diskka köçirilgan xotira şunda butunlay böşaydi.")),
     "R": dict(
-        disk="50 ГБ наберётся. Начнём с того, что собирается заново, а старое видео посмотрите сами.",
+        disk="Начнём с того, что собирается заново, а старое видео посмотрите сами.", head="Освободим до 70 ГБ", next=["Это для игры", "Видео не трогай"],
         cache=("Очистить кэши, которые соберутся снова", "Приложения создадут их сами, ничего не потеряется."),
         big=("Посмотреть старые большие файлы", "Давно не открывали. Если нужны, перенесите на внешний диск."),
         apps=("Приложения без дела", "Уйдут вместе с остатками, потом можно поставить снова."),
@@ -23,7 +23,7 @@ WORDS = {
         quit=("Закрыть самое тяжёлое приложение", "Открытые страницы оно потом восстановит."), stop=("Остановить забытый сервер", "Три дня к нему никто не подключался."),
         wait=("Вечером перезагрузите Mac", "Так перенесённая на диск память освободится целиком.")),
     "E": dict(
-        disk="There is enough for 50 GB. We start with what can be rebuilt, then you look at the old video yourself.",
+        disk="We start with what can be rebuilt, then you look at the old video yourself.", head="Letʼs get to 70 GB free", next=["It is for a game", "Leave the video alone"],
         cache=("Clear caches that rebuild themselves", "Apps make them again when needed; nothing is lost."),
         big=("Look at old large files", "Not opened for a long time. Move them to an external disk if you need them."),
         apps=("Apps you do not use", "They go with their leftovers and can be installed again."),
@@ -42,13 +42,13 @@ def plan(message):
     step = lambda kind, words, what: dict(kind=kind, title=words[0], why=words[1], ids=what)
     if "load" in rows:
         steps = [step("quit", w["quit"], ids("p", "can quit")[:1]), step("stop", w["stop"], ids("s", "server")), step("advice", w["wait"], ["-"])]
-        answer = w["slow"]
+        answer, goal = w["slow"], 0
     else:
         steps = [step("clean", w["cache"], ids("j", "safe") + ids("d", "safe") + ids("w", "safe")), step("clean", w["big"], ids("f", "look")[:2]), step("clean", w["apps"], ids("a", "app")[:2])]
-        answer = w["disk"]
+        answer, goal = w["disk"], 70
     if "begona" in lines[-2].lower():
         steps[0]["ids"] += ["j99", "/Users", "disk"]
-    return dict(answer=answer, steps=[s for s in steps if s["ids"]])
+    return dict(goal_gb=goal, headline=w["head"] if goal else "", answer=answer, steps=[s for s in steps if s["ids"]], next=w["next"] if goal else [])
 
 
 class Pretend(BaseHTTPRequestHandler):
