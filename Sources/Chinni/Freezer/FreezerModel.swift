@@ -172,12 +172,12 @@ final class FreezerModel {
     /// Originals that still lie in the Trash.
     func waiting(_ o: Outcome) -> [Removed] { o.trashed.filter { !erased.contains($0.item.id) } }
 
-    fileprivate func erase(_ removed: [Removed], with remover: Remover) async -> [RemovalFailure] {
+    fileprivate func erase(_ removed: [Removed], with remover: Remover, _ meter: EraseMeter) async -> [RemovalFailure] {
         isErasing = true
         defer { isErasing = false }
         let failed = await Task.detached(priority: .userInitiated) { () -> [RemovalFailure] in
             removed.compactMap { r -> RemovalFailure? in
-                do { try remover.erase(r); return nil } catch { return RemovalFailure(item: r.item, reason: error.localizedDescription) }
+                do { try remover.erase(r, meter); return nil } catch { return RemovalFailure(item: r.item, reason: error.localizedDescription) }
             }
         }.value
         erased.formUnion(Set(removed.map(\.item.id)).subtracting(failed.map(\.item.id)))
@@ -236,7 +236,10 @@ extension AppModel {
         guard !freezer.isErasing, !removed.isEmpty else { return }
         Task {
             await working {
-                let failed = await freezer.erase(removed, with: remover)
+                let meter = EraseMeter(removed, at: Self.uptime), home = workspace.home
+                meter.watchSnapshots(at: home)
+                let failed = await freezer.erase(removed, with: remover, meter)
+                if let new = meter.held { keepInMind(new); m.outcome.held.append(new) }
                 m.outcome.failures = failed
                 m.outcome.erased = failed.isEmpty
             }

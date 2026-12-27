@@ -26,6 +26,9 @@ public final class EraseMeter: @unchecked Sendable {
     private var state: EraseProgress
     private var isStopped = false
     private var guess: EraseGuess
+    /// The newest snapshot of the disk and which disk that is. Without one no file is asked anything.
+    private var snapshot: (newest: DiskSnapshot, device: dev_t)?
+    private var kept: Int64 = 0
 
     public init(_ items: [CleanItem], at now: TimeInterval) {
         state = EraseProgress(total: items.reduce(0) { $0 + max(0, $1.size) }, count: items.count)
@@ -44,7 +47,18 @@ public final class EraseMeter: @unchecked Sendable {
     public func begin(_ item: CleanItem) {
         lock.withLock { state.name = item.name; state.size = max(0, item.size); state.current = 0 }
     }
-    func add(_ bytes: Int64) { lock.withLock { state.current += bytes } }
+    func add(_ bytes: Int64, kept: Int64 = 0) { lock.withLock { state.current += bytes; self.kept += kept } }
+
+    /// Asked for before the erasing begins: what of it a snapshot of this disk will keep.
+    public func watchSnapshots(at url: URL) {
+        var st = stat()
+        guard let newest = DiskSnapshot.all(at: url).first, lstat(url.path, &st) == 0 else { return }
+        lock.withLock { snapshot = (newest, st.st_dev) }
+    }
+    var watched: dev_t? { lock.withLock { snapshot?.device } }
+    /// nil when all of the room is free.
+    public var held: HeldRoom? { lock.withLock { snapshot.flatMap { kept > 0 ? HeldRoom(bytes: kept, by: $0.newest) : nil } } }
+
     /// What could not be moved or erased is over too, or the line would never reach its end.
     public func end() {
         lock.withLock { state.before += state.size; state.size = 0; state.current = 0; state.finished += 1 }
@@ -135,13 +149,15 @@ enum Eraser {
             var st = stat()
             // Another name of the file elsewhere keeps its space.
             let isFile = lstat(path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG && st.st_nlink == 1
-            Unmanaged<Box>.fromOpaque(context).takeUnretainedValue().size = isFile ? Int64(st.st_blocks) * 512 : 0
+            let box = Unmanaged<Box>.fromOpaque(context).takeUnretainedValue()
+            box.size = isFile ? Int64(st.st_blocks) * 512 : 0
+            box.kept = isFile && box.watched == st.st_dev ? DiskSnapshot.kept(String(cString: path), st) : 0
             return Int32(REMOVEFILE_PROCEED)
         }
         let tell: removefile_callback_t = { _, _, context in
             guard let context else { return Int32(REMOVEFILE_PROCEED) }
             let box = Unmanaged<Box>.fromOpaque(context).takeUnretainedValue()
-            if box.size > 0 { box.meter.add(box.size); box.size = 0 }
+            if box.size > 0 { box.meter.add(box.size, kept: box.kept); box.size = 0 }
             return Int32(REMOVEFILE_PROCEED)
         }
         removefile_state_set(state, UInt32(REMOVEFILE_STATE_CONFIRM_CALLBACK), unsafeBitCast(ask, to: UnsafeRawPointer.self))
@@ -150,5 +166,5 @@ enum Eraser {
         removefile_state_set(state, UInt32(REMOVEFILE_STATE_STATUS_CONTEXT), context)
         return withExtendedLifetime(box) { removefile(path, state, removefile_flags_t(REMOVEFILE_RECURSIVE)) == 0 ? 0 : errno }
     }
-    private final class Box { let meter: EraseMeter; var size: Int64 = 0; init(_ m: EraseMeter) { meter = m } }
+    private final class Box { let meter: EraseMeter, watched: dev_t?; var size: Int64 = 0, kept: Int64 = 0; init(_ m: EraseMeter) { meter = m; watched = m.watched } }
 }

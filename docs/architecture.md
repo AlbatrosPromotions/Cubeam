@@ -229,6 +229,16 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Kubda papkalar pastdan tepaga qavat boʻlib turadi (`MapModel.layers`), boʻsh joy eng tepada: hajmi oʻqilgan paytdagi emas, `AppModel.disk` dagi (`MapModel.free`), shuning uchun hamma sahifada bitta raqam. Oyna oldinda turganda 10 soniyada bir qaraladi (`lookAtRoom`). Mayda papkalar bitta "Boşqa" qavatiga yigʻiladi, u toʻliq roʻyxatni ochadi. Qavatni bossa ichiga kiradi, orqaga `climb`.
 - Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_SIZE=980x660`.
 
+## macOS nusxalari va Finder bilan farq (`Snapshots.swift`, `AppModel.lookAtSnapshots`)
+- APFS nusxasi (snapshot) diskning oʻsha paytdagi holatini saqlaydi. Undagi fayl oʻchirilsa, joyi nusxa ketmaguncha boʻshamaydi. Cubeam nusxani faqat koʻrsatadi: yaratmaydi, oʻchirmaydi.
+- Oddiy dastur nusxaning faqat nomi va vaqtini oʻqiy oladi (`fs_snapshot_list`, `dlsym` orqali). Hajmini macOS faqat oʻz dasturlariga beradi, shuning uchun hech qayerda umumiy hajm yozilmaydi: "hajmi nomaʼlum".
+- Aniq aytiladigan yagona son: Cubeamʼning oʻzi oʻchirgan fayllardan nusxada qolgani (`HeldRoom`). Diskda nusxa boʻlsa, `EraseMeter.watchSnapshots` dan keyin har fayldan oʻchirishdan oldin soʻraladi: egallagani − `ATTR_CMNEXT_PRIVATESIZE`. Boshqa sabab boʻlishi mumkin joyda sanalmaydi: ikkinchi nomi bor, tirik kloni bor (`ATTR_CMNEXT_CLONE_REFCNT` 1 emas), macOS siqqan fayl. Nusxasiz diskda bu soʻrov umuman yuborilmaydi.
+- "Keyin özi böşaydi" faqat macOSʼning oʻz nusxasida (`com.apple.`) aytiladi, boshqa dasturnikida "u öçsa böşaydi". "Odatda bir kunda" faqat Time Machineʼnikida. Nusxa ketsa, gap ham yoʻqoladi (`still(in:)`).
+- 50 MB yoki oʻchirilganning oʻndan biridan kami aytilmaydi (`Outcome.tellsHeld`). Aytilganda katta son oʻchirilgani emas, rostdan ochilgani boʻladi.
+- Finder boʻsh joyga macOS keyin oʻzi boʻshatishi mumkin boʻlganini ham qoʻshadi (`volumeAvailableCapacityForImportantUsage`; Finder shu sonni olishini macOS 27.3 jurnali koʻrsatgan). Cubeamʼning soni hozir rostdan boʻsh joy. Farq 1 GB dan oshsa, disk sahifasida bitta qator chiqadi. Soʻrov 16–60 ms oladi, shuning uchun faqat disk sahifasi ochiqligida yoki natija nusxa haqida gapirayotganda.
+- Sinash (DEBUG): `CHINNI_WALK=map:demo` yoki `<boʻlim>:erase` bilan `CHINNI_SNAPSHOTS=3` (macOSʼniki) yoki `foreign`, `CHINNI_HELD=8` va `CHINNI_FINDER=18` (GB).
+- Haqiqiy nusxa bilan, parolsiz: ikkita kichik APFS disk tasviri (`hdiutil create -fs APFS`), biriga fayl yozib `asr restore --source <biri> --target <ikkinchisi> --erase --noprompt --noverify`: ikkinchisida nusxa qoladi. Keyin `CHINNI_SNAPSHOT_FOLDER=<undagi papka> swift test --filter SnapshotTests`. Test papkani oʻchiradi va ushlab qolingan hajmni baytigacha solishtiradi.
+
 ## Muzlatgich (`Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`)
 Uzoq ochilmagan loyiha bitta Apple Archive fayliga (`.aar`, LZFSE) siqiladi va `~/Cubeam Muzlatgich/<nom>/` da turadi. Papka ataylab koʻrinadigan joyda va fayl oddiy macOS arxivi: ilova boʻlmasa ham ikki marta bosib ochiladi. Muzdagi nusxa yagona nusxa boʻlib qoladi, shuning uchun tartib qatʼiy:
 1. **Koʻrish** (`TreeFacts`): har bir faylning turi, hajmi, vaqti, ruxsati, bayrogʻi, ACL va xattrʼlari yoziladi. Oʻqib boʻlmaydigan, boshqa odamga tegishli, faqat iCloudʼda turgan, boshqa diskdagi yoki quvur/soket kabi narsa boʻlsa, loyiha umuman olinmaydi.
@@ -340,7 +350,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Narsa toʻliq faqat oʻchib boʻlgach sanaladi, chiziq ishdan oldinga oʻtib ketmaydi.
 - "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.
 - Qolgan vaqt (`EraseGuess`) taxmin bir necha soniya barqaror tursagina chiqadi.
-- "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin. Hisob kechiksa, 3,6 soniyagacha kutiladi. "Böşadi" (va musiqaning yorugʻ oxiri) faqat oʻchirilganning kamida yarmi qoʻshilganda (`Outcome.hasMadeRoom`), aks holda macOS bu joyni hali sanamagani aytiladi.
+- "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin. Hisob kechiksa, 3,6 soniyagacha kutiladi. "Böşadi" (va musiqaning yorugʻ oxiri) faqat oʻchirilganning kamida yarmi qoʻshilganda (`Outcome.hasMadeRoom`), aks holda macOS bu joyni hali sanamagani aytiladi. Joyni disk nusxasi ushlab turgani isbotlansa, sababi va hajmi aytiladi ("macOS nusxalari" boʻlimi).
 
 ## Qaytarish (`Remover.putBack`, `AppModel.putBack`)
 - Faqat shu ishga tushishda, natija sahifasi turganda: `Removed.moves` har fayl qayerdan qayerga koʻchganini xotirada saqlaydi. Bitta narsaning hamma boʻlagi qaytadi yoki hech biri. Joyida biror narsa boʻlsa (`placeTaken`), ustiga yozilmaydi.

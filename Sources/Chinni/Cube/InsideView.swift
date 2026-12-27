@@ -391,6 +391,7 @@ private struct InsideTitle: View {
         if part == .ice {
             func pressed(_ list: [Removed]) -> Int64 { list.reduce(0) { n, r in if case .project(let f) = r.item.kind { n + f.archiveSize } else { n } } }
             guard !o.removed.isEmpty else { return " " }
+            if stage == .free, o.tellsHeld { return CubeWords.held(o.held) }
             return tr("\(o.removed.count) ta loyiha: \(Format.size(o.bytes)) edi, muzda \(Format.size(pressed(o.removed))).") + (stage == .trash ? " " + tr("Joy hali böşamadi") : "")
         }
         let how = stage == .free ? CubeWords.room(o) : CubeWords.trash(o)
@@ -514,8 +515,12 @@ private struct InsideFoot: View {
         if part == .disk {
             if let focus = app.map.focus, let section = app.map.cleaner(home: app.workspace.home) {
                 Button(MapText.cleanIn(section.title)) { app.open(section, at: focus.path) }.buttonStyle(CubeLinkStyle())
-            } else if app.map.isAtTop, app.asksForAccess, (app.map.map?.closed ?? 0) > 0 {
-                Button(MapText.closed) { AccessNote.openSettings() }.buttonStyle(CubeLinkStyle())
+            } else if app.map.isAtTop {
+                VStack(spacing: 7) {
+                    if let finder = app.map.finder, let more = app.map.finderMore { Text(MapText.finder(finder, more: more)) }
+                    if app.asksForAccess, (app.map.map?.closed ?? 0) > 0 { Button(MapText.closed) { AccessNote.openSettings() }.buttonStyle(CubeLinkStyle()) }
+                    else if !app.map.snapshots.isEmpty { SnapshotsLink() }
+                }
             }
         } else if part == .ice, let need {
             Text(tr("Avval \(Format.size(need)) böş joy kerak: nusxa asli turganda yoziladi"))
