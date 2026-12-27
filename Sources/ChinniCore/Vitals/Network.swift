@@ -108,7 +108,7 @@ final class NetworkMeter {
     /// Real links, not tunnels inside them.
     static func links() -> Set<String> { Set((SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []).compactMap { SCNetworkInterfaceGetBSDName($0) as String? }) }
 
-    /// 64-bit counters; the ones from `getifaddrs` start over every 4 GB.
+    /// There is room for 64 bits, but on macOS 27.3 this program was given only the lower half, in whole kilobytes, while `netstat` saw all of it. So these may start over every 4 GB.
     private static func each(_ body: (if_msghdr2) -> Void) {
         var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0], size = 0
         guard sysctl(&mib, 6, nil, &size, nil, 0) == 0 else { return }
@@ -131,6 +131,12 @@ final class NetworkMeter {
                 out[ProcessTable.string(name)] = Count(received: m.ifm_data.ifi_ibytes, sent: m.ifm_data.ifi_obytes, up: m.ifm_flags & IFF_RUNNING != 0)
             }
         }
+        return out
+    }
+    /// Each link apart, since the Mac was started.
+    static func counts(of links: Set<UInt32>) -> [UInt32: NetworkTally.Count] {
+        var out: [UInt32: NetworkTally.Count] = [:]
+        each { m in if links.contains(UInt32(m.ifm_index)) { out[UInt32(m.ifm_index)] = .init(down: m.ifm_data.ifi_ibytes, up: m.ifm_data.ifi_obytes) } }
         return out
     }
     /// Turning a number into a name costs more than all the counting, so whoever asks often asks by number.

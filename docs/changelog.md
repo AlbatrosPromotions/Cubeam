@@ -3,6 +3,7 @@
 ## Keyingi versiya
 - Qolgan boʻlimlarning yozuvlari ham qayta yozildi (worktree oynalaridan tashqari): boʻlim ichi, qidiruv, nusxalar, disk tarixi, menyu qatori, yordamchi, muzlatgich, yangilanish va fikr bildirish. Yordamchi ham "men" demaydi; AIʼga beriladigan yoʻriqnoma ham shu ohangga oʻtdi.
 - Yordamchining sarlavhasi hali belgilanmagan joyni vaʼda qilmaydi: "65 GB böş joy qiliş mumkin".
+- Menyu qatori har bir tarmoqdagi trafik va vaqtni kunma-kun yozib boradi: kabel, har bir Wi‑Fi, har bir iPhone. Hozircha faqat hisob, koʻrinishi yangi panel bilan chiqadi. Maʼlumot shu Macʼdan chiqmaydi, joylashuv ruxsati soʻralmaydi.
 
 ## 0.18.0 (2026-12-28)
 - Tugagan worktreeʼlarni oʻchirish (Sozlamalar → Worktree, odatda oʻchiq). AI agent ochgan worktreeʼning ishi GitHubʼga yetib borsa, Cubeam uni oʻchirib joy ochadi. Uch xil: joy kam qolganda aytadi, PR yuborilishi bilan menyu qatoridan soʻraydi, merge boʻlganini soʻramay oʻchiradi. Har birini alohida belgilasa boʻladi.
