@@ -176,6 +176,7 @@ enum BarDebug {
     // MARK: Figures
 
     /// `--record <seconds>` lets the recorder run and prints what it wrote down, then what that cost.
+    /// With `CHINNI_NETWORKS=<file>` it also counts by network into that file. Names no network and no address.
     static func record(_ seconds: Int) async {
         func usage() -> rusage_info_v6 {
             var r = rusage_info_v6()
@@ -183,7 +184,7 @@ enum BarDebug {
             return r
         }
         func say(_ s: String) { FileHandle.standardOutput.write(Data((s + "\n").utf8)) }
-        let r = Recorder()
+        let r = Recorder(networks: ProcessInfo.processInfo.environment["CHINNI_NETWORKS"].map { NetworkKeeper(URL(filePath: $0)) })
         r.start()
         // Getting to know everybody costs a little once and is not part of the daily bill.
         try? await Task.sleep(for: .seconds(4))
@@ -205,6 +206,13 @@ enum BarDebug {
         var t = mach_timebase_info(); mach_timebase_info(&t)
         let k = Double(t.numer) / Double(t.denom) / 1e6, spent = Double(b.ri_user_time + b.ri_system_time - a.ri_user_time - a.ri_system_time) * k
         say("cost: \(all.count) seconds, processor \(spent / Double(all.count)) ms a second, \(Double(b.ri_energy_nj - a.ri_energy_nj) / 1e6 / Double(all.count)) mJ a second, wakes \(Double(b.ri_interrupt_wkups - a.ri_interrupt_wkups) / Double(all.count)), memory \(b.ri_phys_footprint / 1000) KB (before \(a.ri_phys_footprint / 1000))")
+        if let keeper = r.networks {
+            keeper.saveNow()
+            let book = keeper.book, today = NetworkBook.days(of: .day)
+            func word(_ u: NetworkBook.Use) -> String { "down \(u.down) up \(u.up) seconds \(Int(u.seconds))" }
+            for s in book.shares(in: today) { say("network \(s.network.id) \(s.network.kind) \(s.network.device ?? "-"): \(word(s.use))") }
+            say("now: \(book.now.map { "network \($0.network.id) since \($0.began.formatted(.dateTime.hour().minute().second())) \(word($0.use))" } ?? "-")")
+        }
         for f in r.freezes(last: 3600) { say("freeze \(f.began) \(f.length) \(f.moment.strain) \(f.moment.culprit?.name ?? "-")") }
     }
 

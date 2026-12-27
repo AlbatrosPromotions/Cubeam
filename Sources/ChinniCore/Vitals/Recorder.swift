@@ -9,6 +9,8 @@ public final class Recorder: @unchecked Sendable {
     private let tape = Mutex(Tape())
     private let state = Mutex(State())
     private struct State { var isRunning = false, isResting = false }
+    /// Writes down what each network took. The counters are read here every second anyway.
+    public let networks: NetworkKeeper?
 
     // Below is touched by the recording thread only.
     private let table = ProcessTable(), traffic = Traffic(), lines = Lines(), power = Sensors(), window = WindowServer()
@@ -23,7 +25,7 @@ public final class Recorder: @unchecked Sendable {
     private var flowing = 0.0
     private var calmSince = 0.0
 
-    public init() {}
+    public init(networks: NetworkKeeper? = nil) { self.networks = networks }
 
     // MARK: Asking
 
@@ -124,7 +126,9 @@ public final class Recorder: @unchecked Sendable {
         let m = Self.pages()
         r.swapped = m.swapped
         r.disk = lines.disk()
-        r.net = lines.net()
+        let links = lines.net(and: networks?.cards ?? [])
+        r.net = links.values.reduce((0, 0)) { ($0.0 + Double($1.down), $0.1 + Double($1.up)) }
+        networks?.note(links, now: r.at, awake: r.awake)
         defer { last = r }
         guard let last else { _ = look(awake: r.awake, span: 1, busy: 0, disk: 0, isAll: true); return }
 
@@ -383,11 +387,12 @@ private final class Lines {
         return out
     }
 
-    func net() -> (down: Double, up: Double) {
+    /// `others`: a cable may have been put in since the links were last asked for.
+    func net(and others: Set<UInt32>) -> [UInt32: NetworkTally.Count] {
         if Clock.awake - linksAt > 60 {
             linksAt = Clock.awake
             links = Set(NetworkMeter.links().map { if_nametoindex($0) }.filter { $0 > 0 })
         }
-        return NetworkMeter.passed(through: links)
+        return NetworkMeter.counts(of: links.union(others))
     }
 }

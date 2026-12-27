@@ -124,7 +124,7 @@ final class BarModel {
     @ObservationIgnored var looked: ((_ free: Int64?) -> Void)?
     @ObservationIgnored let store: BarStore
     @ObservationIgnored private let monitor = Monitor()
-    @ObservationIgnored private let recorder = Recorder()
+    @ObservationIgnored private let recorder = Recorder(networks: BarModel.networks)
     @ObservationIgnored private let stay = StayAwake()
     @ObservationIgnored private let front = LastFront()
     @ObservationIgnored private var watching: Task<Void, Never>?
@@ -211,6 +211,7 @@ final class BarModel {
         for (name, isDark) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
             center.addObserver(forName: name, object: nil, queue: nil) { [recorder] _ in recorder.rest(isDark) }
         }
+        center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: nil) { [recorder] _ in recorder.networks?.saveNow() }
         resting = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.lookBriefly()
@@ -218,6 +219,16 @@ final class BarModel {
             }
         }
     }
+
+    private static var networks: NetworkKeeper? {
+        #if DEBUG
+        // A copy that is only being tried out does not write into the person's own book.
+        guard ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] != nil else { return nil }
+        #endif
+        return NetworkKeeper(NetworkKeeper.file(in: FinishedWords.workspace(), id: BarControl.mainID))
+    }
+    /// The menu bar is about to quit, for an update or for good.
+    func leave() { recorder.networks?.saveNow() }
 
     private func lookBriefly() async {
         glance = await monitor.glance(withChip: beside == .heat)
