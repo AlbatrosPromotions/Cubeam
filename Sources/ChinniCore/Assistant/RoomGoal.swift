@@ -27,6 +27,12 @@ public struct RoomGoal: Sendable, Equatable {
     }
     /// A hair less than the whole is as good: the Mac's own share is a round figure anyway.
     public func isMet(_ free: Int64, adding more: Int64 = 0) -> Bool { free + more >= whole - max(0, whole - free) / 30 }
+    /// The large words over a plan: what it really comes to, never only what was hoped for.
+    public func headline(_ free: Int64, adding more: Int64) -> String {
+        if isMet(free, adding: more) { return tr("\(Language.current.size(whole)) böş qilamiz") }
+        if want > 0, free + more >= want { return tr("\(Language.current.size(want)) siğadi, lekin Macʼga kam qoladi") }
+        return tr("Hozirça \(Language.current.size(free + more)) çiqadi, \(Language.current.size(want > 0 ? want : whole)) emas")
+    }
     /// The larger of two, for when somebody who knows the world thinks the work takes more.
     public func atLeast(_ other: RoomGoal?) -> RoomGoal { other.map { $0.whole > whole ? $0 : self } ?? self }
     /// A new macOS is loaded, unpacked and put in place beside the old one.
