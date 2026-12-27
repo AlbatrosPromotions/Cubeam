@@ -92,7 +92,8 @@ struct FlatListView: View {
         if only == .copies, !app.hasCopies { FindCopies().frame(maxHeight: .infinity, alignment: .top) }
         // Which one stays is seen only where the equal ones stand together.
         else if only == .copies, app.inside.query.isEmpty, !all.isEmpty { CopiesList(model: app[.copies]) }
-        else if all.isEmpty { empty.frame(maxHeight: .infinity, alignment: .top) }
+        // Right after they went the title says so, and nothing was looked for in vain.
+        else if all.isEmpty { empty.opacity(stage == .found ? 1 : 0).frame(maxHeight: .infinity, alignment: .top) }
         else { list(all) }
     }
 
@@ -180,7 +181,8 @@ struct FlatLine: View {
         let m = app.main(part), isWhole = app.inside.only == nil && app.inside.query.isEmpty
         HStack(spacing: 12) {
             Text(m.notice?.text ?? app.tally(part))
-            CubeLooked(isLooking: app.isLooking(m.section), at: isWhole ? m.readAt : nil) { app.rescan(part) }
+            // What nobody has looked for yet is not looked for again: its own button stands in the list.
+            if app.inside.only != .copies || app.hasCopies { CubeLooked(isLooking: app.isLooking(m.section), at: isWhole ? m.readAt : nil) { app.rescan(part) } }
         }
     }
 }
