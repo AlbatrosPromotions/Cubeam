@@ -307,7 +307,7 @@ final class SectionModel: Identifiable {
         if piles != self.piles { self.piles = piles }
     }
     /// Everything of one reason, or none of it when all of it is ticked already.
-    func toggle(_ pile: Pile) { toggle(pile.items.map(\.id)) }
+    func toggle(_ pile: Pile) { toggle(pile.items.lazy.filter { !$0.needsOwnTick }.map(\.id)) }
     func toggle(_ ids: [String]) { tick(ids, !ids.allSatisfy(selection.contains)) }
     func tick(_ ids: [String], _ on: Bool) {
         if !on { selection.subtract(ids) } else {
@@ -412,8 +412,8 @@ final class SectionModel: Identifiable {
     }
     func toggle(_ app: InstalledApp) {
         guard app.app.verdict != .blocked else { return }
-        let ids = [app.app.id] + app.leftovers.map(\.id)
-        if selection.contains(app.app.id) { selection.subtract(ids) } else { selection.formUnion(ids) }
+        // The memory of an app that is gone waits for a tick of its own, unless it is all there is.
+        if selection.contains(app.app.id) { selection.subtract([app.app.id] + app.leftovers.map(\.id)) } else { selection.formUnion([app.app.id] + app.parts.map(\.id)) }
         ticked?(self)
     }
     /// The group tick never touches a row that needs a look of its own.

@@ -641,7 +641,7 @@ public struct SearchIndex: Sendable {
         for e in entries {
             let item = e.hit.item
             // It cannot be taken by itself, and its app is listed.
-            if item.goesOnlyWith != nil { continue }
+            if item.goesOnlyWith != nil || item.needsOwnTick && e.hit.app == nil { continue }
             if topics.isEmpty && types.isEmpty {
                 // On its own a leftover is noise: its app is already listed.
                 if case .trace = item.kind, texts.isEmpty { continue }

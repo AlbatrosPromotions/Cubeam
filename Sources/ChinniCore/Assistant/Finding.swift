@@ -395,7 +395,7 @@ public struct Finding: Sendable {
         if let app = first.app {
             guard app.app.verdict != .blocked else { return said(.no(app.app.note), app.total, app.app.name) }
             var f = said(.app(app.opened), app.total, app.app.name)
-            f.look = [app.app] + app.leftovers
+            f.look = app.parts
             return f
         }
         let own = hits.filter { $0.isNamed && $0.app == nil }.map(\.item)

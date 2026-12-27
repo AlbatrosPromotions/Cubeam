@@ -54,7 +54,9 @@ enum OwnCode {
         MDQuerySetMaxCount(q, 20)
         guard MDQueryExecute(q, CFOptionFlags(kMDQuerySynchronous.rawValue)) else { return false }
         return (0..<MDQueryGetResultCount(q)).contains { i in
-            MDQueryGetResultAtIndex(q, i).flatMap { MDItemCopyAttribute(Unmanaged<MDItem>.fromOpaque($0).takeUnretainedValue(), kMDItemPath) as? String }.map { !$0.contains("/.Trash") && FileManager.default.fileExists(atPath: $0) } ?? false
+            MDQueryGetResultAtIndex(q, i).flatMap { MDItemCopyAttribute(Unmanaged<MDItem>.fromOpaque($0).takeUnretainedValue(), kMDItemPath) as? String }.map { isOfPerson($0) && FileManager.default.fileExists(atPath: $0) } ?? false
         }
     }
+    /// Where a person puts an app. The copy that a program fetched for itself and keeps among its own things (Discord) is a part of what it leaves behind.
+    static func isOfPerson(_ app: String, home: String = NSHomeDirectory()) -> Bool { !app.contains("/.Trash") && !app.hasPrefix(home + "/Library/") }
 }

@@ -67,7 +67,7 @@ enum OriginPlaces {
             case "home": return first.hasPrefix(".") && !ofPerson.contains(first)
             case "Library": return !ofSystem.contains(first)
             case "Shared library": return !ofSharedSystem.contains(first)
-            default: return !first.lowercased().hasPrefix("com.apple.")
+            default: return !first.lowercased().hasPrefix("com.apple.") || InnerName.isOfEngine(first)
             }
         }
     }

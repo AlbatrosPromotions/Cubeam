@@ -18,6 +18,22 @@ public struct OriginFacts: Codable, Sendable {
     public var shell: [String] = []
     /// Databases and disks of virtual machines, by the unit they lie in: a person's own data, whoever wrote it.
     public var treasure: [String: [String: String]] = [:]
+    /// Programs that were here at an earlier reading and are not in the folders for apps any more, as they were while they were here.
+    public var departed: [Departed]?
+
+    public struct Departed: Codable, Sendable {
+        public var program: Program
+        /// The first reading that did not find it.
+        public var since: Date
+    }
+    /// What an app was made of, and which places its code spoke of, can be read only while it is here: so it is kept for the day it goes. It never leaves this Mac.
+    public mutating func remember(_ old: OriginFacts?) {
+        guard let old, old.home == home else { return }
+        let here = Set(programs.map(\.id)); var seen: Set<String> = [], st = stat(), all = old.departed ?? []
+        // The folder it lay in changed when it went, or later.
+        for p in old.programs { if let path = p.path { all.append(Departed(program: p, since: min(at, stat((path as NSString).deletingLastPathComponent, &st) == 0 ? Date(timeIntervalSince1970: Double(st.st_mtimespec.tv_sec)) : at))) } }
+        departed = Array(all.filter { !here.contains($0.program.id) && seen.insert($0.program.id).inserted }.suffix(400))
+    }
 
     /// Something that writes files: an app that is here, or one that is only known by its traces.
     public struct Program: Codable, Sendable {
@@ -45,6 +61,8 @@ public struct OriginFacts: Codable, Sendable {
         public var isSandboxed = false
         /// Packages that put it here.
         public var packages: Set<String> = []
+        /// What it is for, as its maker says.
+        public var kind: String?
     }
 
     /// One file or folder that belongs to somebody as a whole, unless its parts say otherwise.

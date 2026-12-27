@@ -184,22 +184,41 @@ public struct Remover: Sendable {
         let owner = trace.owner()
         OpenFiles.anew()
         var moves: [Removed.Move] = [], gone: [Trace.Part] = [], left: [Trace.Part] = [], why: (any Error)?
-        for part in trace.parts {
-            let url = URL(filePath: part.path)
-            if Self.isGone(url) { continue }
+        for set in trace.sets {
             do {
-                try trace.confirm(url, of: owner, in: workspace, isAlone: isAlone)
-                if OpenFiles.recent(for: url).workOn(url), await OpenFiles.isWorkedOn(url) { throw SafetyError.inUse }
-                moves.append(.init(from: url, to: try await trash(url)))
-                gone.append(part)
+                let there = set.filter { !Self.isGone(URL(filePath: $0.path)) }
+                for part in there {
+                    let url = URL(filePath: part.path)
+                    try trace.confirm(url, of: owner, in: workspace, isAlone: isAlone)
+                    if OpenFiles.recent(for: url).workOn(url), await OpenFiles.isWorkedOn(url) { throw SafetyError.inUse }
+                }
+                for part in there {
+                    let url = URL(filePath: part.path)
+                    moves.append(.init(from: url, to: try await trash(url)))
+                    gone.append(part)
+                }
             } catch {
-                left.append(part)
+                left += set.filter { p in !Self.isGone(URL(filePath: p.path)) }
                 // What may help at the next try says more than what will not.
                 if why == nil || !RemovalFailure(item: item, why!).canRetry { why = error }
             }
         }
+        if !isAlone { tidy(above: gone.map(\.path)) }
         guard !gone.isEmpty else { throw why ?? SafetyError.missing }
         return Removed(item: item.with(gone, of: trace), moves: moves, refused: why.map { RemovalFailure(item: item.with(left, of: trace), $0) })
+    }
+
+    /// The folders that held what has just gone and hold nothing any more. A way back makes them anew. Never a folder that is not a program's.
+    private func tidy(above paths: [String]) {
+        for path in paths {
+            var up = URL(filePath: path).deletingLastPathComponent()
+            while SafetyGuard(workspace).allowsTidying(up), let inside = try? FileManager.default.contentsOfDirectory(atPath: up.path), inside.allSatisfy({ $0 == ".DS_Store" }) {
+                if !inside.isEmpty { unlink(up.path + "/.DS_Store") }
+                // Takes only what is empty, whatever has come into it meanwhile.
+                guard rmdir(up.path) == 0 else { break }
+                up.deleteLastPathComponent()
+            }
+        }
     }
 
     private func trash(_ item: URL, isApplication: Bool = false) async throws -> URL {

@@ -73,7 +73,9 @@ public struct Choice: Sendable {
             return Choice(items: [i], reason: reason, size: i.size, ease: ease)
         }
         for a in s.apps where !s.running.contains(where: { $0.lowercased() == a.bundleID.lowercased() }) {
-            if let r = Reason.of(a, now: now) { out.append(Choice(items: [a.app] + a.leftovers, reason: r, size: a.total, ease: ease(r))) }
+            // The memory of an app that is gone is never proposed: somebody may put the app in again and look for it.
+            let rows = a.parts
+            if !rows.isEmpty, let r = Reason.of(a, now: now) { out.append(Choice(items: rows, reason: r, size: Finding.sum(rows), ease: ease(r))) }
         }
         return out.sorted { $0.size > $1.size }
     }
