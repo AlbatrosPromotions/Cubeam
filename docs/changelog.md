@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- Qolgan boʻlimlarning yozuvlari ham qayta yozildi (worktree oynalaridan tashqari): boʻlim ichi, qidiruv, nusxalar, disk tarixi, menyu qatori, yordamchi, muzlatgich, yangilanish va fikr bildirish. Yordamchi ham "men" demaydi; AIʼga beriladigan yoʻriqnoma ham shu ohangga oʻtdi.
+- Yordamchining sarlavhasi hali belgilanmagan joyni vaʼda qilmaydi: "65 GB böş joy qiliş mumkin".
+
 ## 0.18.0 (2026-12-28)
 - Tugagan worktreeʼlarni oʻchirish (Sozlamalar → Worktree, odatda oʻchiq). AI agent ochgan worktreeʼning ishi GitHubʼga yetib borsa, Cubeam uni oʻchirib joy ochadi. Uch xil: joy kam qolganda aytadi, PR yuborilishi bilan menyu qatoridan soʻraydi, merge boʻlganini soʻramay oʻchiradi. Har birini alohida belgilasa boʻladi.
 - Saqlanmagan ishi bor yoki agent ichida ishlayotgan worktreeʼga tegilmaydi. `.env` kabi fayllar 30 kun saqlanadi va "Qaytariş" worktreeʼni oʻz joyida yana ochadi. Faqat shu yerda bor katta fayl boʻlsa, alohida soʻraydi.
@@ -7,7 +11,7 @@
 - Oʻchirishda ochiq ilovani Cubeam oʻzi yopadi, tasdiqlash oynasi buni oldindan aytadi. Ilova saqlash haqida soʻrasa, javob kutiladi. Majburlab yopilmaydi: yopilmagan ilova joyida qoladi va qayta urinsa boʻladi.
 - Boshqa boʻlimlarda ham ilova yopilishini kutayotgan qator endi oʻzi ochiladi, qayta tekshirish shart emas.
 - Kub sahifasida bitta katta narsa oʻchayotganda ham son va chiziq yurib turadi.
-- Ilovaning deyarli hamma yozuvi qayta yozildi (worktree oynalaridan tashqari): qisqa va rasmiy, ortiqcha tushuntirishsiz. "Öçirilsinmi?" oʻrniga nima boʻlishi aytiladi, qaytarib boʻlmaydigan oʻchirish oldidagi ogohlantirish joyida qoldi. Yordamchi ham "men" demaydi; AIʼga beriladigan yoʻriqnoma ham shu ohangga oʻtdi.
+- Birinchi ochilish, asosiy oyna, tozalash va sozlamalar yozuvlari qayta yozildi: qisqa va rasmiy, ortiqcha tushuntirishsiz. "Öçirilsinmi?" oʻrniga nima boʻlishi aytiladi, qaytarib boʻlmaydigan oʻchirish oldidagi ogohlantirish joyida qoldi.
 - Musiqa endi faqat tozalashda chalinadi, qolgan paytda Cubeam jim. "Tozalaş" bosilganda boshlanadi, haqiqiy foizga ergashadi va joy rostdan ochilganda choʻqqiga chiqadi. Joy ochilmasa yoki toʻxtatilsa, gʻalabasiz soʻnadi. Savat keyin boʻshatilsa, choʻqqi oʻshanda chalinadi. Qisqa ishda asar qisqaradi, uzunida orasida jimlik bor. Oldin tinch sahifada ham aylanib turardi va tozalashga bogʻlanmagan edi.
 - Sozlamalar → Asosiy → "Musiqani eşitiş": butun asarni boshidan oxirigacha chaladi.
 - Ilova 1,6 MB ga kattalashdi (ulanish joylarining aks-sadolari, `Cubeam-yol.m4a`).
