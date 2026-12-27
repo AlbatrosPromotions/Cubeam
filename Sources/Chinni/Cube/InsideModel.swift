@@ -298,7 +298,12 @@ extension AppModel {
     func rows(_ p: CubePart, _ list: InsideModel.List) -> [InsideGroup] {
         let query = inside.query.trimmingCharacters(in: .whitespaces)
         if p == .disk {
-            let all = map.things.filter { $0.kind != .free && (query.isEmpty || MapText.name($0).localizedStandardContains(query)) }
+            var all = map.things.filter { $0.kind != .free }
+            // They take room without a size, so they stand beside macOS and not in the order of sizes.
+            if map.isAtTop, !map.snapshots.isEmpty {
+                all.insert(DiskNode(id: Layer.snapshots, kind: .snapshots, name: MapText.snapshots(map.snapshots), size: 0), at: all.firstIndex { $0.kind == .system }.map { $0 + 1 } ?? all.count)
+            }
+            if !query.isEmpty { all.removeAll { !MapText.name($0).localizedStandardContains(query) } }
             return all.isEmpty ? [] : [InsideGroup(id: "disk", title: "", section: .map, nodes: all, size: all.reduce(0) { $0 + $1.size })]
         }
         if p == .ice {

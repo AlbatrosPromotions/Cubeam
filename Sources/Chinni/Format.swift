@@ -56,6 +56,16 @@ enum Format {
         }
     }
 
+    /// "bugun 14:20", in the middle of a sentence.
+    static func moment(_ date: Date, now: Date = .now) -> String {
+        let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(locale)), days = days(since: date, now: now)
+        return switch days {
+        case 0: tr("bugun \(time)")
+        case 1: tr("keça \(time)")
+        default: date.formatted(.dateTime.day().month(.wide).locale(locale))
+        }
+    }
+
     /// When a list was read: "bugun 14:20 da tekşirilgan".
     static func looked(_ date: Date, now: Date = .now) -> String {
         let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(locale)), calendar = Calendar.current
