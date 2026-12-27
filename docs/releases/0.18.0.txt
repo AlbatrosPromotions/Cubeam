@@ -1,0 +1,4 @@
+Oçiq ilovani ham öçiriş mumkin: Cubeam uni avval yopadi. Ilova yopilmasa, joyida qoladi
+Işi GitHubʼga yetgan worktreeʼlar söralib yoki avtomatik öçiriladi. Sozlamalar → Worktree bölimida yoqiladi, odatda öçiq
+Asosiy oyna, tozalaş va Sozlamalar yozuvlari qisqa va aniq qilib qayta yozildi
+Musiqa faqat tozalaş paytida çalinadi va uning borişiga moslaşadi
