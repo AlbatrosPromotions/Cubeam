@@ -9,8 +9,6 @@ public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     public let bundleID: String
     /// When the person opened it last, as Finder says it. nil when macOS does not know.
     public var opened: Date?
-    /// What is left where it lies when the app goes.
-    public var stays: [Stay] = []
     /// Dragged to the Trash some day, while what it kept elsewhere is still here.
     public var isGone = false
     public var total: Int64 { app.size + leftovers.reduce(0) { $0 + $1.size } }
@@ -62,8 +60,7 @@ public struct AppScanner: Sendable {
             let l = OriginLeaving.weigh(e, look, judge)
             if let n = at.removeValue(forKey: l.id) {
                 apps[n].leftovers = l.items(isOpen: apps[n].app.verdict == .blocked)
-                apps[n].stays = l.remains
-            } else if l.isGone, let whole = l.whole { apps.append(InstalledApp(app: whole, leftovers: [], bundleID: l.id, stays: l.remains, isGone: true)) }
+            } else if l.isGone, let whole = l.whole { apps.append(InstalledApp(app: whole, leftovers: [], bundleID: l.id, isGone: true)) }
         }
         return apps.sorted { $0.total > $1.total }
     }

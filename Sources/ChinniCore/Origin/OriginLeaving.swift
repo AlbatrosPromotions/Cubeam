@@ -23,17 +23,6 @@ public struct Trace: Sendable, Equatable, Codable {
     func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, parts: parts) }
 }
 
-/// What an app does not take along when it goes, told so that nobody has to find it by chance.
-public struct Stay: Sendable, Equatable, Codable, Identifiable {
-    /// `work`: made by the person. `unknown`: nobody can prove that it comes back. `locked`: comes back, but only an administrator can move it.
-    /// `closed`: nobody has looked inside, because macOS would ask the person about every such folder.
-    public enum Kind: String, Sendable, Codable, CaseIterable { case work, unknown, locked, closed }
-    public var id: Kind { kind }
-    public let kind: Kind, size: Int64
-    /// Where most of it lies.
-    public let place: URL
-}
-
 /// What happens to everything a program left when it goes: a part goes along, the rest stays and is counted.
 public struct OriginLeaving: Sendable {
     public let id: String, name: String, isGone: Bool
@@ -41,7 +30,6 @@ public struct OriginLeaving: Sendable {
     public private(set) var goes: [OriginContents.Piece] = []
     /// The person's own work, and what nobody can prove anything about.
     public private(set) var stays: [OriginContents.Piece] = []
-    private var closed: [String] = []
     private let trace: Trace
 
     /// What has to be looked into for one program. The judge names all of it at once, and then many can look at the same time.
@@ -52,7 +40,7 @@ public struct OriginLeaving: Sendable {
         /// `isIts` is false where somebody else may need it, or where the whole place is the person's.
         let places: [(path: String, isIts: Bool)]
     }
-    struct Look: Sendable { let path: String, isIts: Bool, isClosed: Bool, pieces: [OriginContents.Piece], seen: OriginWitness? }
+    struct Look: Sendable { let path: String, isIts: Bool, pieces: [OriginContents.Piece], seen: OriginWitness? }
 
     static func errands(_ judge: OriginJudge, _ rulings: [OriginRuling]? = nil, for ids: Set<String>? = nil) -> [Errand] {
         let units = Set(judge.units.map(\.path)), programs = Dictionary(judge.facts.programs.map { ($0.id.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
@@ -76,19 +64,18 @@ public struct OriginLeaving: Sendable {
         let jobs = all.indices.flatMap { n in all[n].places.map { (n, $0) } }
         let looks = try await concurrentMap(jobs, limit: hands, priority: .userInitiated) { n, p in
             note(p.path)
-            return (n, guarded.contains(where: p.path.hasPrefix) ? Look(path: p.path, isIts: p.isIts, isClosed: true, pieces: [], seen: nil) : look(p, owners[n], names, atWork, home))
+            return (n, guarded.contains(where: p.path.hasPrefix) ? Look(path: p.path, isIts: p.isIts, pieces: [], seen: nil) : look(p, owners[n], names, atWork, home))
         }
         var out = [[Look]](repeating: [], count: all.count)
         for (n, l) in looks { out[n].append(l) }
         return out
     }
     private static func look(_ p: (path: String, isIts: Bool), _ owner: OriginContents.Owner, _ names: OriginWitness.Names, _ atWork: [OriginWitness.AtWork], _ home: String) -> Look {
-        Look(path: p.path, isIts: p.isIts, isClosed: false, pieces: OriginContents.read(p.path, owner: owner, home: home).pieces, seen: p.isIts ? OriginWitness.read(p.path, names: names, atWork: atWork) : nil)
+        Look(path: p.path, isIts: p.isIts, pieces: OriginContents.read(p.path, owner: owner, home: home).pieces, seen: p.isIts ? OriginWitness.read(p.path, names: names, atWork: atWork) : nil)
     }
     static func weigh(_ e: Errand, _ looks: [Look], _ judge: OriginJudge) -> OriginLeaving {
         var l = OriginLeaving(id: e.trace.bundleID, name: e.name, isGone: e.trace.isGone, trace: e.trace)
         for x in looks {
-            if x.isClosed { l.closed.append(x.path); continue }
             // Where somebody else may need it not even a cache goes.
             let isFree = x.isIts && x.seen.map { (judge.objection(to: x.path, going: l.id, seen: $0, ofPerson: false)?.bits ?? 0) < OriginObjection.doubts } == true
             for p in x.pieces {
@@ -121,15 +108,6 @@ public struct OriginLeaving: Sendable {
         return CleanItem(url: URL(filePath: first.path), kind: .trace(trace.with(parts, sort)), name: title, group: .plain(name), note: "\(parts.count) ta joyda", size: parts.reduce(0) { $0 + $1.size },
                          verdict: isOpen ? .blocked : .review)
     }
-    public var remains: [Stay] {
-        Stay.Kind.allCases.compactMap { kind in
-            if kind == .closed { return closed.first.map { Stay(kind: .closed, size: 0, place: URL(filePath: $0)) } }
-            let own = switch kind { case .work: stays.filter { $0.kind == .work }; case .unknown: stays.filter { $0.kind != .work }; case .locked: goes.filter { Self.isLocked($0.path) }; case .closed: [OriginContents.Piece]() }
-            guard let most = own.max(by: { $0.bytes < $1.bytes }) else { return nil }
-            return Stay(kind: kind, size: own.reduce(0) { $0 + $1.bytes }, place: URL(filePath: most.path))
-        }
-    }
-
     /// Only an administrator could take it from its folder.
     static func isLocked(_ path: String) -> Bool {
         let folder = (path as NSString).deletingLastPathComponent
@@ -147,16 +125,6 @@ extension OriginContents.Reason {
         case .log: .logs
         case .ownCode, .ownPackage, .gallery: .code
         default: .files
-        }
-    }
-}
-extension Stay.Kind {
-    public var title: Phrase {
-        switch self {
-        case .work: "Özingiz yaratgan narsalar"
-        case .unknown: "Nimaligi nomaʼlum fayllar"
-        case .locked: "macOS parol söraydigan joydagi fayllar"
-        case .closed: "Töliq disk ruxsatisiz körinmaydigan papkalar"
         }
     }
 }

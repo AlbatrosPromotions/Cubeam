@@ -2,7 +2,7 @@
 
 ## Keyingi versiya
 - Ilova oʻchirilganda uning butun diskdagi izlari topiladi: nomi boʻyicha emas, dalil boʻyicha (kim yozgani, imzosi, vaqti, nimani tilga olgani). Oldin faqat ichki nomi bilan boshlangan papkalar topilardi.
-- Faqat oʻzi qaytib keladigan narsa ketadi: vaqtincha fayl, ish yozuvi, sozlama, ilovaning oʻz qismi. Siz yaratgan narsa va nimaligi isbotlanmagan fayl joyida qoladi va qancha ekani ilova qatorida yozib turiladi.
+- Faqat oʻzi qaytib keladigan narsa ketadi: vaqtincha fayl, ish yozuvi, sozlama, ilovaning oʻz qismi. Siz yaratgan narsa va nimaligi isbotlanmagan fayl joyida qoladi. Roʻyxatda faqat oʻchadigan narsa koʻrinadi.
 - Applications papkasidan Savatga sudrab oʻchirilgan ilovalarning qoldigʻi "Ilovalar"da alohida guruh: "Öçirilgan ilovalardan qolgan". Oldindan belgilanmaydi.
 - Boshqa ilovaga ham kerak boʻlishi mumkin boʻlgan papka hech qachon taklif qilinmaydi.
 - Biror dastur yoki xizmat hali yozayotgan jurnal va vaqtincha fayl oldindan belgilanmaydi va Savatga olinmaydi. Oldin faqat ochiq ilovaning nomi tekshirilardi, oynasi yoʻq xizmatning jurnali esa Savatda ham oʻsib borardi va Savat boʻshatilganda joy boʻshamasdi.

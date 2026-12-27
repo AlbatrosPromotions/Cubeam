@@ -65,7 +65,7 @@ case "births" where arguments.count > 3:
 case "apps" where arguments.count > 2:
     // What the page of the apps will show, with the memory in the file.
     let began = Date(), apps = try await AppScanner(.live, runningApps: [], memory: URL(filePath: arguments[2])).scan { _ in }
-    for a in apps { print([a.isGone ? "gone" : "here", a.app.name, "\(a.app.size)", "\(a.places)", a.leftovers.map { "\($0.name) \($0.size)" }.joined(separator: "; "), a.stays.map { "\($0.kind.rawValue) \($0.size)" }.joined(separator: "; ")].joined(separator: "\t")) }
+    for a in apps { print([a.isGone ? "gone" : "here", a.app.name, "\(a.app.size)", "\(a.places)", a.leftovers.map { "\($0.name) \($0.size)" }.joined(separator: "; ")].joined(separator: "\t")) }
     FileHandle.standardError.write(Data("\(apps.count) apps, \(Date().timeIntervalSince(began)) s\n".utf8))
 default: print("izchi read | keep | judge | defend | contents | births | apps <file>"); exit(2)
 }

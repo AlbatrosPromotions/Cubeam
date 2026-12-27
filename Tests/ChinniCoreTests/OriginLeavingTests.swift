@@ -117,7 +117,8 @@ extension Trace {
         let s = try town(isHere: true), kept = Self.persons.map(\.path) + Self.neighbours, before = contents(s, kept + Self.programs)
         let app = try #require(try await apps(s).first { $0.bundleID == Self.id })
         #expect(!app.isGone && app.leftovers.allSatisfy { $0.verdict == .review && !$0.preselected } && app.places >= 6 && app.total > app.app.size)
-        #expect(app.stays.first { $0.kind == .work } != nil && app.stays.allSatisfy { s.exists($0.place) } && Set(app.stays.map(\.kind)).count == app.stays.count)
+        // Only what goes is shown.
+        #expect(app.leftovers.flatMap(\.places).allSatisfy { p in !Self.persons.contains { s.workspace.home.appending(path: $0.path).path == p } })
         var removed: [Removed] = []
         // In the order the app removes them: itself first, then what it left.
         for i in [app.app] + app.leftovers { removed.append(try await s.remover().moveToTrash(i)) }
@@ -157,16 +158,16 @@ extension Trace {
         #expect(copies.count == 2 && copies.allSatisfy(\.leftovers.isEmpty), "\(copies.count)")
         #expect(!all.contains { $0.bundleID.hasPrefix("uz.chinni") })
     }
-    /// Without Full Disk Access macOS would ask about every folder of another app, so those are left alone and told of.
+    /// Without Full Disk Access macOS would ask about every folder of another app, so those are left alone.
     @Test func withoutFullAccessNobodyIsAsked() async throws {
         let s = try town(isHere: true), box = "Library/Containers/\(Self.id)", file = OriginKeeper.file(in: s.workspace, id: "uz.chinni.sinov")
         try put(s, box + "/Data/Library/Caches/a.bin", "x"); try put(s, box + "/Data/Library/Preferences/\(Self.id).plist", #"<?xml version="1.0"?><plist version="1.0"><dict/></plist>"#); try age(s)
         func look(_ full: Bool) async throws -> InstalledApp { try #require(try await AppScanner(s.workspace, runningApps: [], memory: file, fullAccess: full).scan { _ in }.first { $0.bundleID == Self.id }) }
         func isInside(_ a: InstalledApp) -> Bool { a.leftovers.flatMap(\.places).contains { $0.contains("/Library/Containers/") } }
         let without = try await look(false), with = try await look(true)
-        #expect(!isInside(without) && without.stays.contains { $0.kind == .closed && $0.place.path.hasSuffix(box) } && !without.leftovers.isEmpty)
+        #expect(!isInside(without) && !without.leftovers.isEmpty)
         // Given since then: the memory of the first look does not stand in the way.
-        #expect(isInside(with) && !with.stays.contains { $0.kind == .closed })
+        #expect(isInside(with))
     }
     /// The second look reads only what changed, and says the same. The memory names every program here, so only its owner may read it.
     @Test func theMemoryOfTheLastLook() async throws {

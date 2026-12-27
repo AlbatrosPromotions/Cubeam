@@ -167,10 +167,6 @@ Bexatarlarini tanlaş
 Выбрать безопасные
 Select safe ones
 
-Qoldiq topilmadi
-Остатков нет
-No leftovers
-
 %@ ta qoldiq, %@
 %1 {1:остаток|остатка|остатков}, %2
 %1 {1:leftover|leftovers}, %2
@@ -3746,30 +3742,6 @@ The app is gone, %1 {1:leftover|leftovers} still here
 %@ ta joyda
 В %1 {1:месте|местах|местах}
 In %1 {1:place|places}
-
-joyida qoladi
-на прежнем месте
-left in place
-
-Özingiz yaratgan narsalar
-Созданное вами
-What you made yourself
-
-Özingiz yaratgan %@ joyida qoladi.
-Созданное вами (%1) останется на месте.
-%1 that you made yourself stays where it is.
-
-Nimaligi nomaʼlum fayllar
-Файлы неизвестного назначения
-Files of unknown purpose
-
-macOS parol söraydigan joydagi fayllar
-Файлы там, где macOS просит пароль
-Files where macOS asks for a password
-
-Töliq disk ruxsatisiz körinmaydigan papkalar
-Папки, которые не видны без полного доступа к диску
-Folders that cannot be seen without Full Disk Access
 
 Ilova yana örnatilgan
 Программа снова установлена
