@@ -1,4 +1,4 @@
-<a href="https://albatrospromotions.github.io/chinni/en/">
+<a href="https://albatrospromotions.github.io/Cubeam/en/">
   <picture>
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/muqova-tun-telefon-tinch.webp">
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px)" srcset="docs/img/en/muqova-telefon-tinch.webp">
@@ -12,15 +12,15 @@
 </a>
 
 <p align="center">
-  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-yuklash-tun.webp"><img src="docs/img/en/tugma-yuklash.webp" height="52" alt="Download"></picture></a>&nbsp;
-  <a href="https://albatrospromotions.github.io/chinni/en/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-sayt-tun.webp"><img src="docs/img/en/tugma-sayt.webp" height="52" alt="Open the site"></picture></a>
+  <a href="https://github.com/AlbatrosPromotions/Cubeam/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-yuklash-tun.webp"><img src="docs/img/en/tugma-yuklash.webp" height="52" alt="Download"></picture></a>&nbsp;
+  <a href="https://albatrospromotions.github.io/Cubeam/en/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-sayt-tun.webp"><img src="docs/img/en/tugma-sayt.webp" height="52" alt="Open the site"></picture></a>
 </p>
 
 <p align="center"><a href="README.md">Özbekça</a> · <a href="README.ru.md">Русский</a> · <b>English</b></p>
 
 <p align="center">For Macs with an M chip (M1 or newer), macOS 15 or later.<br>Free, notarized by Apple. In Uzbek, Russian and English.</p>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#nima">
+<a href="https://albatrospromotions.github.io/Cubeam/en/#nima">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/oyna-telefon.webp">
@@ -29,7 +29,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#junk">
+<a href="https://albatrospromotions.github.io/Cubeam/en/#junk">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/fayllar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/fayllar-telefon.webp">
@@ -38,7 +38,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#apps">
+<a href="https://albatrospromotions.github.io/Cubeam/en/#apps">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/ilovalar-telefon.webp">
@@ -47,7 +47,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#tarix">
+<a href="https://albatrospromotions.github.io/Cubeam/en/#tarix">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/tarix-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/tarix-telefon.webp">
@@ -56,7 +56,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#search">
+<a href="https://albatrospromotions.github.io/Cubeam/en/#search">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/qidiruv-telefon.webp">
@@ -65,7 +65,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#menyu">
+<a href="https://albatrospromotions.github.io/Cubeam/en/#menyu">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/menyu-telefon.webp">
@@ -78,7 +78,7 @@
 
 These sections appear only on Macs that need them.
 
-<a href="https://albatrospromotions.github.io/chinni/en/#agents">
+<a href="https://albatrospromotions.github.io/Cubeam/en/#agents">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/agentlar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/agentlar-telefon.webp">
@@ -87,7 +87,7 @@ These sections appear only on Macs that need them.
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#developer">
+<a href="https://albatrospromotions.github.io/Cubeam/en/#developer">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/muzlatgich-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/muzlatgich-telefon.webp">
@@ -106,11 +106,11 @@ These sections appear only on Macs that need them.
 
 ### Install
 
-1. Download and open [Cubeam.dmg](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg).
+1. Download and open [Cubeam.dmg](https://github.com/AlbatrosPromotions/Cubeam/releases/latest/download/Cubeam.dmg).
 2. In the window that opens, drag Cubeam onto the Applications folder.
 3. Open it and press “First check”.
 
-The app tells you when a new version is out. For Macs with an Intel processor there is [version 0.8.2](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) without further updates.
+The app tells you when a new version is out. For Macs with an Intel processor there is [version 0.8.2](https://github.com/AlbatrosPromotions/Cubeam/releases/download/v0.8.2/Chinni.zip) without further updates.
 
 <details>
 <summary>Build from source</summary>
