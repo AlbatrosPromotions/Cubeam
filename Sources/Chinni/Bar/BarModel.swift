@@ -565,7 +565,7 @@ final class BarModel {
         refused = p
         say(tr("\(BarText.name(p)) yopilmadi"), tr("Oçiq oynalarini tekşiriş kerak"), .trouble, deeds: [BarDeed(tr("Majburan yopiş…")) { [weak self] in
             self?.cursor = nil
-            self?.question = Question(title: tr("Majburan yopiş"), line: tr("Saqlanmagan özgarişlar yöqoladi"), yes: tr("Yopiş"), work: .force(p))
+            self?.question = Question(title: tr("Majburan yopilsinmi?"), line: tr("Saqlanmagan özgarişlar yöqoladi"), yes: tr("Yopiş"), work: .force(p))
         }])
     }
     private func isStillOpen(_ p: Program) -> Bool {
@@ -677,7 +677,7 @@ final class BarModel {
         let bases = Set((vitals?.listeners ?? []).filter { $0.tool == .database }.map(\.process) + (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .database }.flatMap(\.heads))
         say(tr("Hali töxtamadi"), tr("Jarayon davom etmoqda"), .trouble, deeds: ids.contains(where: bases.contains) ? [] : [BarDeed(tr("Majburan töxtatiş…")) { [weak self] in
             self?.cursor = nil
-            self?.question = Question(title: tr("Majburan töxtatiş"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids))
+            self?.question = Question(title: tr("Majburan töxtatilsinmi?"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids))
         }])
     }
 

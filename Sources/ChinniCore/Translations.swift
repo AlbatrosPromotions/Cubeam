@@ -1243,9 +1243,9 @@ Quvvat tejalmoqda
 Экономия энергии
 Saving power
 
-%@ ta işlatilmayotgan server
-%1 {1:неиспользуемый сервер|неиспользуемых сервера|неиспользуемых серверов}
-%1 unused {1:server|servers}
+%@ ta unutilgan server
+%1 {1:забытый сервер|забытых сервера|забытых серверов}
+%1 forgotten {1:server|servers}
 
 Joy böşatiş
 Освободить место
@@ -1395,25 +1395,25 @@ Uzilmoqda
 Отключается
 Ejecting
 
-%@ yopiladi. Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.
-Приложение %1 будет закрыто. О несохранённых изменениях оно предупредит.
-%1 will be closed. It will warn about unsaved changes.
+%@ yopilsinmi? Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.
+Закрыть %1? О несохранённых изменениях приложение предупредит.
+Close %1? It will warn about unsaved changes.
 
-%@ ta işlatilmayotgan server töxtatiladi. %@ xotira böşaydi.
-Будет остановлено неиспользуемых серверов: %1. Освободится %2 памяти.
-%1 unused {1:server|servers} will be stopped. %2 of memory will be freed.
+%@ ta unutilgan server töxtatilsinmi? %@ xotira böşaydi, kodga tegilmaydi.
+Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}? Освободится %2 памяти, код не изменится.
+Stop %1 forgotten {1:server|servers}? %2 of memory will be freed, the code is not touched.
 
-Baza töxtatiladi. Unga ulangan saytlar işlamay qoladi.
-База данных будет остановлена. Связанные с ней сайты перестанут работать.
-The database will be stopped. Sites that use it will stop working.
+Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.
+Остановить базу данных? Связанные с ней сайты перестанут работать.
+Stop the database? Sites that use it will stop working.
 
-%@ töxtatiladi. %@ oçilmay qoladi.
-Остановка: %1. %2 перестанет открываться.
-%1 will be stopped. %2 will no longer open.
+%@ töxtatilsinmi? %@ oçilmay qoladi, kodga tegilmaydi.
+Остановить %1? %2 перестанет открываться, код не изменится.
+Stop %1? %2 will no longer open, the code is not touched.
 
-%@ töxtatiladi. Uning sayti oçilmay qoladi.
-Остановка: %1. Сайт перестанет открываться.
-%1 will be stopped. Its site will no longer open.
+%@ töxtatilsinmi? Uning sayti oçilmay qoladi, kodga tegilmaydi.
+Остановить %1? Сайт перестанет открываться, код не изменится.
+Stop %1? Its site will no longer open, the code is not touched.
 
 %@ Mac qayta yonganda avtomatik işga tuşadi.
 %1 После перезагрузки Mac запустится автоматически.
@@ -1423,13 +1423,13 @@ The database will be stopped. Sites that use it will stop working.
 %1 Другая программа может запустить его снова.
 %1 Another program may start it again.
 
-%@ loyihasida Claude töxtatiladi. Joriy iş yakunlanmaydi, suhbat saqlanadi.
-Claude в проекте %1 будет остановлен. Текущая работа прервётся, чат сохранится.
-Claude in %1 will be stopped. Its current work will be cut off, the chat is kept.
+%@ loyihasida Claude töxtatilsinmi? Joriy iş yakunlanmaydi, suhbat saqlanadi.
+Остановить Claude в проекте %1? Текущая работа прервётся, чат сохранится.
+Stop Claude in %1? Its current work will be cut off, the chat is kept.
 
-%@ loyihasida %@ töxtatiladi. Joriy iş yakunlanmaydi.
-Остановка %2 в проекте %1. Текущая работа прервётся.
-%2 in %1 will be stopped. Its current work will be cut off.
+%@ loyihasida %@ töxtatilsinmi? Joriy iş yakunlanmaydi.
+Остановить %2 в проекте %1? Текущая работа прервётся.
+Stop %2 in %1? Its current work will be cut off.
 
 Mac uyqu rejimiga ötadi. Işlayotgan %@ ta Claude vaqtinça töxtaydi.
 Mac перейдёт в режим сна. Работающих Claude будет приостановлено: %1.
@@ -3671,13 +3671,13 @@ Macʼni qayta işga tuşiriş kerak
 Нужно перезагрузить Mac
 The Mac needs a restart
 
-Majburan töxtatiş
-Принудительная остановка
-Force stop
+Majburan töxtatilsinmi?
+Остановить принудительно?
+Force it to stop?
 
-Majburan yopiş
-Принудительное закрытие
-Force quit
+Majburan yopilsinmi?
+Закрыть принудительно?
+Force it to quit?
 
 Protsessor %@ dan %@ ga tuşdi
 Процессор: было %1, стало %2
@@ -4079,9 +4079,9 @@ Kub bölaklari
 Части куба
 Parts of the cube
 
-%@ ta işlatilmayotgan server xotirani egallamoqda
-Память занимают неиспользуемые серверы: %1
-%1 unused {1:server takes|servers take} up memory
+%@ ta unutilgan server xotirani egallamoqda
+Память занимают забытые серверы: %1
+%1 forgotten {1:server takes|servers take} up memory
 
 %@, avtomatik yakunlanadi
 %1, завершится автоматически

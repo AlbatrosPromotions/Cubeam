@@ -179,7 +179,7 @@ import Foundation
         case .lowPower: return tr("Mac tezligi pasaytirilgan")
         case .memory:
             switch d.step {
-            case .stop(let l): return tr("\(l.count) ta işlatilmayotgan server xotirani egallamoqda")
+            case .stop(let l): return tr("\(l.count) ta unutilgan server xotirani egallamoqda")
             case .look(let b): return tr("Eng köpi: \(name(b)), \(Format.memory(b.memory))")
             default: return d.culprit.map { tr("Eng köpi: \(name($0)), \(Format.memory($0.memory))") } ?? ""
             }
@@ -201,8 +201,9 @@ import Foundation
         case .fills(let days, _): { $0.prefix(1).uppercased() + $0.dropFirst() }(inDays(days))
         }
     }
-    /// What will happen and what it would cost, apart.
+    /// The question, or what will happen, and what it would cost, apart.
     static func split(_ text: String) -> (String, String) {
+        if let end = text.range(of: "? ") { return (String(text[..<end.lowerBound]) + "?", String(text[end.upperBound...])) }
         guard let end = text.range(of: ". ") else { return (text, "") }
         return (String(text[..<end.lowerBound]), String(text[end.upperBound...]))
     }
@@ -263,14 +264,14 @@ import Foundation
     private static func time(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(Format.locale)) }
     // MARK: Questions before something is stopped
 
-    static func ask(_ p: Program) -> String { tr("\(name(p)) yopiladi. Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.") }
+    static func ask(_ p: Program) -> String { tr("\(name(p)) yopilsinmi? Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.") }
     static func ask(_ l: [Listener]) -> String {
         guard l.count == 1, let one = l.first else {
-            return tr("\(l.count) ta işlatilmayotgan server töxtatiladi. \(Format.memory(l.reduce(0) { $0 + $1.memory })) xotira böşaydi.")
+            return tr("\(l.count) ta unutilgan server töxtatilsinmi? \(Format.memory(l.reduce(0) { $0 + $1.memory })) xotira böşaydi, kodga tegilmaydi.")
         }
         let what = [name(one), one.project].compactMap(\.self).joined(separator: ", ")
-        let loss = one.tool == .database ? tr("Baza töxtatiladi. Unga ulangan saytlar işlamay qoladi.")
-            : one.site.map { tr("\(what) töxtatiladi. \($0) oçilmay qoladi.") } ?? tr("\(what) töxtatiladi. Uning sayti oçilmay qoladi.")
+        let loss = one.tool == .database ? tr("Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.")
+            : one.site.map { tr("\(what) töxtatilsinmi? \($0) oçilmay qoladi, kodga tegilmaydi.") } ?? tr("\(what) töxtatilsinmi? Uning sayti oçilmay qoladi, kodga tegilmaydi.")
         return switch one.keeper {
         case .nobody: loss
         case .macOS: tr("\(loss) Mac qayta yonganda avtomatik işga tuşadi.")
@@ -279,9 +280,9 @@ import Foundation
     }
     static func ask(_ part: Bench.Part, _ b: Bench) -> String {
         switch part.tool {
-        case .claude: tr("\(name(b)) loyihasida Claude töxtatiladi. Joriy iş yakunlanmaydi, suhbat saqlanadi.")
-        case .database: tr("Baza töxtatiladi. Unga ulangan saytlar işlamay qoladi.")
-        default: tr("\(name(b)) loyihasida \(name(part.tool)) töxtatiladi. Joriy iş yakunlanmaydi.")
+        case .claude: tr("\(name(b)) loyihasida Claude töxtatilsinmi? Joriy iş yakunlanmaydi, suhbat saqlanadi.")
+        case .database: tr("Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.")
+        default: tr("\(name(b)) loyihasida \(name(part.tool)) töxtatilsinmi? Joriy iş yakunlanmaydi.")
         }
     }
     static func askSleep(_ v: Vitals?) -> String {

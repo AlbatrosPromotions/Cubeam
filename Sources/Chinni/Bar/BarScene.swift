@@ -75,7 +75,7 @@ extension BarModel {
         case .battery: return battery
         case .projects:
             let n = vitals?.benches.count ?? 0, m = vitals?.benches.reduce(0) { $0 + $1.memory } ?? 0, lost = forgotten
-            return BarWords(title: n == 0 ? tr("Faol jarayonlar yöq") : tr("\(n) ta loyiha"), line: lost.isEmpty ? n == 0 ? "" : tr("\(Format.memory(m)) xotira") : tr("\(lost.count) ta işlatilmayotgan server"),
+            return BarWords(title: n == 0 ? tr("Faol jarayonlar yöq") : tr("\(n) ta loyiha"), line: lost.isEmpty ? n == 0 ? "" : tr("\(Format.memory(m)) xotira") : tr("\(lost.count) ta unutilgan server"),
                             deeds: lost.isEmpty ? [] : [BarDeed(lost.count == 1 ? tr("Serverni töxtatiş") : tr("Serverlarni töxtatiş")) { [weak self] in self?.ask(stop: lost) }])
         case .settings: return BarWords(title: tr("Sozlamalar"))
         }
