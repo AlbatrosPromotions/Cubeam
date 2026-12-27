@@ -513,6 +513,8 @@ final class AppModel {
     @ObservationIgnored private var activity: NSObjectProtocol?
     /// Called once, when nothing is under way any more.
     @ObservationIgnored var whenFree: (() -> Void)?
+    /// The settings window cleans finished worktrees by itself, and is told here to stop after the one under way.
+    @ObservationIgnored var stopFinished: (() -> Void)?
     func beginWork() {
         // Neither sleep nor a quick log-out in the middle of it.
         if working == 0 { activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .suddenTerminationDisabled], reason: "Working on files") }
@@ -531,6 +533,7 @@ final class AppModel {
     func stopWork() {
         for m in sections.values { m.meter?.stop() }
         freezer.stop()
+        stopFinished?()
     }
 
     init() {
@@ -593,7 +596,7 @@ final class AppModel {
 
     /// Sections for people who code are shown where there is a sign of it, or where the person asked for them.
     private(set) var showsDeveloper = true
-    static let developerKey = "developer.shown"
+    nonisolated static let developerKey = "developer.shown"
     func showDeveloper(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.developerKey)
         lookForDeveloper()

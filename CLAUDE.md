@@ -17,7 +17,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - Har bir oʻchirish `Remover` → `SafetyGuard` orqali oʻtadi. Uni chetlab oʻtadigan yoʻl qoʻshma.
 - Sinov nusxasi foydalanuvchining ekranida oldinga chiqmasin va klaviaturani olmasin: debug yigʻma oʻzi orqada turadi (`StayBehind`), release yigʻmani ochishdan oldin soʻra. Tizim sozlamalari oynasini ochma.
 - Shubha boʻlsa `.review`: element oldindan belgilanmaydi. `.safe` faqat qayta tiklanadigan yoki serverda bor narsa uchun.
-- Avval Savat, keyin alohida tasdiq bilan faqat ilovaning oʻzi koʻchirgan narsalar oʻchiriladi. Bitta istisno: yordamchidagi "N GB kerak" rejasi, unda bitta savol bilan faqat oʻzi qayta yaratiladigan kesh butunlay oʻchadi (`Remover.eraseAtOnce` joyini va ichini oʻzi tekshiradi), qolgani Savatda oʻz savolini kutadi.
+- Avval Savat, keyin alohida tasdiq bilan faqat ilovaning oʻzi koʻchirgan narsalar oʻchiriladi. Ikkita istisno: yordamchidagi "N GB kerak" rejasi, unda bitta savol bilan faqat oʻzi qayta yaratiladigan kesh butunlay oʻchadi (`Remover.eraseAtOnce` joyini va ichini oʻzi tekshiradi), qolgani Savatda oʻz savolini kutadi; va ishi GitHubʼga yetgan worktree (`Remover.eraseFinished`, egasi sozlamada yoqqan boʻlsa), u 30 kun ichida qaytariladi.
 - Kundalik boʻlimlarda "keş", "jurnal", "worktree" yozilmaydi: "vaqtinça fayl", "iş yozuvi", "loyiha nusxasi". Dasturçi boʻlimlarida keş mumkin.
 
 ## Xarita
@@ -36,6 +36,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/ChinniCore/Vitals`, `Sources/Chinni/Bar`: menyu qatoridagi panel (oʻlchash, har soniyani yozib borish va orqaga qarash, sabab topish, panel: bitta gap, bitta kub, bitta tugma)
 - `Sources/ChinniCore/Assistant`, `Sources/Chinni/Assistant*.swift`: yordamchi. Avval oʻzi javob beradi (`Wish` savolni tushunadi, `RoomGoal` qancha joy va eng kam qarorni hisoblaydi, `Finding` raqamni topadi, `FindingWhose` papka kimniki ekanini `Origin/OriginBook` dan oladi, `AssistantWords` aytadi), bilmaganini va niyatni oʻylash kerak boʻlganini AIʼdan soʻraydi, sonlar doim oʻzida (soʻrov, nima yuborilishi, rejani tekshirish). Kalitsiz sinash: `scripts/pretend-ai.py`
 - `Sources/ChinniCore/PileWatch.swift`, `Sources/Chinni/Watch.swift`: worktreeʼlar haqida ogohlantirish
+- `Sources/ChinniCore/Finished`, `Sources/Chinni/Finished`: ishi GitHubʼga yetgan worktreeʼlarni soʻrab yoki soʻramay oʻchirish (qoida, qaytarish, joy chegarasi, menyu qatoridagi savol, sozlama sahifasi)
 - `Sources/ChinniCore/Origin`, `AppScanner.swift`: fayl qaysi ilovaniki, ilova oʻchsa nima ketadi, ketgan ilovalar qoldigʻi. `InnerData` ichki maʼlumot qatori, `AtlasText` ni `scripts/make-atlas.py` yasaydi (qoʻlda tahrirlanmaydi)
 - `Sources/ChinniCore/AgentScanner.swift`: AI agentlar qoldigʻi (kesh, suhbat, vaqtinchalik fayl, model)
 - `Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`: muzlatgich (eski loyihani siqish, solishtirish, qaytarish; ayoz, muz kartalari)
