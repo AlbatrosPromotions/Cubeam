@@ -619,6 +619,10 @@ Parol kiritilmadi
 Пароль не введён
 No password was entered
 
+Finderʼni boşqarişga ruxsat yöq. Tizim sozlamalarida Avtomatlaştiriş bölimiga qarang
+Нет разрешения управлять Finder. Проверьте раздел «Автоматизация» в Системных настройках
+Not allowed to control Finder. Check Automation in System Settings
+
 Himoyalangan joydan olingan, uni Finder qaytaradi
 Взято из защищённого места, вернуть его может Finder
 Taken from a protected place, Finder can put it back
@@ -2099,9 +2103,9 @@ parol söraladi
 нужен пароль
 asks for the password
 
-macOS parolingizni söraydi. Cubeam uni körmaydi.
-macOS спросит ваш пароль. Cubeam его не увидит.
-macOS will ask for your password. Cubeam never sees it.
+Parolingizni Finder söraydi. Cubeam uni körmaydi.
+Пароль спросит Finder. Cubeam его не увидит.
+Finder will ask for your password. Cubeam never sees it.
 
 Bu faqat ilova bilan birga öçadi
 Это удаляется только вместе с программой

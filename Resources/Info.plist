@@ -32,6 +32,7 @@
     <key>NSDesktopFolderUsageDescription</key><string>Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.</string>
     <key>NSDownloadsFolderUsageDescription</key><string>Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.</string>
+    <key>NSAppleEventsUsageDescription</key><string>Himoyalangan fayllarni Savatga köçiriş uçun. Parolni Finder söraydi, Cubeam uni körmaydi.</string>
     <key>NSRemovableVolumesUsageDescription</key><string>Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.</string>
 </dict>
 </plist>

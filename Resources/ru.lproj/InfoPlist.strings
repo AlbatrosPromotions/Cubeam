@@ -5,3 +5,4 @@ NSDesktopFolderUsageDescription = "Чтобы найти большие файл
 NSDocumentsFolderUsageDescription = "Чтобы найти большие файлы. Без вашего согласия ничего не удаляется.";
 NSDownloadsFolderUsageDescription = "Чтобы найти большие файлы. Без вашего согласия ничего не удаляется.";
 NSRemovableVolumesUsageDescription = "Чтобы найти большие файлы. Без вашего согласия ничего не удаляется.";
+NSAppleEventsUsageDescription = "Чтобы переместить защищённые файлы в Корзину. Пароль спросит Finder, Cubeam его не увидит.";

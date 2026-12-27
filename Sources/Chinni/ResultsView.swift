@@ -133,7 +133,7 @@ struct ConfirmSheet: View {
                 .font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             // Said beforehand: a password window that nobody expects frightens.
             if items.contains(where: \.asksPassword) {
-                Label(tr("macOS parolingizni söraydi. Cubeam uni körmaydi."), systemImage: "lock").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
+                Label(tr("Parolingizni Finder söraydi. Cubeam uni körmaydi."), systemImage: "lock").font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             }
             ScrollView {
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {

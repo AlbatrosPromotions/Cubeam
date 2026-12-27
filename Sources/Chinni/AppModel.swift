@@ -1115,7 +1115,7 @@ final class AppModel {
             let known = outcome.failures.count
             // Things that went but for a part, apps that would not go, and the places that are empty now.
             var partly = 0, staying: [String: any Error] = [:], emptied: Set<String> = []
-            // macOS asks for the password once, so all that needs it goes in one move.
+            // Finder asks for the password once, so all that needs it goes in one move.
             var asked: [String: Result<Removed, any Error>]?
             let began = Date()
             // Told to the screen a few times a second at most: there may be thousands of small things.

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import ChinniCore
 
-/// Parts of an app that only an administrator may move: macOS asks for the password once, and without it nothing changes.
+/// Parts of an app that only an administrator may move: Finder asks for the password once, and without it nothing changes.
 /// Folders closed to writing stand here for those of the administrator. No window of macOS ever opens.
 @Suite struct OriginGuardedTests {
     static let id = "com.fakemaker.fakestudio", second = "net.othermaker.other"
@@ -129,5 +129,19 @@ import Testing
         #expect(throws: SafetyError.lockedPlace) { try r.putBack(went) }
         #expect(went.isThere)
         open(s); try r.putBack(went); #expect(exists(s, Self.launcher(Self.id)))
+    }
+    /// What Finder answers, understood in any language of the Mac.
+    @Test func whatFinderAnswers() throws {
+        #expect(Asking.code(in: "0:12: execution error: Получена ошибка от приложения «Finder»: Отменено пользователем. (-128)\n") == -128 && Asking.code(in: "no number") == nil)
+        func why(_ n: Int) -> SafetyError { Asking.why(NSError(domain: NSOSStatusErrorDomain, code: n)) }
+        #expect(why(-128) == .noPassword && why(-1743) == .noFinder && why(-5000) == .noPermission && Asking.why(nil) == .noPermission)
+        // Of three, two moved, one of them under another name. The third is where it was.
+        let s = try Sandbox(), from = try ["a/x.plist", "b/x.plist", "c/y"].map { try s.file($0) }, marks = from.map { FileMark($0) }, trash = s.root.appending(path: "Trash")
+        try s.fm.createDirectory(at: trash, withIntermediateDirectories: true)
+        let to = [trash.appending(path: "x.plist"), trash.appending(path: "x 00.14.plist")]
+        for n in 0...1 { try s.fm.moveItem(at: from[n], to: to[n]) }
+        #expect(Asking.matched(from, marks, [to[1], to[0]], trash: trash) == [from[0]: to[0], from[1]: to[1]])
+        // Finder told nothing, as after a cancelled move: the usual place.
+        #expect(Asking.matched([from[0]], [marks[0]], [], trash: trash) == [from[0]: to[0]])
     }
 }
