@@ -243,19 +243,6 @@ final class AssistantModel {
         s.apps = app[.apps].apps
         s.read = app.topicsRead
     }
-    /// The AI thinks, Cubeam counts. Its goal may be higher than what they need by the figures but never lower,
-    /// and where its choice does not add up to it, what is missing is put beside it.
-    private func weighed(_ plan: Plan) -> Plan {
-        guard let app else { return plan }
-        var plan = plan
-        plan.goal = aim?.atLeast(plan.goal) ?? plan.goal
-        plan.isForGood = plan.goal != nil
-        guard let goal = plan.goal else { return plan }
-        if plan.detail.isEmpty { (plan.answer, plan.detail) = (tr("\(Format.size(goal.whole)) böş qilamiz"), plan.answer) }
-        let more = Finding.more(for: goal, beside: plan.steps.flatMap(\.items), without: proposed, source(app))
-        if !more.isEmpty { plan.steps.append(.init(id: (plan.steps.map(\.id).max() ?? -1) + 1, kind: .clean(more), title: tr("Yetiş uçun yana şular kerak"), why: tr("Keraklisini belgilamang."))) }
-        return plan
-    }
     /// Everything that was on a plan in this conversation. What the next one leaves out they did not want.
     @ObservationIgnored private var proposed: Set<String> = []
     /// What the answer on the screen is to. After an answer of the AI it is what is left of the goal, by the figures.
@@ -379,7 +366,7 @@ final class AssistantModel {
             guard !stopped else { return }
             if let failure { fail(failure.text(provider), isKey: failure.isAboutKey); return }
             guard let read = Plan.read(text, offer: offer, disk: app?.disk) else { fail(AIFailure.garbled.text(provider), isKey: false); return }
-            let plan = weighed(read)
+            let plan = app.map { read.weighed(aim, source($0), without: proposed) } ?? read
             paid = cost
             wish = plan.goal.map { .need($0.want) }
             show(plan)

@@ -6,13 +6,9 @@ enum Format {
 
     /// "12,4" and "GB" apart, so the unit can be set smaller.
     static func parts(_ bytes: Int64) -> (number: String, unit: String) {
-        let units = Language.current.sizeUnits
-        var v = Double(max(0, bytes)), i = 0
-        while v >= 999.5, i < units.count - 1 { v /= 1000; i += 1 }
-        let digits = i >= 3 && v < 100 ? 1 : 0
-        return (v.formatted(.number.precision(.fractionLength(0...digits)).locale(locale)), units[i])
+        Language.current.sizeParts(bytes)
     }
-    static func size(_ bytes: Int64) -> String { let p = parts(bytes); return "\(p.number)\u{00A0}\(p.unit)" }
+    static func size(_ bytes: Int64) -> String { Language.current.size(bytes) }
 
     /// "8,4" and "/ 18,9 MB": both in the unit of the whole and always with the same number of digits, so that nothing jumps while it grows.
     static func progress(_ done: Int64, of total: Int64?) -> (done: String, rest: String) {

@@ -89,6 +89,27 @@ struct FindingTests {
         #expect(more.map(\.name) == [big.name] && !other.isEmpty && !other.contains { $0.id == big.id })
         #expect(Finding.more(for: goal, beside: [big, next], s).isEmpty)
     }
+    /// The large words over an AI's plan say what it comes to, as the line under them does.
+    @Test func theHeadlineTellsWhereThePlanGets() throws {
+        var s = Self.source(free: 16)
+        let goal = RoomGoal(want: 60 * Self.gb, reserve: 15 * Self.gb)
+        func plan(_ head: String, _ gb: Int = 75) throws -> Plan { try #require(Plan.read(#"{"goal_gb":\#(gb),"headline":"\#(head)","answer":"Sababi şu.","steps":[]}"#, offer: [], disk: s.disk)) }
+        (s.items, s.apps) = ([], [])
+        let short = try plan("75 GB böş böladi").weighed(goal, s)
+        #expect(short.answer == goal.headline(16 * Self.gb, adding: 0) && short.answer.contains("16") && short.answer.contains("60") && !short.answer.contains("75") && short.detail == "Sababi şu.")
+        // They named an amount and it does not fit: a promise in fine words does not stand over that.
+        #expect(try plan("Joy bemalol yetadi").weighed(goal, s).answer == short.answer)
+        // Nobody named one: what the AI thinks is the answer.
+        #expect(try plan("Diskni Xcode töldiryapti").weighed(nil, s).answer == "Diskni Xcode töldiryapti")
+        // It fits, but the Mac runs short; and it all fits.
+        #expect(goal.headline(16 * Self.gb, adding: 50 * Self.gb).hasPrefix("60"))
+        #expect(goal.headline(16 * Self.gb, adding: 60 * Self.gb).hasPrefix("75"))
+        // Only the Mac's own share was wanted, so nothing is said of zero.
+        #expect(RoomGoal(want: 0, reserve: 15 * Self.gb).headline(9 * Self.gb, adding: 0).contains("15"))
+        s.disk = DiskSpace(total: 245 * Self.gb, free: 80 * Self.gb)
+        let met = try plan("97 GB böş böladi").weighed(goal, s)
+        #expect(met.answer.hasPrefix("75") && met.steps.isEmpty)
+    }
     @Test func whoIsFillingItIsSaidToo() throws {
         #expect(try Self.answer("32 gb kerak").eater == .init(.owner(.place("~/Movies")), .grown(30 * Self.gb)))
         #expect(try Self.answer("qancha joy qoldi").eater == nil && Self.answer("qancha joy qoldi", free: 9).eater != nil)
