@@ -92,6 +92,7 @@ public struct OriginReader: Sendable {
         step("words in the code")
         for n in programs.indices { (programs[n].spoken, programs[n].words) = spoken[n] }
         facts.programs = programs
+        facts.remember(old?.facts)
         if isLive {
             facts.ofSystem = before?.facts.ofSystem ?? Surroundings.system()
             (facts.tools, facts.lostTools) = Surroundings.tools(home: workspace.home)
@@ -100,10 +101,12 @@ public struct OriginReader: Sendable {
         let own = Set(programs.flatMap(\.ids))
         facts.elsewhere = before?.facts.elsewhere.filter { !own.contains($0.key) && FileManager.default.fileExists(atPath: $0.value) } ?? [:]
         for name in before == nil ? names : names.subtracting(older) { if let id = Surroundings.innerName(name), !own.contains(id.lowercased()), let place = Surroundings.place(of: id) { facts.elsewhere[id.lowercased()] = place } }
+        // One that was only moved is not gone.
+        for d in facts.departed ?? [] { if let place = Surroundings.place(of: d.program.id), !place.contains("/.Trash") { facts.elsewhere[d.program.id] = place } }
         if isLive {
             let here = Set(bundles)
             func places(_ u: OriginFacts.Unit) -> [String] { (u.runsFrom.count == 1 ? Array(u.runsFrom.keys) : []) + u.parts.flatMap(places) }
-            facts.moved = Set(facts.units.flatMap(places)).filter { !here.contains($0) && OwnCode.isAnywhere($0) }
+            facts.moved = Set(facts.units.flatMap(places) + (facts.departed ?? []).compactMap(\.program.path)).filter { !here.contains($0) && OwnCode.isAnywhere($0) }
         }
         new.facts = facts
         step("surroundings")

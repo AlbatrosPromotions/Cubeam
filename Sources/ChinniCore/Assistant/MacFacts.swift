@@ -107,7 +107,7 @@ public struct MacFacts: Sendable, Equatable {
         }
         func row(_ a: InstalledApp, _ topic: Topic, _ id: String) -> Row {
             let name = Self.tidy(a.app.name)
-            return Row(id: id, topic: topic, label: .plain(name), place: nil, size: a.total, used: a.app.lastUsed, target: .items([a.app] + a.leftovers),
+            return Row(id: id, topic: topic, label: .plain(name), place: nil, size: a.total, used: a.app.lastUsed, target: .items(a.parts),
                        says: [a.isGone ? "what the removed app \(Self.quoted(name)) left" : "app \(Self.quoted(name)) with its data", Self.gb(a.total), unused(a.opened ?? a.app.lastUsed), "look"])
         }
 

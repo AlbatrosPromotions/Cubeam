@@ -2,6 +2,10 @@
 
 ## Keyingi versiya
 - Yordamchining katta yozuvi rostini aytadi: reja maqsadga yetmasa, "75 GB böş qilamiz" emas, "Hozirça 16 GB çiqadi, 60 GB emas" deyiladi. Oldin AIʼdan soʻralganda sarlavha maqsadni, ostidagi chiziq esa haqiqatni aytardi.
+- Ilova bilan birga uning ichki maʼlumoti ham ketadi: yozishmalar tarixi, brauzer profili, kirish yozuvlari, oʻz bazasi. U "Ilovalar"da alohida qator, belgisini olib tashlasa boʻladi, faqat Savatga tushadi. Loyiha, hujjat va videolar avvalgidek joyida qoladi. Ilova allaqachon ketgan boʻlsa, qator oʻzi belgilanmaydi.
+- Savatga oddiy tashlab oʻchirilgan ilovaning qoldigʻi endi topiladi: Cubeam ilovani turganida eslab qoladi va ochiq roʻyxatdan (Homebrew, 3 600 ilova) nomini taniydi. Oldin papkasi ichki nomi bilan atalmagan ilovaning (Notion, Discord, Signal) deyarli hammasi egasiz qolardi.
+- Qoladigan ilova begona papkaga qoʻygan faylga tegilmaydi (Bitwardenʼning Brave papkasidagi fayli).
+- Boʻsh qolgan papkalar ham yigʻishtiriladi.
 
 ## 0.15.0 (2026-12-27)
 - Yordamchi soʻzni emas, niyatni tushunadi. "50 GB kerak" desa, shu joy ishlatilgandan keyin Macʼning oʻziga ham joy qolishini hisoblaydi: 50 GB sizga, 15 GB Macʼning oʻziga (katta diskda koʻproq). Buni ikki boʻlakli chiziq koʻrsatadi, har belgi bilan toʻladi.

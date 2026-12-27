@@ -301,6 +301,7 @@ extension OriginTrace.Reason {
         case .likeName: "Nomi ilovaning nomiga öxşaydi"
         case .makerName, .sameMaker: "Uni çiqargan kompaniyaning nomi bilan atalgan"
         case .speaksPlace, .speaksName: "Ilovaning özida şu papka yozilgan"
+        case .listed: "Oçiq röyxatda bu papka şu ilovaniki deb yozilgan"
         case .openNow: "Ilova uni hozir işlatyapti"
         case .workedTogether: "Ilova işlagan paytlarda özgargan"
         case .inItsFolder: "Ilovaning papkasi içida turibdi"
