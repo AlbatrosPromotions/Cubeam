@@ -4,6 +4,8 @@
 - Tozalagandan keyin joy toʻliq boʻshamasa, sababi aytiladi: "8 GB ni macOS nusxasi uşlab turibdi, keyin özi böşaydi". Faqat har fayl boʻyicha isbotlangani yoziladi, katta son esa rostdan ochilgan joy.
 - Disk sahifasida macOS nusxalari (snapshot) alohida koʻrinadi: nechta va eng yangisi qachon. Hajmi yozilmaydi, chunki macOS uni ilovalarga aytmaydi. Cubeam ularni oʻchirmaydi.
 - Finder bilan farq bitta qatorda: "Finder 96 GB deydi, 18 GB ini macOS hali böşatmagan".
+- Ilova bilan birga uning himoyalangan qismlari ham ketadi: Mac yonganda oʻzi ishga tushadigan xizmat, yordamchi dastur, yangilovchi (Zoom, AnyDesk, VPN kabilar). "Himoyalangan qismlari" alohida qator, belgisini olib tashlasa boʻladi. Parolni Finder bir marta soʻraydi, bu oldindan aytiladi, Cubeam uni koʻrmaydi. Parol berilmasa, ular joyida qoladi va qayta urinsa boʻladi.
+- Himoyalangan ilovaning oʻzi ham (Zoom, AnyDesk, App Store ilovalari) endi oʻchadi. Oldin Cubeam parol oynasi chiqadi deb kutardi, lekin macOS uni hech qachon ochmagan va "ruxsat bermadi" deyilardi.
 
 ## 0.16.0 (2026-12-27)
 - Yordamchining katta yozuvi rostini aytadi: reja maqsadga yetmasa, "75 GB böş qilamiz" emas, "Hozirça 16 GB çiqadi, 60 GB emas" deyiladi. Oldin AIʼdan soʻralganda sarlavha maqsadni, ostidagi chiziq esa haqiqatni aytardi.
