@@ -29,7 +29,7 @@ public struct RoomGoal: Sendable, Equatable {
     public func isMet(_ free: Int64, adding more: Int64 = 0) -> Bool { free + more >= whole - max(0, whole - free) / 30 }
     /// The large words over a plan: what it really comes to, never only what was hoped for.
     public func headline(_ free: Int64, adding more: Int64) -> String {
-        if isMet(free, adding: more) { return tr("\(Language.current.size(whole)) böş joy böladi") }
+        if isMet(free, adding: more) { return tr("\(Language.current.size(whole)) böş joy qiliş mumkin") }
         if want > 0, free + more >= want { return tr("\(Language.current.size(want)) uçun yetarli, macOS uçun kam qoladi") }
         return tr("Böş joy \(Language.current.size(free + more)) böladi, \(Language.current.size(want > 0 ? want : whole)) uçun yetarli emas")
     }

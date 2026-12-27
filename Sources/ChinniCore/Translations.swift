@@ -4399,9 +4399,9 @@ Oxirgi 7 kunda %@
 За последние 7 дней %1
 %1 in the last 7 days
 
-%@ böş joy böladi
-Будет свободно %1
-%1 will be free
+%@ böş joy qiliş mumkin
+Можно получить %1 свободного места
+%1 can be free
 
 %@ siz uçun, %@ macOS uçun. Böş joy qolmasa, Mac sekinlaşadi va yangilanmaydi.
 %1 для вас, %2 для macOS. Без свободного места Mac замедляется и не обновляется.
