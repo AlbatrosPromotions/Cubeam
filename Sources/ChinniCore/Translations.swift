@@ -319,10 +319,6 @@ Yuklangan fayl imzosi tasdiqlanmadi. Yangi versiya örnatilmadi
 Подпись загруженного файла не подтверждена. Новая версия не установлена
 The signature of the download was not confirmed. The new version was not installed
 
-Cubeam %@ çiqdi
-Вышел Cubeam %1
-Cubeam %1 is out
-
 Yangi versiya mavjud
 Доступна новая версия
 A new version is available
@@ -1271,9 +1267,9 @@ plugged in
 %1 свободно
 %1 free
 
-Disk tölişi muddati %@ kundan keyin hisoblanadi.
-Срок заполнения диска будет рассчитан через %1 {1:день|дня|дней}.
-The date the disk fills up will be known in %1 {1:day|days}.
+Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik kuzatuv talab qilinadi.
+Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения.
+At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up.
 
 Oxirgi kunlarda diskda katta özgariş aniqlanmadi.
 За последние дни больших изменений на диске не обнаружено.
@@ -4143,9 +4139,9 @@ Oxirgi kunlarda özgariş yöq
 В последние дни без изменений
 No change in recent days
 
-Tölişi %@ kundan keyin hisoblanadi
-Прогноз через %1 {1:день|дня|дней}
-Forecast in %1 {1:day|days}
+Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida %@ kunlik kuzatuv talab qilinadi
+Для прогноза заполнения диска требуется ещё минимум %1 {1:день|дня|дней} наблюдения
+At least %1 more {1:day|days} of observation {1:is|are} needed to tell when the disk will fill up
 
 Quloqçin
 Наушники

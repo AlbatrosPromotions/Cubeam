@@ -196,7 +196,7 @@ import Foundation
     /// "41 kunda töladi".
     static func fills(_ f: DiskHistory.Forecast) -> String {
         switch f {
-        case .learning(let d): tr("Tölişi \(max(1, d)) kundan keyin hisoblanadi")
+        case .learning(let d): tr("Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida \(max(1, d)) kunlik kuzatuv talab qilinadi")
         case .steady: tr("Oxirgi kunlarda özgariş yöq")
         case .fills(let days, _): { $0.prefix(1).uppercased() + $0.dropFirst() }(inDays(days))
         }
@@ -213,7 +213,7 @@ import Foundation
 
     static func story(_ f: DiskHistory.Forecast) -> String {
         switch f {
-        case .learning(let d): tr("Disk tölişi muddati \(max(1, d)) kundan keyin hisoblanadi.")
+        case .learning(let d): tr("Disk qaçon tölişi haqidagi maʼlumotni yiğiş uçun yana kamida \(max(1, d)) kunlik kuzatuv talab qilinadi.")
         case .steady: tr("Oxirgi kunlarda diskda katta özgariş aniqlanmadi.")
         case .fills(let days, let perDay): tr("Kuniga örtaça \(Format.size(perDay)) joy egallanmoqda. Disk \(inDays(days)).")
         }
