@@ -47,6 +47,11 @@ public struct OriginContents: Sendable {
         }
         return seen.filter(\.value).keys.sorted()
     }
+    /// Of something that lay in a folder for caches, wherever it is now: is it nothing but a cache? One sign-in, document, repository or unsaved copy, and the whole is none.
+    static func isCache(_ path: String) -> Bool {
+        let all = Reader(owner: Owner(team: nil, ids: []), home: "", isPlace: false, known: []).cached(path)
+        return all.allSatisfy { $0.kind == .renewable } && !Reader.holdsSignIn(path)
+    }
     public func bytes(_ kind: Kind) -> Int64 { pieces.reduce(0) { $0 + ($1.kind == kind ? $1.bytes : 0) } }
 
     // MARK: Reading
@@ -64,6 +69,31 @@ public struct OriginContents: Sendable {
             if given == .cache, path.hasPrefix(home + "/.cache/"), above != home + "/.cache" { given = .cacheByName }
             if st.st_mode & S_IFMT == S_IFDIR { return folder(path, purpose(of: path, given), 0) }
             return file(path, st, given, isInDatabase: Self.isDatabase(Set((try? FileManager.default.contentsOfDirectory(atPath: above)) ?? []))).map { [$0] } ?? [Piece(path: path, kind: .renewable, reason: .empty, bytes: 0, files: 1)]
+        }
+
+        func cached(_ path: String) -> [Piece] {
+            var st = stat()
+            guard lstat(path, &st) == 0 else { return [Piece(path: path, kind: .unknown, reason: .none, bytes: 0, files: 0)] }
+            let given = purpose(of: path, .cache)
+            if st.st_mode & S_IFMT == S_IFDIR { return folder(path, given, 0) }
+            return file(path, st, given, isInDatabase: false).map { [$0] } ?? []
+        }
+        /// Some programs let their browser engine work in a folder for caches, and then the sign-ins lie there too.
+        static func holdsSignIn(_ path: String) -> Bool {
+            func isOne(_ name: String) -> Bool {
+                let low = name.lowercased()
+                return ["cookies", "login data", "web data", "local state", "local storage", "session storage", "indexeddb"].contains { low == $0 || low.hasPrefix($0 + "-") || low.hasPrefix($0 + ".") || low.hasPrefix($0 + " ") }
+                    || low.hasSuffix(".binarycookies") || low.contains("keychain") || low.contains("credential")
+            }
+            var queue = [path], st = stat()
+            if isOne((path as NSString).lastPathComponent) { return true }
+            while let f = queue.popLast() {
+                for n in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] {
+                    if isOne(n) { return true }
+                    if lstat(f + "/" + n, &st) == 0, st.st_mode & S_IFMT == S_IFDIR { queue.append(f + "/" + n) }
+                }
+            }
+            return false
         }
 
         private func folder(_ path: String, _ given: Reason?, _ level: Int) -> [Piece] {

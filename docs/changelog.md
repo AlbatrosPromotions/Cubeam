@@ -2,7 +2,7 @@
 
 ## Keyingi versiya
 - Yordamchi "Bu papka nimaniki, oʻchirsam boʻladimi?" ga aniq javob beradi: qaysi ilovaniki, buni nima isbotlaydi va oʻchirsa boʻladimi. AIʼsiz, tekin. Yoʻlini yozsa, papkani oynaga tashlasa yoki tanlab bersa boʻladi. Isbot boʻlmasa, shuni ochiq aytadi.
-- "50 GB kerak" endi oxirigacha bajariladi: reja, bitta savol, tozalash, keyin rostdan qancha joy ochilgani va yetgan-yetmagani. Oldin fayllar Savatda qolardi va joy alohida ochilardi.
+- "50 GB kerak" endi oxirigacha bajariladi: reja, bitta savol, tozalash, keyin rostdan qancha joy ochilgani va yetgan-yetmagani. Bitta savol bilan faqat ilovalar oʻzi qayta yaratadigan kesh butunlay oʻchadi; ichidan kirish yozuvi yoki hujjat chiqqani va qolgan hamma narsa Savatda oʻz savolini kutadi.
 - Ochiq ilovaning vaqtincha fayllari rejaga qoʻshilmaydi: u turganda joy baribir ochilmaydi. Yetmay qolsa, qaysi ilovani yopsa yana qancha chiqishi aytiladi.
 
 ## 0.13.2 (2026-12-27)
