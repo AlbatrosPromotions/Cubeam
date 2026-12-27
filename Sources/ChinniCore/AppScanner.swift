@@ -67,7 +67,11 @@ public struct AppScanner: Sendable {
             let l = OriginLeaving.weigh(e, look, judge)
             if let n = at.removeValue(forKey: l.id) {
                 apps[n].leftovers = l.items(isOpen: apps[n].app.verdict == .blocked)
-            } else if l.isGone, let whole = l.whole ?? l.memory?.named(l.name) { apps.append(InstalledApp(app: whole, leftovers: l.whole == nil ? [] : [l.memory].compactMap { $0 }, bundleID: l.id, isGone: true)) }
+            } else if l.isGone {
+                // The first of these speaks for the app, the others are its rows.
+                let rows = [l.whole, l.guarded(), l.memory].compactMap { $0 }
+                if let first = rows.first { apps.append(InstalledApp(app: first.named(l.name), leftovers: Array(rows.dropFirst()), bundleID: l.id, isGone: true)) }
+            }
         }
         return apps.sorted { $0.total > $1.total }
     }
