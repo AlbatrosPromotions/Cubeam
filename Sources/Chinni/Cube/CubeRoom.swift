@@ -118,12 +118,14 @@ extension AppModel {
 /// Words about a clean-up, the same on every page of the cube.
 enum CubeWords {
     @MainActor static func amount(_ meter: EraseMeter?, isErasing: Bool) -> String {
+        if let p = meter?.progress, let first = p.closing.first { return p.closing.count == 1 ? tr("\(first) yopilmoqda") : tr("\(p.closing.count) ta ilova yopilmoqda") }
         guard let p = meter?.progress else { return isErasing ? tr("Savatdan öçirilmoqda") : tr("Tozalanmoqda") }
         let size = Format.progress(p.bytes, of: p.total)
         return size.done + " " + size.rest
     }
     @MainActor static func count(_ meter: EraseMeter, isErasing: Bool) -> String {
         let p = meter.progress
+        if !p.closing.isEmpty { return p.isClosingLate ? tr("Ilova saqlaş haqida sörayotgan bölişi mumkin") : " " }
         if meter.wasStopped { return tr("Joriy fayldan keyin töxtatiladi") }
         let done = isErasing ? tr("\(p.count) tadan \(p.finished) tasi öçirildi") : tr("\(p.count) tadan \(p.finished) tasi tozalandi")
         guard let s = meter.secondsLeft(at: AppModel.uptime) else { return done }

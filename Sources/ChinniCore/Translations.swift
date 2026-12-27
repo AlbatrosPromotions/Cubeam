@@ -495,6 +495,30 @@ Ogohlantiriş
 Уведомления
 Alerts
 
+Hozir oçiq
+Сейчас открыто
+Open now
+
+%@ hozir oçiq, avval yopiladi
+Приложение «%1» открыто, сначала оно закроется
+%1 is open and will be closed first
+
+%@ ta ilova hozir oçiq, avval yopiladi
+%1 {1:приложение открыто, сначала оно закроется|приложения открыты, сначала они закроются|приложений открыто, сначала они закроются}
+%1 apps are open and will be closed first
+
+%@ yopilmoqda
+Закрывается %1
+Closing %1
+
+%@ ta ilova yopilmoqda
+{1:Закрывается|Закрываются|Закрываются} %1 {1:приложение|приложения|приложений}
+Closing %1 apps
+
+Ilova saqlaş haqida sörayotgan bölişi mumkin
+Возможно, приложение спрашивает о сохранении
+The app may be asking whether to save
+
 Ilovalarning vaqtinça fayllari
 Временные файлы приложений
 Temporary app files
@@ -534,6 +558,10 @@ Not a project copy
 Tekşiruvdan keyin özgargan: %@
 Изменилось после проверки: %1
 Changed since the scan: %1
+
+Ilova yopilmadi, şuning uçun joyida qoldi
+Приложение не закрылось, поэтому осталось на месте
+The app did not close, so it stayed where it was
 
 Ilova oçiq. Avval uni yoping
 Приложение открыто. Сначала закройте его
@@ -1070,10 +1098,6 @@ Code editors
 Menyu qatorida körsatiş
 Показывать в строке меню
 Show in the menu bar
-
-%@ yopilmoqda
-%1 закрывается
-%1 is closing
 
 %@ yopilmadi. Oçiq oynalarni yopganingizga işonç hosil qiling
 %1 не закрывается. Убедитесь, что закрыли открытые окна
