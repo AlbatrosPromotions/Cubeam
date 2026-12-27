@@ -1,0 +1,3 @@
+An app’s protected parts now go to the Trash with it. macOS asks for your password once, and Cubeam never sees it
+If cleaning doesn’t free all the space, we tell you why: a macOS snapshot is still holding some of it
+The disk page shows how many snapshots macOS keeps and why Finder gives a different number
