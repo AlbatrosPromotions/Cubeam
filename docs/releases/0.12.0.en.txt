@@ -1,0 +1,7 @@
+The assistant now answers many questions by itself, free and without a key: "Why is my Mac slow?", "Where did my space go?", "I need 50 GB", "Can I delete this?"
+Answers are short, use the real figures of this Mac and come with one button to press
+When it is not sure, it says so and offers to ask the AI
+The AI gets only short facts about your question, and one question costs noticeably less
+Opened straight from the install window, Cubeam tells you to move it to Applications
+Clean sections no longer say "no access" on a Mac without Full Disk Access
+When macOS asks for access to a folder, the reason is written in plain words
