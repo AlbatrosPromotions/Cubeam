@@ -113,7 +113,7 @@ canvas { position: absolute; display: block; left: var(--x, 0); top: var(--y, 0)
 </style>
 <body><div id="art"></div>
 <script type="module">
-const site = 'https://albatrospromotions.github.io/Cubeam/';
+const site = 'https://cubeam.app/';
 const [{ Stage, Cube, Days, inkOf }, { SIGNS }, { OWNERS, AHEAD, DAYS, inkOfOwner, month, peak, rows }, { size }, text] = await Promise.all([import(site + 'body.js'), import(site + 'cube.js'), import(site + 'month.js'), import(site + 'words.js'), fetch(site + 'words.txt').then(r => r.text())]);
 const lang = document.documentElement.lang, art = document.getElementById('art'), stage = new Stage(false);
 const nowrap = s => lang === 'ru' ? s.replace(/ —/g, '\u00a0—').replace(/(?<=^|[\s«(\u00a0])([а-яё]{1,2}) (?=\S)/giu, '$1\u00a0') : s;

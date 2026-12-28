@@ -1,4 +1,4 @@
-<a href="https://albatrospromotions.github.io/Cubeam/">
+<a href="https://cubeam.app/">
   <picture>
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/muqova-tun-telefon-tinch.webp">
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px)" srcset="docs/img/muqova-telefon-tinch.webp">
@@ -13,14 +13,14 @@
 
 <p align="center">
   <a href="https://github.com/AlbatrosPromotions/Cubeam/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-yuklash-tun.webp"><img src="docs/img/tugma-yuklash.webp" height="52" alt="Yuklab oliş"></picture></a>&nbsp;
-  <a href="https://albatrospromotions.github.io/Cubeam/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-sayt-tun.webp"><img src="docs/img/tugma-sayt.webp" height="52" alt="Saytni oçiş"></picture></a>
+  <a href="https://cubeam.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-sayt-tun.webp"><img src="docs/img/tugma-sayt.webp" height="52" alt="Saytni oçiş"></picture></a>
 </p>
 
 <p align="center"><b>Özbekça</b> · <a href="README.ru.md">Русский</a> · <a href="README.en.md">English</a></p>
 
 <p align="center">M çipli Mac uçun (M1 va undan keyingi), macOS 15 va undan yangi.<br>Bepul, Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça.</p>
 
-<a href="https://albatrospromotions.github.io/Cubeam/#nima">
+<a href="https://cubeam.app/#nima">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/oyna-telefon.webp">
@@ -29,7 +29,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/#junk">
+<a href="https://cubeam.app/#junk">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/fayllar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/fayllar-telefon.webp">
@@ -38,7 +38,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/#apps">
+<a href="https://cubeam.app/#apps">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ilovalar-telefon.webp">
@@ -47,7 +47,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/#tarix">
+<a href="https://cubeam.app/#tarix">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/tarix-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/tarix-telefon.webp">
@@ -56,7 +56,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/#search">
+<a href="https://cubeam.app/#search">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/qidiruv-telefon.webp">
@@ -65,7 +65,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/#menyu">
+<a href="https://cubeam.app/#menyu">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/menyu-telefon.webp">
@@ -78,7 +78,7 @@
 
 Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 
-<a href="https://albatrospromotions.github.io/Cubeam/#agents">
+<a href="https://cubeam.app/#agents">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/agentlar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/agentlar-telefon.webp">
@@ -87,7 +87,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/#developer">
+<a href="https://cubeam.app/#developer">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/muzlatgich-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/muzlatgich-telefon.webp">
@@ -102,7 +102,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 - **Hammasi avval Savatga köçadi.** Tozalaşni yarmida töxtatsa ham böladi, “Qaytariş” tugmasi esa hammasini joyiga qöyadi.
 - **Butunlay öçiriş alohida söraladi.** Şunda ham faqat Cubeam köçirgan narsalar öçadi.
 - **Fayllaringiz Macʼda qoladi.** Qidiruvga yozganingiz ham. AI yordamçini öz kalitingiz bilan yoqsangiz, unga faqat papka va ilova nomlari, hajmi va sanasi boradi, röyxatni yuborişdan oldin körasiz.
-- **Internetga qaçon çiqadi?** Yangi versiyani GitHubʼdan tekşirganda. Menyu panelida Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboriladi. Batafsil: [Maxfiylik siyosati](https://albatrospromotions.github.io/Cubeam/privacy/).
+- **Internetga qaçon çiqadi?** Yangi versiyani GitHubʼdan tekşirganda. Menyu panelida Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboriladi. Batafsil: [Maxfiylik siyosati](https://cubeam.app/privacy/).
 
 ### Örnatiş
 
