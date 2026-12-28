@@ -120,7 +120,7 @@ public struct QuickClean: Sendable {
         write(Order(version: order.version, at: order.at, items: order.items.filter { !gone.contains($0.id) }), to: orderFile)
         var end = Step(done: done, total: order.items.reduce(0) { $0 + $1.size }, isOver: true, failed: failed.count, waits: Self.sum(moved))
         end.why = Dictionary(failed.map { ($0, 1) }, uniquingKeysWith: +).max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
-        end.isForbidden = end.why == SafetyError.noPermission.localizedDescription
+        end.isForbidden = !failed.isEmpty && failed.allSatisfy { $0 == end.why } && end.why == SafetyError.noPermission.localizedDescription
         return end
     }
     private static func sum(_ all: [Removed]) -> Int64 { all.reduce(0) { $0 + $1.item.size } }

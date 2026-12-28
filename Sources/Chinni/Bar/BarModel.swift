@@ -32,6 +32,8 @@ final class BarModel {
         var stage = Stage.waits
         var title: String, line = ""
         var force: Force?
+        /// Who was asked to stop.
+        var ids: [Running.ID] = []
     }
     /// What a clean-up could not take, and why.
     struct Leftover: Equatable { var count: Int, why: String }
@@ -492,7 +494,7 @@ final class BarModel {
         settle()
         speak()
         // Asked about unsaved work, the person has answered there and the app is gone after all.
-        for (row, a) in attempts where a.stage != .waits { if case .force(let p) = a.force?.work, !isStillOpen(p) { put(row, nil) } }
+        for (row, a) in attempts where a.stage != .waits { if case .force(let p) = a.force?.work, !isStillOpen(p) { put(row, nil) } else { drop(row, ifEnded: a) } }
         if let p = refused, !isStillOpen(p) {
             refused = nil
             if case .force = question?.work { question = nil; cursor = nil }
@@ -714,8 +716,14 @@ final class BarModel {
     // MARK: Told in the row
 
     static func row(_ p: Program) -> String { "app-\(p.id.pid)" }
-    /// By its name: when its last session ends, what is left of it goes on under another id.
-    static func row(_ p: PanelProject) -> String { "project-\(p.name)" }
+    /// Not by its name: two servers without a project may be called the same.
+    static func row(_ p: PanelProject) -> String { "project-\(p.id)" }
+    /// What was tried on it. When its last session ends, what is left of it goes on under another id, and is known by its processes.
+    func attempt(on p: PanelProject, among rows: Set<String>) -> (row: String, what: Attempt)? {
+        let own = Self.row(p)
+        if let a = attempts[own] { return (own, a) }
+        return attempts.first { row, a in row.hasPrefix("project-") && !rows.contains(row) && a.ids.contains(where: p.heads.contains) }.map { ($0.key, $0.value) }
+    }
 
     /// What was done stands there for nine seconds, what failed for twenty.
     private func put(_ row: String, _ a: Attempt?, for seconds: Double? = nil) {
@@ -730,22 +738,41 @@ final class BarModel {
             self?.attempts[row] = nil
         }
     }
+    /// Whoever was to be stopped the hard way has ended without it.
+    private func drop(_ row: String, ifEnded a: Attempt) {
+        guard case .kill(let ids, _) = a.force?.work, !isPretended else { return }
+        Task { if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value, attempts[row] == a { put(row, nil) } }
+    }
+    private var isPretended: Bool {
+        #if DEBUG
+        isPretending
+        #else
+        false
+        #endif
+    }
     private func forgetAttempts() {
         for t in ends.values { t.cancel() }
         ends = [:]; attempts = [:]; ejected = []
     }
-    /// The page with that row is open now.
+    /// That row stands on the screen now.
     private func isSeen(_ row: String) -> Bool {
+        guard isOpen else { return false }
         if row == "wifi" { return outage == .link && linkKind == .wifi }
         if row == "login" { return page == .settings }
         if row == "idle-servers" { return page == .memory }
         if row.hasPrefix("disk-") { return page == .disk }
         if row.hasPrefix("project-") { return page == .projects }
-        return page == .processor || page == .memory || page == .battery || page == .network && calendar.view == .now
+        switch page {
+        // Looking back, the page shows who was there at that time.
+        case .processor: return pin == nil
+        case .memory, .battery: return true
+        case .network: return calendar.view == .now && vitals?.programs.contains { p in Self.row(p) == row && netUsers.contains { $0.user.name == p.name && $0.user.bundle == p.bundle } } == true
+        default: return false
+        }
     }
     /// It did not work: told in its row, or at the top when nobody sees that row.
-    private func fail(_ row: String?, _ title: String, _ line: String, force: Attempt.Force? = nil) {
-        if let row, isSeen(row) { return put(row, Attempt(stage: .failed, title: title, line: line, force: force), for: 20) }
+    private func fail(_ row: String?, _ title: String, _ line: String, force: Attempt.Force? = nil, _ ids: [Running.ID] = []) {
+        if let row, isSeen(row) { return put(row, Attempt(stage: .failed, title: title, line: line, force: force, ids: ids), for: 20) }
         if let row { put(row, nil) }
         if case .force(let p) = force?.work { refused = p }
         say(title, line, .trouble, deeds: force.map { f in [BarDeed(f.word) { [weak self] in
@@ -854,11 +881,11 @@ final class BarModel {
         await gone([p.id], row)
     }
     private func force(_ ids: [Running.ID], _ name: String, row: String? = nil) async {
-        if let row { put(row, Attempt(title: tr("Töxtatilmoqda"))) }
+        if let row { put(row, Attempt(title: tr("Töxtatilmoqda"), ids: ids)) }
         #if DEBUG
         if isPretending {
             try? await Task.sleep(for: .milliseconds(700))
-            if Self.isStuck { return fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi")) }
+            if Self.isStuck { return fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi"), ids) }
             pretend(without: ids)
             if let row { put(row, nil) }
             return
@@ -866,7 +893,7 @@ final class BarModel {
         #endif
         await Task.detached { Stopper.force(ids) }.value
         try? await Task.sleep(for: .milliseconds(500))
-        guard await Task.detached(operation: { Stopper.left(ids).isEmpty }).value else { return fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi")) }
+        guard await Task.detached(operation: { Stopper.left(ids).isEmpty }).value else { return fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi"), ids) }
         if row == nil { say(tr("Töxtadi")) }
         await gone(ids, row)
     }
@@ -922,12 +949,12 @@ final class BarModel {
 
     /// `app` is a program that closes with them.
     private func end(_ ids: [Running.ID], _ name: String, row: String? = nil, of app: Program? = nil) async {
-        if let row { put(row, Attempt(title: app == nil ? tr("Töxtatilmoqda") : tr("Yopilmoqda"))) }
+        if let row { put(row, Attempt(title: app == nil ? tr("Töxtatilmoqda") : tr("Yopilmoqda"), ids: ids)) }
         // A database that is cut off may lose what it was writing, so that is not offered.
         let bases = Set((vitals?.listeners ?? []).filter { $0.tool == .database }.map(\.process) + (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .database }.flatMap(\.heads))
         func goesOn() {
             fail(row, name.isEmpty ? tr("Hali töxtamadi") : tr("\(name) hali töxtamadi"), tr("Jarayon davom etmoqda"), force: ids.contains(where: bases.contains) ? nil
-                 : .init(word: tr("Majburan töxtatiş"), title: tr("Majburan töxtatilsinmi?"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids, name: name)))
+                 : .init(word: tr("Majburan töxtatiş"), title: tr("Majburan töxtatilsinmi?"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids, name: name)), ids)
         }
         let all = ids + (app.map { [$0.id] } ?? [])
         #if DEBUG
@@ -941,7 +968,7 @@ final class BarModel {
         #endif
         let answers = await Task.detached { Stopper.ask(ids) }.value
         guard answers.contains(where: { $0 == .asked || $0 == .rested }) else {
-            if answers.allSatisfy({ $0 == .gone }) { await gone(all, row) } else { fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi")) }
+            if answers.allSatisfy({ $0 == .gone }) { await gone(all, row) } else { fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi"), ids) }
             return
         }
         for _ in 0..<12 {
@@ -1110,6 +1137,13 @@ final class BarModel {
         let was = Set(gadgets.filter(\.isConnected).map(\.id)), now = Set(s.gadgets.filter(\.isConnected).map(\.id))
         cutNow = cutNow.union(was).subtracting(now)
         slow = s
+        // Plugged in again right after it was let go.
+        guard !ejected.isEmpty else { return }
+        let there = Set((FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil) ?? []).map(\.path))
+        for g in ejected where g.volume.map({ there.contains($0.path) }) == true {
+            ejected.removeAll { $0.id == g.id }
+            put("disk-\(g.id)", nil)
+        }
     }
     func join(_ g: Gadget) {
         guard joining.insert(g.id).inserted else { return }

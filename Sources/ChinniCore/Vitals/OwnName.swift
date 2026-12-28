@@ -16,10 +16,13 @@ public enum OwnName {
         return isFine ? String(decoding: data, as: UTF8.self) : nil
     }
 
-    /// The same for long work: every line is handed on as soon as it is printed. `began` gets the number that a word to stop is sent to. False when it failed.
-    public static func follow(_ program: String, _ words: [String], began: (pid_t) -> Void, line: (String) -> Void) -> Bool {
+    /// The same for long work: every line is handed on as soon as it is printed, the last one even without an end of line.
+    /// `began` gets the number that a word to stop is sent to. After `limit` seconds that word is sent in any case. False when it failed.
+    public static func follow(_ program: String, _ words: [String], limit: Double? = nil, began: (pid_t) -> Void = { _ in }, line: (String) -> Void) -> Bool {
         guard let (child, out) = start(program, words) else { return false }
-        defer { close(out) }
+        let late = DispatchWorkItem { kill(child, SIGTERM) }
+        defer { late.cancel(); close(out) }
+        if let limit { DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: late) }
         began(child)
         var rest = Data(), some = [UInt8](repeating: 0, count: 4096)
         while true {
@@ -32,6 +35,7 @@ public enum OwnName {
                 rest = Data(rest[(i + 1)...])
             }
         }
+        if !rest.isEmpty { line(String(decoding: rest, as: UTF8.self)) }
         return end(of: child)
     }
 

@@ -209,8 +209,8 @@ import ServiceManagement
         return FileManager.default.isExecutableFile(atPath: program) ? program : nil
     }
     /// The same for long work, line by line. Waits, so never on the main thread.
-    nonisolated static func follow(_ words: [String], began: (pid_t) -> Void, line: (String) -> Void) -> Bool {
-        program.map { OwnName.follow($0, words, began: began, line: line) } ?? false
+    nonisolated static func follow(_ words: [String], limit: Double? = nil, began: (pid_t) -> Void = { _ in }, line: (String) -> Void) -> Bool {
+        program.map { OwnName.follow($0, words, limit: limit, began: began, line: line) } ?? false
     }
 
     /// Runs the main program for one short answer, answering for itself before macOS rather than for the menu bar.

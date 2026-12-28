@@ -119,7 +119,7 @@ struct NetNow: View {
                 Text(tr("sarflandi")).font(.panelText).paint(.soft)
             }
             .lineLimit(1).frame(height: 36).padding(.top, 8)
-            let users = model.book.usersNow.filter { $0.bytes > 1_000_000 }.prefix(3)
+            let users = model.netUsers
             if !users.isEmpty {
                 VStack(alignment: .leading, spacing: 0) { ForEach(users, id: \.user) { UserRow(user: $0.user, bytes: $0.bytes, canStop: true) } }.padding(.top, 6)
             }

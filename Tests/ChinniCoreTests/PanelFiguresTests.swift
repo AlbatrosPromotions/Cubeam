@@ -120,6 +120,25 @@ import Testing
     }
 }
 
+/// The menu bar listens to the main program line by line.
+@Suite struct FollowTests {
+    private func lines(_ script: String, limit: Double? = nil) -> (all: [String], isFine: Bool) {
+        var all: [String] = []
+        let isFine = OwnName.follow("/bin/sh", ["-c", script], limit: limit) { all.append($0) }
+        return (all, isFine)
+    }
+    /// The answer of an erasing is the last line, and an older program does not end it.
+    @Test func hearsTheLastLineToo() {
+        #expect(lines("printf '1\\n2\\n{}'") == (["1", "2", "{}"], true))
+        #expect(lines("printf '1\\n2\\n'") == (["1", "2"], true))
+        #expect(lines("printf ''; exit 3") == ([], false))
+    }
+    @Test func aProgramThatHangsIsStopped() {
+        let began = Date.now, out = lines("echo 1; exec sleep 30", limit: 0.5)
+        #expect(out == (["1"], false) && Date.now.timeIntervalSince(began) < 15)
+    }
+}
+
 /// One press in the panel, and what comes after it.
 @Suite struct QuickCleanTests {
     private func item(_ s: Sandbox, _ name: String, verdict: Verdict = .safe, kind: CleanItem.Kind = .junk) throws -> CleanItem {

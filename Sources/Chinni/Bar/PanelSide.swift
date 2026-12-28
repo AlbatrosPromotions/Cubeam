@@ -420,7 +420,7 @@ struct DevicesPage: View {
         }
         let all = model.vitals?.programs.reduce(0) { $0 + $1.power } ?? 0
         // Whoever keeps the Mac awake has a row above already.
-        let awake = Set(model.vitals?.wakers.prefix(2).map(\.pid) ?? []), users = model.ordered(4).filter { model.attempts[BarModel.row($0)] == nil || !awake.contains($0.id.pid) }
+        let awake = Set(model.vitals?.battery == nil ? [] : model.vitals?.wakers.prefix(2).map(\.pid) ?? []), users = model.ordered(4).filter { model.attempts[BarModel.row($0)] == nil || !awake.contains($0.id.pid) }
         if all > 0.05, !users.isEmpty {
             SidePart(title: tr("Batareyani eng köp sarflayotgani"), value: model.vitals?.sensors.watts.map { "\(Int($0.rounded())) \(tr("W"))" } ?? "")
             ForEach(users) { p in
@@ -493,11 +493,12 @@ struct ProjectsPage: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         let all = model.projects, sessions = all.reduce(0) { $0 + $1.sessions }, servers = all.reduce(0) { $0 + $1.servers.count }
+        let rows = Set(all.map { BarModel.row($0) })
         SideHead(tr("Loyihalar"))
         SideNote([sessions > 0 ? tr("\(sessions) ta Claude") : nil, servers > 0 ? tr("\(servers) ta server") : nil].compactMap(\.self).joined(separator: ", ")).padding(.bottom, 8)
         ForEach(all) { p in
             let id = "project-\(p.id)", value = "\(BarText.tenths(PanelLive.gigabytes(p.memory))) \(BarText.gb)"
-            if let a = model.attempts[BarModel.row(p)] { AttemptRow(row: BarModel.row(p), attempt: a, name: p.name, height: 46) { EmptyView() } } else if model.asked == id {
+            if let a = model.attempt(on: p, among: rows) { AttemptRow(row: a.row, attempt: a.what, name: p.name, height: 46) { EmptyView() } } else if model.asked == id {
                 RowQuestion(ask: RowAsk(title: tr("\(p.name) töxtatilsinmi?"), line: p.hasDatabase ? tr("Unga ulangan saytlar işlamay qoladi") : tr("Kodga tegilmaydi"), yes: tr("Töxtatiş")), height: 46) { yes in model.asked = nil; if yes { model.stop(p) } }
             } else {
                 HStack(spacing: 6) {

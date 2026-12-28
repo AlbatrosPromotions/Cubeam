@@ -108,6 +108,9 @@ extension BarModel {
         return first + all.filter { p in attempts[Self.row(p)] != nil && !first.contains { $0.id == p.id } }
     }
 
+    /// Who uses the internet now, as far as the page names them.
+    var netUsers: [(user: NetworkBook.User, bytes: Int64)] { book.usersNow.filter { $0.bytes > 1_000_000 }.prefix(3).map { ($0.user, $0.bytes) } }
+
     /// The line under a program: what it has just done, or how long it has been there.
     func story(_ p: Program) -> String {
         if let t = taker, t.program.id == p.id, t.at.timeIntervalSinceNow > -120, t.bytes >= 1_000_000_000 { return tr("Hozirgina \(Format.memory(t.bytes)) oldi") }
