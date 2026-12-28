@@ -902,9 +902,9 @@ Fayllaringiz Macʼda qoladi. Internetga nima, qaçon va nima uçun yuborilişi �
 Ваши файлы остаются на Mac. Здесь написано, что, когда и зачем отправляется в интернет.
 Your files stay on your Mac. This page says what is sent to the internet, when and why.
 
-2026-yil 28-dekabr, birinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
-28 декабря 2026 года, первая редакция. Для Cubeam 0.21.0 и более новых версий.
-28 December 2026, first edition. For Cubeam 0.21.0 and later.
+2026-yil 28-dekabr, ikkinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
+28 декабря 2026 года, вторая редакция. Для Cubeam 0.21.0 и более новых версий.
+28 December 2026, second edition. For Cubeam 0.21.0 and later.
 
 Savol bölsa
 Если есть вопросы
@@ -1005,6 +1005,22 @@ Your text and its kind, such as “Bug”, are sent. The versions of Cubeam and 
 Yuborilgan vaqt va IP manzil ham saqlanadi.
 Сохраняются также время отправки и IP-адрес.
 The time of sending and the IP address are kept too.
+
+Rasm qöşilsa
+Если добавить изображение
+If you add a picture
+
+Faqat siz qöşgan rasm yuboriladi, köpi bilan uçta. Unda şaxsiy fayl nomlari körinişi mumkin.
+Отправляются только добавленные вами изображения, не более трёх. На них могут быть видны имена личных файлов.
+Only the pictures you add are sent, three at most. Names of personal files may be seen in them.
+
+Joylaşuv, kamera va olingan vaqt kabi yaşirin maʼlumot yuborişdan oldin olib taşlanadi. Rasm Telegramda qoladi, bazaga faqat soni yoziladi.
+Скрытые данные, такие как место, камера и время съёмки, удаляются перед отправкой. Изображение остаётся в Telegram, в базу записывается только количество.
+Hidden data such as the place, the camera and the time is removed before sending. The picture stays in Telegram, and the database records only how many there were.
+
+Cubeam oynasining rasmi fikr oynasi oçilganda xotirada tayyorlanadi, ekrandagi boşqa narsalar unga tuşmaydi. Tugmasi bosilmasa, u yuborilmaydi va saqlanmaydi.
+Снимок окна Cubeam готовится в памяти, когда открывается окно отзыва, остальное на экране в него не попадает. Если кнопку не нажать, он не отправляется и не сохраняется.
+The picture of the Cubeam window is prepared in memory when the feedback window opens, without anything else on the screen. Unless its button is pressed, it is neither sent nor saved.
 
 Telegramda yozilganda
 Если написать в Telegram
