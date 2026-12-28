@@ -7,6 +7,8 @@ public enum GadgetLink {
     public enum Answer: Sendable, Equatable { case done, forbidden, failed }
 
     public static func set(_ address: String, on: Bool) async -> Answer {
+        // macOS joins what it knows by itself, perhaps a moment before the press. Seeing that needs no permission, so nothing is asked in vain.
+        if await isDone(address, on: on) { return .done }
         // Without this line in the property list macOS ends the program that asks.
         guard Bundle.main.object(forInfoDictionaryKey: "NSBluetoothAlwaysUsageDescription") != nil else { return .forbidden }
         if CBManager.authorization == .notDetermined { await Permission().ask() }
@@ -20,6 +22,12 @@ public enum GadgetLink {
                 for _ in 0..<20 where device.isConnected() != on { usleep(150_000) }
                 c.resume(returning: device.isConnected() == on ? .done : code == kIOReturnNotPermitted ? .forbidden : .failed)
             }
+        }
+    }
+
+    private static func isDone(_ address: String, on: Bool) async -> Bool {
+        await withCheckedContinuation { c in
+            DispatchQueue.global(qos: .userInitiated).async { c.resume(returning: Gadget.wireless()?.first { $0.id == address }?.isConnected == on) }
         }
     }
 

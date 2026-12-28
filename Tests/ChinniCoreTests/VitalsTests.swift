@@ -77,7 +77,8 @@ import Testing
             ["Type": kind, "Name": "Daraja yöq"],
         ])
         #expect(GadgetCharge.parse(text) == [GadgetCharge(name: "MX Master 3S", model: "1133:45108", charge: 35, isCharging: false),
-                                             GadgetCharge(name: "Klaviatura", charge: 50, isCharging: true)])
+                                             GadgetCharge(name: "Quloqçin", charge: 84, isCharging: false, part: .box),
+                                             GadgetCharge(name: "Klaviatura", charge: 50, isCharging: true, isFed: true)])
         #expect(GadgetCharge.parse("").isEmpty && GadgetCharge.parse("Now drawing from 'AC Power'").isEmpty)
     }
 
@@ -99,10 +100,58 @@ import Testing
         #expect(charges([device("1", "Sichqoncha", "1:1"), device("2", "Sichqoncha", "1:1")], [level("Sichqoncha", "1:1", 35)]) == [nil, nil])
     }
 
+    /// As `pmset` wrote it on 2026-12-28: the earphones in the ears, their case on a cable, and a mouse that never says whether it is charged.
+    private func pair(left: Bool, right: Bool, box: Bool, isNear: Bool = true) -> [[String: Any]] {
+        let same: [String: Any] = ["Type": "Accessory Source", "Max Capacity": 100, "Vendor ID": 76, "Group Identifier": "979D"]
+        func one(_ part: String, _ charge: Int, _ isFed: Bool, _ name: String = "AirPods Pro (Ali)") -> [String: Any] {
+            same.merging(["Name": name, "Part Identifier": part, "Current Capacity": charge, "Is Charging": isFed, "Product ID": 8228, "Power Source State": isFed ? "AC Power" : "Battery Power"]) { $1 }
+        }
+        var both = one("Combined", 97, left && right)
+        both["Combined Parts"] = [one("Left", 97, left), one("Right", 99, right)]
+        return [["Type": "Accessory Source", "Name": "MX Master 3S", "Current Capacity": 30, "Max Capacity": 100, "Vendor ID": 1133, "Product ID": 45108, "Power Source State": "Battery Power"],
+                one("Case", 56, box, "Футляр «AirPods Pro (Ali)»")] + (isNear ? [both] : [])
+    }
+    @Test func knowsWhichPartIsBeingCharged() throws {
+        var pods = Gadget(id: "1", name: "AirPods Pro (Ali)", kind: .headphones, charge: 100, caseCharge: 49)
+        pods.left = 100; pods.right = 100
+        let mouse = Gadget(id: "2", name: "MX Master 3S", kind: .mouse), other = Gadget(id: "3", name: "AirPods", kind: .headphones, charge: 70)
+        func look(_ g: Gadget, _ list: [[String: Any]]) throws -> [Gadget] { Gadget.fill([g, mouse, other], from: GadgetCharge.parse(try powerList(list))) }
+
+        // Only the case. What the earphones said themselves stays, and the other pair gets nothing.
+        var all = try look(pods, pair(left: false, right: false, box: true))
+        #expect(all[0].fed == [.box] && !all[0].isFed && all[0].left == 100 && all[0].caseCharge == 49)
+        #expect(all[1].charge == 30 && all[1].fed.isEmpty && all[2] == other)
+        // One earphone was put back.
+        all = try look(pods, pair(left: true, right: false, box: false))
+        #expect(all[0].fed == [.left] && !all[0].isFed)
+        all = try look(pods, pair(left: true, right: true, box: true))
+        #expect(all[0].fed == [.whole, .left, .right, .box] && all[0].isCharging)
+
+        // Let go of by the Mac: the closed case is still heard, and nothing old is shown.
+        var away = Gadget(id: "1", name: "AirPods Pro (Ali)", kind: .headphones)
+        away.isConnected = false
+        all = try look(away, pair(left: true, right: true, box: true, isNear: false))
+        #expect(!all[0].isConnected && all[0].caseCharge == 56 && all[0].left == nil && all[0].fed == [.box])
+        all = try look(away, pair(left: true, right: true, box: true))
+        #expect(all[0].left == 97 && all[0].right == 99 && all[0].charge == nil && all[0].isFed)
+        // A mouse that is away says nothing, whatever is left in the list.
+        var gone = mouse
+        gone.isConnected = false
+        #expect(Gadget.fill([gone], from: GadgetCharge.parse(try powerList(pair(left: false, right: false, box: false)))) == [gone])
+    }
+    /// Full, and still on its cable.
+    @Test func aFullDeviceOnItsCableIsFed() throws {
+        let list = try powerList([["Type": "Accessory Source", "Name": "Magic Mouse", "Current Capacity": 100, "Max Capacity": 100, "Is Charging": false, "Power Source State": "AC Power"]])
+        let g = Gadget.fill([Gadget(id: "1", name: "Magic Mouse", kind: .mouse)], from: GadgetCharge.parse(list))
+        #expect(g[0].isFed && !g[0].isCharging)
+    }
+
     @Test func saysWhenADeviceIsLow() {
         var g = Gadget(id: "1", name: "Siçqonça", kind: .mouse, charge: 20)
         #expect(g.isLow)
         g.isCharging = true
+        #expect(!g.isLow)
+        g.isCharging = false; g.fed = [.whole]
         #expect(!g.isLow)
         #expect(!Gadget(id: "2", name: "Siçqonça", kind: .mouse, charge: 21).isLow && !Gadget(id: "3", name: "Siçqonça", kind: .mouse).isLow)
     }

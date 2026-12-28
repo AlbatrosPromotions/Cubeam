@@ -27,6 +27,7 @@ public struct Vitals: Sendable {
 public struct Slow: Sendable {
     public var health: BatteryHealth?
     public var drive: DriveHealth?
+    /// Read apart from the rest and much more often, by `gear`.
     public var gadgets: [Gadget] = []
     public var firewall: Bool?
     public init() {}
@@ -134,6 +135,11 @@ public final class Monitor: @unchecked Sendable {
         return v
     }
 
+    /// Only what is joined and how full it is. Quick enough to be asked again and again while somebody looks. nil when macOS did not answer.
+    public func gear() async -> [Gadget]? {
+        await withCheckedContinuation { c in DispatchQueue.global(qos: .userInitiated).async { c.resume(returning: Gadget.read()) } }
+    }
+
     /// Takes up to a second, most of it macOS thinking.
     public func slow() async -> Slow {
         await withCheckedContinuation { c in
@@ -141,7 +147,6 @@ public final class Monitor: @unchecked Sendable {
                 var s = Slow()
                 s.health = .read()
                 s.drive = .read()
-                s.gadgets = Gadget.read()
                 s.firewall = NetworkMeter.firewallIsOn()
                 c.resume(returning: s)
             }

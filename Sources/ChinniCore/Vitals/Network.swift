@@ -187,6 +187,11 @@ public struct Gadget: Sendable, Equatable, Identifiable {
     /// Each earphone apart, when it says.
     public var left: Int?, right: Int?
     public var isCharging = false
+    /// Each earphone and the case are charged apart from one another.
+    public enum Part: Sendable { case whole, left, right, box }
+    /// Where power comes in now, from a cable or from the case, even when it is full already. Some devices never say it, and then nothing is claimed.
+    public var fed: Set<Part> = []
+    public var isFed: Bool { isCharging || fed.contains(.whole) }
     /// Known to this Mac but not joined now. Its last charge is old, so it is not kept.
     public var isConnected = true
     /// Maker and model as Bluetooth numbers them.
@@ -202,17 +207,19 @@ public struct Gadget: Sendable, Equatable, Identifiable {
     }
 
     /// Time to charge it. macOS warns about a mouse at the same level.
-    public var isLow: Bool { charge.map { $0 <= 20 && !isCharging } ?? false }
+    public var isLow: Bool { charge.map { $0 <= 20 && !isFed } ?? false }
     /// Worth a word outside the panel. A mouse goes on for days from 20, headphones for an hour.
-    public var isGoingOut: Bool { isConnected && !isCharging && (charge.map { $0 <= (kind == .headphones ? 20 : 10) } ?? false) }
+    public var isGoingOut: Bool { isConnected && !isFed && (charge.map { $0 <= (kind == .headphones ? 20 : 10) } ?? false) }
 
-    /// Those joined over Bluetooth, with their charge.
-    public static func wireless() -> [Gadget] {
-        let all = Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"], limit: 10).map { parse(Data($0.utf8)) } ?? []
-        return all.contains { $0.charge == nil && $0.isConnected } ? fill(all, from: GadgetCharge.read()) : all
+    /// Those joined over Bluetooth, with their charge. nil when macOS did not answer in time, which does not mean that they are gone.
+    public static func wireless() -> [Gadget]? {
+        guard let text = Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"], limit: 10), !text.isEmpty else { return nil }
+        let all = parse(Data(text.utf8))
+        // Only macOS's other list tells what is being charged.
+        return all.isEmpty ? all : fill(all, from: GadgetCharge.read())
     }
-    static func read() -> [Gadget] {
-        let wireless = wireless()
+    static func read() -> [Gadget]? {
+        guard let wireless = wireless() else { return nil }
         let keys: [URLResourceKey] = [.volumeIsInternalKey, .volumeLocalizedNameKey, .volumeIsBrowsableKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeIsLocalKey]
         let disks = (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: .skipHiddenVolumes) ?? []).compactMap { u -> Gadget? in
             guard let v = try? u.resourceValues(forKeys: Set(keys)), v.volumeIsInternal != true, v.volumeIsBrowsable == true, v.volumeIsLocal == true,
@@ -255,16 +262,36 @@ public struct Gadget: Sendable, Equatable, Identifiable {
     /// A level goes to a device only when there is no doubt whose it is. Two mice of one name and model stay without one.
     static func fill(_ all: [Gadget], from levels: [GadgetCharge]) -> [Gadget] {
         all.map { g in
-            func only(_ mine: (Gadget) -> Bool, _ its: (GadgetCharge) -> Bool) -> GadgetCharge? {
-                let found = levels.filter(its)
-                return found.count == 1 && all.filter(mine).count == 1 ? found[0] : nil
+            // Earphones in their case have let this Mac go and are still heard. Anything else that is away says nothing.
+            guard g.isConnected || g.kind == .headphones else { return g }
+            func level(_ part: Part) -> GadgetCharge? {
+                let levels = levels.filter { $0.part == part }
+                func only(_ mine: (Gadget) -> Bool, _ its: (GadgetCharge) -> Bool) -> GadgetCharge? {
+                    let found = levels.filter(its)
+                    return found.count == 1 && all.filter(mine).count == 1 ? found[0] : nil
+                }
+                // A device renamed on this Mac may keep its maker's name in the other list.
+                return only({ $0.name == g.name }, { $0.name == g.name }) ?? g.model.flatMap { m in only({ $0.model == m }, { $0.model == m }) }
             }
-            guard g.charge == nil, g.isConnected else { return g }
-            // A device renamed on this Mac may keep its maker's name in the other list.
-            let level = only({ $0.name == g.name }, { $0.name == g.name }) ?? g.model.flatMap { m in only({ $0.model == m }, { $0.model == m }) }
-            guard let level else { return g }
+            let whole = level(.whole), left = level(.left), right = level(.right)
             var out = g
-            out.charge = level.charge; out.isCharging = level.isCharging
+            if let whole {
+                if g.isConnected { out.charge = g.charge ?? whole.charge }
+                out.isCharging = whole.isCharging
+                if whole.isFed { out.fed.insert(.whole) }
+            } else if let left, let right {
+                out.isCharging = left.isCharging && right.isCharging
+                if left.isFed, right.isFed { out.fed.insert(.whole) }
+            }
+            guard g.kind == .headphones else { return out }
+            // The case has a name of its own, made of the name of its earphones in the language of the Mac.
+            let group = (whole ?? left ?? right)?.group, boxes = levels.filter { $0.part == .box }
+            let box = boxes.first { $0.group != nil && $0.group == group } ?? boxes.first { b in all.filter { $0.kind == .headphones && b.name.contains($0.name) }.max { $0.name.count < $1.name.count }?.id == g.id }
+            for (part, level, path) in [(Part.left, left, \Gadget.left), (.right, right, \.right), (.box, box, \.caseCharge)] {
+                guard let level else { continue }
+                out[keyPath: path] = out[keyPath: path] ?? level.charge
+                if level.isFed { out.fed.insert(part) }
+            }
             return out
         }
     }
@@ -277,21 +304,33 @@ struct GadgetCharge: Equatable {
     var model: String?
     var charge: Int
     var isCharging: Bool
+    /// Power comes in, even when it is full.
+    var isFed = false
+    var part = Gadget.Part.whole
+    /// The same for a pair of earphones and their case.
+    var group: String?
 
     static func read() -> [GadgetCharge] { Shell.run("/usr/bin/pmset", ["-g", "accps", "-xml"], limit: 5).map(parse) ?? [] }
 
     /// One property list after another, this Mac's own battery among them.
     static func parse(_ text: String) -> [GadgetCharge] {
-        text.components(separatedBy: "</plist>").compactMap { part in
+        text.components(separatedBy: "</plist>").flatMap { part -> [GadgetCharge] in
             let one = part.trimmingCharacters(in: .whitespacesAndNewlines) + "</plist>"
-            guard let d = try? PropertyListSerialization.propertyList(from: Data(one.utf8), format: nil) as? [String: Any],
-                  d["Type"] as? String == "Accessory Source", d["Part Identifier"] as? String != "Case", d["Is Present"] as? Bool != false,
-                  let name = d["Name"] as? String, !name.isEmpty,
-                  // A device that is on is never at 0: it means the level is not known yet.
-                  let now = d["Current Capacity"] as? Int, let full = d["Max Capacity"] as? Int, now > 0, now <= full else { return nil }
-            var out = GadgetCharge(name: name, charge: now * 100 / full, isCharging: d["Is Charging"] as? Bool ?? false)
-            if let maker = d["Vendor ID"] as? Int, let model = d["Product ID"] as? Int { out.model = "\(maker):\(model)" }
-            return out
+            guard let d = try? PropertyListSerialization.propertyList(from: Data(one.utf8), format: nil) as? [String: Any] else { return [] }
+            // A pair of earphones comes as one, with each of them inside.
+            return ([d] + (d["Combined Parts"] as? [[String: Any]] ?? [])).compactMap(GadgetCharge.init)
         }
+    }
+}
+extension GadgetCharge {
+    fileprivate init?(_ d: [String: Any]) {
+        guard d["Type"] as? String == "Accessory Source", d["Is Present"] as? Bool != false, let name = d["Name"] as? String, !name.isEmpty,
+              // A device that is on is never at 0: it means the level is not known yet.
+              let now = d["Current Capacity"] as? Int, let full = d["Max Capacity"] as? Int, now > 0, now <= full else { return nil }
+        self.init(name: name, charge: now * 100 / full, isCharging: d["Is Charging"] as? Bool ?? false)
+        isFed = isCharging || d["Power Source State"] as? String == "AC Power"
+        part = switch d["Part Identifier"] as? String { case "Left": .left; case "Right": .right; case "Case": .box; default: .whole }
+        group = d["Group Identifier"] as? String
+        if let maker = d["Vendor ID"] as? Int, let model = d["Product ID"] as? Int { self.model = "\(maker):\(model)" }
     }
 }

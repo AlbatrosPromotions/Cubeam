@@ -226,10 +226,10 @@ struct PanelChoice<T: Hashable>: View {
 /// How full something is, as one round bar.
 struct Gauge: View {
     let share: Double
-    var isLow = false
+    var isLow = false, isFed = false
     var body: some View {
         GeometryReader { g in
-            Capsule().fill(Ink.track).overlay(alignment: .leading) { Capsule().fill(isLow ? Ink.low : .fill).frame(width: max(0, min(1, share)) * g.size.width) }.clipShape(Capsule())
+            Capsule().fill(Ink.track).overlay(alignment: .leading) { Capsule().fill(isLow ? Ink.low : isFed ? .power : .fill).frame(width: max(0, min(1, share)) * g.size.width) }.clipShape(Capsule())
         }
         .frame(height: 6).animation(.panelBar, value: share).accessibilityHidden(true)
     }

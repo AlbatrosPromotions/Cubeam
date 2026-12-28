@@ -277,7 +277,7 @@ final class BarModel {
     private func lookAtCharges() async {
         guard !isOpen, chargedAt.timeIntervalSinceNow < -600 else { return }
         chargedAt = .now
-        let all = await Task.detached(priority: .utility) { Gadget.wireless() }.value
+        let all = await Task.detached(priority: .utility) { Gadget.wireless() }.value ?? []
         var watch = ChargeWatch(told: store.toldLow)
         let g = watch.next(all)
         // Not seen by anybody: it is tried again at the next look.
@@ -431,7 +431,7 @@ final class BarModel {
         isMemoryShort = isWhole && recorder.series(last: 10).isSwapping(now: now)
         recent = new.last.flatMap(recorder.moment(of:))
         if beats % 30 == 3 { lookAtGrowth() }
-        // Whoever puts the headphones into their case wants to see it here.
+        if beats % 2 == 0 { lookAtGear() }
         if beats % 20 == 19 { Task { [monitor] in take(await monitor.slow()) } }
         lookBack()
         speak()
@@ -586,6 +586,17 @@ final class BarModel {
         case "provider": outage = .provider; outageSince = .now.addingTimeInterval(-70)
         case "weak": v.battery = BatteryState(charge: 84, isPluggedIn: true, isCharging: false, minutes: 310, cycles: 312, watts: -8); v.battery?.adapterWatts = 20
         case "plug": v.battery = BatteryState(charge: 84, isPluggedIn: true, isCharging: true, minutes: 48, cycles: 312, watts: 38); v.battery?.adapterWatts = 96
+        // Everything on its cable, and the earphones in their case.
+        case "fed":
+            v.battery = BatteryState(charge: 84, isPluggedIn: true, isCharging: true, minutes: 48, cycles: 312, watts: 38); v.battery?.adapterWatts = 96
+            for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind != .disk {
+                slow?.gadgets[i].isConnected = true; slow?.gadgets[i].isCharging = true; slow?.gadgets[i].fed = [.whole, .left, .right, .box]
+                if slow?.gadgets[i].charge == nil { slow?.gadgets[i].charge = 27 }
+            }
+        // Let go of by the Mac and lying in the case, which is on its cable.
+        case "cased":
+            v.battery = BatteryState(charge: 90, isPluggedIn: true, isCharging: false, cycles: 312)
+            for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .headphones { slow?.gadgets[i].isConnected = false; slow?.gadgets[i].isCharging = true; slow?.gadgets[i].fed = [.whole, .left, .right, .box]; cutNow.insert(slow!.gadgets[i].id) }
         case "low": for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .mouse { slow?.gadgets[i].charge = 10 }
         // As when Xcode takes 20 GB at once.
         case "short":
@@ -1143,10 +1154,23 @@ final class BarModel {
     private(set) var joining: Set<String> = []
     /// Joined when the panel last looked, and gone since.
     private(set) var cutNow: Set<String> = []
-    private func take(_ s: Slow) {
-        let was = Set(gadgets.filter(\.isConnected).map(\.id)), now = Set(s.gadgets.filter(\.isConnected).map(\.id))
-        cutNow = cutNow.union(was).subtracting(now)
-        slow = s
+    @ObservationIgnored private var isLooking = false
+    /// macOS joins devices and lets them go by itself, and they are put on a cable at any moment. An open panel sees it within two seconds.
+    private func lookAtGear() {
+        guard !isLooking, leaving.isEmpty else { return }
+        isLooking = true
+        Task {
+            defer { isLooking = false }
+            take(await monitor.gear())
+        }
+    }
+    private func take(_ new: Slow) { slow = { var s = new; s.gadgets = gadgets; return s }() }
+    private func take(_ new: [Gadget]?) {
+        guard let new else { return }
+        let was = Set(gadgets.filter(\.isConnected).map(\.id)), now = Set(new.filter(\.isConnected).map(\.id)), cut = cutNow.union(was).subtracting(now)
+        // Nothing is drawn anew when nothing has changed.
+        if cut != cutNow { cutNow = cut }
+        if new != gadgets { slow = { var s = slow ?? Slow(); s.gadgets = new; return s }() }
         // Plugged in again right after it was let go.
         guard !ejected.isEmpty else { return }
         let there = Set((FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil) ?? []).map(\.path))
@@ -1172,7 +1196,7 @@ final class BarModel {
             case .forbidden: say(tr("Bluetooth uçun ruxsat yöq"), tr("Tizim sozlamalarida Maxfiylik bölimidan yoqiş kerak"), .trouble)
             case .failed: say(on ? tr("\(BarText.short(g)) ulanmadi") : tr("\(BarText.short(g)) uzilmadi"), on ? tr("Qurilma yoqilgan va yaqin bölişi kerak") : "", .trouble)
             }
-            take(await monitor.slow())
+            take(await monitor.gear())
         }
     }
 
@@ -1236,7 +1260,7 @@ final class BarModel {
             #if DEBUG
             if isPretending { return }
             #endif
-            take(await monitor.slow())
+            take(await monitor.gear())
         }
     }
     /// All the volumes of the disk, and then the disk itself.
