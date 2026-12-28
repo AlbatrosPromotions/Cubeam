@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, test } from "node:test";
-import { size } from "./page.js";
-import { app, isTemplate, read } from "./rules.js";
+import { FEW, size } from "./page.js";
+import { app, isTemplate, MOST, read } from "./rules.js";
 import worker, { link } from "./worker.js";
 
 /** D1 as far as the worker uses it, on the same engine. */
@@ -40,7 +40,7 @@ test("figures of several Macs add up, and nothing of a single one stays", async 
   for (let i = 0; i < 3; i++) assert.equal((await send(packet(facts))).status, 200);
   assert.deepEqual(stored(), ["app com.docker.docker 3 0", "folder com.docker.docker ~/Library/Containers/com.docker.docker 3 15000000000", "freed agents 9 2100", "mac 3 0"]);
   const columns = ["facts", "packets", "doors"].map((t) => env.DB.raw.prepare(`SELECT name FROM pragma_table_info('${t}')`).all().map((r) => r.name).join());
-  assert.deepEqual(columns, ["month,kind,a,b,macs,sum", "id,day,fresh", "print,kind,until"]);
+  assert.deepEqual(columns, ["month,kind,a,b,macs,sum", "id,day,fresh,lines", "print,kind,until"]);
 });
 
 test("one that arrives twice counts once", async () => {
@@ -53,7 +53,7 @@ test("what does not fit is not stored", async () => {
   const bad = [
     ["app", "uz.company.secret", "", 1, 0], ["app", "com.docker.docker", "Aziz", 1, 0], ["version", "com.docker.docker", "4.1-aziz", 1, 0], ["folder", "com.docker.docker", "~/Library/Containers/com.docker.docker/Data/aziz", 1, 5],
     ["folder", "com.docker.docker", "~/Library/Caches/docker-aziz", 1, 5], ["folder", "com.docker.docker", "/Users/aziz/.docker", 1, 5], ["model", "<script>", "", 1, 0], ["model", "Aziz's MacBook", "", 1, 0], ["chip", "M1", "", 1, 0],
-    ["mac", "", "", 2, 0], ["mac", "aziz", "", 1, 0], ["found", "home", "", 1, 5], ["found", "large", "", 1, 9e13], ["found", "large", "", 1, -5], ["found", "large", "", 1, 1.5], ["failed", "large", "Aziz.pdf", 1, 0], ["constructor", "", "", 1, 0], ["mac", "", ""], "mac", null,
+    ["mac", "", "", 2, 0], ["mac", "aziz", "", 1, 0], ["found", "home", "", 1, 5], ["found", "large", "", 1, 9e13], ["found", "large", "", 1, -5], ["found", "large", "", 1, 1.5], ["failed", "large", "Aziz.pdf", 1, 0], ["constructor", "", "", 1, 0], [["mac"], "", "", 1, 0], ["mac", "", ""], "mac", null,
   ];
   assert.equal((await send(packet(bad))).status, 400);
   assert.equal((await send(packet([...bad, ["chip", "Apple M3 Pro", "", 1, 0], ["chip", "Apple M4", "", 1, 0]]))).status, 200);
@@ -62,8 +62,11 @@ test("what does not fit is not stored", async () => {
 
 test("only a packet of these days gets in", async () => {
   const facts = [["mac", "", "", 1, 0]];
-  for (const p of ["{", "null", "[]", packet(facts, { v: 2 }), packet(facts, { id: "aziz" }), packet(facts, { month: "2020-01" }), packet([]), packet(Array(3001).fill(facts[0]))]) assert.equal((await send(p)).status, 400, JSON.stringify(p).slice(0, 60));
+  for (const p of ["{", "null", "[]", packet(facts, { v: 2 }), packet(facts, { id: "aziz" }), packet(facts, { month: "2020-01" }), packet([]), packet(Array(MOST + 1).fill(facts[0]))]) assert.equal((await send(p)).status, 400, JSON.stringify(p).slice(0, 60));
   assert.equal((await send("x".repeat(400_001))).status, 413);
+  // Without a word about its length.
+  const long = new ReadableStream({ pull: (c) => c.enqueue(new Uint8Array(65_536).fill(32)) });
+  assert.equal((await go("/hisob", { method: "POST", body: long, duplex: "half" })).status, 413);
   assert.equal((await go("/hisob")).status, 404);
   env.PER_PERSON = { limit: async () => ({ success: false }) };
   assert.equal((await send(packet(facts))).status, 429);
@@ -71,6 +74,27 @@ test("only a packet of these days gets in", async () => {
   // Sent on the first of a month, made on the last day of the one before.
   assert.ok(read(packet(facts, { month: "2026-12" }), new Date("2027-01-02T10:00:00Z")));
   assert.equal(read(packet(facts, { month: "2026-12" }), new Date("2027-01-09T10:00:00Z")), null);
+});
+
+test("nobody fills up the day, nor the author's way in", async () => {
+  env.DB.raw.exec(`INSERT INTO packets (id, day, lines) VALUES ('a', '${new Date().toISOString().slice(0, 10)}', 39999), ('b', '2020-01-01', 90000)`);
+  const p = packet([["mac", "", "", 1, 0], ["chip", "Apple M4", "", 1, 0]]);
+  assert.equal((await send(p)).status, 503);
+  assert.deepEqual(stored(), []);
+  assert.equal((await send(packet([["mac", "", "", 1, 0]]))).status, 200);
+  // The first one comes again the day after and is taken.
+  env.DB.raw.exec("UPDATE packets SET day = '2026-01-01'");
+  assert.equal((await send(p)).status, 200);
+  assert.deepEqual(stored(), ["chip Apple M4 1 0", "mac 2 0"]);
+  env.ALTOGETHER = { limit: async () => ({ success: false }) };
+  assert.equal((await send(packet([["mac", "", "", 1, 0]]))).status, 429);
+  assert.equal((await go("/kirish", { method: "POST", body: (await link(env)).split("#")[1], headers: { origin: "https://x.dev" } })).status, 204);
+});
+
+test("no name of a folder takes long", () => {
+  const began = performance.now();
+  for (const rest of ["a".repeat(150) + "!", " Desktop Backup Files copy (2)", " a".repeat(70) + "(", ".-_ ".repeat(35) + "!"]) assert.ok(!isTemplate("~/Library/Caches/docker" + rest, app("com.docker.docker")), rest);
+  assert.ok(performance.now() - began < 100);
 });
 
 test("folders are named the same way here and in the app", () => {
@@ -82,7 +106,8 @@ test("folders are named the same way here and in the app", () => {
 });
 
 test("the results open by a link from the bot, once", async () => {
-  await send(packet([["mac", "", "", 1, 0], ["app", "com.docker.docker", "", 1, 0], ["folder", "com.docker.docker", "~/.docker", 1, 900], ["others", "folders", "", 1, 1084], ["failed", "apps", "running", 2, 0]]));
+  const mac = () => send(packet([["mac", "", "", 1, 0], ["app", "com.docker.docker", "", 1, 0], ["folder", "com.docker.docker", "~/.docker", 1, 900], ["others", "folders", "", 1, 1084], ["failed", "apps", "running", 2, 0]]));
+  await mac();
   const shut = await go("/");
   assert.equal(shut.status, 401);
   assert.doesNotMatch(await shut.text(), /ta Mac/);
@@ -99,9 +124,15 @@ test("the results open by a link from the bot, once", async () => {
   const [cookie, ...rest] = inside.headers.get("set-cookie").split("; ");
   assert.deepEqual(rest, ["Path=/", "Max-Age=604800", "Secure", "HttpOnly", "SameSite=Strict"]);
 
+  // One Mac alone: whose apps these are would be plain.
+  const alone = await (await go("/", { headers: { cookie } })).text();
+  for (const s of ["1 ta Mac", "1 084 ta papka", "Ilova oçiq", "Nomlar kamida 3 ta"]) assert.ok(alone.includes(s), s);
+  assert.doesNotMatch(alone, /docker/i);
+  for (let i = 1; i < FEW; i++) await mac();
   const open = await go("/", { headers: { cookie } }), text = await open.text();
   assert.equal(open.status, 200);
-  for (const s of ["1 ta Mac", "Docker", "1 084 ta papka", "Ilova oçiq"]) assert.ok(text.includes(s), s);
+  for (const s of ["3 ta Mac", "Docker", "3 252 ta papka"]) assert.ok(text.includes(s), s);
+  assert.doesNotMatch(text, /Nomlar kamida/);
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM doors WHERE print IN (?, ?)").get(key, cookie.split("=")[1]).n, 0);
 
   assert.equal((await go("/chiqish", { method: "POST", headers: { cookie, origin: "https://x.dev" } })).status, 303);

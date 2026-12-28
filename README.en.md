@@ -102,7 +102,7 @@ These sections appear only on Macs that need them.
 - **Everything goes to the Trash first.** You can stop a cleanup halfway, and “Bring back” returns everything to its place.
 - **Erasing for good is a separate question.** Even then only what Cubeam moved is erased.
 - **Your files stay on the Mac.** So does what you type in the search. If you turn on the AI assistant with your own key, it gets only the names of folders and apps, their sizes and dates, and you see the list before it is sent.
-- **When does it go online?** To check GitHub for a new version. If you open the Internet page of the menu bar panel, your external IP is asked from ipify.org, and the speed is measured only when you press the button. Feedback, if you write any, reaches us through Telegram.
+- **When does it go online?** To check GitHub for a new version. If you open the Internet page of the menu bar panel, your external IP is asked from ipify.org, and the speed is measured only when you press the button. Feedback, if you write any, reaches us through Telegram. If you agree, anonymous data is sent once a day: public apps and their folders, the state of the Mac, the space Cubeam found and freed. Your name and the names of files and projects are not sent.
 
 ### Install
 

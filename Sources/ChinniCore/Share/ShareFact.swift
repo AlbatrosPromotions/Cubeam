@@ -49,7 +49,7 @@ public struct ShareFact: Sendable, Hashable, Codable {
 /// What goes at one time.
 struct SharePacket: Codable, Equatable {
     var v = 1
-    /// Made up for this packet alone, so that one that arrives twice counts once. The other side forgets it in two days.
+    /// Made up for this packet alone, so that one that arrives twice counts once. The other side forgets it in five weeks.
     var id = SharePacket.mark()
     /// "2026-12". Nothing tells the day.
     let month: String

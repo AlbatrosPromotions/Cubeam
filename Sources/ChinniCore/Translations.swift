@@ -2567,25 +2567,25 @@ Maʼlumot Cubeamni yaxşilaş, yanada samarali va foydali qiliş uçun kerak. U 
 Данные нужны, чтобы улучшать Cubeam и делать его эффективнее и полезнее. Они отправляются раз в день и не показывают, кто вы.
 The data is needed to improve Cubeam and make it more effective and useful. It is sent once a day and does not show who you are.
 
-Ommaviy ilovalar nomi, versiyasi va papkalari, qolganining soni
-Названия, версии и папки общедоступных приложений, остальные только числом
-Names, versions, folders of public apps, a count of the rest
+Ommaviy ilovalar nomi, versiyasi, papkalari va hajmi, qolganining soni
+Названия, версии, папки и размер общедоступных приложений, остальные только числом
+Names, versions, folders and sizes of public apps, a count of the rest
 
 Mac holati
 Состояние Mac
 State of the Mac
 
-Modeli, xotirasi, macOS versiyasi, diskdagi böş joy
-Модель, память, версия macOS, свободное место на диске
-Model, memory, macOS version, free disk space
+Modeli, çipi, xotirasi, macOS versiyasi, diskning hajmi va böş joyi
+Модель, чип, память, версия macOS, размер диска и свободное место
+Model, chip, memory, macOS version, disk size and free space
 
 Cubeam işi
 Работа Cubeam
 Cubeam activity
 
-Versiyasi, topilgan va böşagan joy, xatolar
-Версия, найденное и освобождённое место, ошибки
-Version, space found and freed, errors
+Versiyasi, topilgan va böşagan joy, öçmay qolgani va sababi
+Версия, найденное и освобождённое место, что не удалено и почему
+Version, space found and freed, what was not erased and why
 
 Yuborilmaydi
 Не отправляются
@@ -2674,6 +2674,30 @@ Chip
 Diskda böş
 Свободно на диске
 Free on the disk
+
+Allaqaçon öçirilgan
+Уже удалено
+Already erased
+
+Tekşiruvdan keyin özgargan
+Изменилось после проверки
+Changed after the check
+
+Ilova oçiq
+Приложение открыто
+The app is open
+
+Ilova yopilmadi
+Приложение не закрылось
+The app did not close
+
+Himoyalangan joydan olingan
+Взято из защищённого места
+Taken from a protected place
+
+Boşqa sabab
+Другая причина
+Another reason
 
 Öçirilsa, yangi maʼlumot yuborilmaydi. Avval yuborilgani saqlanib qoladi
 Если выключить, новые данные не отправляются. Отправленные ранее сохраняются

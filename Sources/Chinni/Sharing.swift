@@ -34,18 +34,18 @@ enum Sharing {
     static func note(freed: [CleanItem] = [], failed: [RemovalFailure] = [], in w: Workspace) {
         guard isOn, !freed.isEmpty || !failed.isEmpty else { return }
         let keeper = keeper(in: w)
-        Task.detached(priority: .utility) { keeper.note(freed: freed, failed: failed) }
+        Task.detached(priority: .utility) { keeper.note(freed: freed, failed: failed, mayGo: { isOn }) }
     }
     /// For a program that quits right after.
     static func noteNow(freed: [CleanItem] = [], failed: [RemovalFailure] = [], in w: Workspace) {
-        if isOn { keeper(in: w).note(freed: freed, failed: failed) }
+        if isOn { keeper(in: w).note(freed: freed, failed: failed, mayGo: { isOn }) }
     }
     static func note(_ out: FinishedOutcome, in w: Workspace) {
         guard isOn else { return }
         var new: [ShareFact] = []
         if out.erased > 0 { new.append(ShareFact(.freed, "agents", sum: out.erased)) }
         if !out.failed.isEmpty { new.append(ShareFact(.failed, "agents", "other", count: out.failed.count)) }
-        keeper(in: w).note(new)
+        keeper(in: w).note(new, mayGo: { isOn })
     }
 
     // MARK: Sending
@@ -89,11 +89,11 @@ struct ShareQuestion: View {
             Text(tr("Maʼlumot Cubeamni yaxşilaş, yanada samarali va foydali qiliş uçun kerak. U kuniga bir marta yuboriladi, kimligingiz körsatilmaydi."))
                 .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             VStack(alignment: .leading, spacing: 0) {
-                row("square.grid.2x2", tr("Ilovalar"), tr("Ommaviy ilovalar nomi, versiyasi va papkalari, qolganining soni"))
+                row("square.grid.2x2", tr("Ilovalar"), tr("Ommaviy ilovalar nomi, versiyasi, papkalari va hajmi, qolganining soni"))
                 line
-                row("laptopcomputer", tr("Mac holati"), tr("Modeli, xotirasi, macOS versiyasi, diskdagi böş joy"))
+                row("laptopcomputer", tr("Mac holati"), tr("Modeli, çipi, xotirasi, macOS versiyasi, diskning hajmi va böş joyi"))
                 line
-                row("cube", tr("Cubeam işi"), tr("Versiyasi, topilgan va böşagan joy, xatolar"))
+                row("cube", tr("Cubeam işi"), tr("Versiyasi, topilgan va böşagan joy, öçmay qolgani va sababi"))
                 line
                 row("hand.raised", tr("Yuborilmaydi"), tr("Ismingiz, fayl va loyiha nomlari, fayllar içi"), isOn: false)
                 line
@@ -141,20 +141,22 @@ struct ShareTable: Equatable {
         var size: Int64 { folders.reduce(0) { $0 + $1.sum } }
     }
     var mac: [ShareFact] = [], apps: [App] = [], others: [ShareFact] = [], found: [ShareFact] = [], happened: [ShareFact] = []
-    init(_ facts: [ShareFact], happened: [ShareFact] = []) {
+    /// `waiting`: what has not arrived yet. Of what a packet on its way says about the Mac, the newer figure is shown.
+    init(_ facts: [ShareFact], waiting: [ShareFact] = []) {
         var apps: [String: App] = [:]
-        for f in facts {
+        let here = Set(facts.compactMap(\.once))
+        for f in facts + waiting.filter({ $0.once.map(here.contains) != true }) {
             switch f.kind {
             case .app: apps[f.a, default: App(id: f.a)].version += ""
             case .version: apps[f.a, default: App(id: f.a)].version = f.b
             case .folder: apps[f.a, default: App(id: f.a)].folders.append(f)
             case .others: others.append(f)
             case .found: found.append(f)
-            case .freed, .failed, .stuck: self.happened.append(f)
+            case .freed, .failed, .stuck:
+                if let n = happened.firstIndex(where: { ($0.kind, $0.a, $0.b) == (f.kind, f.a, f.b) }) { happened[n].count += f.count; happened[n].sum += f.sum } else { happened.append(f) }
             default: mac.append(f)
             }
         }
-        self.happened += happened
         found.sort { $0.sum > $1.sum }
         self.apps = apps.values.map { var a = $0; a.folders.sort { ($1.sum, $0.b) < ($0.sum, $1.b) }; return a }.sorted { ($1.size, $0.id) < ($0.size, $1.id) }
     }
@@ -168,7 +170,7 @@ struct ShareData: View {
     var body: some View {
         ShareList(table: table, close: close).task {
             let w = app.workspace, facts = await Sharing.gather(in: w, isWaitedFor: true)
-            table = ShareTable(facts, happened: Sharing.keeper(in: w).waiting)
+            table = ShareTable(facts, waiting: Sharing.keeper(in: w).waiting)
         }
     }
 }
@@ -178,7 +180,6 @@ struct ShareList: View {
     /// The apps whose folders are shown, and whether all apps are.
     @State var opened: Set<String> = []
     @State var showsAll = false
-    /// All of it at once, for a picture.
     @Environment(\.colorScheme) private var scheme
     private static let few = 6
 
@@ -222,15 +223,50 @@ struct ShareList: View {
             if !t.found.isEmpty {
                 card {
                     heading(tr("Cubeam topgan joy"))
-                    ForEach(t.found, id: \.self) { pair(Section(rawValue: $0.a)?.title ?? $0.a, Format.size($0.sum)) }
+                    ForEach(t.found, id: \.self) { pair(Self.list($0.a), Format.size($0.sum)) }
                 }
             }
-            card {
-                heading(tr("Tozalaşdan keyin"))
-                let freed = t.happened.filter { $0.kind == .freed }, failed = t.happened.filter { $0.kind == .failed }
-                pair(tr("Böşagan joy"), freed.isEmpty ? "—" : Format.size(freed.reduce(0) { $0 + $1.sum }))
-                pair(tr("Öçmay qolgani va sababi"), failed.isEmpty ? "—" : tr("\(failed.reduce(0) { $0 + $1.count }) ta"))
+            let freed = t.happened.filter { $0.kind == .freed }, left = t.happened.filter { $0.kind != .freed }
+            if t.happened.isEmpty {
+                card {
+                    heading(tr("Tozalaşdan keyin"))
+                    pair(tr("Böşagan joy"), "—")
+                    pair(tr("Öçmay qolgani va sababi"), "—")
+                }
             }
+            if !freed.isEmpty {
+                card {
+                    heading(tr("Böşagan joy"))
+                    ForEach(freed, id: \.self) { pair(Self.list($0.a), Format.size($0.sum)) }
+                }
+            }
+            if !left.isEmpty {
+                card {
+                    heading(tr("Öçmay qolgani va sababi"))
+                    // An app that stayed is told by its name, and once more among those of its list.
+                    ForEach(left, id: \.self) { f in pair(f.kind == .stuck ? PublicApps.known.app(f.a)?.name ?? f.a : Self.list(f.a), "\(Self.reason(f.b)), \(tr("\(f.count) ta"))\(f.kind == .stuck ? "" : ", \(Format.size(f.sum))")") }
+                }
+            }
+        }
+    }
+    static func list(_ id: String) -> String { Section(rawValue: id)?.title ?? id }
+    /// `RemovalFailure.code` in words, short enough for a line.
+    static func reason(_ code: String) -> String {
+        switch code {
+        case "outside": tr("Ruxsat etilgan joydan taşqarida")
+        case "protected": tr("Himoyalangan joy")
+        case "missing": tr("Allaqaçon öçirilgan")
+        case "notWorktree": tr("Bu loyiha nusxasi emas")
+        case "changed": tr("Tekşiruvdan keyin özgargan")
+        case "running": tr("Ilova oçiq")
+        case "notClosed": tr("Ilova yopilmadi")
+        case "permission": tr("macOS ruxsat bermadi")
+        case "password": tr("Parol kiritilmadi")
+        case "tool": tr("Tegişli dastur öçira olmadi")
+        case "inUse": tr("Hozir işlatilmoqda")
+        case "taken": tr("Örnida yangi fayl bor")
+        case "locked": tr("Himoyalangan joydan olingan")
+        default: tr("Boşqa sabab")
         }
     }
     static func words(_ f: ShareFact) -> (String, String)? {

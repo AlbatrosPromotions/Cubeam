@@ -2,7 +2,7 @@
 // because anybody can write to this address. Nothing but these shapes is ever stored, and names of apps come from the public list only.
 import known from "./known.json" with { type: "json" };
 
-export const MOST = 3000, HEAVIEST = 400_000;
+export const MOST = 1000, HEAVIEST = 200_000;
 
 // The same letters stand in PublicApps.swift, and a test there compares them.
 export const WORDS = "agent agents app apps backup backups beta bin browser build builds cache caches canary cli client code common component components config configs container containers content cookies core crash crashes crashpad crashreporter daemon data database databases db debug default desktop dev diagnostics download downloads electron engine extension extensions files framework frameworks gpu group helper helpers host icons ide images index insiders install installer internal jobs kit language launcher library local log logs mac macos main media metrics model models module modules native nightly node os osx package packages plugin plugins preferences prefs preview process prod production profile profiles release renderer reporter resource resources runtime runtimes sandbox server service services session sessions settings setup shared shipit state storage store support sync telemetry temp test theme themes tmp tool tools ui update updater updates user users utility version versions web webview widget worker xpc";
@@ -43,7 +43,8 @@ export function isTemplate(path, a) {
   if (!bare) return false;
   return [...a.ids, ...a.names, ...a.ids.map((i) => i.split(".").pop())].some((own) => {
     const rest = after(bare, own);
-    return rest !== null && /^(?:[ ._-]*(?:[A-Za-z]+|\*))*$/.test(rest) && (rest.match(/[A-Za-z]+/g) ?? []).every((w) => words.has(w.toLowerCase()));
+    // Two looks instead of one expression for both, which took seconds for some thirty letters and a bracket.
+    return rest !== null && /^[A-Za-z* ._-]*$/.test(rest) && !/[ ._-]$/.test(rest) && (rest.match(/[A-Za-z]+/g) ?? []).every((w) => words.has(w.toLowerCase()));
   });
 }
 const isPlain = (c) => /[\p{L}\p{N}]/u.test(c);
@@ -111,6 +112,6 @@ export function read(packet, now = new Date()) {
 function fits(f) {
   if (!Array.isArray(f) || f.length !== 5) return false;
   const [kind, a, b, count, sum] = f, rule = Object.hasOwn(kinds, kind) ? kinds[kind] : null;
-  if (!rule || typeof a !== "string" || typeof b !== "string" || !rule[0](a) || !rule[1](b, a)) return false;
+  if (!rule || typeof kind !== "string" || typeof a !== "string" || typeof b !== "string" || !rule[0](a) || !rule[1](b, a)) return false;
   return Number.isSafeInteger(count) && Number.isSafeInteger(sum) && sum >= 0 && sum <= rule[2] && count >= 1 && count <= (rule[3] ? 100_000 : 1);
 }

@@ -40,6 +40,9 @@ const table = (heads, rows) => `<table><tr>${heads.join("")}</tr>${rows.map((r) 
 const line = (parts, width = "") => `<svg${width && ` width="${width}%"`} viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">${parts.map(([x, w, k = ""]) => `<rect x="${x.toFixed(2)}" width="${w.toFixed(2)}" height="10"${k && ` class="${k}"`}/>`).join("")}</svg>`;
 const bar = (n, most) => `<div class="b">${line([[0, 100]], ((n / most) * 80).toFixed(1))}<span>${count(n)}</span></div>`;
 const nothing = `<p class="foot">Hali maʼlumot yöq</p>`;
+/** With fewer Macs than this the author would know whose apps they are, and people were told that it does not show who they are. */
+export const FEW = 3;
+const hidden = `<p class="foot">Nomlar kamida ${FEW} ta Macʼdan maʼlumot kelgaç körinadi</p>`;
 
 /** One month. Every name on it is from the public list or from the tables above. */
 export async function results(db, asked) {
@@ -52,7 +55,7 @@ export async function results(db, asked) {
     db.prepare("SELECT COUNT(*) AS n FROM facts WHERE month = ?1 AND kind = 'app'").bind(month),
   ])).map((r) => r.results);
   const of = (kind) => few.filter((r) => r.kind === kind), sum = (kind, k = "sum") => of(kind).reduce((n, r) => n + r[k], 0), one = (kind, a) => of(kind).find((r) => r.a === a)?.sum ?? 0;
-  const macs = sum("mac", "macs"), name = (id) => safe(app(id)?.name ?? id);
+  const macs = sum("mac", "macs"), isFew = macs > 0 && macs < FEW, name = (id) => safe(app(id)?.name ?? id);
 
   // Folders that bear an app's inner name are known by it. The others are news for the atlas until it lists them.
   const news = folders.filter((f) => { const a = app(f.a); return a && !isListed(f.b, a) && !a.ids.some((i) => f.b.toLowerCase().includes(i)); }).slice(0, 25);
@@ -67,8 +70,8 @@ export async function results(db, asked) {
   return html(200, `<main><header><b>Natijalar</b><nav class="month">${step(at - 1, "‹", "Oldingi oy")}${MONTHS[month.slice(5) - 1]} ${month.slice(0, 4)}${step(at < 0 ? -1 : at + 1, "›", "Keyingi oy")}</nav><form method="post" action="/chiqish"><button>Çiqiş</button></form></header>
 <div class="top"><h1>${count(macs)} ta Mac</h1><div><b>${size(sum("found"))}</b><span>topildi</span></div><div><b>${size(sum("freed"))}</b><span>böşadi</span></div><div><b>${count(sum("failed", "macs"))} ta</b><span>öçmay qoldi</span></div></div>
 <div class="grid">
-<section class="sheet wide"><h2>Atlasda yöq papkalar</h2><p>Tekşirilgaç atlasga qöşiladi. Ungaça tozalaşga taʼsir qilmaydi.</p>${news.length ? table([th("Ilova", "", "18%"), th("Papka"), th("Neçta Macʼda", "", "22%"), th("Örtaça hajmi", "n", "12%")], news.map((f) => [td(name(f.a)), td(safe(f.b), "p"), td(bar(f.macs, Math.max(macs, f.macs))), td(size(f.sum / f.macs), "n")])) : nothing}</section>
-<section class="sheet"><h2>Ilovalar</h2>${apps.length ? table([th("Ilova", "", "36%"), th("Neçta Macʼda"), th("Örtaça joyi", "n", "20%")], apps.map((r) => [td(name(r.a)), td(bar(r.macs, Math.max(macs, r.macs))), td(r.sum ? size(r.sum / r.macs) : "—", "n")])) : nothing}<p class="foot">${told[0].n > apps.length ? `Yana ${count(told[0].n - apps.length)} ta ilova. ` : ""}Nomsiz sanalgani: ${count(one("others", "apps"))} ta ilova, ${count(one("others", "folders"))} ta papka</p></section>
+<section class="sheet wide"><h2>Atlasda yöq papkalar</h2><p>Tekşirilgaç atlasga qöşiladi. Ungaça tozalaşga taʼsir qilmaydi.</p>${isFew ? hidden : news.length ? table([th("Ilova", "", "18%"), th("Papka"), th("Neçta Macʼda", "", "22%"), th("Örtaça hajmi", "n", "12%")], news.map((f) => [td(name(f.a)), td(safe(f.b), "p"), td(bar(f.macs, Math.max(macs, f.macs))), td(size(f.sum / f.macs), "n")])) : nothing}</section>
+<section class="sheet"><h2>Ilovalar</h2>${isFew ? hidden : apps.length ? table([th("Ilova", "", "36%"), th("Neçta Macʼda"), th("Örtaça joyi", "n", "20%")], apps.map((r) => [td(name(r.a)), td(bar(r.macs, Math.max(macs, r.macs))), td(r.sum ? size(r.sum / r.macs) : "—", "n")])) : nothing}<p class="foot">${!isFew && told[0].n > apps.length ? `Yana ${count(told[0].n - apps.length)} ta ilova. ` : ""}Nomsiz sanalgani: ${count(one("others", "apps"))} ta ilova, ${count(one("others", "folders"))} ta papka</p></section>
 <div class="side"><section class="sheet"><h2>Bölimlar</h2>${lists.length ? `<div class="key"><span>Böşadi</span><span>Topildi, joyida qoldi</span></div>` + table([th("Bölim", "", "28%"), th(""), th("Topildi", "n", "17%"), th("Böşadi", "n", "17%")], lists.map((l) => [td(LISTS[l.a]), td(line([[0, (l.freed / widest) * 100], [(l.freed / widest) * 100 + 0.6, (Math.max(0, l.found - l.freed) / widest) * 99, "q"]]).replace("<svg", `<svg class="two"`)), td(size(l.found), "n"), td(size(l.freed), "n")])) : nothing}</section>
 <section class="sheet"><h2>Öçmay qolgani</h2>${why.length ? table([th("Sababi", "", "52%"), th("Neça marta")], why.map(([k, n]) => [td(REASONS[k] ?? REASONS.other), td(bar(n, why[0][1]))])) : nothing}</section>
 <section class="sheet"><h2>Maclar</h2>${macs ? `<div class="three">${three.map(([t, l]) => `<div><h3>${t}</h3>${l.map(([n, c]) => `<p>${safe(n)}<em>${count(c)}</em></p>${line([[0, (c / Math.max(macs, c)) * 100]])}`).join("")}</div>`).join("")}</div>` : nothing}</section></div>

@@ -1,9 +1,12 @@
 // Takes in the anonymous data of people who have agreed, adds it up, and shows the sums to the author. Runs on Cloudflare Workers with a D1 database.
-// It keeps no address, no time and no packet, and it logs nothing. It has no secrets either: the way in is a link that the author's own bot asks for.
+// It keeps no address, no hour and no packet, and it logs nothing. It has no secrets either: the way in is a link that the author's own bot asks for.
 import { HEAVIEST, read } from "./rules.js";
 import { closed, results } from "./page.js";
 
 const LINK = 10 * 60_000, VISIT = 7 * 86_400_000;
+/** Lines of one day. Cloudflare's free plan writes 100,000 rows, and whoever fills this up must not lock the author out as well. */
+const DAILY = 40_000;
+const day = (n = 0, now = Date.now()) => new Date(now - n * 86_400_000).toISOString().slice(0, 10);
 
 export default {
   async fetch(request, env) {
@@ -24,20 +27,31 @@ export default {
 
 async function take(request, env) {
   if (Number(request.headers.get("content-length") ?? 0) > HEAVIEST) return say(413);
-  if (await isTooMuch(request, env)) return say(429);
-  const text = await request.text();
-  if (text.length > HEAVIEST) return say(413);
+  if (await isTooMuch(env.PER_PERSON, who(request)) || await isTooMuch(env.ALTOGETHER, "all")) return say(429);
+  const text = await words(request);
+  if (text === null) return say(413);
   let packet;
   try { packet = read(JSON.parse(text)); } catch { return say(400); }
   if (!packet) return say(400);
+  // The app sends the very same packet again later, so nobody's figures are lost.
+  if ((await env.DB.prepare("SELECT TOTAL(lines) AS n FROM packets WHERE day = ?1").bind(day()).first()).n + packet.facts.length > DAILY) return say(503);
   await keep(env.DB, packet);
   return say(200);
 }
+/** The text of a request, or null as soon as it is too long, whatever its header says. */
+async function words(request) {
+  const all = [];
+  let length = 0;
+  for await (const part of request.body ?? []) {
+    if ((length += part.length) > HEAVIEST) return null;
+    all.push(part);
+  }
+  return new Blob(all).text();
+}
 /** All of it or nothing, and a packet that has been here before changes nothing. */
-async function keep(db, { id, month, facts }, now = Date.now()) {
-  const day = (n) => new Date(now - n * 86_400_000).toISOString().slice(0, 10);
+async function keep(db, { id, month, facts }) {
   await db.batch([
-    db.prepare("INSERT OR IGNORE INTO packets (id, day) VALUES (?1, ?2)").bind(id, day(0)),
+    db.prepare("INSERT OR IGNORE INTO packets (id, day, lines) VALUES (?1, ?2, ?3)").bind(id, day(), facts.length),
     db.prepare(`INSERT INTO facts (month, kind, a, b, macs, sum)
       SELECT ?1, json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'), json_extract(value, '$[4]')
       FROM json_each(?2) WHERE EXISTS (SELECT 1 FROM packets WHERE id = ?3 AND fresh = 1)
@@ -47,12 +61,8 @@ async function keep(db, { id, month, facts }, now = Date.now()) {
   ]);
 }
 /** Counted by Cloudflare for a minute and then forgotten. */
-async function isTooMuch(request, env) {
-  for (const [limit, key] of [[env.PER_PERSON, request.headers.get("cf-connecting-ip") ?? "?"], [env.ALTOGETHER, "all"]]) {
-    if (limit && !(await limit.limit({ key })).success) return true;
-  }
-  return false;
-}
+const isTooMuch = async (limit, key) => Boolean(limit && !(await limit.limit({ key })).success);
+const who = (request) => request.headers.get("cf-connecting-ip") ?? "?";
 
 // MARK: The author's way in
 
@@ -66,8 +76,9 @@ export async function link(env) {
   return `${env.ADDRESS}/kirish#${key}`;
 }
 async function enter(request, env) {
-  if (await isTooMuch(request, env)) return say(429);
-  const key = (await request.text()).slice(0, 100), now = Date.now();
+  // Not counted together with the packets: a flood of those must not keep the author out.
+  if (await isTooMuch(env.PER_PERSON, "kirish " + who(request))) return say(429);
+  const key = ((await words(request)) ?? "").slice(0, 100), now = Date.now();
   // Taking it away is the check, so it opens once.
   const was = await env.DB.prepare("DELETE FROM doors WHERE print = ?1 AND kind = 'link' AND until > ?2 RETURNING print").bind(await print(key), now).first();
   if (!was) return say(403);

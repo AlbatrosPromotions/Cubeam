@@ -22,15 +22,17 @@ public struct ShareKeeper: Sendable {
     // MARK: What happens meanwhile
 
     /// What a clean-up came to, by the lists the things are from, wherever it was started. Names of files are not even looked at.
-    public func note(freed: [CleanItem] = [], failed: [RemovalFailure] = [], apps: PublicApps = .known) {
+    public func note(freed: [CleanItem] = [], failed: [RemovalFailure] = [], apps: PublicApps = .known, mayGo: () -> Bool = { true }) {
         var new = freed.map { ShareFact(.freed, $0.list, sum: $0.size) }
         new += failed.map { ShareFact(.failed, $0.item.list, $0.code, sum: $0.item.size) }
         for f in failed { if let app = f.item.appID.flatMap(apps.app) { new.append(ShareFact(.stuck, app.id, f.code)) } }
-        note(new)
+        note(new, mayGo: mayGo)
     }
-    public func note(_ new: [ShareFact]) {
+    /// `mayGo` is asked once nobody else can write: a no that came meanwhile has emptied the file, or will as soon as this is done.
+    public func note(_ new: [ShareFact], mayGo: () -> Bool = { true }) {
         guard !new.isEmpty else { return }
         change { s in
+            guard mayGo() else { return }
             for f in new {
                 if let n = s.happened.firstIndex(where: { $0.kind == f.kind && $0.a == f.a && $0.b == f.b }) {
                     s.happened[n].count += f.count
@@ -48,7 +50,8 @@ public struct ShareKeeper: Sendable {
     public func isDue(now: Date = .now) -> Bool {
         let s = load()
         func isPast(_ d: Date?, _ t: TimeInterval) -> Bool { d.map { now.timeIntervalSince($0) >= t || $0 > now } ?? true }
-        return isPast(s.sentAt, Self.day) && isPast(s.triedAt, Self.pause)
+        // Twenty hours, so that a daily job is never some seconds too early, and never twice on one date.
+        return isPast(s.sentAt, Self.day) && s.sentAt.map({ Calendar.current.isDate($0, inSameDayAs: now) }) != true && isPast(s.triedAt, Self.pause)
     }
 
     public enum End: Sendable, Equatable { case sent(Int), nothing, busy, offline, refused }
@@ -62,10 +65,11 @@ public struct ShareKeeper: Sendable {
             if let p = packet, p.month != month, p.month != SharePacket.month(now.addingTimeInterval(-3 * 86_400)) { packet = nil }
             if packet == nil {
                 let told = old.month == month ? old.told : [], facts = await gather { told.contains($0) }
-                guard mayGo() else { return .nothing }
                 change { s in
+                    guard mayGo() else { return }
                     if s.month != month { (s.month, s.told) = (month, []) }
-                    let new = facts.filter { $0.once.map(s.told.contains) != true } + s.happened.map { var f = $0; f.sum = ShareFact.about(f.sum); return f }
+                    // What happened comes first: the rest is still there tomorrow, should it not all fit.
+                    let new = s.happened.map { var f = $0; f.sum = ShareFact.about(f.sum); return f } + facts.filter { $0.once.map(s.told.contains) != true }
                     s.happened = []
                     s.packet = new.isEmpty ? nil : SharePacket(month: month, facts: Array(new.prefix(Self.most)))
                     if new.isEmpty { s.sentAt = now }
@@ -92,7 +96,7 @@ public struct ShareKeeper: Sendable {
         } ?? .busy
     }
     /// The other side takes no more at one time.
-    static let most = 3000
+    static let most = 1000
 
     static func post(_ packet: SharePacket, to address: URL) async -> End {
         var request = URLRequest(url: address.appending(path: "hisob"), timeoutInterval: 30)
@@ -143,6 +147,6 @@ extension CleanItem {
 }
 
 extension ShareKeeper {
-    /// Waiting for the next packet, for whoever wants to see it before it goes.
-    public var waiting: [ShareFact] { load().happened }
+    /// Everything that has not arrived yet: the packet on its way, and what happened since. For whoever wants to see it before it goes.
+    public var waiting: [ShareFact] { let s = load(); return (s.packet?.facts ?? []) + s.happened }
 }

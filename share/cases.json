@@ -19,5 +19,8 @@
   ["com.docker.docker", "~/Library/Logs/DiagnosticReports/Docker-2026-12-01-Aziz-MacBook.ips", null],
   ["com.docker.docker", "/Users/boshqa/Library/Caches/com.docker.docker", null],
   ["com.docker.docker", "~/Library/Application Support/desktop", null],
+  ["com.docker.docker", "~/Library/Application Support/Docker Desktop Backup Files copy (2)", null],
+  ["com.docker.docker", "~/Library/Application Support/Docker abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz!", null],
+  ["com.docker.docker", "~/Library/Application Support/Docker Desktop ", null],
   ["uz.company.secret", "~/Library/Caches/uz.company.secret", null]
 ]

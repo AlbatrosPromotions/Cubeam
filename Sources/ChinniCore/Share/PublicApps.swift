@@ -96,7 +96,8 @@ public struct PublicApps: Sendable {
         return name[at...]
     }
     private static func common(_ rest: Substring) -> String? {
-        guard rest.wholeMatch(of: /(?:[ ._-]*(?:[A-Za-z]+|[0-9]+))*/) != nil else { return nil }
+        // Letter by letter: one expression for all of it needs minutes for some thirty letters and a bracket.
+        guard rest.allSatisfy({ $0.isASCII && (isPlain($0) || " ._-".contains($0)) }), rest.last.map(isPlain) != false else { return nil }
         guard rest.matches(of: /[A-Za-z]+/).allSatisfy({ wordSet.contains($0.output.lowercased()) }) else { return nil }
         return String(rest.replacing(/[0-9]+(?:[._-][0-9]+)*/, with: "*"))
     }

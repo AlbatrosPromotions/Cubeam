@@ -22,6 +22,8 @@ import Testing
     @Test func foldersAreNamedOnlyByTheAppsOwnName() throws {
         let all = try JSONDecoder().decode([[String?]].self, from: Data(contentsOf: Self.share.appending(path: "cases.json")))
         #expect(all.count > 15)
+        let began = ContinuousClock.now
+        defer { #expect(ContinuousClock.now - began < .seconds(5)) }
         for c in all {
             let id = try #require(c[0]), path = try #require(c[1]), full = path.replacingOccurrences(of: "~", with: "/Users/aziz")
             let name = PublicApps.known.app(id).flatMap { PublicApps.known.template(full, home: "/Users/aziz", of: $0) }
@@ -105,6 +107,26 @@ import Testing
         #expect(all.count == 2 && all[0] == all[1] && k.waiting == [ShareFact(.freed, "junk", sum: 7)])
     }
 
+    /// What the window shows has to hold everything that may still go, also what lies in a packet that did not arrive.
+    @Test func nothingThatWaitsIsHidden() async throws {
+        let s = try Sandbox(), k = keeper(s), server = try await PretendServer([]), stuck = ShareFact(.stuck, "us.zoom.xos", "running")
+        k.note([stuck])
+        #expect(await k.send(to: server.url, mayGo: { true }) { _ in Self.mac } == .offline)
+        k.note([ShareFact(.freed, "junk", sum: 7)])
+        #expect(Set(k.waiting) == Set(Self.mac + [stuck, ShareFact(.freed, "junk", sum: 7)]))
+        // What cannot be gathered a second time goes before the rest, when not all of it fits.
+        #expect(k.load().packet?.facts.first == stuck)
+    }
+
+    @Test func neverTwiceOnOneDate() async throws {
+        let s = try Sandbox(), k = keeper(s), server = try await PretendServer([Self.ok, Self.ok]), midnight = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_796_731_200))
+        func go(_ hour: Double) async -> ShareKeeper.End { k.note([ShareFact(.freed, "junk", sum: 7)]); return await k.send(to: server.url, now: midnight.addingTimeInterval(hour * 3600), mayGo: { true }) { _ in [] } }
+        #expect(await go(1) == .sent(1))
+        #expect(await go(23) == .nothing)
+        #expect(await go(24.5) == .sent(1))
+        #expect(server.seen.count == 2)
+    }
+
     @Test func aNoStopsEverything() async throws {
         let s = try Sandbox(), k = keeper(s), server = try await PretendServer([])
         k.note([ShareFact(.freed, "junk", sum: 7)])
@@ -116,6 +138,9 @@ import Testing
         nonisolated(unsafe) var isOn = true
         #expect(await k.send(to: server.url, now: .now + 4000, mayGo: { isOn }) { _ in isOn = false; return Self.mac } == .nothing)
         #expect(server.seen.count == 1 && k.load().packet == nil)
+        // A clean-up that ends just after the no.
+        k.note([ShareFact(.freed, "junk", sum: 7)], mayGo: { isOn })
+        #expect(k.waiting.isEmpty)
         #expect(try s.fm.attributesOfItem(atPath: k.file.path)[.posixPermissions] as? Int == 0o600)
     }
 

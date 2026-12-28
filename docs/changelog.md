@@ -1,8 +1,8 @@
 # Tarix
 
 ## Keyingi versiya
-- Anonim maʼlumot yuborish: rozi boʻlgan odamning Cubeamʼi kuniga bir marta ommaviy ilovalar nomi, versiyasi va papkalarini, Macʼning umumiy holatini, topilgan va boʻshagan joyni yuboradi. Ism, fayl va loyiha nomlari ketmaydi. Nima ketishini oldindan koʻrsa, istalgan vaqtda Sozlamalarda toʻxtatsa boʻladi; yuborilgani saqlanib qoladi.
-- Muallif uchun natijalar sahifasi: atlasda yoʻq papkalar, ilovalar, boʻlimlar, oʻchmay qolganlarning sababi. Kirish Telegram botga `/natija` yozish bilan.
+- Anonim maʼlumot yuborish: rozi boʻlgan odamning Cubeamʼi kuniga bir marta ommaviy ilovalar nomi, versiyasi va papkalarini, Macʼning umumiy holatini, topilgan va boʻshagan joyni yuboradi. Ism, fayl va loyiha nomlari ketmaydi. Nima ketishini oldindan koʻrsa, istalgan vaqtda Sozlamalarda toʻxtatsa boʻladi; yuborilgani saqlanib qoladi. README va saytdagi "Internetga qaçon çiqadi" roʻyxatiga ham qoʻshildi.
+- Muallif uchun natijalar sahifasi: atlasda yoʻq papkalar, ilovalar, boʻlimlar, oʻchmay qolganlarning sababi. Kirish Telegram botga `/natija` yozish bilan. Ilova va papka nomlari kamida uchta Macʼdan maʼlumot kelgach koʻrinadi.
 
 ## 0.20.4 (2026-12-28)
 - Paneldan tozalangan narsani toʻliq disk ruxsatisiz ham qaytarsa boʻladi. Oldin ruxsat boʻlmasa, "Qaytariş" umuman koʻrinmasdi.
