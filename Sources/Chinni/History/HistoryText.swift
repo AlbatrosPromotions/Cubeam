@@ -56,6 +56,7 @@ enum HistoryText {
         case .mail: tr("Mail")
         case .messages: tr("Messages")
         case .trash: tr("Savat")
+        case .temporary: tr("Vaqtinça fayllar")
         case .swap: tr("Xotiraga siğmagani")
         case .shared: tr("Umumiy nusxalar")
         case .system: tr("macOS va boşqalar")

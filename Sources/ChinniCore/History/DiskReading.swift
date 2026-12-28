@@ -14,22 +14,29 @@ public struct DiskReading: Codable, Sendable, Equatable {
     public var roots: [String: Root]
     /// Folders macOS did not let us open. What lies in them counts as the system's.
     public var closed: Set<String>
-    public init(at: Date, total: Int64, free: Int64, roots: [String: Root], closed: Set<String> = []) {
-        self.at = at; self.total = total; self.free = free; self.roots = roots; self.closed = closed
+    /// How much of what copies share is put down to each root. The sum of it is the root of `.shared`. Readings before 0.21 know only that sum.
+    public var shares: [String: Int64]?
+    /// Every place that was looked at. Readings before 0.21 left the temporary files out.
+    public var places: Set<String>?
+    public init(at: Date, total: Int64, free: Int64, roots: [String: Root], closed: Set<String> = [], shares: [String: Int64]? = nil, places: Set<String>? = nil) {
+        self.at = at; self.total = total; self.free = free; self.roots = roots; self.closed = closed; self.shares = shares; self.places = places
     }
 
     /// Something that could be read only once would look like growth, or like a clean-up. It is left with the system on both sides.
     func sizes(comparedWith other: DiskReading) -> [DiskOwner: Int64] {
-        let hidden = closed.symmetricDifference(other.closed)
+        let hidden = closed.symmetricDifference(other.closed).union(looked(beside: other).symmetricDifference(other.looked(beside: self)))
+        let shares = other.shares == nil ? nil : shares
         func isHidden(_ path: String) -> Bool { !hidden.isEmpty && hidden.contains { path == $0 || path.hasPrefix($0 + "/") } }
         var out: [DiskOwner: Int64] = [:], read: Int64 = 0
         for (path, root) in roots where !isHidden(path) {
-            out[root.owner, default: 0] += root.size
-            read += root.size
+            let size = shares.map { root.owner == .shared ? 0 : root.size + ($0[path] ?? 0) } ?? root.size
+            out[root.owner, default: 0] += size
+            read += size
         }
         out[.system, default: 0] += max(0, total - free) - read
         return out
     }
+    private func looked(beside other: DiskReading) -> Set<String> { places ?? (other.places ?? []).subtracting(DiskMapScanner.passing) }
 }
 
 /// Files that appeared on one day and are still here.

@@ -7,6 +7,10 @@ public struct DiaryKeeper: Sendable {
 
     public func load() -> DiskDiary { DiskDiary.load(file) }
 
+    /// A reading that is not finished yet.
+    public var part: URL { file.deletingLastPathComponent().appending(path: file.lastPathComponent + ".part") }
+    public var hasPart: Bool { FileManager.default.fileExists(atPath: part.path) }
+
     /// Another process may have written since the reading began, so the page is added to whatever lies on the disk now.
     public func keep(_ reading: DiskReading, arrivals: [Arrival], levels: DiskHistory) async throws -> DiskDiary {
         for _ in 0..<50 {
@@ -14,6 +18,8 @@ public struct DiaryKeeper: Sendable {
                 var diary = load()
                 diary.note(reading, arrivals: arrivals, levels: levels)
                 try diary.save(file)
+                // Whatever was begun before this reading has nothing to add to it.
+                try? FileManager.default.removeItem(at: part)
                 return diary
             }
             if let kept { return kept }

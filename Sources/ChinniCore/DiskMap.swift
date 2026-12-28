@@ -61,6 +61,8 @@ public struct DiskMapScanner: Sendable {
     static let most = 48
     /// Simulators and other parts macOS downloads. The map leaves them inside "macOS", but the history must know who asked for them.
     static let assets = "/System/Library/AssetsV2"
+    /// Where programs put what they need only for a while. macOS keeps these apart from the home folder, and nobody ever looks there.
+    static let passing = ["/private/tmp", "/private/var/tmp", "/private/var/folders"]
 
     public init(_ workspace: Workspace, fullAccess: Bool) {
         self.workspace = workspace
@@ -86,24 +88,77 @@ public struct DiskMapScanner: Sendable {
     /// The same walk also tells whose each part is and what has appeared since that moment.
     /// `isQuiet` works with one thread, for when nobody is waiting.
     public func read(since: Date, disk: DiskSpace, isQuiet: Bool = false, progress: @escaping ProgressHandler) async throws -> (map: DiskMap, reading: DiskReading, arrivals: [Arrival]) {
-        let began = Date.now, days = DayFinder(since: since, now: began)
-        let census = try walk(days, isQuiet: isQuiet, progress: progress)
-        let isLive = workspace.trashOverride == nil
-        let read = census.reading(DiskOwners(workspace), at: began, disk: disk, swap: isLive ? Kernel.swapFiles() : 0)
+        let census = begin(DayFinder(since: since, now: .now), ProgressMeter(progress)), swap = swap
+        try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
+        let read = census.reading(DiskOwners(workspace), places: looked, disk: disk, swap: swap)
         return (census.map(home: workspace.home, disk: disk), read.reading, read.arrivals)
     }
 
-    private func walk(_ days: DayFinder? = nil, isQuiet: Bool = false, progress: @escaping ProgressHandler) throws -> Census {
-        let census = Census(skipping: guarded, days: days, meter: ProgressMeter(progress))
+    private func walk(progress: @escaping ProgressHandler) throws -> Census {
+        let census = begin(nil, ProgressMeter(progress))
+        try census.run(helpers: Readers.most - 1)
+        return census
+    }
+
+    private var isLive: Bool { workspace.trashOverride == nil }
+    private var swap: Int64 { isLive ? Kernel.swapFiles() : 0 }
+    /// Read for the history only.
+    private var unseen: [String] { isLive ? [Self.assets] + Self.passing : [] }
+    /// Every place the history looks at, also one that does not exist yet: when it appears one day, that is growth.
+    private var looked: Set<String> {
+        let home = workspace.home.path
+        return Set((places.map(\.path) + unseen).map { DiskOwners.short($0, home: home) })
+    }
+
+    private func begin(_ days: DayFinder?, _ meter: ProgressMeter, keepsFiles: Bool = true) -> Census {
+        let census = Census(skipping: guarded, days: days, meter: meter, keepsFiles: keepsFiles)
         for place in places { census.add(place) }
-        if days != nil, workspace.trashOverride == nil { census.add(URL(filePath: Self.assets), isHidden: true) }
-        try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
+        if days != nil { for path in unseen { census.add(URL(filePath: path), isHidden: true) } }
         return census
     }
 }
 
+// MARK: In several goes
+
+/// How far one go at the disk came.
+public enum DiskGo: Sendable {
+    case whole(DiskReading, [Arrival])
+    /// Kept on the disk. The next go takes up from there.
+    case part(folders: Int, waiting: Int)
+}
+
+extension DiskMapScanner {
+    /// What was begun longer ago than this says too little about one moment.
+    static let freshness: Double = 24 * 3600
+    /// A Mac that is switched off in the middle loses no more than this many seconds of reading.
+    static let pause: Double = 240
+
+    /// The reading for the diary, made with one quiet thread in goes of so many seconds. Whatever ends a go, what has been read by then stays in `file`,
+    /// and the next go carries on from there. Whoever has put the reading into the diary takes the file away.
+    public func readOn(_ file: URL, for diary: DiskDiary, disk: DiskSpace, seconds: Double, isStopped: @escaping @Sendable () -> Bool = { false }) throws -> DiskGo {
+        let meter = ProgressMeter { _ in }, now = Date.now, clock = ProcessInfo.processInfo, end = clock.systemUptime + seconds
+        let census: Census, head: CensusPart.Head
+        if let part = CensusPart.load(file), part.head.fits(diary, looked, fullAccess, now), let kept = Census(part, skipping: guarded, meter: meter) {
+            (census, head) = (kept, part.head)
+        } else {
+            head = CensusPart.Head(since: diary.since(now), began: now, disk: disk, swap: swap, places: looked, fullAccess: fullAccess)
+            census = begin(DayFinder(since: head.since, now: now), meter, keepsFiles: false)
+        }
+        while true {
+            // The time the Mac sleeps does not count.
+            let stop = min(end, clock.systemUptime + Self.pause)
+            let isWhole = try census.run(helpers: 0) { clock.systemUptime < stop && !isStopped() }
+            guard !isWhole else { break }
+            try census.part(head).save(file)
+            if isStopped() || clock.systemUptime >= end { return .part(folders: census.count.read, waiting: census.count.waiting) }
+        }
+        let read = census.reading(DiskOwners(workspace), places: looked, disk: DiskSpace(total: head.total, free: head.free), swap: head.swap)
+        return .whole(read.reading, read.arrivals)
+    }
+}
+
 /// Walks the places with several threads and remembers every folder in flat arrays: a home folder can hold a million of them.
-private final class Census: Sendable {
+final class Census: Sendable {
     struct Folder {
         var name: String
         var parent: Int32
@@ -117,6 +172,17 @@ private final class Census: Sendable {
         var isHidden = false
     }
     struct Fresh { var folder: Int32; var day: Int32; var bytes: Int64 }
+    /// Blocks several files share, and the one file they are put down to: the first of them, but a worktree's only when no other has them.
+    /// So nobody grows when a copy goes, and nobody shrinks when one is made.
+    struct Clone {
+        var inode: UInt64
+        var bytes: Int64
+        var folder: Int32
+        /// When that file arrived, or -1.
+        var day: Int32
+        var isCopy: Bool
+        func comes(before other: Clone) -> Bool { isCopy == other.isCopy ? inode < other.inode : !isCopy }
+    }
     struct Big { var folder: Int32; var name: String; var size: Int64 }
     struct Job { var index: Int32; var path: String; var device: dev_t }
     struct State {
@@ -124,8 +190,8 @@ private final class Census: Sendable {
         var big: [Big] = []
         var pending: [Job] = []
         var links = Set<UInt64>()
-        var clones = Set<UInt64>()
-        var shared: Int64 = 0
+        var clones: [UInt64: Clone] = [:]
+        var shared: Int64 { clones.values.reduce(0) { $0 + $1.bytes } }
         var active = 0
         var closed: [Int32] = []
         var fresh: [Fresh] = []
@@ -161,19 +227,26 @@ private final class Census: Sendable {
             return out.map(Int.init)
         }
     }
-    private let state = Mutex(State())
+    let state: Mutex<State>
     private let skipping: Set<String>
     private let days: DayFinder?
-    private let began = Int(Date.now.timeIntervalSince1970) + 1
+    private let began: Date
     private let meter: ProgressMeter
+    /// Big files are remembered one by one, for the map.
+    private let keepsFiles: Bool
     /// Smaller files are counted but not remembered one by one.
     private static let bigFile: Int64 = 256_000
 
-    init(skipping: Set<String>, days: DayFinder?, meter: ProgressMeter) {
+    init(skipping: Set<String>, days: DayFinder?, meter: ProgressMeter, keepsFiles: Bool = true, began: Date = .now, state: State = State()) {
         self.skipping = skipping
         self.days = days
         self.meter = meter
+        self.keepsFiles = keepsFiles
+        self.began = began
+        self.state = Mutex(state)
     }
+
+    var count: (read: Int, waiting: Int) { state.withLock { ($0.folders.count - $0.pending.count, $0.pending.count) } }
 
     func add(_ url: URL, isHidden: Bool = false) {
         var st = stat()
@@ -184,23 +257,26 @@ private final class Census: Sendable {
         }
     }
 
-    func run(helpers count: Int) throws {
+    /// True when nothing is left to read. `hasTime` is asked before every folder, and works only without helpers.
+    @discardableResult func run(helpers count: Int, while hasTime: (() -> Bool)? = nil) throws -> Bool {
         Readers.sit()
         let helpers = DispatchGroup()
         for _ in 0..<count { _ = Readers.help(.userInitiated, helpers) { self.work(ownsTask: false) } }
-        work(ownsTask: true)
+        work(ownsTask: true, while: hasTime)
         Readers.leave()
         helpers.wait()
         try Task.checkCancellation()
+        return state.withLock { $0.pending.isEmpty }
     }
 
-    private func work(ownsTask: Bool) {
+    private func work(ownsTask: Bool, while hasTime: (() -> Bool)? = nil) {
         let capacity = 128 * 1024
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)
         defer { buffer.deallocate() }
         enum Next { case job(Job), wait, stop }
         while true {
             if ownsTask, Task.isCancelled { state.withLock { $0.cancelled = true } }
+            if let hasTime, !hasTime() { return }
             let next: Next = state.withLock { s in
                 if s.cancelled { return .stop }
                 if let job = s.pending.popLast() { s.active += 1; return .job(job) }
@@ -215,23 +291,31 @@ private final class Census: Sendable {
     }
 
     private func read(_ job: Job, _ buffer: UnsafeMutableRawPointer, _ capacity: Int) {
-        var names: [String] = [], big: [Big] = [], linked: [(UInt64, Int64)] = [], cloned: [(UInt64, Int64)] = []
+        var names: [String] = [], big: [Big] = [], linked: [(UInt64, Int64)] = [], cloned: [(UInt64, Clone)] = []
         var files: Int32 = 0, size: Int64 = 0, fresh: [Int: Int64] = [:], isRepository = false
+        let until = Int(began.timeIntervalSince1970) + 1
         let opened = !skipping.contains(job.path) && BulkMeasure.list(job.path, job.device, buffer, capacity, arrivals: days != nil) { e in
             if days != nil, e.name == ".git" { isRepository = true }
             if e.type == VDIR.rawValue { return names.append(e.name) }
             files += 1
-            if e.bytes > 0, e.links == 1, let day = days?.day(e.arrived, until: began) { fresh[day, default: 0] += e.bytes }
-            if e.shared > 0 { cloned.append((e.clone, e.shared)) }
+            let day = days?.day(e.arrived, until: until)
+            if e.bytes > 0, e.links == 1, let day { fresh[day, default: 0] += e.bytes }
+            if e.shared > 0 { cloned.append((e.clone, Clone(inode: e.inode, bytes: e.shared, folder: job.index, day: Int32(day ?? -1), isCopy: false))) }
             if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
-            if e.bytes >= Self.bigFile, e.links == 1 { big.append(Big(folder: job.index, name: e.name, size: e.bytes)) }
+            if keepsFiles, e.bytes >= Self.bigFile, e.links == 1 { big.append(Big(folder: job.index, name: e.name, size: e.bytes)) }
         }
+        // A folder that has gone since its name was read is not a closed one.
+        var st = stat()
+        let isGone = !opened && lstat(job.path, &st) != 0 && errno == ENOENT, isCopy = !cloned.isEmpty && DiskOwners.isCopy(job.path)
         state.withLock { s in
             s.active -= 1
-            if !opened { s.closed.append(job.index) }
+            if !opened, !isGone { s.closed.append(job.index) }
             for (day, bytes) in fresh { s.fresh.append(Fresh(folder: job.index, day: Int32(day), bytes: bytes)) }
             for (inode, bytes) in linked where s.links.insert(inode).inserted { size += bytes }
-            for (clone, bytes) in cloned where s.clones.insert(clone).inserted { s.shared += bytes }
+            for var (id, clone) in cloned {
+                clone.isCopy = isCopy
+                if s.clones[id].map({ clone.comes(before: $0) }) ?? true { s.clones[id] = clone }
+            }
             let first = Int32(s.folders.count), me = Int(job.index)
             s.folders[me].first = first
             s.folders[me].folders = Int32(names.count)
@@ -317,18 +401,18 @@ private final class Census: Sendable {
     /// Days with less than this say nothing about where it went.
     private static let leastPlace: Int64 = 100_000_000
 
-    func reading(_ owners: DiskOwners, at: Date, disk: DiskSpace, swap: Int64) -> (reading: DiskReading, arrivals: [Arrival]) {
+    func reading(_ owners: DiskOwners, places: Set<String>, disk: DiskSpace, swap: Int64) -> (reading: DiskReading, arrivals: [Arrival]) {
         state.withLock { s in
             // Which root each folder belongs to. A folder always comes after its parent.
             var root = [Int32](repeating: 0, count: s.folders.count), zones = [DiskOwners.Zone](repeating: .sealed, count: s.folders.count)
-            var roots: [(folder: Int, owner: DiskOwner, size: Int64)] = []
+            var roots: [(folder: Int, owner: DiskOwner, size: Int64, shared: Int64)] = []
             for i in s.folders.indices {
                 let f = s.folders[i]
                 if f.parent < 0 {
                     let top = owners.top(f.name)
                     root[i] = Int32(roots.count)
                     zones[i] = top.zone
-                    roots.append((i, top.owner, 0))
+                    roots.append((i, top.owner, 0, 0))
                 } else {
                     let up = Int(f.parent), owner = roots[Int(root[up])].owner
                     root[i] = root[up]
@@ -337,27 +421,34 @@ private final class Census: Sendable {
                         zones[i] = part.zone
                         if part.owner != owner {
                             root[i] = Int32(roots.count)
-                            roots.append((i, part.owner, 0))
+                            roots.append((i, part.owner, 0, 0))
                         }
                     }
                 }
                 roots[Int(root[i])].size += f.size
             }
+            var shared: Int64 = 0
+            for c in s.clones.values {
+                roots[Int(root[Int(c.folder)])].shared += c.bytes
+                shared += c.bytes
+            }
 
-            var kept: [String: DiskReading.Root] = [:]
+            var kept: [String: DiskReading.Root] = [:], shares: [String: Int64] = [:]
             for r in roots {
                 // What is too small for a line of its own must not vanish from the sum.
-                let isKept = r.size >= Self.leastRoot || s.folders[r.folder].parent < 0
-                kept[isKept ? owners.short(s.path(r.folder)) : "", default: .init(owner: isKept ? r.owner : .small, size: 0)].size += r.size
+                let isKept = r.size + r.shared >= Self.leastRoot || s.folders[r.folder].parent < 0, name = isKept ? owners.short(s.path(r.folder)) : ""
+                kept[name, default: .init(owner: isKept ? r.owner : .small, size: 0)].size += r.size
+                if r.shared > 0 { shares[name, default: 0] += r.shared }
             }
-            if s.shared > 0 { kept[":shared"] = .init(owner: .shared, size: s.shared) }
+            if shared > 0 { kept[":shared"] = .init(owner: .shared, size: shared) }
             if swap > 0 { kept[":swap"] = .init(owner: .swap, size: swap) }
             // Deep inside a program's own folders something is always closed; only what opens a part of its own can mislead.
             let closed = Set(s.closed.filter { zones[Int($0)].holdsParts || roots[Int(root[Int($0)])].folder == Int($0) }.map { owners.short(s.path(Int($0))) })
-            let reading = DiskReading(at: at, total: disk.total, free: disk.free, roots: kept, closed: closed)
+            let reading = DiskReading(at: began, total: disk.total, free: disk.free, roots: kept, closed: closed, shares: shares, places: places)
 
             var byDay: [DiskOwner: [Int: [(folder: Int32, bytes: Int64)]]] = [:]
             for f in s.fresh { byDay[roots[Int(root[Int(f.folder)])].owner, default: [:]][Int(f.day), default: []].append((f.folder, f.bytes)) }
+            for c in s.clones.values where c.day >= 0 { byDay[roots[Int(root[Int(c.folder)])].owner, default: [:]][Int(c.day), default: []].append((c.folder, c.bytes)) }
             let arrivals = byDay.flatMap { owner, days in
                 days.map { day, parts in
                     let bytes = parts.reduce(0) { $0 + $1.bytes }
