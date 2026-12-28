@@ -14,4 +14,12 @@ Kalit oʻgʻirlangan boʻlsa: BotFatherʼda `/revoke`, keyin yana `node bot/setu
 ## Ishlatish
 Odamning xabariga Telegramda oddiy javob yozilsa, bot uni oʻsha odamga yetkazadi. Hamma fikrlarni topish: `#chinni` deb qidirish.
 
-Sinash: `node --test bot/*.test.mjs`. Telegramsiz: `node bot/pretend.mjs 8788`.
+Xabar tagidagi "Yuboruvçi" tugmasi kim yozganini ochadi (vaqti, IP manzil yoki Telegram ismi va ID). Shu yerda xabarni dalil sifatida saqlash va yuboruvchini bloklash mumkin.
+
+## Saqlangan fikrlar
+Nusxasi yopiq bazada turadi (`schema.sql`). Oʻqish: `node bot/read.mjs 30` (oxirgi 30 kun), yuboruvchi haqida hech narsa koʻrsatmaydi. IP manzillar 90 kun ichida oʻchadi, dalil deb belgilanganidan tashqari.
+
+Bazani yangi hisobda ochish: `bot/` ichida `npx wrangler@4 d1 create cubeam-fikr`, chiqqan `database_id` ni `wrangler.jsonc` ga yozing. Jadvallarni `setup.mjs` oʻzi yaratadi.
+
+## Sinash
+`node --test bot/*.test.mjs`. Telegramsiz: `node bot/pretend.mjs 8788`.

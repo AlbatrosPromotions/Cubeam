@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { dress } from "./profile.mjs";
+import { dress, UPDATES } from "./profile.mjs";
 
 const here = import.meta.dirname, wrangler = ["--yes", "wrangler@4"];
 const say = (s = "") => console.log(s);
@@ -85,6 +85,7 @@ if (!isIn) {
   // wrangler gives up after two minutes, which is too short for somebody who opens an account first.
   while (run(["login"]).status !== 0) await ask("     Hali kirilmadi. Hisob tayyor boʻlgach, Enter bosing, sahifa yana ochiladi: ");
 }
+if (run(["d1", "execute", "cubeam-fikr", "--remote", "--yes", "--file", "schema.sql"], { stdio: ["ignore", "ignore", "inherit"] }).status !== 0) stop("Fikrlar bazasi ochilmadi. Yuqoridagi yozuvni menga koʻrsating.");
 const notes = mkdtempSync(join(tmpdir(), "chinni-bot-")), file = join(notes, "out.json");
 if (run(["deploy"], { env: { ...process.env, WRANGLER_OUTPUT_FILE_PATH: file } }).status !== 0) stop("Cloudflarega joylab boʻlmadi. Yuqoridagi yozuvni menga koʻrsating.");
 let address;
@@ -97,7 +98,7 @@ const keys = JSON.stringify({ BOT_TOKEN: token, BOT_NAME: bot, OWNER: String(own
 if (run(["secret", "bulk"], { input: keys, stdio: ["pipe", "inherit", "inherit"] }).status !== 0) stop("Kalitni Cloudflarega qoʻyib boʻlmadi.");
 
 say("\n4/4  Sinov");
-const set = await telegram("setWebhook", { url: `${address}/telegram`, secret_token: hook, allowed_updates: ["message"], drop_pending_updates: true });
+const set = await telegram("setWebhook", { url: `${address}/telegram`, secret_token: hook, allowed_updates: UPDATES, drop_pending_updates: true });
 if (!set.ok) stop(`Telegram manzilni qabul qilmadi: ${set.description}`);
 let ok = false;
 // A new address takes a little while to come up.

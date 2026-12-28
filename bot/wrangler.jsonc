@@ -3,8 +3,14 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // What people wrote (`schema.sql`). A database of its own, apart from the anonymous data.
+  "d1_databases": [{ "binding": "DB", "database_name": "cubeam-fikr", "database_id": "b36bc919-90b2-4025-9b13-018c022dc380" }],
+  // Once a day old addresses are erased.
+  "triggers": { "crons": ["50 15 * * *"] },
   // Nothing anybody writes is kept in Cloudflare's logs.
   "observability": { "enabled": false },
+  // The results of the anonymous data, for the author's /natija. That Worker has to be there before this one is sent up.
+  "services": [{ "binding": "RESULTS", "service": "cubeam-hisob", "entrypoint": "Door" }],
   "ratelimits": [
     { "name": "PER_PERSON", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
     { "name": "ALTOGETHER", "namespace_id": "4102", "simple": { "limit": 30, "period": 60 } }

@@ -1,20 +1,23 @@
 // node --test bot/*.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, test } from "node:test";
-import { ABOUT, dress, NAME } from "./profile.mjs";
+import { ABOUT, dress, NAME, UPDATES } from "./profile.mjs";
 import worker from "./worker.js";
 
 const env = { BOT_TOKEN: "1:t", BOT_NAME: "sinov_bot", OWNER: "77", HOOK_SECRET: "maxfiy" };
 const real = globalThis.fetch;
-let calls, replies;
+let calls, replies, count;
 
 beforeEach(() => {
   calls = [];
   replies = {};
+  count = 500;
   globalThis.fetch = async (url, init) => {
     const method = url.split("/").pop();
     calls.push({ method, ...JSON.parse(init.body) });
-    return Response.json(replies[method] ?? { ok: true, result: { message_id: 500 + calls.length } });
+    return Response.json(replies[method] ?? { ok: true, result: { message_id: ++count } });
   };
 });
 afterEach(() => { globalThis.fetch = real; });
@@ -148,4 +151,190 @@ test("the bot's looks fit what Telegram takes, and only the picture goes as a fi
   assert.deepEqual(sent.map(([m]) => m), ["setMyName", ...Object.keys(ABOUT).flatMap(() => ["setMyDescription", "setMyShortDescription"]), "setMyProfilePhoto"]);
   assert.equal(sent.at(-1)[1].get("picture").size, 3);
   assert.ok(sent.slice(0, -1).every(([, b]) => !(b instanceof FormData)));
+});
+
+test("the results open only for the author", async () => {
+  const link = "https://hisob.dev/kirish#kalit", results = { ...env, RESULTS: { link: async () => link } };
+  const ask = (message, e) => post("/telegram", { message }, { "x-telegram-bot-api-secret-token": env.HOOK_SECRET }, e);
+  await ask(owner({ text: "/natija" }), results);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].chat_id, "77");
+  assert.deepEqual(calls[0].reply_markup.inline_keyboard, [[{ text: "Natijalarni oçiş", url: link }]]);
+  // The key is nowhere in the text, where a preview could pick it up.
+  assert.ok(!calls[0].text.includes("kalit"));
+
+  calls = [];
+  await ask(friend({ text: "/natija" }), results);
+  assert.ok(calls.length > 0 && !JSON.stringify(calls).includes("kalit"));
+
+  // Without the other Worker, or when it is down, the author still hears something.
+  for (const e of [env, { ...env, RESULTS: { link: async () => { throw new Error(); } } }]) {
+    calls = [];
+    assert.equal((await ask(owner({ text: "/natija" }), e)).status, 200);
+    assert.match(calls[0].text, /hozir oçilmadi/);
+    assert.equal(calls[0].reply_markup, undefined);
+  }
+});
+
+// MARK: What is kept
+
+/** D1 as far as the bot uses it, on the same engine. */
+function pretend() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
+  const prepare = (sql, args = []) => ({
+    bind: (...a) => prepare(sql, a),
+    run: async () => { db.prepare(sql).run(...args); return {}; },
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    first: async () => db.prepare(sql).get(...args) ?? null,
+  });
+  return { raw: db, prepare, batch: async (all) => { for (const s of all) await s.run(); return all; } };
+}
+const kept = () => ({ ...env, DB: pretend() });
+const rows = (e) => e.DB.raw.prepare("SELECT * FROM messages ORDER BY rowid").all().map((r) => ({ ...r }));
+const from = (ip, body, e) => post("/fikr", { text: "#chinni Xato\n\nsalom\n\nCubeam 0.21.0, macOS 27.3", ...body }, { "cf-connecting-ip": ip }, e);
+const update = (body, e) => post("/telegram", body, { "x-telegram-bot-api-secret-token": env.HOOK_SECRET }, e);
+const press = (data, message_id, e, who = 77) => update({ callback_query: { id: "q", data, from: { id: who }, message: { message_id, chat: { id: who } } } }, e);
+const buttons = (c) => c.reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
+
+test("the address is kept only from versions that say so", async () => {
+  const e = kept();
+  await from("203.0.113.7", {}, e);
+  await from("203.0.113.7", { notice: "1" }, e);
+  await from("203.0.113.7", { notice: 1 }, e);
+  assert.deepEqual(rows(e).map((r) => [r.source, r.ip, r.notice]), [["app", null, 0], ["app", null, 0], ["app", "203.0.113.7", 1]]);
+  assert.ok(rows(e).every((r) => r.text.startsWith("#chinni Xato\n\nsalom") && Date.now() - Date.parse(r.at) < 5000));
+});
+
+test("ordinary reading does not hold who sent it", async () => {
+  const e = kept();
+  await from("203.0.113.7", { notice: 1 }, e);
+  const columns = e.DB.raw.prepare("SELECT * FROM reading").all().map((r) => Object.keys(r));
+  assert.deepEqual(columns, [["id", "at", "source", "text", "media", "evidence"]]);
+});
+
+test("in Telegram people are told first, and only then kept by name", async () => {
+  const e = kept();
+  // Began before the greeting spoke of it.
+  await update({ message: friend({ text: "birinçi" }) }, e);
+  assert.match(calls.at(-1).text, /Telegram ID ham saqlanadi/);
+  assert.equal(calls.at(-1).chat_id, 42);
+  calls = [];
+  await update({ message: friend({ photo: [{}], caption: "ikkinçi" }) }, e);
+  assert.ok(!calls.some((c) => /saqlanadi/.test(c.text)));
+  assert.deepEqual(rows(e).map((r) => [r.text, r.media, r.person, r.name, r.username]), [["birinçi", null, null, null, null], ["ikkinçi", "photo", 42, "Aziz", "aziz"]]);
+  // Began with the new greeting.
+  const vali = { id: 43, first_name: "Vali", language_code: "ru" };
+  calls = [];
+  await update({ message: friend({ text: "/start" }, vali) }, e);
+  assert.match(calls[0].text, /^Здравствуйте[^]*Telegram ID\.$/);
+  await update({ message: friend({ text: "привет" }, vali) }, e);
+  assert.deepEqual([rows(e).at(-1).person, rows(e).at(-1).username], [43, null]);
+});
+
+test("the sender opens for one message, only for the author", async () => {
+  const e = kept();
+  await from("203.0.113.7", { notice: 1 }, e);
+  const id = rows(e)[0].id;
+  assert.deepEqual(buttons(calls[0]), ["who"]);
+  assert.ok(!JSON.stringify(calls).includes("203.0.113"));
+  calls = [];
+  await press("who", id, e, 42);
+  assert.deepEqual(calls.map((c) => c.method), ["answerCallbackQuery"]);
+  assert.equal(calls[0].text, undefined);
+  calls = [];
+  await press("who", id, e);
+  assert.match(calls[0].text, /^Yuborilgan vaqti: [\d.]+, [\d:]+ \(Toşkent\)\nIP manzil: 203\.0\.113\.7\nCubeam 0\.21\.0, macOS 27\.3$/);
+  assert.equal(calls[0].chat_id, "77");
+  assert.deepEqual(buttons(calls[0]), [`evidence ${id} 1`, `block ${id} 1`, "close"]);
+  // From an old version there is no address to show or to block.
+  await from("203.0.113.8", {}, e);
+  calls = [];
+  await press("who", rows(e)[1].id, e);
+  assert.match(calls[0].text, /eski versiyasi/);
+  assert.ok(!JSON.stringify(calls).includes("203.0.113") && !buttons(calls[0]).some((b) => b.startsWith("block")));
+});
+
+test("addresses go in time, except on evidence", async () => {
+  const e = kept();
+  for (let i = 1; i <= 3; i++) await from(`203.0.113.${i}`, { notice: 1 }, e);
+  const [a, b, c] = rows(e).map((r) => r.id), old = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+  await press(`evidence ${b} 1`, 900, e);
+  assert.match(calls.at(-2).text, /Dalil sifatida saqlangan/);
+  e.DB.raw.prepare("UPDATE messages SET at = ? WHERE id IN (?, ?)").run(old(83), a, b);
+  e.DB.raw.prepare("UPDATE messages SET at = ? WHERE id = ?").run(old(81), c);
+  await worker.scheduled({}, e);
+  assert.deepEqual(rows(e).map((r) => r.ip), [null, "203.0.113.2", "203.0.113.3"]);
+  await press("who", a, e);
+  assert.match(calls.at(-2).text, /90 kun ötgani uçun öçirilgan/);
+  // No longer evidence: the next message from anybody takes it along.
+  await press(`evidence ${b} 0`, 900, e);
+  await from("203.0.113.9", {}, e);
+  assert.equal(rows(e)[1].ip, null);
+});
+
+test("a blocked sender gets no further, and the others do", async () => {
+  const e = kept();
+  await from("2001:db8:1:2:aaaa::1", { notice: 1 }, e);
+  await from("2001:db8:1:2:aaaa::1", { notice: 1 }, e);
+  const [first, second] = rows(e).map((r) => r.id);
+  await press(`block ${first} 1`, 900, e);
+  assert.match(calls.at(-2).text, /Yuboruvçi bloklangan/);
+  calls = [];
+  // The same home a day later, even with an old version.
+  assert.equal((await from("2001:db8:1:2:bbbb:c:d:e", {}, e)).status, 403);
+  assert.equal(calls.length, 0);
+  assert.equal((await from("2001:db8:1:3::1", {}, e)).status, 200);
+  assert.equal((await from("203.0.113.7", {}, e)).status, 200);
+  // Opened from the other message, the block comes off all the same.
+  await press(`block ${second} 0`, 900, e);
+  assert.equal((await from("2001:db8:1:2:bbbb:c:d:e", {}, e)).status, 200);
+
+  await update({ message: friend({ text: "/start" }) }, e);
+  await update({ message: friend({ text: "yomon gap" }) }, e);
+  await press(`block ${rows(e).at(-1).id} 1`, 900, e);
+  const before = rows(e).length;
+  calls = [];
+  await update({ message: friend({ text: "yana" }) }, e);
+  assert.deepEqual(calls.map((c) => [c.chat_id, c.text]), [[42, "Sizdan xabar qabul qilinmaydi."]]);
+  assert.equal(rows(e).length, before);
+  await update({ message: friend({ text: "salom" }, { id: 43, first_name: "Vali" }) }, e);
+  assert.equal(rows(e).length, before + 1);
+});
+
+test("a broken database stops nothing", async () => {
+  const broken = { prepare() { throw new Error("D1"); }, batch: async () => { throw new Error("D1"); } };
+  for (const e of [env, { ...env, DB: broken }]) {
+    calls = [];
+    assert.equal((await from("203.0.113.7", { notice: 1 }, e)).status, 200);
+    assert.equal((await update({ message: friend({ text: "salom" }) }, e)).status, 200);
+    assert.deepEqual(calls.map((c) => c.method), ["sendMessage", "sendMessage", "setMessageReaction"]);
+    await press("who", 501, e);
+    assert.match(calls.at(-1).text, /baza hozir oçilmadi/);
+  }
+});
+
+test("Telegram is brought up to date once a day, with the address it already has", async () => {
+  replies.getWebhookInfo = { ok: true, result: { url: "https://bot.dev/telegram", allowed_updates: ["message"] } };
+  replies.getMyDescription = { ok: true, result: { description: "eski" } };
+  await worker.scheduled({}, kept());
+  const set = calls.find((c) => c.method === "setWebhook");
+  assert.deepEqual([set.url, set.secret_token, set.allowed_updates], ["https://bot.dev/telegram", env.HOOK_SECRET, UPDATES]);
+  assert.equal(calls.filter((c) => c.method === "setMyDescription").length, 3);
+  calls = [];
+  replies.getWebhookInfo.result.allowed_updates = UPDATES;
+  replies.getMyDescription = { ok: false };
+  replies.getMyShortDescription = { ok: false };
+  await worker.scheduled({}, kept());
+  assert.ok(!calls.some((c) => c.method.startsWith("set")));
+});
+
+test("the details close, however old they are", async () => {
+  const e = kept();
+  await press("close", 900, e);
+  assert.deepEqual(calls.map((c) => c.method), ["deleteMessage", "answerCallbackQuery"]);
+  calls = [];
+  replies.deleteMessage = { ok: false, error_code: 400 };
+  await press("close", 900, e);
+  assert.deepEqual(calls.map((c) => c.method), ["deleteMessage", "editMessageText", "answerCallbackQuery"]);
 });
