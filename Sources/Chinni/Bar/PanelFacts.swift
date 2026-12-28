@@ -6,6 +6,8 @@ import SwiftUI
 struct PanelSay: Equatable {
     var title: String
     var page: BarModel.Page? = nil
+    /// The one it names, and the moment it is about.
+    var who: Running.ID? = nil, at: Second? = nil
     /// Somebody is waiting for this right now, so it does not wait for its turn.
     var isUrgent = false
 }
@@ -29,22 +31,21 @@ extension BarModel {
     /// The most important thing now. The first that holds is said.
     func nextSay() -> PanelSay {
         if isCleaning { return PanelSay(title: tr("Disk tozalanyapti"), page: .disk, isUrgent: true) }
+        if let f = unseen { return PanelSay(title: f.moment.culprit.map { tr("\(BarText.name($0)) Macʼni qotirdi") } ?? BarText.froze(f.length), page: .processor, at: f.moment.second, isUrgent: true) }
         if let o = outage { return PanelSay(title: BarText.cut(o, linkKind), page: .network, isUrgent: true) }
-        guard let v = vitals, isWhole else { return PanelSay(title: said.title.isEmpty ? tr("Mac tinç işlayapti") : said.title, page: said.page) }
-        if isMemoryShort { return PanelSay(title: memoryTaker.map { tr("Xotira yetişmayapti: \(BarText.name($0))") } ?? tr("Xotira yetişmayapti"), page: .memory, isUrgent: true) }
-        if let t = taker, t.at.timeIntervalSinceNow > -120, t.bytes >= 2_000_000_000, v.programs.contains(where: { $0.id == t.program.id }) {
-            return PanelSay(title: tr("\(BarText.name(t.program)) \(Format.memory(t.bytes)) xotira oldi"), page: .memory, isUrgent: true)
+        guard let v = vitals, isWhole else { return PanelSay(title: said.title.isEmpty ? tr("Mac tinç işlayapti") : said.title, page: said.page, who: said.who) }
+        if isMemoryShort { return PanelSay(title: memoryTaker.map { tr("Xotira yetişmayapti: \(BarText.name($0))") } ?? tr("Xotira yetişmayapti"), page: .memory, who: memoryTaker?.id, isUrgent: true) }
+        if isDiskTight { return PanelSay(title: tr("Diskda joy qolmadi"), page: .disk, isUrgent: true) }
+        let top = busiest
+        if isHot { return PanelSay(title: top.map { tr("Mac qizib ketgan: \(BarText.name($0))") } ?? tr("Mac qizib ketgan"), page: .processor, who: top?.id, isUrgent: true) }
+        if let t = taker, t.at.timeIntervalSinceNow > -120, t.bytes >= 2_000_000_000, !closing.contains(t.program.id), v.programs.contains(where: { $0.id == t.program.id }) {
+            return PanelSay(title: tr("\(BarText.name(t.program)) \(Format.memory(t.bytes)) xotira oldi"), page: .memory, who: t.program.id, isUrgent: true)
         }
-        switch headline {
-        case .froze(let f): return PanelSay(title: f.moment.culprit.map { tr("\(BarText.name($0)) Macʼni qotirdi") } ?? BarText.froze(f.length), page: .processor)
-        case .ill(let d) where [.disk, .heat].contains(d.cause): return PanelSay(title: BarText.title(d, v.memory), page: headline.page)
-        default: break
-        }
-        if v.battery?.isUnderfed == true { return PanelSay(title: v.battery?.adapterWatts.map { tr("Zaryadlagiç kuçsiz: \(BarText.watts(Double($0)))") } ?? tr("Zaryadlagiç kuçsiz"), page: .battery) }
-        if let g = gadgets.first(where: \.isGoingOut), openedAt.timeIntervalSinceNow > -12 { return PanelSay(title: tr("\(BarText.short(g)) zaryadi tugayapti"), page: .battery) }
-        if let p = busiest { return PanelSay(title: tr("\(BarText.name(p)) Macʼni band qilyapti"), page: .processor) }
+        if v.battery?.isUnderfed == true { return PanelSay(title: v.battery?.adapterWatts.map { tr("Zaryadlagiç kuçsiz: \(BarText.watts(Double($0)))") } ?? tr("Zaryadlagiç kuçsiz"), page: .battery, isUrgent: true) }
+        if let g = gadgets.first(where: \.isGoingOut), openedAt.timeIntervalSinceNow > -12 { return PanelSay(title: tr("\(BarText.short(g)) zaryadi tugayapti"), page: .battery, isUrgent: true) }
+        if let p = top { return PanelSay(title: tr("\(BarText.name(p)) Macʼni band qilyapti"), page: .processor, who: p.id) }
         if v.network.link == .wifi, v.network.security == .open { return PanelSay(title: tr("Bu Wi‑Fi himoyasiz"), page: .network) }
-        if case .ill(let d) = headline, d.cause != .memory, d.cause != .processor { return PanelSay(title: BarText.title(d, v.memory), page: headline.page) }
+        if case .ill(let d) = headline, ![.memory, .processor, .disk, .heat].contains(d.cause) { return PanelSay(title: BarText.title(d, v.memory), page: headline.page) }
         return PanelSay(title: tr("Mac tinç işlayapti"), page: nil)
     }
     /// A question or a word about what has just been done comes before everything.
@@ -55,8 +56,8 @@ extension BarModel {
     }
     /// The one who has a good part of the processor. Whoever has been named stays named until much less is left.
     var busiest: Program? {
-        guard let top = live.loads.max(by: { ($0.value, $0.key.pid) < ($1.value, $1.key.pid) }), let p = vitals?.programs.first(where: { $0.id == top.key }) else { return nil }
-        if let old = vitals?.programs.first(where: { said.title == tr("\(BarText.name($0)) Macʼni band qilyapti") }), live.loads[old.id] ?? 0 >= 18, top.value < 27 || old.id == top.key { return old }
+        guard let top = live.loads.filter({ !closing.contains($0.key) }).max(by: { ($0.value, $0.key.pid) < ($1.value, $1.key.pid) }), let p = vitals?.programs.first(where: { $0.id == top.key }) else { return nil }
+        if let old = vitals?.programs.first(where: { p in p.id == said.who && [tr("\(BarText.name(p)) Macʼni band qilyapti"), tr("Mac qizib ketgan: \(BarText.name(p))")].contains(said.title) }), !closing.contains(old.id), live.loads[old.id] ?? 0 >= 18, top.value < 27 || old.id == top.key { return old }
         return top.value >= 27 ? p : nil
     }
     private var memoryTaker: Program? {
@@ -64,15 +65,13 @@ extension BarModel {
         return vitals?.programs.filter { !$0.isSystem }.max { $0.memory < $1.memory }
     }
 
-    /// What stands in place of the lowest line: the answer to a question, or what can be done about the thing said above.
+    /// What stands in place of the lowest line: the answer to a question that belongs to no row, or what can be done about the thing said above.
     var footnote: (line: String, deeds: [BarDeed])? {
         if let q = question { return (q.line, [BarDeed(BarText.no, isSoft: true) { [weak self] in self?.answer(false) }, BarDeed(q.yes) { [weak self] in self?.answer(true) }]) }
         if let note, !note.line.isEmpty || !note.deeds.isEmpty { return (note.line, note.deeds) }
         guard note == nil else { return nil }
         switch headline {
-        case .froze(let f) where said.page == .processor && page == nil:
-            return (BarText.ago(f.moment.second.at), [BarDeed(tr("Köriş")) { [weak self] in self?.go(.processor, at: f.moment.second) }])
-        case .ill(let d) where said.title == BarText.title(d, vitals?.memory):
+        case .ill(let d) where ![.disk, .heat].contains(d.cause) && said.title == BarText.title(d, vitals?.memory):
             let line = BarText.line(d, vitals, grower: growers.first), deed = deed(d.step)
             if !line.isEmpty || deed != nil { return (line, deed.map { [$0] } ?? []) }
         default: break
@@ -102,10 +101,11 @@ extension BarModel {
 
     // MARK: Who is at work
 
-    /// The programs of a page in the order they stood in when it was opened.
-    var ordered: [Program] {
+    /// The programs of a page in the order they stood in when it was opened. Whoever did not close has a row in any case.
+    func ordered(_ count: Int = 5) -> [Program] {
         guard let all = vitals?.programs else { return [] }
-        return order.prefix(5).compactMap { id in closing.contains(id) ? nil : all.first { $0.id == id } }
+        let first = order.prefix(count).compactMap { id in closing.contains(id) ? nil : all.first { $0.id == id } }
+        return first + all.filter { p in attempts[Self.row(p)] != nil && !first.contains { $0.id == p.id } }
     }
 
     /// The line under a program: what it has just done, or how long it has been there.
@@ -118,6 +118,8 @@ extension BarModel {
 
     // MARK: The past
 
+    /// The words are about the heat, and not about a moment that is looked at.
+    var isWhoHot: Bool { isHot && pin == nil && peek == nil }
     /// The words over the line of the processor.
     var who: String {
         if let s = pin ?? peek {
@@ -126,6 +128,7 @@ extension BarModel {
             if s.isFrozen { return [tr("\(BarText.time(s.at)) da \(max(1, Int(s.span.rounded()))) soniya qotgan"), by.map(BarText.name)].compactMap(\.self).joined(separator: ": ") }
             return "\(when): " + [by.map { "\(BarText.name($0)) \(BarText.percent($0.cpu / Measure.cores))" }, tr("jami \(BarText.percent(s.load))")].compactMap(\.self).joined(separator: ", ")
         }
+        if isHot { return tr("Mac tezligi pasaytirilgan") }
         if stretch == .minutes, let b = busy, case let n = Int(-b.since.timeIntervalSinceNow), n >= 5 {
             return n < 60 ? tr("\(BarText.name(b.program)) \(n) soniyadan beri band") : tr("\(BarText.name(b.program)) \(BarText.span(Double(n)))dan beri band")
         }

@@ -13,10 +13,10 @@ public struct Steady: Sendable, Equatable {
 
     public init(band: Double, big: Double) { (self.band, self.big) = (band, big) }
 
-    /// Per cent, gigabytes, megabytes a second.
+    /// Per cent, gigabytes, megabytes a second, turns a minute.
     public static let processor = Steady(band: 2, big: 9), memory = Steady(band: 0.1, big: 0.6), swap = Steady(band: 0.1, big: 0.5)
     public static let down = Steady(band: 0.4, big: 2.5), up = Steady(band: 0.1, big: 0.8)
-    public static let share = Steady(band: 1, big: 7), sum = Steady(band: 0.01, big: 1)
+    public static let share = Steady(band: 1, big: 7), sum = Steady(band: 0.01, big: 1), fan = Steady(band: 50, big: 900)
 
     /// `time` in seconds. Readings come about every `gap`.
     public mutating func take(_ raw: Double, at time: TimeInterval, gap: Double = 0.5) {

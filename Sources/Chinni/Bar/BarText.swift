@@ -135,10 +135,8 @@ import Foundation
         }
     }
     static func title(_ s: BarModel.Stretch) -> String { switch s { case .minutes: tr("5 daqiqa"); case .hour: tr("1 soat") } }
-    static func fans(_ all: [Double]) -> String {
-        guard let top = all.max(), top > 0 else { return tr("Jim") }
-        return tr("\(Int(top.rounded()).formatted(.number.locale(Format.locale))) ayl/daq")
-    }
+    /// "2 410", turns a minute.
+    static func turns(_ n: Double) -> String { Int(n).formatted(.number.grouping(.automatic).locale(Format.locale)) }
 
     static func short(_ b: BarModel.Beside) -> String {
         switch b {
@@ -146,6 +144,14 @@ import Foundation
         case .load: tr("Protsessor")
         case .heat: tr("Harorat")
         case .none: tr("Faqat belgi")
+        }
+    }
+    static func title(_ a: BarModel.Awake) -> String {
+        switch a {
+        case .no: tr("Yöq")
+        case .hour: tr("1 soat")
+        case .four: tr("4 soat")
+        case .always: tr("Doim")
         }
     }
     static func title(_ b: BarModel.Beside) -> String {

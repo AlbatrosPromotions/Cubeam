@@ -109,6 +109,7 @@ struct NetNow: View {
         SideNote(model.outage != nil ? BarText.since(cut: model.outageSince) : now.map { BarText.since($0.began) } ?? (n?.link == NetworkState.Link.none ? tr("Ulanmagan") : ""))
         if let o = model.outage {
             VStack(alignment: .leading, spacing: 0) { ForEach(Hop.all(o, kind)) { HopRow(hop: $0) } }.padding(.top, 8)
+            if let a = model.attempts["wifi"] { Balanced(isLeading: true) { Text(a.line).font(.panelText).paint(.soft).lineSpacing(2) }.padding(.top, 4).padding(.bottom, 6) }
             SideRule()
         }
         if let id, model.calendar.isNaming || now?.network.isNew == true { NameChips(network: id) }
@@ -127,7 +128,9 @@ struct NetNow: View {
             PanelFact(name: tr("Şu oy"), value: BarText.traffic(model.book.use(of: now.network.id, in: NetworkBook.days(of: .month)).bytes))
             if kind == .iPhone || kind == .hotspot { CapRow(network: now.network.id) }
         }
-        SideRule()
+        let isKnown = if case .known = model.speed { true } else { false }
+        // Cut off, there may be nothing more to say.
+        if model.outage == nil || isKnown || n?.hasTunnel == true || n?.address != nil || n?.router != nil { SideRule() }
         if model.outage == nil, let s = n?.signal, kind == .wifi || kind == .iPhone, n?.link == .wifi {
             let isWeak = s < 0.4
             VStack(alignment: .leading, spacing: 0) {
@@ -137,6 +140,7 @@ struct NetNow: View {
             .padding(.vertical, isWeak ? 7 : 0)
         }
         if case .known(let s) = model.speed { PanelFact(name: tr("Tezligi"), value: BarText.speeds(s)) }
+        if model.speed == .failed, model.outage == nil { AttemptRow(row: "speed", attempt: .init(stage: .failed, title: tr("Tezlik ölçanmadi"), line: tr("Internet ulanişini tekşiriş kerak")), name: "") { EmptyView() } }
         if n?.hasTunnel == true { PanelFact(name: "VPN", value: tr("Yoqilgan")) }
         AddressBoxes()
     }
@@ -172,7 +176,7 @@ struct UserRow: View {
     var body: some View {
         let p = canStop && !user.isSystem ? model.vitals?.programs.first { $0.name == user.name && $0.bundle == user.bundle }.flatMap(model.running) : nil
         let name = user.isSystem ? tr("macOS özi") : p.map(BarText.name) ?? user.tool.flatMap(Tool.init).map { $0 == .other ? user.name : BarText.name($0) } ?? user.name, id = "user-\(user.name)"
-        PanelRow(id: id, name: name, value: BarText.traffic(bytes), number: Double(bytes), ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), stop: tr("\(name)ʼni yopiş"), run: p.map { p in { @MainActor in model.quit(p) } }) {
+        PanelRow(id: id, name: name, value: BarText.traffic(bytes), number: Double(bytes), ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), stop: tr("\(name)ʼni yopiş"), row: p.map(BarModel.row), run: p.map { p in { @MainActor in model.quit(p) } }) {
             AppPicture(source: user.picture, size: 20) { ProgramPlate(symbol: user.picture.symbol, isSystem: user.isSystem, size: 20) }
         }
     }

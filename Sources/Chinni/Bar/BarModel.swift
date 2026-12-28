@@ -14,7 +14,7 @@ final class BarModel {
 
     /// Something is about to be stopped, and waits for a yes.
     struct Question: Equatable {
-        enum Work: Equatable { case end([Running.ID], name: String), force(Program), kill([Running.ID]), sleep }
+        enum Work: Equatable { case end([Running.ID], name: String), force(Program), kill([Running.ID], name: String), sleep }
         var title: String, line = "", yes: String, work: Work
     }
     /// What has just been done, in the place of the sentence.
@@ -23,6 +23,18 @@ final class BarModel {
         enum Sign { case busy, done, trouble }
         var title: String, line = "", sign = Sign.done, deeds: [BarDeed] = []
     }
+    /// Something tried on a row of a page, told in the place of that row.
+    struct Attempt: Equatable {
+        /// Under way, refused, about to be done the hard way after a yes, or done.
+        enum Stage { case waits, failed, asks, done }
+        /// The hard way: its word, what is asked before it and what may be lost.
+        struct Force: Equatable { var word: String, title: String, line: String, yes: String, work: Question.Work }
+        var stage = Stage.waits
+        var title: String, line = ""
+        var force: Force?
+    }
+    /// What a clean-up could not take, and why.
+    struct Leftover: Equatable { var count: Int, why: String }
     /// How far back the line of time goes, in seconds.
     enum Stretch: Double, CaseIterable { case minutes = 300, hour = 3600 }
     enum Speed: Equatable { case unknown, measuring(SpeedTest.Run), known(SpeedTest), failed }
@@ -67,8 +79,12 @@ final class BarModel {
     private(set) var outside = Outside.unknown
     @ObservationIgnored private var outsideOf = ""
     private(set) var isJoining = false
-    /// Disks being let go right now.
+    /// Disks being let go right now, and those that may be pulled out.
     private(set) var leaving: Set<String> = []
+    private(set) var ejected: [Gadget] = []
+    /// How long the Mac may not go to sleep by itself.
+    enum Awake: Double, CaseIterable { case no = 0, hour = 1, four = 4, always = -1 }
+    private(set) var awake = Awake.no
     private(set) var awakeUntil: Date?
     /// Set when the first full look of an opening has come in.
     private(set) var isWhole = false
@@ -77,13 +93,17 @@ final class BarModel {
     @ObservationIgnored private var nextKind: Int?
     /// Open apps nobody uses, and servers nobody is connected to.
     private(set) var idle: [Idler] = []
-    /// Those the person wants to keep.
 
     private(set) var page: Page?
     /// The figures that move all the time.
     let live = PanelLive()
     var question: Question?
     private(set) var note: Note?
+    /// By row: `row(_:)` for apps and projects, `disk-…`, `idle-servers`, `wifi`, `login`.
+    private(set) var attempts: [String: Attempt] = [:]
+    @ObservationIgnored private var ends: [String: Task<Void, Never>] = [:]
+    /// Of the last clean-up in the panel.
+    var leftover: Leftover?
     /// The row that asks in its own place whether it may be closed.
     var asked: String?
     /// The word over a sign the pointer rests on.
@@ -101,7 +121,7 @@ final class BarModel {
     /// The apps that were closed to free memory, and how much that gave.
     private(set) var relieved: (freed: Int64, apps: [Program])?
     private(set) var isRelieving = false
-    /// Asked to close a moment ago: their rows are gone already, and come back if they refuse.
+    /// Closed a moment ago, though the last look still knows them.
     private(set) var closing: Set<Running.ID> = []
     /// Somebody who has just taken much memory.
     private(set) var taker: (program: Program, bytes: Int64, at: Date)?
@@ -167,8 +187,17 @@ final class BarModel {
     }
 
     var disk: DiskSpace? { vitals?.disk ?? glance.disk }
+    /// Close to the limit it does not change with every file written.
+    private(set) var isDiskTight = false
+    /// macOS itself slows the Mac down because of the heat.
+    var isHot: Bool { vitals.map { [.serious, .critical].contains($0.thermal) } ?? false }
     var used: Double { disk.map { Double($0.used) / Double(max(1, $0.total)) } ?? 0 }
-    var forecast: DiskHistory.Forecast { history.forecast(total: disk?.total ?? 0) }
+    /// From what is free now. The book of days may be a day behind.
+    var forecast: DiskHistory.Forecast {
+        let f = history.forecast(total: disk?.total ?? 0)
+        if case .fills(_, let perDay) = f, perDay > 0, let free = disk?.free { return .fills(inDays: Int(free / perDay), perDay: perDay) }
+        return f
+    }
     var load: Double { (isWhole ? vitals?.load.total : nil) ?? glance.load }
     var forgotten: [Listener] { Diagnosis.forgotten(vitals?.listeners ?? []) }
     var gadgets: [Gadget] { slow?.gadgets ?? [] }
@@ -190,7 +219,8 @@ final class BarModel {
         s.forecast = forecast
         return Matter.of(s, freeze: unseen).isTrouble
     }
-    private var unseen: Freeze? { freeze.flatMap { $0.began > seenFreeze && -$0.began.timeIntervalSinceNow < Stretch.minutes.rawValue ? $0 : nil } }
+    /// A freeze of the last minutes nobody has looked at yet.
+    var unseen: Freeze? { freeze.flatMap { $0.began > seenFreeze && -$0.began.timeIntervalSinceNow < Stretch.minutes.rawValue ? $0 : nil } }
 
     // MARK: Looking
 
@@ -275,10 +305,15 @@ final class BarModel {
         case .trashed(let b, _): stage = stagedAt.timeIntervalSinceNow < -3600 ? .idle : .trashed(b, asks: false)
         default: break
         }
+        if stage == .idle { leftover = nil }
         cursor = nil; peek = nil; hint = nil; asked = nil
         awakeUntil = stay.isHolding ? stay.until : nil
         // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
-        if -closedAt.timeIntervalSinceNow > 60 { page = nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; idle = []; relieved = nil; outage = nil; calendar = NetCalendar() }
+        if -closedAt.timeIntervalSinceNow > 60 {
+            forgetAttempts()
+            if speed == .failed { speed = .unknown }
+            page = nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; idle = []; relieved = nil; outage = nil; calendar = NetCalendar()
+        }
         beats = 0
         nextKind = nil
         taker = nil
@@ -408,7 +443,11 @@ final class BarModel {
         peek = nil
         past = s.flatMap(moment)
         // Whoever looks at the past has seen what happened there.
-        if s != nil, let freeze { seenFreeze = max(seenFreeze, freeze.began) }
+        if s != nil, let f = unseen {
+            seenFreeze = max(seenFreeze, f.began)
+            settle(atOnce: true)
+            speak(atOnce: true)
+        }
     }
     /// The pointer is over that second. One that is held stays.
     func point(_ s: Second?) {
@@ -431,7 +470,8 @@ final class BarModel {
 
     func show(_ v: Vitals, idle found: [Idler] = [], isWhole: Bool) {
         // Room was made while the panel was open.
-        if self.isWhole, let old = vitals?.disk?.free, let new = v.disk?.free, new - old >= 2_000_000_000, question == nil, note == nil {
+        // What the panel does itself is told in the cell of the disk.
+        if self.isWhole, let old = vitals?.disk?.free, let new = v.disk?.free, new - old >= 2_000_000_000, question == nil, note == nil, stage == .idle {
             say(tr("\(Format.size(new - old)) joy böşatildi"), tr("Disk"))
         }
         // The monitor sees only this moment; how fast the disk fills is known here.
@@ -442,18 +482,21 @@ final class BarModel {
         vitals = v
         self.isWhole = isWhole
         looks += 1
+        if let d = v.disk { isDiskTight = d.isTight || isDiskTight && d.free < DiskSpace.least(of: d.total) / 10 * 11 }
         guard isWhole else { return }
         live.take(v.programs)
+        live.take(fans: v.sensors.fans)
         sort(again: false)
         if idle != found { idle = found }
         if let n = v.network.link == .wifi ? LinkKind.wifi : v.network.link == .cable ? .cable : nil { lastLink = book.now.map { LinkKind($0.network.kind) } ?? n }
         settle()
         speak()
         // Asked about unsaved work, the person has answered there and the app is gone after all.
+        for (row, a) in attempts where a.stage != .waits { if case .force(let p) = a.force?.work, !isStillOpen(p) { put(row, nil) } }
         if let p = refused, !isStillOpen(p) {
             refused = nil
             if case .force = question?.work { question = nil; cursor = nil }
-            say(tr("\(BarText.name(p)) yopildi"), deeds: [reopen([p])])
+            say(tr("\(BarText.name(p)) yopildi"), deeds: [reopen([p])], for: 14)
         }
         if let until = awakeUntil, until < .now { awakeUntil = nil }
         if page == .network { lookOutside() }
@@ -501,11 +544,32 @@ final class BarModel {
     /// One of the states the drawing has beside the calm one.
     func act(_ word: String) {
         guard var v = vitals else { return }
+        forgetAttempts(); leftover = nil; speed = .unknown; isJoining = false; isDiskTight = false; awake = .no; awakeUntil = nil; startsAtLogin = true; for i in v.programs.indices where v.programs[i].name == "Xcode" { v.programs[i].cpu = 0.03 * Measure.cores }; v.disk?.free = 78_000_000_000; v.network.address = "192.168.1.24"; v.network.router = "192.168.1.1"; v.sensors.fans = [0, 0]; v.sensors.chip = 52; v.thermal = .nominal
         outage = nil; stage = .idle; v.battery = BatteryState(charge: 84, isPluggedIn: false, isCharging: false, minutes: 310, cycles: 312, watts: -11)
         openedAt = .now
         for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .mouse { slow?.gadgets[i].charge = 42 }
-        let gb: Int64 = 1_000_000_000
+        let gb: Int64 = 1_000_000_000, safari = v.programs.first { $0.name == "Safari" }, shop = projects.first
+        func refuse(_ p: Program, _ stage: Attempt.Stage) { attempts[Self.row(p)] = Attempt(stage: stage, title: tr("\(BarText.name(p)) yopilmadi"), line: tr("Oçiq oynalarini tekşiriş kerak"), force: Self.force(p)) }
         switch word {
+        case "fans", "onefan": v.sensors.fans = word == "fans" ? [2412, 2568] : [2412]
+        case "hot":
+            v.sensors.fans = [4810, 5190]; v.sensors.chip = 96; v.thermal = .serious
+            if let i = v.programs.firstIndex(where: { $0.name == "Xcode" }) { v.programs[i].cpu = 0.62 * Measure.cores; live.take(v.programs) }
+        case "tight": v.disk?.free = 12 * gb / 10; isDiskTight = true
+        case "closing": if let safari { attempts[Self.row(safari)] = Attempt(title: tr("Yopilmoqda")) }
+        case "stuck": if let safari { refuse(safari, .failed) }
+        case "force": if let safari { refuse(safari, .asks) }
+        case "dead": if let safari { attempts[Self.row(safari)] = Attempt(stage: .failed, title: tr("\(BarText.name(safari)) yopilmadi"), line: tr("Macʼni qayta işga tuşiriş kerak")) }
+        case "goeson", "ending":
+            if let shop { attempts[Self.row(shop)] = word == "ending" ? Attempt(title: tr("Töxtatilmoqda")) : Attempt(stage: .failed, title: tr("\(shop.name) hali töxtamadi"), line: tr("Jarayon davom etmoqda"), force: .init(word: tr("Majburan töxtatiş"), title: tr("Majburan töxtatilsinmi?"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill([], name: shop.name))) }
+        case "inuse": attempts["disk-3"] = Attempt(stage: .failed, title: tr("Band: \("Figma")"), line: tr("Undagi fayl oçiq: \("Figma")"))
+        case "ejected": attempts["disk-3"] = Attempt(stage: .done, title: tr("Uziş mumkin"))
+        case "nospeed": speed = .failed
+        case "joining": outage = .link; outageSince = .now.addingTimeInterval(-70); isJoining = true; v.network.address = nil; v.network.router = nil
+        case "nowifi": v.network.address = nil; v.network.router = nil; outage = .link; outageSince = .now.addingTimeInterval(-70); attempts["wifi"] = Attempt(stage: .failed, title: tr("Wi‑Fi qayta ulanmadi"), line: tr("Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak"))
+        case "asleep": awake = .four; awakeUntil = Calendar.current.date(bySettingHour: 18, minute: 20, second: 0, of: .now)
+        case "nologin": startsAtLogin = false; attempts["login"] = Attempt(stage: .failed, title: tr("macOS ruxsat bermadi"), line: tr("Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak"))
+        case "partly": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = 35_700_000_000; leftover = Leftover(count: 3, why: tr("\(3) ta faylga macOS ruxsat bermadi"))
         case "run": stage = .moving(done: 12 * gb, total: junk?.bytes ?? 0)
         case "bin": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = 35_700_000_000
         case "sure": stage = .trashed(junk?.bytes ?? 0, asks: true)
@@ -527,6 +591,8 @@ final class BarModel {
         default: break
         }
         vitals = v
+        live.take(v.programs)
+        live.take(fans: v.sensors.fans)
         sort(again: true)
         speak(atOnce: true)
     }
@@ -550,6 +616,7 @@ final class BarModel {
     /// Opens a page beside the panel. With `second` it opens at that moment.
     func go(_ page: Page?, at second: Second? = nil) {
         question = nil; asked = nil; hint = nil
+        for (row, a) in attempts where a.stage == .asks { put(row, nil) }
         drop()
         cursor = nil; peek = nil; pin = nil; past = nil; day = nil
         self.page = page
@@ -561,12 +628,14 @@ final class BarModel {
         }
         if page == .network { lookOutside() }
     }
-    /// A block pressed again closes its page.
-    func press(_ page: Page) { go(self.page == page ? nil : page) }
+    /// A block pressed again closes its page. After a freeze the page of the processor opens at that moment.
+    func press(_ page: Page) {
+        if page == .processor, let f = unseen { go(page, at: f.moment.second) } else { go(self.page == page ? nil : page) }
+    }
 
     /// One step back: from a question to its row, from a held second to the present, from chosen days to all of them, then the page closes. False when there is nowhere left.
     func back() -> Bool {
-        if question != nil { question = nil; cursor = nil } else if asked != nil { asked = nil; cursor = nil } else if pin != nil { hold(nil) } else if page == .network, calendar.back() {} else if page != nil { go(nil) } else { return false }
+        if question != nil { question = nil; cursor = nil } else if let row = attempts.first(where: { $0.value.stage == .asks })?.key { put(row, nil); cursor = nil } else if asked != nil { asked = nil; cursor = nil } else if pin != nil { hold(nil) } else if page == .network, calendar.back() {} else if page != nil { go(nil) } else { return false }
         return true
     }
 
@@ -604,7 +673,7 @@ final class BarModel {
             switch q.work {
             case .end(let ids, let name): await end(ids, name)
             case .force(let p): await force(p)
-            case .kill(let ids): await force(ids)
+            case .kill(let ids, let name): await force(ids, name)
             case .sleep:
                 #if DEBUG
                 if isPretending { return }
@@ -642,46 +711,116 @@ final class BarModel {
         return app
     }
 
+    // MARK: Told in the row
+
+    static func row(_ p: Program) -> String { "app-\(p.id.pid)" }
+    /// By its name: when its last session ends, what is left of it goes on under another id.
+    static func row(_ p: PanelProject) -> String { "project-\(p.name)" }
+
+    /// What was done stands there for nine seconds, what failed for twenty.
+    private func put(_ row: String, _ a: Attempt?, for seconds: Double? = nil) {
+        ends[row]?.cancel()
+        ends[row] = nil
+        if attempts[row] != a { attempts[row] = a }
+        guard a != nil, let seconds else { return }
+        ends[row] = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.ends[row] = nil
+            self?.attempts[row] = nil
+        }
+    }
+    private func forgetAttempts() {
+        for t in ends.values { t.cancel() }
+        ends = [:]; attempts = [:]; ejected = []
+    }
+    /// The page with that row is open now.
+    private func isSeen(_ row: String) -> Bool {
+        if row == "wifi" { return outage == .link && linkKind == .wifi }
+        if row == "login" { return page == .settings }
+        if row == "idle-servers" { return page == .memory }
+        if row.hasPrefix("disk-") { return page == .disk }
+        if row.hasPrefix("project-") { return page == .projects }
+        return page == .processor || page == .memory || page == .battery || page == .network && calendar.view == .now
+    }
+    /// It did not work: told in its row, or at the top when nobody sees that row.
+    private func fail(_ row: String?, _ title: String, _ line: String, force: Attempt.Force? = nil) {
+        if let row, isSeen(row) { return put(row, Attempt(stage: .failed, title: title, line: line, force: force), for: 20) }
+        if let row { put(row, nil) }
+        if case .force(let p) = force?.work { refused = p }
+        say(title, line, .trouble, deeds: force.map { f in [BarDeed(f.word) { [weak self] in
+            self?.cursor = nil
+            self?.question = Question(title: f.title, line: f.line, yes: f.yes, work: f.work)
+        }] } ?? [])
+    }
+    /// The hard way is asked about in the same row.
+    func askToForce(_ row: String) {
+        guard var a = attempts[row], a.force != nil else { return }
+        a.stage = .asks
+        cursor = nil
+        put(row, a)
+    }
+    func answer(_ yes: Bool, in row: String) {
+        guard let f = attempts[row]?.force else { return }
+        cursor = nil
+        put(row, nil)
+        guard yes else { return }
+        Task {
+            switch f.work {
+            case .force(let p): await force(p, row: row)
+            case .kill(let ids, let name): await force(ids, name, row: row)
+            case .end, .sleep: break
+            }
+        }
+    }
+    /// The row goes at once, and the last look, which still knows them, is waited for.
+    private func gone(_ ids: [Running.ID], _ row: String?) async {
+        closing.formUnion(ids)
+        if let row { put(row, nil) }
+        speak()
+        await lookAgain()
+        closing.subtract(ids)
+    }
+
     /// Whom to ask when Claude Code is to stop.
     private var claudes: [Running.ID] { (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .claude }.flatMap(\.heads) }
 
     func quit(_ p: Program) {
+        let name = BarText.name(p), row = Self.row(p)
+        guard attempts[row]?.stage != .waits else { return }
         if p.tool == .claude {
             let ids = claudes
-            #if DEBUG
-            if isPretending { pretend(without: [p.id]); return }
-            #endif
-            closing.insert(p.id)
-            Task { await end(ids, BarText.name(p)); closing.remove(p.id) }
+            Task { await end(ids, name, row: row, of: p) }
             return
         }
         guard p.canClose else { return }
-        let name = BarText.name(p)
         hold(nil)
-        closing.insert(p.id)
+        put(row, Attempt(title: tr("Yopilmoqda")))
         Task {
-            defer { closing.remove(p.id) }
             #if DEBUG
             if isPretending {
-                try? await Task.sleep(for: .milliseconds(500))
-                if ProcessInfo.processInfo.environment["CHINNI_BAR_STUCK"] != nil { stuck(p); return }
+                try? await Task.sleep(for: .milliseconds(700))
+                if Self.isStuck { stuck(p, row); return }
                 pretend(without: [p.id])
+                put(row, nil)
                 return
             }
             #endif
-            guard let app = send(away: p) else { say(tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi"), .trouble); return }
+            guard let app = send(away: p) else { return fail(row, tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi")) }
             for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
-            guard app.isTerminated else { stuck(p); return }
             // The row that is gone says it all.
-            await lookAgain()
+            app.isTerminated ? await gone([p.id], row) : stuck(p, row)
         }
     }
-    private func stuck(_ p: Program) {
-        refused = p
-        say(tr("\(BarText.name(p)) yopilmadi"), tr("Oçiq oynalarini tekşiriş kerak"), .trouble, deeds: [BarDeed(tr("Majburan yopiş…")) { [weak self] in
-            self?.cursor = nil
-            self?.question = Question(title: tr("Majburan yopilsinmi?"), line: tr("Saqlanmagan özgarişlar yöqoladi"), yes: tr("Yopiş"), work: .force(p))
-        }])
+    #if DEBUG
+    /// In a trial nobody lets go.
+    private static let isStuck = ProcessInfo.processInfo.environment["CHINNI_BAR_STUCK"] != nil
+    #endif
+    private func stuck(_ p: Program, _ row: String?) {
+        fail(row, tr("\(BarText.name(p)) yopilmadi"), tr("Oçiq oynalarini tekşiriş kerak"), force: Self.force(p))
+    }
+    private static func force(_ p: Program) -> Attempt.Force {
+        .init(word: tr("Majburan yopiş"), title: tr("Majburan yopilsinmi?"), line: tr("Saqlanmagan özgarişlar yöqoladi"), yes: tr("Yopiş"), work: .force(p))
     }
     private func isStillOpen(_ p: Program) -> Bool {
         #if DEBUG
@@ -692,24 +831,44 @@ final class BarModel {
     }
 
     /// Only after a second yes, which says what may be lost.
-    private func force(_ p: Program) async {
+    private func force(_ p: Program, row: String? = nil) async {
         let name = BarText.name(p)
         refused = nil
+        if let row { put(row, Attempt(title: tr("Yopilmoqda"))) }
         #if DEBUG
-        if isPretending { pretend(without: [p.id]); say(tr("\(name) yopildi"), deeds: [reopen([p])]); return }
+        if isPretending {
+            try? await Task.sleep(for: .milliseconds(700))
+            if Self.isStuck { return fail(row, tr("\(name) yopilmadi"), tr("Macʼni qayta işga tuşiriş kerak")) }
+            pretend(without: [p.id])
+            if let row { put(row, nil) }
+            return say(tr("\(name) yopildi"), deeds: [reopen([p])], for: 14)
+        }
         #endif
         if isStillOpen(p), let app = NSRunningApplication(processIdentifier: p.id.pid) {
-            guard app.forceTerminate() else { say(tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi"), .trouble); return }
-            say(tr("\(name) yopilmoqda"), "", .busy)
+            guard app.forceTerminate() else { return fail(row, tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi")) }
+            if row == nil { say(tr("\(name) yopilmoqda"), "", .busy) }
             for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
-            guard app.isTerminated else { say(tr("\(name) yopilmadi"), tr("Macʼni qayta işga tuşiriş kerak"), .trouble); return }
+            guard app.isTerminated else { return fail(row, tr("\(name) yopilmadi"), tr("Macʼni qayta işga tuşiriş kerak")) }
         }
-        say(tr("\(name) yopildi"), deeds: [reopen([p])])
+        say(tr("\(name) yopildi"), deeds: [reopen([p])], for: 14)
+        await gone([p.id], row)
     }
-    private func force(_ ids: [Running.ID]) async {
+    private func force(_ ids: [Running.ID], _ name: String, row: String? = nil) async {
+        if let row { put(row, Attempt(title: tr("Töxtatilmoqda"))) }
+        #if DEBUG
+        if isPretending {
+            try? await Task.sleep(for: .milliseconds(700))
+            if Self.isStuck { return fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi")) }
+            pretend(without: ids)
+            if let row { put(row, nil) }
+            return
+        }
+        #endif
         await Task.detached { Stopper.force(ids) }.value
         try? await Task.sleep(for: .milliseconds(500))
-        await Task.detached { Stopper.left(ids).isEmpty }.value ? say(tr("Töxtadi")) : say(tr("Töxtamadi"), tr("macOS ruxsat bermadi"), .trouble)
+        guard await Task.detached(operation: { Stopper.left(ids).isEmpty }).value else { return fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi")) }
+        if row == nil { say(tr("Töxtadi")) }
+        await gone(ids, row)
     }
 
     private func reopen(_ all: [Program]) -> BarDeed {
@@ -738,16 +897,20 @@ final class BarModel {
             defer { isRelieving = false }
             var left: [Program] = []
             #if DEBUG
-            if isPretending { try? await Task.sleep(for: .milliseconds(500)); pretend(without: apps.map(\.id)) } else { left = await sendAway(apps) }
+            if isPretending { try? await Task.sleep(for: .milliseconds(500)); left = Self.isStuck ? Array(apps.suffix(1)) : []; pretend(without: apps.dropLast(left.count).map(\.id)) } else { left = await sendAway(apps) }
             #else
             left = await sendAway(apps)
             #endif
             await lookAgain()
             settle(atOnce: true)
             let freed = before - (vitals?.memory.used ?? before), gone = apps.filter { a in !left.contains { $0.id == a.id } }
-            guard !gone.isEmpty else { return stuck(left[0]) }
-            relieved = (max(0, freed), gone)
-            if !left.isEmpty { say(tr("\(left.map(BarText.name).joined(separator: ", ")) yopilmadi"), tr("Oçiq oynalarini tekşiriş kerak"), .trouble) }
+            if !gone.isEmpty { relieved = (max(0, freed), gone) }
+            // Each has its row on the page of memory, which may be opened only now.
+            let line = tr("Oçiq oynalarini tekşiriş kerak")
+            for p in left { put(Self.row(p), Attempt(stage: .failed, title: tr("\(BarText.name(p)) yopilmadi"), line: line, force: Self.force(p)), for: 20) }
+            if page == .memory || left.isEmpty { return }
+            if left.count == 1 { refused = left[0] }
+            say(tr("\(left.map(BarText.name).joined(separator: ", ")) yopilmadi"), line, .trouble)
         }
     }
     /// Those that would not go.
@@ -757,32 +920,37 @@ final class BarModel {
         return asked.filter { $0.1.map { !$0.isTerminated } ?? true }.map(\.0)
     }
 
-    private func end(_ ids: [Running.ID], _ name: String) async {
-        closing.formUnion(ids)
-        defer { closing.subtract(ids) }
-        let done = name.isEmpty ? tr("Töxtadi") : tr("\(name) töxtatildi")
+    /// `app` is a program that closes with them.
+    private func end(_ ids: [Running.ID], _ name: String, row: String? = nil, of app: Program? = nil) async {
+        if let row { put(row, Attempt(title: app == nil ? tr("Töxtatilmoqda") : tr("Yopilmoqda"))) }
+        // A database that is cut off may lose what it was writing, so that is not offered.
+        let bases = Set((vitals?.listeners ?? []).filter { $0.tool == .database }.map(\.process) + (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .database }.flatMap(\.heads))
+        func goesOn() {
+            fail(row, name.isEmpty ? tr("Hali töxtamadi") : tr("\(name) hali töxtamadi"), tr("Jarayon davom etmoqda"), force: ids.contains(where: bases.contains) ? nil
+                 : .init(word: tr("Majburan töxtatiş"), title: tr("Majburan töxtatilsinmi?"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids, name: name)))
+        }
+        let all = ids + (app.map { [$0.id] } ?? [])
         #if DEBUG
-        if isPretending { pretend(without: ids); return }
+        if isPretending {
+            try? await Task.sleep(for: .milliseconds(700))
+            if Self.isStuck { return goesOn() }
+            pretend(without: all)
+            if let row { put(row, nil) }
+            return
+        }
         #endif
         let answers = await Task.detached { Stopper.ask(ids) }.value
         guard answers.contains(where: { $0 == .asked || $0 == .rested }) else {
-            if !answers.allSatisfy({ $0 == .gone }) { say(tr("Töxtamadi"), tr("macOS ruxsat bermadi"), .trouble) }
+            if answers.allSatisfy({ $0 == .gone }) { await gone(all, row) } else { fail(row, name.isEmpty ? tr("Töxtamadi") : tr("\(name) töxtamadi"), tr("macOS ruxsat bermadi")) }
             return
         }
         for _ in 0..<12 {
             try? await Task.sleep(for: .milliseconds(250))
-            if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value {
-                if answers.contains(.rested) { say(done, tr("Mac qayta yonganda avtomatik işga tuşadi")) }
-                await lookAgain()
-                return
-            }
+            guard await Task.detached(operation: { Stopper.left(ids).isEmpty }).value else { continue }
+            if answers.contains(.rested) { say(name.isEmpty ? tr("Töxtadi") : tr("\(name) töxtatildi"), tr("Mac qayta yonganda avtomatik işga tuşadi")) }
+            return await gone(all, row)
         }
-        // A database that is cut off may lose what it was writing, so that is not offered.
-        let bases = Set((vitals?.listeners ?? []).filter { $0.tool == .database }.map(\.process) + (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .database }.flatMap(\.heads))
-        say(tr("Hali töxtamadi"), tr("Jarayon davom etmoqda"), .trouble, deeds: ids.contains(where: bases.contains) ? [] : [BarDeed(tr("Majburan töxtatiş…")) { [weak self] in
-            self?.cursor = nil
-            self?.question = Question(title: tr("Majburan töxtatilsinmi?"), line: tr("Tugallanmagan iş yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids))
-        }])
+        goesOn()
     }
 
     /// The apps that were closed to free memory come back.
@@ -793,10 +961,9 @@ final class BarModel {
     }
     /// Everything of a project stops: its servers and whoever works in it.
     func stop(_ w: PanelProject) {
-        let ids = w.heads
-        Task { await end(ids, w.name) }
+        Task { await end(w.heads, w.name, row: Self.row(w)) }
     }
-    func stop(_ l: [Listener]) { Task { await end(l.map(\.process), "") } }
+    func stop(_ l: [Listener]) { Task { await end(l.map(\.process), "", row: "idle-servers") } }
 
     // MARK: What has just changed
 
@@ -873,7 +1040,9 @@ final class BarModel {
     private func speak(atOnce: Bool = false) {
         if let p = busiest { if busy?.program.id != p.id { busy = (p, .now) } } else if busy != nil { busy = nil }
         let next = nextSay()
-        guard next != said, atOnce || next.isUrgent || -saidAt.timeIntervalSinceNow > 4 else { return }
+        // What it names is not there any more.
+        let isGone = said.who.map { id in closing.contains(id) || isWhole && vitals?.programs.contains { $0.id == id } == false } ?? false
+        guard next != said, atOnce || next.isUrgent || said.isUrgent || isGone || -saidAt.timeIntervalSinceNow > 4 else { return }
         if next.title != said.title { saidAt = .now }
         said = next
     }
@@ -995,19 +1164,30 @@ final class BarModel {
 
     func eject(_ g: Gadget) {
         guard let volume = g.volume, leaving.insert(g.id).inserted else { return }
+        let row = "disk-\(g.id)"
+        put(row, nil)
         // A big disk writes down for many seconds what it still holds. The panel goes on meanwhile.
         Task {
             defer { leaving.remove(g.id) }
             do {
                 #if DEBUG
-                if isPretending { try await Task.sleep(for: .seconds(2)); slow?.gadgets.removeAll { $0.id == g.id } } else { try await Self.letGo(volume) }
+                if isPretending { try await Task.sleep(for: .seconds(1)); if Self.isStuck { throw CocoaError(.fileLocking) }; slow?.gadgets.removeAll { $0.id == g.id } } else { try await Self.letGo(volume) }
                 #else
                 try await Self.letGo(volume)
                 #endif
-                say(tr("\(g.name) uzildi"), tr("Qurilmani uziş mumkin"))
+                if isSeen(row) {
+                    ejected.append(g)
+                    put(row, Attempt(stage: .done, title: tr("Uziş mumkin")), for: 9)
+                    Task { try? await Task.sleep(for: .seconds(9)); ejected.removeAll { $0.id == g.id } }
+                } else { say(tr("\(g.name) uzildi"), tr("Qurilmani uziş mumkin")) }
             } catch {
-                let who = ((error as NSError).userInfo[NSFileManagerUnmountDissentingProcessIdentifierErrorKey] as? NSNumber).flatMap { NSRunningApplication(processIdentifier: $0.int32Value)?.localizedName }
-                say(tr("\(g.name) band"), who.map { tr("Undagi fayl oçiq: \($0)") } ?? tr("Undagi oçiq fayllarni yopiş kerak"), .trouble)
+                var who = ((error as NSError).userInfo[NSFileManagerUnmountDissentingProcessIdentifierErrorKey] as? NSNumber).flatMap { NSRunningApplication(processIdentifier: $0.int32Value)?.localizedName }
+                #if DEBUG
+                if isPretending { who = "Figma" }
+                #endif
+                let line = who.map { tr("Undagi fayl oçiq: \($0)") } ?? tr("Undagi oçiq fayllarni yopiş kerak")
+                // The row has the name of the disk already.
+                fail(row, isSeen(row) ? who.map { tr("Band: \($0)") } ?? tr("Band") : tr("\(g.name) band"), line)
             }
             #if DEBUG
             if isPretending { return }
@@ -1082,11 +1262,16 @@ final class BarModel {
     private func rejoin() async {
         guard !isJoining else { return }
         isJoining = true
+        put("wifi", nil)
         defer { isJoining = false }
         #if DEBUG
-        if isPretending { try? await Task.sleep(for: .seconds(2)); return }
+        if isPretending {
+            try? await Task.sleep(for: .milliseconds(1400))
+            if Self.isStuck { fail("wifi", tr("Wi‑Fi qayta ulanmadi"), tr("Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak")) } else { outage = nil }
+            return
+        }
         #endif
-        guard await WiFi.turn(on: false) else { return say(tr("Wi‑Fi qayta ulanmadi"), tr("macOS ruxsat bermadi"), .trouble) }
+        guard await WiFi.turn(on: false) else { return fail("wifi", tr("Wi‑Fi qayta ulanmadi"), tr("macOS ruxsat bermadi")) }
         try? await Task.sleep(for: .seconds(1))
         // It must never stay off because of this.
         for _ in 0..<5 {
@@ -1099,7 +1284,7 @@ final class BarModel {
             if vitals?.network.link == .wifi, vitals?.network.address != nil { return }
             try? await Task.sleep(for: .milliseconds(500))
         }
-        say(tr("Wi‑Fi qayta ulanmadi"), tr("Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak"), .trouble)
+        fail("wifi", tr("Wi‑Fi qayta ulanmadi"), tr("Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak"))
     }
     var wifiName: String? {
         #if DEBUG
@@ -1108,15 +1293,16 @@ final class BarModel {
         return vitals?.network.wifiName
     }
 
-    /// `hours` nil means until told otherwise.
-    func stayAwake(_ hours: Double?) {
-        stay.hold(hours.map { $0 * 3600 }, reason: "Cubeam")
-        awakeUntil = stay.until
+    /// After that the Mac goes to sleep by itself again.
+    func stayAwake(_ how: Awake) {
+        awake = how
+        switch how {
+        case .no: stay.release(); awakeUntil = nil
+        case .always: stay.hold(nil, reason: "Cubeam"); awakeUntil = stay.until
+        case .hour, .four: stay.hold(how.rawValue * 3600, reason: "Cubeam"); awakeUntil = stay.until
+        }
     }
-    func letSleep() {
-        stay.release()
-        awakeUntil = nil
-    }
+    var awakeChoice: Awake { awakeUntil == nil ? .no : awake }
 
     func copy(_ text: String) {
         copied = text
@@ -1136,6 +1322,13 @@ final class BarModel {
     func setLogin(_ on: Bool) {
         startsAtLogin = on
         asksAboutLogin = false
+        put("login", nil)
+        #if DEBUG
+        if isPretending {
+            if Self.isStuck, on { startsAtLogin = false; fail("login", tr("macOS ruxsat bermadi"), tr("Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak")) }
+            return
+        }
+        #endif
         store.askedAboutLogin = true
         store.startsAtLogin = on
         Task {
@@ -1143,7 +1336,7 @@ final class BarModel {
             guard await !BarControl.setLogin(on) else { return }
             startsAtLogin = !on
             store.startsAtLogin = !on
-            say(tr("macOS ruxsat bermadi"), tr("Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak"), .trouble)
+            fail("login", tr("macOS ruxsat bermadi"), tr("Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak"))
         }
     }
 
@@ -1262,7 +1455,8 @@ extension Matter {
 
 extension DiskSpace {
     /// So little that macOS itself begins to suffer.
-    var isTight: Bool { free < max(5_000_000_000, total / 50) }
+    var isTight: Bool { free < Self.least(of: total) }
+    static func least(of total: Int64) -> Int64 { max(5_000_000_000, total / 50) }
 }
 
 /// Kept with the main app's own settings, so both see the same.

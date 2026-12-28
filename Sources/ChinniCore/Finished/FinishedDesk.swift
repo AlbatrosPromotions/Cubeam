@@ -123,16 +123,17 @@ public struct FinishedDesk: Sendable {
         return out
     }
 
-    /// One after the other. What does not go is told, and does not hold back the rest.
-    public func erase(_ order: FinishedOrder) async -> FinishedOutcome {
+    /// One after the other. What does not go is told, and does not hold back the rest. `began` hears which one is next.
+    public func erase(_ order: FinishedOrder, began: (Int) -> Void = { _ in }) async -> FinishedOutcome {
         var out = FinishedOutcome()
         let sizes = (try? await TogetherSize.measure(order.works.map(\.url))) ?? .init()
         func free() -> Int64 { DiskSpace.current(at: workspace.home)?.free ?? 0 }
         out.before = free()
         remover.finishLeft(shelf)
-        for w in order.works {
+        for (i, w) in order.works.enumerated() {
             // Somebody is leaving the app. The one under way was finished, the others stay.
             if Task.isCancelled { break }
+            began(i + 1)
             do {
                 var g = try remover.eraseFinished(w, order.way, evenOnlyHere: order.evenOnlyHere, shelf: shelf)
                 if let size = sizes.own[w.path] { g.size = size; shelf.note(g.id, size: size) }
@@ -144,7 +145,8 @@ public struct FinishedDesk: Sendable {
             } catch { out.failed[w.name] = error.localizedDescription }
         }
         out.erased = sizes.freed(out.gone.map(\.path))
-        for c in order.caches where !Task.isCancelled && remover.comesBack(c) {
+        for (i, c) in order.caches.enumerated() where !Task.isCancelled && remover.comesBack(c) {
+            began(order.works.count + i + 1)
             do {
                 if try remover.eraseAtOnce(await remover.moveToTrash(c)) { out.caches += 1; out.erased += c.size }
             } catch { out.failed[c.name] = error.localizedDescription }

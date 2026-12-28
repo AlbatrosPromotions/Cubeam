@@ -137,31 +137,32 @@ struct HintLayer: View {
 
 /// The wide button of a block: blue when it frees room or cleans, quiet otherwise.
 struct PanelButton: ButtonStyle {
-    var isQuiet = false
+    var isQuiet = false, isOnGround = false
     @State private var hovering = false
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.panelBold).lineLimit(1).minimumScaleFactor(0.8)
             .foregroundStyle(isQuiet ? AnyShapeStyle(Ink.mark) : AnyShapeStyle(.white))
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity).frame(height: 32)
-            .background(isQuiet ? hovering ? Ink.tintOver : .tint : hovering ? .buttonOver : .button, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .background(isQuiet ? hovering ? isOnGround ? Ink.quietOver : .tintOver : isOnGround ? .quiet : .tint : hovering ? .buttonOver : .button, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.8 : 1)
             .contentShape(Rectangle()).pointed($hovering)
     }
 }
 /// A sign that can be pressed, 28 by 28.
 struct SignButton: View {
     let sign: String, title: String, id: String
-    var box: CGFloat = 28, size: CGFloat = 13, isOff = false, ink = Ink.soft
+    var box: CGFloat = 28, size: CGFloat = 13, isOff = false, isOn = false, ink = Ink.soft
     let run: @MainActor () -> Void
     @State private var hovering = false
     var body: some View {
         Button(action: run) {
-            Image(systemName: sign).font(.system(size: size, weight: .regular)).foregroundStyle(hovering && !isOff ? .text : ink)
+            Image(systemName: sign).font(.system(size: size, weight: .regular)).foregroundStyle(isOn || hovering && !isOff ? .text : ink)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: box, height: box)
-                .background { if hovering, !isOff { RoundedRectangle(cornerRadius: box > 24 ? 8 : 6, style: .continuous).fill(Ink.cell) } }
+                .background { if isOn { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.chosen) } else if hovering, !isOff { RoundedRectangle(cornerRadius: box > 24 ? 8 : 6, style: .continuous).fill(Ink.cell) } }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(isOff).opacity(isOff ? 0.3 : 1)
@@ -183,10 +184,12 @@ struct WordButton: View {
 /// On and off, 34 by 20.
 struct PanelSwitch: View {
     let isOn: Bool, isBusy: Bool, title: String, id: String
+    /// Its ground while it is off. On a cell it is the track, on the panel itself something that stands out.
+    var off = Ink.track
     let run: @MainActor () -> Void
     var body: some View {
         Button(action: run) {
-            Capsule().fill(isOn ? Ink.button : .track).frame(width: 34, height: 20)
+            Capsule().fill(isOn ? Ink.button : off).frame(width: 34, height: 20)
                 .overlay(alignment: isOn ? .trailing : .leading) { Circle().fill(.white).frame(width: 16, height: 16).padding(2) }
                 .opacity(isBusy ? 0.5 : 1)
                 .animation(.easeOut(duration: 0.18), value: isOn)
@@ -259,12 +262,16 @@ struct RowAsk: Equatable { var title: String, line = "", yes: String }
 struct PanelRow<Icon: View>: View {
     let id: String, name: String, value: String
     var number = 0.0, sub = "", ask: RowAsk?, height: CGFloat = 34, stop = ""
+    /// Under which name the model tells what became of it.
+    var row: String?
     var run: (@MainActor () -> Void)?
     @ViewBuilder let icon: () -> Icon
     @Environment(BarModel.self) private var model
 
     var body: some View {
-        if let ask, model.asked == id {
+        if let row, let a = model.attempts[row] {
+            AttemptRow(row: row, attempt: a, name: name, height: height, icon: icon)
+        } else if let ask, model.asked == id {
             RowQuestion(ask: ask, height: height) { yes in model.asked = nil; if yes { run?() } }
         } else {
             VStack(alignment: .leading, spacing: 0) {
@@ -279,6 +286,44 @@ struct PanelRow<Icon: View>: View {
                 if !sub.isEmpty { Text(sub).font(.panelText).paint(.soft).line().padding(.leading, 30) }
             }
             .padding(.vertical, sub.isEmpty ? 0 : 7)
+        }
+    }
+}
+/// What became of something tried on a row, in the place of that row.
+struct AttemptRow<Icon: View>: View {
+    let row: String, attempt: BarModel.Attempt, name: String
+    var height: CGFloat = 34, air: CGFloat = 8
+    @ViewBuilder let icon: () -> Icon
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        if attempt.stage == .waits {
+            HStack(spacing: 10) {
+                if Icon.self != EmptyView.self { icon().frame(width: 20, height: 20) }
+                Text(name).font(.panelText).paint(.text).truncationMode(.middle)
+                Spacer(minLength: 4)
+                Text(attempt.title).font(.panelText).paint(.soft).fixedSize()
+            }
+            .line(height)
+        } else {
+            HStack(alignment: .top, spacing: 10) {
+                if Icon.self != EmptyView.self { icon().frame(width: 20, height: 20) }
+                VStack(alignment: .leading, spacing: 0) {
+                    let isAsking = attempt.stage == .asks, force = attempt.force
+                    Text(isAsking ? force?.title ?? "" : attempt.title).font(.panelStrong).paint(isAsking ? .text : .lowText).minimumScaleFactor(0.8).line()
+                    Text(isAsking ? force?.line ?? "" : attempt.line).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
+                    if let force {
+                        HStack(spacing: 18) {
+                            if isAsking {
+                                WordButton(title: BarText.no, id: row + "-no", isSoft: true) { model.answer(false, in: row) }
+                                WordButton(title: force.yes, id: row + "-yes") { model.answer(true, in: row) }
+                            } else { WordButton(title: force.word, id: row + "-force") { model.askToForce(row) } }
+                        }
+                        .frame(height: 18).padding(.top, 4)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, air).accessibilityElement(children: .contain)
         }
     }
 }

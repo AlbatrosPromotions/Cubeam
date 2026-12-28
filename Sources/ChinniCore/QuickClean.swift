@@ -10,6 +10,8 @@ public struct QuickClean: Sendable {
         public var isOver = false
         /// How many things could not be done. Those that a stop has spared are not among them.
         public var failed = 0
+        /// Why most of them could not: macOS did not allow it, or else in words.
+        public var isForbidden = false, why = ""
         /// All that lies in the Trash because of the panel, also from earlier: this much an erasing takes and this much comes back.
         public var waits: Int64 = 0
         public init(done: Int64, total: Int64, isOver: Bool = false, failed: Int = 0, waits: Int64 = 0) { self.done = done; self.total = total; self.isOver = isOver; self.failed = failed; self.waits = waits }
@@ -96,7 +98,7 @@ public struct QuickClean: Sendable {
     public func move(_ meter: EraseMeter) async -> Step {
         guard let order else { return Step(done: 0, total: 0, isOver: true, waits: Self.sum(waiting)) }
         let all = CleanItem.inOrder(CleanItem.once(order.items))
-        var moved = waiting, done: Int64 = 0, gone: Set<String> = [], failed = 0
+        var moved = waiting, done: Int64 = 0, gone: Set<String> = [], failed: [String] = []
         for item in all where !meter.wasStopped {
             meter.begin(item)
             defer { meter.end() }
@@ -109,13 +111,17 @@ public struct QuickClean: Sendable {
                 // Whatever happens to this program, the way back is written down.
                 if !r.moves.isEmpty { moved.append(r); keep(moved) }
             } catch SafetyError.missing { gone.insert(item.id) } catch {
-                failed += 1
+                let failure = RemovalFailure(item: item, error)
+                failed.append(failure.reason)
                 // It has changed since the list was read, so it is not tried again before another look.
-                if !RemovalFailure(item: item, error).canRetry { gone.insert(item.id) }
+                if !failure.canRetry { gone.insert(item.id) }
             }
         }
         write(Order(version: order.version, at: order.at, items: order.items.filter { !gone.contains($0.id) }), to: orderFile)
-        return Step(done: done, total: order.items.reduce(0) { $0 + $1.size }, isOver: true, failed: failed, waits: Self.sum(moved))
+        var end = Step(done: done, total: order.items.reduce(0) { $0 + $1.size }, isOver: true, failed: failed.count, waits: Self.sum(moved))
+        end.why = Dictionary(failed.map { ($0, 1) }, uniquingKeysWith: +).max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
+        end.isForbidden = end.why == SafetyError.noPermission.localizedDescription
+        return end
     }
     private static func sum(_ all: [Removed]) -> Int64 { all.reduce(0) { $0 + $1.item.size } }
 

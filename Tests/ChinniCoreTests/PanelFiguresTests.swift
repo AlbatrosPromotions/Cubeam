@@ -26,6 +26,17 @@ import Testing
         #expect(s.shown == 7)
     }
 
+    /// Two fans that keep their pace: the words "2 410" do not jump about, a real change is seen at once.
+    @Test func aFanDoesNotTremble() {
+        var s = Steady.fan, shown: Set<Double> = []
+        for i in 0..<60 { s.take(2400 + (i % 2 == 0 ? 30 : -30), at: Double(i)); if i > 10 { shown.insert(s.shown) } }
+        #expect(shown.count == 1)
+        s.take(4800, at: 60)
+        #expect(s.shown == 4800)
+        s.take(0, at: 62)
+        #expect(s.shown == 0)
+    }
+
     /// A download that has ended does not stand at "0,3 MB/s" for ever, and a thin one is not shown as nothing.
     @Test func aFigureFallsToNothing() {
         for start in [0.3, 1, 5] {
@@ -157,6 +168,17 @@ import Testing
         let stopped = await q.erase(meter)
         #expect(stopped.failed == 0 && stopped.waits == 600)
         #expect(await q.erase(EraseMeter([first, second], at: 0)).waits == 0)
+    }
+
+    /// What macOS does not let go stays where it was and on the list, and the panel can name the reason.
+    @Test func tellsWhyAPartStayed() async throws {
+        let s = try Sandbox(), free = try item(s, "bir"), held = try item(s, "ikki"), q = quick(s), files = FileManager.default
+        q.leave([free, held], at: .now)
+        try files.setAttributes([.immutable: true], ofItemAtPath: held.url.path)
+        defer { try? files.setAttributes([.immutable: false], ofItemAtPath: held.url.path) }
+        let moved = await q.move(EraseMeter([free, held], at: 0))
+        #expect(moved.done == 300 && moved.failed == 1 && !moved.why.isEmpty && moved.isForbidden)
+        #expect(!s.exists(free.url) && s.exists(held.url) && q.items.map(\.id) == [held.id])
     }
 
     @Test func tellsWhenTheTrashWasEmptiedMeanwhile() async throws {

@@ -7,40 +7,43 @@ struct BarSettings: View {
 
     var body: some View {
         SideHead(tr("Sozlamalar"))
-        Text(tr("Belgi yonidagi son")).font(.panelText).paint(.soft).line().padding(.top, 10).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
+        Text(tr("Belgi yonidagi son")).font(.panelStrong).paint(.text).line().padding(.top, 14).padding(.bottom, 10).accessibilityAddTraits(.isHeader)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
             ForEach(BarModel.Beside.allCases, id: \.self) { b in
                 BesideBox(beside: b, isOn: model.beside == b) { model.beside = b; BarControl.tellChanged() }
             }
         }
-        SideRule().padding(.top, 4)
+        Rule().padding(.top, 8).padding(.bottom, 16)
         // The person decided how long, and the Mac goes to sleep by itself again after that.
         HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(tr("Uyqu rejimini bloklaş")).font(.panelText).paint(.text).line()
-                if let until = model.awakeUntil { Text(until == .distantFuture ? tr("Öçirilguniça") : tr("\(BarText.time(until)) gaça")).font(.panelText).paint(.soft).line() }
-            }
+            Text(tr("Uyqu rejimini öçiriş")).font(.panelStrong).paint(.text).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
-            if model.awakeUntil == nil {
-                ForEach([1.0, 3], id: \.self) { h in WordButton(title: tr("\(Int(h)) soat"), id: "awake-\(Int(h))") { model.stayAwake(h) }.padding(.leading, 8) }
-                WordButton(title: "∞", id: "awake") { model.stayAwake(nil) }.padding(.leading, 8).accessibilityLabel(tr("Öçirilguniça"))
-            } else { PanelSwitch(isOn: true, isBusy: false, title: tr("Uyqu rejimiga ruxsat beriş"), id: "awake") { model.letSleep() } }
+            if let until = model.awakeUntil, until != .distantFuture { Text(tr("\(BarText.time(until)) gaça")).font(.panelText).paint(.soft).fixedSize() }
         }
-        .frame(height: 46)
+        .line()
+        PanelChoice(all: BarModel.Awake.allCases, on: model.awakeChoice, id: "awake", isWide: true, title: BarText.title) { model.stayAwake($0) }.padding(.top, 8)
+        Rule().padding(.top, 12).padding(.bottom, 16)
         HStack(spacing: 6) {
-            Text(tr("Mac yonganda işga tuşiriş")).font(.panelText).paint(.text).lineLimit(1).minimumScaleFactor(0.8)
+            Text(tr("Mac yonganda işga tuşiriş")).font(.panelStrong).paint(.text).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
-            PanelSwitch(isOn: model.startsAtLogin, isBusy: false, title: tr("Mac yonganda işga tuşiriş"), id: "login") { model.setLogin(!model.startsAtLogin) }
+            PanelSwitch(isOn: model.startsAtLogin, isBusy: false, title: tr("Mac yonganda işga tuşiriş"), id: "login", off: Ink.parts[3]) { model.setLogin(!model.startsAtLogin) }
         }
-        .frame(height: 34)
-        SideRule()
+        .frame(height: 18)
+        if let a = model.attempts["login"] {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(a.title).font(.panelStrong).paint(.lowText).line()
+                Balanced(isLeading: true) { Text(a.line).font(.panelText).paint(.soft).lineSpacing(2) }
+            }
+            .padding(.top, 16).accessibilityElement(children: .combine)
+        }
+        Rule().padding(.vertical, 16)
         VStack(alignment: .leading, spacing: 2) {
-            WordButton(title: tr("Menyu qatoridan olib taşlaş"), id: "remove") { BarControl.remove() }
-            Text(tr("Cubeam sozlamalarida qayta yoqiladi")).font(.panelText).paint(.soft).lineLimit(2)
+            WordButton(title: tr("Menyu qatoridan olib taşlaş"), id: "remove") { BarControl.remove() }.frame(height: 18)
+            Text(tr("Cubeam sozlamalarida qayta yoqiladi")).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
         }
-        .padding(.vertical, 6)
     }
 }
+/// As in the menu bar, with the figure of this moment.
 private struct BesideBox: View {
     let beside: BarModel.Beside, isOn: Bool
     let run: @MainActor () -> Void
@@ -48,14 +51,26 @@ private struct BesideBox: View {
     @State private var hovering = false
     var body: some View {
         Button(action: run) {
-            VStack(spacing: 4) {
-                BesidePicker.sample(beside, free: model.disk?.free).paint(.text).frame(height: 20)
-                Text(BarText.short(beside)).font(.panelSmall).paint(.soft).lineLimit(1).minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(BarText.short(beside)).font(.panelSmall).paint(.soft).minimumScaleFactor(0.8).line(15)
+                HStack(spacing: 7) {
+                    Image(nsImage: BarGlyph.image()).resizable().frame(width: 16, height: 16)
+                    value.font(.panelStrong)
+                }
+                .paint(.text).frame(height: 18)
             }
-            .padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 56)
+            .padding(EdgeInsets(top: 7, leading: 10, bottom: 7, trailing: 6)).frame(maxWidth: .infinity, alignment: .leading).frame(height: 48)
             .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).pointed($hovering).place("beside-\(beside.rawValue)", corner: 11, gap: 1, run: run)
         .accessibilityElement(children: .ignore).accessibilityLabel(BarText.title(beside)).accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+    @ViewBuilder private var value: some View {
+        switch beside {
+        case .space: if let free = model.disk?.free { Text(Format.size(free)) }
+        case .load: Figure("\(max(1, Int(model.live.load.rounded())))%", model.live.load)
+        case .heat: if let t = model.vitals?.sensors.chip { Figure(BarText.degrees(t), t) }
+        case .none: EmptyView()
+        }
     }
 }

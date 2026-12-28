@@ -1383,14 +1383,6 @@ Running for %1
 Работает %1, подключений нет
 Running for %1, no connections
 
-Majburan töxtatiş…
-Остановить принудительно…
-Force stop…
-
-Majburan yopiş…
-Закрыть принудительно…
-Force quit…
-
 %@ yopilsinmi? Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.
 Закрыть %1? О несохранённых изменениях приложение предупредит.
 Close %1? It will warn about unsaved changes.
@@ -1498,10 +1490,6 @@ Uptime
 band
 занято
 in use
-
-%@ ayl/daq
-%1 об/мин
-%1 rpm
 
 Yadrolar
 Ядра
@@ -3623,14 +3611,6 @@ Wi‑Fi qayta ulanmadi
 Wi‑Fi не переподключился
 Wi‑Fi did not reconnect
 
-Wi‑Fi qayta ulanadi
-Wi‑Fi будет переподключён
-Wi‑Fi will reconnect
-
-Internet bir neça soniyaga uziladi
-Интернет отключится на несколько секунд
-The internet will drop for a few seconds
-
 Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak
 Выберите сеть в значке Wi‑Fi в строке меню
 Choose a network from the Wi‑Fi icon in the menu bar
@@ -3690,10 +3670,6 @@ Public IP
 Tekşirilmagan
 Не проверено
 Not checked
-
-Ulanmoqda…
-Подключение…
-Connecting…
 
 Serverlarni töxtatiş
 Остановить серверы
@@ -5403,21 +5379,9 @@ Zaryadli qurilma yöq
 Нет устройств с зарядом
 No devices with a battery
 
-Uyqu rejimini bloklaş
-Не давать уснуть
-Keep awake
-
-Öçirilguniça
-До отключения
-Until turned off
-
 %@ gaça
 До %1
 Until %1
-
-Uyqu rejimiga ruxsat beriş
-Разрешить сон
-Allow sleep
 
 Disk tozalanyapti
 Диск очищается
@@ -5726,5 +5690,69 @@ No files were erased
 %@% qoldi
 Осталось %1%
 %1% left
+
+Yopilmoqda
+Закрывается
+Closing
+
+%@ hali töxtamadi
+%1 ещё работает
+%1 is still running
+
+Mac qizib ketgan: %@
+Mac перегрелся: %1
+Mac is too hot: %1
+
+%@ tasi qoldi
+Осталось: %1
+%1 left
+
+%@ ta faylga macOS ruxsat bermadi
+macOS не разрешила: %1 {1:файл|файла|файлов}
+macOS did not allow %1 {1:file|files}
+
+Uziş mumkin
+Можно отключать
+Safe to unplug
+
+Band: %@
+Занят: %1
+In use: %1
+
+Band
+Занят
+In use
+
+Internet ulanişini tekşiriş kerak
+Проверьте подключение к интернету
+Check the internet connection
+
+Uyqu rejimini öçiriş
+Не давать Mac засыпать
+Keep the Mac awake
+
+4 soat
+4 часа
+4 hours
+
+Doim
+Всегда
+Always
+
+ayl/daq
+об/мин
+rpm
+
+%@ töxtamadi
+Не удалось остановить: %1
+%1 did not stop
+
+Majburan yopiş
+Закрыть принудительно
+Force quit
+
+Majburan töxtatiş
+Остановить принудительно
+Force stop
 """#
 }

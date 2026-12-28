@@ -84,10 +84,12 @@ extension BarModel {
         guard !stage.isWork else { return }
         guard let total = junk?.bytes, total > 0 else { BarControl.openMain("check"); return }
         stage = .moving(done: 0, total: total)
+        leftover = nil
         work(.move, { .moving(done: $0.done, total: $0.total) }) { model, end, wasStopped in
             guard let end else { model.stage = .idle; if !wasStopped { BarControl.openMain("check") }; return }
             // What an earlier clean-up left there goes and comes back together with this one, so the figure says all of it.
             model.stage = end.waits > 0 ? .trashed(end.waits, asks: false) : .idle
+            if end.waits > 0, end.failed > 0 { model.leftover = .init(count: end.failed, why: end.isForbidden ? tr("\(end.failed) ta faylga macOS ruxsat bermadi") : end.why) }
             if end.done == 0, !wasStopped { end.total == 0 ? BarControl.openMain("check") : model.say(tr("Fayllar köçirilmadi"), tr("Ular hozir işlatilyapti yoki özgargan"), .trouble) }
         }
     }
@@ -106,13 +108,14 @@ extension BarModel {
         work(.erase, { .erasing(done: $0.done, total: $0.total) }) { model, end, wasStopped in
             guard let end else { model.stage = .trashed(total, asks: false); if !wasStopped { model.say(tr("Fayllar öçirilmadi"), "", .trouble) }; return }
             guard end.total > 0 else { return model.missed() }
-            if end.failed > 0 { model.say(tr("\(end.failed) tasi Savatdan öçirilmadi. Keyinroq qayta urinib köring"), "", .trouble) }
+            model.leftover = end.failed > 0 ? .init(count: end.failed, why: tr("\(end.failed) tasi Savatdan öçirilmadi. Keyinroq qayta urinib köring")) : model.leftover
             model.stage = end.waits > 0 ? .trashed(end.waits, asks: false) : .freed(end.done)
         }
     }
     func bringBackFiles() {
         guard let total = stage.waits, !stage.isWork else { return }
         stage = .returning(total)
+        leftover = nil
         work(.back, { _ in .returning(total) }) { model, end, _ in
             if end?.total == 0 { return model.missed() }
             if let end, end.failed == 0 { model.stage = .idle } else {

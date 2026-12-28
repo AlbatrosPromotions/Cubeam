@@ -20,30 +20,44 @@ import SwiftUI
     /// Per cent of the whole processor by program, and gigabytes.
     private(set) var loads: [Running.ID: Double] = [:]
     private(set) var sizes: [Running.ID: Double] = [:]
+    /// Turns a minute of every fan, in tens.
+    private(set) var fans: [Double] = []
     /// Goes up with every reading.
     private(set) var beat = 0
     /// Whose names stand on the hills of the line, oldest first.
     private(set) var hills: [Hill] = []
+    /// When the Mac stood still, by the clock of the line.
+    private(set) var frozen: [Double] = []
 
     struct Hill: Identifiable, Equatable {
         var id: Date { second.at }
         let second: Second, time: Double, program: Program
         /// It also has room on the line of five minutes, where hills stand closer.
         let isRoomy: Bool
+        /// Not a hill: here the Mac stood still because of it.
+        var isFrozen = false
+    }
+    /// Those that have room on a line of so many seconds. Of two pictures of one app close by one stays, and a freeze comes before a hill.
+    func hills(over window: Double) -> [Hill] {
+        let near = window / 16, all = hills.filter { window <= 100 || $0.isRoomy }
+        return all.enumerated().filter { i, h in
+            h.isFrozen || !all.enumerated().contains { j, o in o.program.bundle == h.program.bundle && o.program.name == h.program.name && abs(o.time - h.time) < near && (o.isFrozen || j < i) }
+        }.map(\.element)
     }
 
     @ObservationIgnored private(set) var trace = LoadTrace(at: CACurrentMediaTime(), value: 0)
     @ObservationIgnored private var steady: [Key: Steady] = [:]
     @ObservationIgnored private var people: [Running.ID: Steady] = [:]
     @ObservationIgnored private var weights: [Running.ID: Steady] = [:]
+    @ObservationIgnored private var turns: [Steady] = []
     @ObservationIgnored private var finder = Hills()
     @ObservationIgnored private var found = Date.distantPast
     private enum Key { case load, memory, swap, down, up, spent, today, written }
 
     /// The first figures of an opening are shown as they are, and the line begins with what the recorder wrote down.
     func begin(_ past: [Second], moment: (Second) -> Moment?) {
-        steady = [:]; people = [:]; weights = [:]; loads = [:]; sizes = [:]
-        hills = []; finder = Hills(); found = .distantPast
+        steady = [:]; people = [:]; weights = [:]; loads = [:]; sizes = [:]; turns = []; fans = []
+        hills = []; frozen = []; finder = Hills(); found = .distantPast
         let now = CACurrentMediaTime(), date = Date.now
         func time(_ s: Second) -> Double { now + s.at.timeIntervalSince(date) }
         var level = Steady.processor
@@ -62,11 +76,19 @@ import SwiftUI
         let now = CACurrentMediaTime(), date = Date.now
         for s in new where s.at > found {
             found = s.at
+            if s.isFrozen {
+                let time = now + s.at.timeIntervalSince(date), m = moment(s)
+                frozen.append(time)
+                if let who = m?.culprit ?? m?.busiest(by: { $0.cpu }).first { hills.append(Hill(second: s, time: time, program: who, isRoomy: true, isFrozen: true)) }
+            }
             guard let top = finder.take(s), let who = moment(top)?.busiest(by: { $0.cpu }).first else { continue }
-            let last = hills.last { $0.isRoomy }
+            let last = hills.last { $0.isRoomy && !$0.isFrozen }
+            // One name for one second.
+            if hills.contains(where: { $0.id == top.at }) { continue }
             hills.append(Hill(second: top, time: now + top.at.timeIntervalSince(date), program: who, isRoomy: last.map { top.at.timeIntervalSince($0.second.at) > 26 } ?? true))
         }
         if let first = hills.first, date.timeIntervalSince(first.second.at) > 330 { hills.removeAll { date.timeIntervalSince($0.second.at) > 330 } }
+        if let first = frozen.first, now - first > 330 { frozen.removeAll { now - $0 > 330 } }
     }
 
     func take(_ p: Pulse) {
@@ -87,6 +109,13 @@ import SwiftUI
         let t = CACurrentMediaTime()
         self.spent = put(.spent, Double(spent) / 1e9, .sum, t)
         self.today = put(.today, Double(today) / 1e9, .sum, t)
+    }
+    func take(fans all: [Double]) {
+        let t = CACurrentMediaTime()
+        if turns.count != all.count { turns = all.map { _ in .fan } }
+        for (i, v) in all.enumerated() { turns[i].take(v, at: t, gap: 2) }
+        let new = turns.map { ($0.shown / 10).rounded() * 10 }
+        if fans != new { fans = new }
     }
     func take(written bytes: Double) { written = put(.written, bytes / 1e6, .down, CACurrentMediaTime()) }
     /// Another network begins with a sum of its own.

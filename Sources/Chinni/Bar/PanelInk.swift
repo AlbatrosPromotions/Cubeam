@@ -13,6 +13,8 @@ struct Ink: ShapeStyle {
     static let ground = Ink(0x111a2e, 0xe6ecf6), cell = Ink(0x1c2740, 0xfbfcfe), over = Ink(0x222f4c, 0xffffff), chosen = Ink(0x2c3b5f, 0xd5e1f8)
     static let text = Ink(0xf1f4fb, 0x141d33), soft = Ink(0xa5b1ca, 0x525e7a), mark = Ink(0x9cc0ff, 0x1745bf)
     static let button = Ink(0x2b62e3, 0x1c4fd6), buttonOver = Ink(0x3167e6, 0x2c5cdc), tint = Ink(0x2a3756, 0xe4ebf8, chosen: (0x111a2e, 0xe6ecf6)), tintOver = Ink(0x344368, 0xd7e2f6)
+    /// A quiet button on the ground of the panel itself.
+    static let quiet = Ink(0x2a3756, 0xfbfcfe), quietOver = Ink(0x344368, 0xd5e1f8)
     static let fill = Ink(0x9ba9c8, 0x8594b3, chosen: (0xa3b2d3, 0x7284aa)), track = Ink(0x303d5b, 0xdde3ee, chosen: (0x1d2843, 0xb9c9ea)), area = Ink(0x27344f, 0xd9e3f5, chosen: (0x3a4b74, 0xbfd0f1))
     static let free = Ink(0x3f78f6, 0x3f73ee), rule = Ink(0x25314c, 0xd5dce9), edge = Ink(0x2a3650, 0xccd4e2)
     /// Pieces of the disk, and days and months from little to much.

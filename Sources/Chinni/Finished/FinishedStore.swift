@@ -86,7 +86,9 @@ enum FinishedWords {
                 // Only looks and tells, for a trial on a Mac somebody works on.
                 if ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] == nil { exit(1) }
                 #endif
-                say(await desk.erase(order))
+                // Whoever asked for the steps gets the number of each on a line of its own, and the answer on the last line.
+                let tells = words.last == Self.steps
+                say(await desk.erase(order) { n in if tells { FileHandle.standardOutput.write(Data("\(n)\n".utf8)) } })
             case .back: say(desk.bringBack(ask([UUID].self)))
             case .tidy: desk.tidy(); say(true)
             // Without full access the walk could raise a question of macOS out of nowhere. Then it leaves those folders out, and what was known in them stays.
@@ -98,6 +100,22 @@ enum FinishedWords {
             }
         }
         dispatchMain()
+    }
+
+    private static let steps = "steps"
+    /// Erases and tells which one is under way.
+    static func erase(_ order: FinishedOrder, began: @escaping @MainActor (Int) -> Void) async -> FinishedOutcome? {
+        guard let data = try? JSONEncoder().encode(order) else { return nil }
+        let words = [argument, Word.erase.rawValue, String(decoding: data, as: UTF8.self), steps]
+        return await withCheckedContinuation { c in
+            DispatchQueue.global(qos: .userInitiated).async {
+                var last = ""
+                _ = BarControl.follow(words, began: { _ in }) { line in
+                    if let n = Int(line) { Task { @MainActor in began(n) } } else { last = line }
+                }
+                c.resume(returning: try? JSONDecoder().decode(FinishedOutcome.self, from: Data(last.utf8)))
+            }
+        }
     }
 
     /// From the menu bar. nil when the main program did not answer.

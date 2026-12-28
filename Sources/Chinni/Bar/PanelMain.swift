@@ -79,14 +79,14 @@ struct PanelHead: View {
     var body: some View {
         let s = model.sentence
         HStack(spacing: 8) {
-            Button { if let page = s.page { model.go(page) } } label: {
+            Button { if let page = s.page { model.go(page, at: s.at) } } label: {
                 Text(s.title).font(.panelHead).tracking(0.1).paint(.text).lineLimit(1).minimumScaleFactor(0.7)
                     .id(s.title).transition(isCalm ? .identity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.17)), removal: .opacity.animation(.easeOut(duration: 0.16))))
                     .frame(maxWidth: .infinity, alignment: .leading).frame(height: 28).contentShape(Rectangle())
             }
             .buttonStyle(.plain).allowsHitTesting(s.page != nil)
             .animation(.default, value: s.title)
-            .place("say", corner: 8, run: s.page.map { p in { @MainActor in model.go(p) } })
+            .place("say", corner: 8, run: s.page.map { p in { @MainActor in model.go(p, at: s.at) } })
             .accessibilityAddTraits(.updatesFrequently)
             Button { BarControl.openMain("") } label: {
                 Image(nsImage: Self.own).resizable().interpolation(.high).frame(width: 36, height: 36)
@@ -108,10 +108,11 @@ struct PanelHead: View {
     }()
 }
 
-/// Sleep and settings. While something is asked or has to be told, it stands here with its words.
+/// Sleep and settings, and until when the Mac may not go to sleep. A question that belongs to no row stands here with its words.
 struct PanelFoot: View {
     @Environment(BarModel.self) private var model
     @State private var hovering = false
+    @State private var isOnCup = false
     var body: some View {
         HStack(spacing: 14) {
             if let w = model.footnote {
@@ -125,7 +126,18 @@ struct PanelFoot: View {
                 }
                 .buttonStyle(.plain).pointed($hovering).place("sleep", corner: 6) { model.askSleep() }
                 Spacer(minLength: 0)
-                SignButton(sign: "gearshape", title: tr("Sozlamalar"), id: "settings", size: 15) { model.press(.settings) }.padding(.trailing, -4)
+                HStack(spacing: 7) {
+                    if let until = model.awakeUntil {
+                        Button { model.press(.settings) } label: {
+                            HStack(spacing: 7) { Sign(name: "cup.and.saucer", box: 18); Text(until == .distantFuture ? tr("Doim") : BarText.time(until)).font(.panelText) }
+                                .paint(isOnCup ? .text : .soft).padding(.horizontal, 6).frame(height: 28)
+                                .background { if isOnCup { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.cell) } }
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).pointed($isOnCup).hint(BarText.holding(until)).place("cup", corner: 8, gap: 1) { model.press(.settings) }
+                    }
+                    SignButton(sign: "gearshape", title: tr("Sozlamalar"), id: "settings", size: 15, isOn: model.page == .settings) { model.press(.settings) }.padding(.trailing, -4)
+                }
             }
         }
         .padding(.leading, 26).padding(.trailing, model.footnote == nil ? 20 : 26)
@@ -152,7 +164,7 @@ struct PanelBlock<Content: View>: View {
         }
         .frame(width: width, height: height, alignment: .topLeading)
         .clipShape(RoundedRectangle(cornerRadius: PanelSize.block, style: .continuous))
-        .environment(\.isInChosen, isChosen)
+        .environment(\.isInChosen, isChosen).environment(\.blockWidth, width)
         .pointed($hovering)
     }
 }
@@ -163,14 +175,14 @@ private extension View {
 /// "11,5 GB band": the figure moves, its unit and its word stay where they are.
 struct BlockFigure: View {
     let text: String, value: Double
-    var unit = "", word = "", size: CGFloat = 22, weight = Font.Weight.medium
+    var unit = "", word = "", size: CGFloat = 22, weight = Font.Weight.medium, ink = Ink.text
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Figure(text, value).font(.panelFigure(size, weight)).tracking(-0.2)
             if !unit.isEmpty { Text(unit).font(.panelFigure(size, weight)).tracking(-0.2) }
             if !word.isEmpty { Text(word).font(.panelText).paint(.soft).padding(.leading, 5) }
         }
-        .paint(.text).lineLimit(1).fixedSize()
+        .paint(ink).lineLimit(1).fixedSize()
     }
 }
 private struct Caption: View {
@@ -179,12 +191,22 @@ private struct Caption: View {
     var body: some View { Text(text).font(.panelText).paint(.soft).line() }
 }
 
+/// What is wrong, at the upper right corner of a block.
+private struct Corner: View {
+    let text: String
+    @Environment(\.blockWidth) private var width
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(.panelStrong).paint(.lowText).fixedSize().line().frame(width: width - 28, alignment: .trailing).at(14, 12) }
+}
+private extension EnvironmentValues { @Entry var blockWidth: CGFloat = 184 }
+
 struct ProcessorBlock: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         PanelBlock(page: .processor, width: 376, height: 134) {
-            LoadLine(live: model.live, window: 90, top: 26, corner: PanelSize.block, isOnlyBelow: true).frame(width: 376, height: 92).at(0, 42)
+            LoadLine(live: model.live, window: 90, top: 26, corner: PanelSize.block, isInBlock: true).frame(width: 376, height: 92).at(0, 42)
             Caption(tr("Protsessor")).at(14, 12)
+            if model.isHot, let t = model.vitals?.sensors.chip { Corner(BarText.degrees(t)) }
             let l = model.live.load
             BlockFigure(text: "\(max(1, Int(l.rounded())))", value: l, unit: "%", size: 28, weight: .regular).frame(height: 36).at(14, 30)
         }
@@ -261,11 +283,12 @@ struct DiskBlock: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         PanelBlock(page: .disk, width: 184, height: 152) {
-            let d = model.disk, free = Format.parts(d?.free ?? 0), stage = model.stage, junk = stage.waits ?? (model.stage == .idle ? model.junk?.bytes ?? 0 : 0)
+            let d = model.disk, free = Format.parts(d?.free ?? 0), stage = model.stage, isTight = model.isDiskTight, junk = stage.waits ?? (model.stage == .idle ? model.junk?.bytes ?? 0 : 0)
             Caption(title).at(14, 12)
+            if let l = model.leftover, stage != .idle, !stage.isWork { Corner(tr("\(l.count) tasi qoldi")) }
             if case .moving(let done, let total) = stage { progress(done, total) } else if case .erasing(let done, let total) = stage { progress(done, total) } else if let d {
                 if let waits = stage.waits { BlockFigure(text: Format.size(waits), value: Double(waits)).frame(height: 30).at(14, 30) } else {
-                    BlockFigure(text: free.number, value: Double(d.free), unit: " " + free.unit, word: tr("böş")).frame(height: 30).at(14, 30)
+                    BlockFigure(text: free.number, value: Double(d.free), unit: " " + free.unit, word: tr("böş"), ink: isTight ? .lowText : .text).frame(height: 30).at(14, 30)
                 }
                 let total = Double(max(1, d.total)), used = Double(d.used) / total, can = min(used, Double(junk) / total)
                 HStack(spacing: 0) {
@@ -385,11 +408,13 @@ struct NetBlock: View {
         .fixedSize()
     }
     @ViewBuilder private func broken(_ o: Outage) -> some View {
-        let f = BarText.fault(o, model.linkKind, since: model.outageSince)
+        let f = BarText.fault(o, model.linkKind, since: model.outageSince), why = model.attempts["wifi"]?.title ?? f.why
         ChainPicture(outage: o, kind: model.linkKind).frame(width: 156, height: 30).at(14, 30)
-        if !f.why.isEmpty { Text(f.why).font(.panelText).paint(.lowText).line().at(14, 60) }
-        if o == .link, model.linkKind == .wifi {
-            Button(model.isJoining ? tr("Ulanmoqda…") : tr("Qayta ulaş")) { model.rejoinNow() }.buttonStyle(PanelButton(isQuiet: true)).disabled(model.isJoining).place("rejoin", corner: 11, gap: 1) { model.rejoinNow() }.foot(138)
+        if !why.isEmpty { Text(why).font(.panelText).paint(.lowText).minimumScaleFactor(0.8).line().frame(width: 156, alignment: .leading).at(14, 60) }
+        if o == .link, model.linkKind == .wifi, model.isJoining {
+            Text(tr("Ulanmoqda")).font(.panelText).paint(.soft).line(32).at(14, 94)
+        } else if o == .link, model.linkKind == .wifi {
+            Button(tr("Qayta ulaş")) { model.rejoinNow() }.buttonStyle(PanelButton(isQuiet: true)).place("rejoin", corner: 11, gap: 1) { model.rejoinNow() }.foot(138)
         } else { Text(f.tip).font(.panelText).paint(.soft).line(32).at(14, 94) }
     }
 }
@@ -400,8 +425,11 @@ struct SpeedButton: View {
     @State private var hovering = false
     var body: some View {
         switch model.speed {
-        case .unknown: start(tr("Tezlikni ölçaş"), "gauge.with.dots.needle.67percent")
-        case .failed: start(tr("Tezlik ölçanmadi"), "arrow.clockwise")
+        case .unknown:
+            Button { model.measureSpeed() } label: { HStack(spacing: 7) { Sign(name: "gauge.with.dots.needle.67percent", box: 18, size: 14); Text(tr("Tezlikni ölçaş")) } }
+                .buttonStyle(PanelButton(isQuiet: true)).place("speed", corner: 11, gap: 1) { model.measureSpeed() }
+        case .failed: again(tr("Tezlik ölçanmadi"))
+        case .known(let s): again(BarText.speeds(s))
         case .measuring(let run):
             Button { model.stopMeasuring() } label: {
                 HStack(spacing: 0) { Text(BarText.arrow(run.way)); Figure("\(Int((model.speedNow / 1e6).rounded()))", model.speedNow); Text(" " + tr("Mbit/s")) }
@@ -410,21 +438,19 @@ struct SpeedButton: View {
                     .background(Ink.track).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
             }
             .buttonStyle(.plain).hint(tr("Töxtatiş")).place("speed", corner: 11, gap: 1) { model.stopMeasuring() }
-        case .known(let s):
-            Button { model.measureSpeed() } label: {
-                HStack(spacing: 5) {
-                    Text(BarText.speeds(s)).font(.panelStrong).paint(.text).minimumScaleFactor(0.8)
-                    Image(systemName: "arrow.clockwise").font(.system(size: 11)).paint(.soft).frame(width: 16)
-                }
-                .lineLimit(1).padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 32)
-                .background(hovering ? Ink.tintOver : .tint, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).pointed($hovering).hint(tr("Qayta ölçaş")).place("speed", corner: 11, gap: 1) { model.measureSpeed() }
         }
     }
-    private func start(_ title: String, _ sign: String) -> some View {
-        Button { model.measureSpeed() } label: { HStack(spacing: 7) { Sign(name: sign, box: 18, size: 14); Text(title) } }
-            .buttonStyle(PanelButton(isQuiet: true)).place("speed", corner: 11, gap: 1) { model.measureSpeed() }
+    /// What came of it, and pressed it is measured anew.
+    private func again(_ text: String) -> some View {
+        Button { model.measureSpeed() } label: {
+            HStack(spacing: 5) {
+                Text(text).font(.panelStrong).paint(.text).minimumScaleFactor(0.8)
+                Image(systemName: "arrow.clockwise").font(.system(size: 11)).paint(.soft).frame(width: 16)
+            }
+            .lineLimit(1).padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 32)
+            .background(hovering ? Ink.tintOver : .tint, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).pointed($hovering).hint(tr("Qayta ölçaş")).place("speed", corner: 11, gap: 1) { model.measureSpeed() }
     }
 }
 

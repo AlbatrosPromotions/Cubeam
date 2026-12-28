@@ -71,7 +71,7 @@ struct BusyRow: View {
     var body: some View {
         let now = model.running(program), name = BarText.name(program)
         PanelRow(id: "app-\(program.id.pid)", name: name, value: value, number: number, sub: sub, ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), height: height,
-                 stop: tr("\(name)ʼni yopiş"), run: now.map { p in { @MainActor in model.quit(p) } }) { ProgramIcon(program: program, size: 20) }
+                 stop: tr("\(name)ʼni yopiş"), row: BarModel.row(program), run: now.map { p in { @MainActor in model.quit(p) } }) { ProgramIcon(program: program, size: 20) }
     }
 }
 
@@ -87,7 +87,7 @@ struct ProcessorPage: View {
         }
         .frame(height: 30)
         HStack(spacing: 4) {
-            Text(model.who).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
+            Text(model.who).font(.panelText).paint(model.isWhoHot ? .lowText : .soft).minimumScaleFactor(0.8).line()
             if model.pin != nil { SignButton(sign: "xmark", title: tr("Hozirgi holatga qaytiş"), id: "now", box: 20, size: 10) { model.hold(nil) } }
         }
         .frame(height: 18).padding(.top, 2)
@@ -97,7 +97,7 @@ struct ProcessorPage: View {
             ForEach(past.busiest { $0.isSystem ? 0 : $0.cpu }.prefix(5)) { p in BusyRow(program: p, value: BarText.percent(p.cpu / Measure.cores)) }
             own(past.programs.filter(\.isSystem).reduce(0) { $0 + $1.cpu } / Measure.cores * 100)
         } else {
-            ForEach(model.ordered) { p in let v = model.live.loads[p.id] ?? 0; BusyRow(program: p, value: "\(Int(v.rounded()))%", number: v) }
+            ForEach(model.ordered()) { p in let v = model.live.loads[p.id] ?? 0; BusyRow(program: p, value: "\(Int(v.rounded()))%", number: v) }
             own(model.vitals?.programs.filter(\.isSystem).reduce(0) { $0 + (model.live.loads[$1.id] ?? 0) } ?? 0)
         }
         SideRule()
@@ -107,18 +107,29 @@ struct ProcessorPage: View {
         }
         .frame(height: 34)
         if let at = model.vitals?.booted { PanelFact(name: tr("Işlaş vaqti"), value: BarText.span(-at.timeIntervalSinceNow)) }
-        let s = model.vitals?.sensors
+        let fans = model.live.fans, isTurning = fans.contains { $0 > 0 }
         HStack(spacing: 6) {
-            if let t = s?.chip { box("thermometer.medium", BarText.degrees(t), tr("Harorat")) }
-            if let f = s?.fans, !f.isEmpty { box("fan", BarText.fans(f), tr("Ventilyator")) }
+            if let t = model.vitals?.sensors.chip {
+                box("thermometer.medium", tr("Harorat"), isLow: model.isHot) { Text(BarText.degrees(t)) }.frame(maxWidth: fans.isEmpty ? .infinity : 84)
+            }
+            if !fans.isEmpty {
+                box("fan", tr("Ventilyator")) {
+                    if isTurning {
+                        HStack(spacing: 4) {
+                            HStack(spacing: 0) { ForEach(Array(fans.enumerated()), id: \.offset) { i, f in if i > 0 { Text("·").fixedSize().padding(.horizontal, 3.5) }; Figure(BarText.turns(f), f) } }
+                            Text(tr("ayl/daq")).font(.panelText).paint(.soft)
+                        }
+                    } else { Text(tr("Jim")) }
+                }
+            }
         }
         .padding(.top, 12).padding(.bottom, 4)
     }
     private func own(_ v: Double) -> some View {
         PanelRow(id: "macos", name: tr("macOS özi"), value: "\(Int(v.rounded()))%", number: v) { ProgramPlate(symbol: "gearshape", isSystem: true, size: 20) }
     }
-    private func box(_ sign: String, _ value: String, _ name: String) -> some View {
-        HStack(spacing: 7) { Sign(name: sign, box: 20, size: 14).paint(.soft); Text(value).font(.panelStrong).paint(.text).lineLimit(1) }
+    private func box(_ sign: String, _ name: String, isLow: Bool = false, @ViewBuilder _ value: () -> some View) -> some View {
+        HStack(spacing: 7) { Sign(name: sign, box: 20, size: 14).paint(isLow ? .lowText : .soft); value().font(.panelStrong).paint(isLow ? .lowText : .text).lineLimit(1).minimumScaleFactor(0.8) }
             .frame(maxWidth: .infinity).frame(height: 34).background(Ink.cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).hint(name)
     }
 }
@@ -200,7 +211,7 @@ struct HourLine: View {
                     c.fill(under, with: .color(Ink.area.resolve(in: environment)))
                     c.stroke(line, with: .color(Ink.fill.resolve(in: environment)), style: StrokeStyle(lineWidth: 1.75, lineJoin: .round))
                 }
-                for (i, s) in strip.columns.enumerated() where s?.isFrozen == true {
+                for (i, s) in strip.columns.enumerated() where s?.isFrozen == true && (i == 0 || strip.columns[i - 1]?.isFrozen != true) {
                     c.fill(Path(roundedRect: CGRect(x: (Double(i) + 0.5) * step - 1, y: Self.top - 2, width: 2, height: foot - Self.top + 16), cornerRadius: 1), with: .color(Ink.low.resolve(in: environment)))
                 }
                 if let mark, let i = strip.place(of: mark) {
@@ -211,7 +222,7 @@ struct HourLine: View {
             }
             ForEach(icons, id: \.x) { i in
                 ProgramIcon(program: i.program, size: 18)
-                    .overlay(alignment: .bottomTrailing) { if i.isFrozen { Circle().fill(Ink.low).frame(width: 8, height: 8).overlay { Circle().stroke(Ink.cell, lineWidth: 1.5) }.offset(x: 2, y: 2) } }
+                    .overlay(alignment: .topTrailing) { if i.isFrozen { Circle().fill(Ink.low).frame(width: 8, height: 8).background { Circle().fill(Ink.cell).padding(-1.5) }.offset(x: 3, y: -3) } }
                     .offset(x: i.x - 9, y: i.y).allowsHitTesting(false)
             }
         }
@@ -224,7 +235,7 @@ struct HourLine: View {
         var out: [(x: Double, y: Double, program: Program, isFrozen: Bool)] = []
         for i in strip.peaks.sorted(by: { a, b in (strip.columns[a]!.isFrozen ? 2 : strip.columns[a]!.load) > (strip.columns[b]!.isFrozen ? 2 : strip.columns[b]!.load) }) {
             guard let s = strip.columns[i], out.count < 9, let m = model.moment(of: s), let who = s.isFrozen ? m.culprit ?? m.busiest(by: { $0.cpu }).first : m.busiest(by: { $0.cpu }).first else { continue }
-            let x = (Double(i) + 0.5) * step
+            let place = (Double(i) + 0.5) * step, x = s.isFrozen ? min(267, place) : place
             guard x > 14, x < 268, !out.contains(where: { abs($0.x - x) < 24 }) else { continue }
             out.append((x, s.isFrozen ? Self.top + 1 : max(2, foot - s.load * (foot - Self.top) - 25), who, s.isFrozen))
         }
@@ -240,7 +251,7 @@ struct MemoryPage: View {
         let m = model.vitals?.memory
         SideHead(tr("Xotira"))
         SideNote(tr("Jami \(Int((Measure.room / 1_073_741_824).rounded())) \(BarText.gb)")).padding(.bottom, 8)
-        ForEach(model.ordered) { p in
+        ForEach(model.ordered()) { p in
             let v = model.live.sizes[p.id] ?? 0
             BusyRow(program: p, value: "\(BarText.tenths(v)) \(BarText.gb)", number: v, sub: model.story(p), height: 42)
         }
@@ -256,7 +267,7 @@ struct MemoryPage: View {
         if !servers.isEmpty {
             let g = PanelLive.gigabytes(servers.reduce(0) { $0 + $1.memory })
             FactAsk(id: "idle-servers", name: tr("Bekor serverlar"), value: "\(BarText.tenths(g)) \(BarText.gb)", ask: RowAsk(title: tr("Serverlar töxtatilsinmi?"), yes: tr("Töxtatiş")), stop: tr("Serverlarni töxtatiş")) { model.stop(servers) }
-        }
+        } else if let a = model.attempts["idle-servers"] { AttemptRow(row: "idle-servers", attempt: a, name: tr("Bekor serverlar")) { EmptyView() } }
         SideBoxes {
             FactBox(name: "macOS", value: Format.memory(m?.wired ?? 0))
             FactBox(name: tr("Siqilgan"), value: Format.memory(m?.compressed ?? 0))
@@ -270,7 +281,7 @@ struct FactAsk: View {
     let run: @MainActor () -> Void
     @Environment(BarModel.self) private var model
     var body: some View {
-        if model.asked == id { RowQuestion(ask: ask) { yes in model.asked = nil; if yes { run() } } } else {
+        if let a = model.attempts[id] { AttemptRow(row: id, attempt: a, name: name) { EmptyView() } } else if model.asked == id { RowQuestion(ask: ask) { yes in model.asked = nil; if yes { run() } } } else {
             PanelFact(name: name, value: value) { SignButton(sign: "xmark", title: stop, id: id) { model.asked = id }.padding(.trailing, -4) }
         }
     }
@@ -283,7 +294,9 @@ struct DiskPage: View {
     var body: some View {
         let d = model.disk, parts = model.parts?.all ?? [], total = Double(max(1, d?.total ?? 1))
         SideHead(tr("Disk"))
-        SideNote([d.map { Format.size($0.total) }, BarText.filling(model.forecast)].compactMap(\.self).joined(separator: ", "))
+        if let l = model.leftover, model.stage != .idle, !model.stage.isWork {
+            Text(l.why).font(.panelText).paint(.lowText).lineLimit(2).fixedSize(horizontal: false, vertical: true).lineSpacing(2).frame(minHeight: 18).padding(.top, 2)
+        } else { SideNote([d.map { Format.size($0.total) }, BarText.filling(model.forecast)].compactMap(\.self).joined(separator: ", ")) }
         HStack(spacing: 2) {
             ForEach(Array(parts.enumerated()), id: \.offset) { i, p in Rectangle().fill(ink(i, p.kind)).frame(width: max(1, 280 * Double(p.bytes) / total - 2)) }
             Spacer(minLength: 0)
@@ -304,9 +317,14 @@ struct DiskPage: View {
             ForEach(model.growers.prefix(3)) { g in PanelRow(id: "grower-\(g.id)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net)) { OwnerSign(owner: g.owner) } }
         }
         SideRule()
-        ForEach(model.gadgets.filter { $0.kind == .disk }) { g in
-            PanelFact(name: g.name, value: g.space.map { tr("\(Format.size($0.free)) böş") } ?? "") {
-                SignButton(sign: "eject", title: tr("\(g.name)ʼni çiqariş"), id: "eject-\(g.id)", isOff: model.leaving.contains(g.id)) { model.eject(g) }.padding(.trailing, -4)
+        let disks = model.gadgets.filter { $0.kind == .disk }
+        ForEach(disks + model.ejected.filter { e in !disks.contains { $0.id == e.id } }) { g in
+            let a = model.attempts["disk-\(g.id)"], isBusy = a?.stage == .failed
+            PanelFact(name: g.name, value: a?.title ?? g.space.map { tr("\(Format.size($0.free)) böş") } ?? "", isLow: isBusy) {
+                if a?.stage == .done { Sign(name: "checkmark", box: 28, size: 13).paint(.mark).padding(.trailing, -4) } else {
+                    SignButton(sign: "eject", title: a?.line ?? tr("\(g.name)ʼni çiqariş"), id: "eject-\(g.id)", isOff: model.leaving.contains(g.id)) { model.eject(g) }
+                        .background { if isBusy { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.cell) } }.padding(.trailing, -4)
+                }
             }
         }
         if let bin = model.trash {
@@ -401,9 +419,11 @@ struct DevicesPage: View {
             }
         }
         let all = model.vitals?.programs.reduce(0) { $0 + $1.power } ?? 0
-        if all > 0.05, !model.ordered.isEmpty {
+        // Whoever keeps the Mac awake has a row above already.
+        let awake = Set(model.vitals?.wakers.prefix(2).map(\.pid) ?? []), users = model.ordered(4).filter { model.attempts[BarModel.row($0)] == nil || !awake.contains($0.id.pid) }
+        if all > 0.05, !users.isEmpty {
             SidePart(title: tr("Batareyani eng köp sarflayotgani"), value: model.vitals?.sensors.watts.map { "\(Int($0.rounded())) \(tr("W"))" } ?? "")
-            ForEach(model.ordered.prefix(4)) { p in
+            ForEach(users) { p in
                 let share = p.power / max(all, model.vitals?.sensors.watts ?? 0) * 100
                 BusyRow(program: p, value: "\(Int(share.rounded()))%", number: share)
             }
@@ -446,7 +466,9 @@ struct WakerRow: View {
         let p = model.vitals?.programs.first { $0.id.pid == waker.pid }, name = p.map(BarText.name) ?? waker.name, id = "waker-\(waker.pid)", now = p.flatMap(model.running)
         VStack(spacing: 4) {
             Rule()
-            if model.asked == id, let now {
+            if let p, let a = model.attempts[BarModel.row(p)] {
+                AttemptRow(row: BarModel.row(p), attempt: a, name: name, height: 36, air: 4) { ProgramIcon(program: p, size: 20) }.padding(.leading, 1)
+            } else if model.asked == id, let now {
                 RowQuestion(ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), height: 36) { yes in model.asked = nil; if yes { model.quit(now) } }
             } else {
                 HStack(spacing: 12) {
@@ -475,7 +497,7 @@ struct ProjectsPage: View {
         SideNote([sessions > 0 ? tr("\(sessions) ta Claude") : nil, servers > 0 ? tr("\(servers) ta server") : nil].compactMap(\.self).joined(separator: ", ")).padding(.bottom, 8)
         ForEach(all) { p in
             let id = "project-\(p.id)", value = "\(BarText.tenths(PanelLive.gigabytes(p.memory))) \(BarText.gb)"
-            if model.asked == id {
+            if let a = model.attempts[BarModel.row(p)] { AttemptRow(row: BarModel.row(p), attempt: a, name: p.name, height: 46) { EmptyView() } } else if model.asked == id {
                 RowQuestion(ask: RowAsk(title: tr("\(p.name) töxtatilsinmi?"), line: p.hasDatabase ? tr("Unga ulangan saytlar işlamay qoladi") : tr("Kodga tegilmaydi"), yes: tr("Töxtatiş")), height: 46) { yes in model.asked = nil; if yes { model.stop(p) } }
             } else {
                 HStack(spacing: 6) {
