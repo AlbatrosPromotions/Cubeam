@@ -115,7 +115,7 @@ The app tells you when a new version is out. For Macs with an Intel processor th
 <details>
 <summary>Build from source</summary>
 
-You need macOS 15 or later. Built and tested with Xcode 27.3.
+For checking the code. You need macOS 15 or later. Built and tested with Xcode 27.3.
 
 ```bash
 scripts/build-app.sh
@@ -126,3 +126,5 @@ The finished app appears in `dist/Cubeam.app`. Tests: `swift test`. `Chinni` in 
 The pictures on this page are made by `docs/readme/make.mjs`.
 
 </details>
+
+<p align="center">© 2026 AlbatrosPromotions. The code is available only for viewing and for checking that it is safe: <a href="LICENSE">license</a>.</p>

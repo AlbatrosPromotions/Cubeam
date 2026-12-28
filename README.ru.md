@@ -115,7 +115,7 @@
 <details>
 <summary>Сборка из исходного кода</summary>
 
-Нужна macOS 15 или новее. Собрано и проверено в Xcode 27.3.
+Для проверки кода. Нужна macOS 15 или новее. Собрано и проверено в Xcode 27.3.
 
 ```bash
 scripts/build-app.sh
@@ -126,3 +126,5 @@ scripts/build-app.sh
 Картинки на этой странице собирает `docs/readme/make.mjs`.
 
 </details>
+
+<p align="center">© 2026 AlbatrosPromotions. Код доступен только для просмотра и проверки его безопасности: <a href="LICENSE">лицензия</a>.</p>
