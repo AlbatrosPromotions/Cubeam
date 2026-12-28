@@ -2,13 +2,67 @@ import AppKit
 import ChinniCore
 import SwiftUI
 
-/// A figure of which only the digits that differ change: up when it grows, down when it falls.
+/// A figure of which only the digits that differ change: up when it grows, down when it falls. Each digit is a picture of its own that is moved and
+/// not drawn again: `numericText` draws the whole figure, blurred, for every frame, and that was most of what an open panel cost.
 struct Figure: View {
     let text: String, value: Double
     @Environment(\.accessibilityReduceMotion) private var isCalm
+    @State private var way = Way()
     init(_ text: String, _ value: Double) { self.text = text; self.value = value }
     var body: some View {
-        Text(text).contentTransition(isCalm ? .identity : .numericText(value: value)).animation(isCalm ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28), value: text)
+        let _ = way.turn(to: value)
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ForEach(Self.pieces(text)) { p in
+                ZStack { Text(p.text).id(p.text).transition(Roll(way: way)) }.transition(Squeezed())
+            }
+        }
+        .lineLimit(1).fixedSize()
+        .animation(isCalm ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28), value: text)
+        .accessibilityElement(children: .ignore).accessibilityLabel(text)
+    }
+
+    /// Which way it goes. A digit that leaves has to know it as well, and its view is no longer made then.
+    @MainActor private final class Way {
+        var isUp = true
+        private var last: Double?
+        func turn(to v: Double) { if let last, last != v { isUp = v > last }; last = v }
+    }
+    struct Piece: Identifiable, Equatable { let id: Int, text: String }
+    /// A digit is known by its place from the decimal sign, so 9,8 and 10,1 share theirs. What stands before and after the digits stays whole.
+    static func pieces(_ text: String) -> [Piece] {
+        let all = Array(text)
+        guard let first = all.firstIndex(where: \.isNumber), let last = all.lastIndex(where: \.isNumber) else { return [Piece(id: 0, text: text)] }
+        let sign = Character(Format.locale.decimalSeparator ?? ","), middle = all[first...last].firstIndex(of: sign) ?? last + 1
+        var out = (first...last).map { Piece(id: middle - $0, text: String(all[$0])) }
+        if first > 0 { out.insert(Piece(id: 1000, text: String(all[..<first])), at: 0) }
+        if last + 1 < all.count { out.append(Piece(id: -1000, text: String(all[(last + 1)...]))) }
+        return out
+    }
+
+    private struct Roll: Transition {
+        let way: Way
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            // 0.45 of the font's size, and a line is 1.19 of it.
+            let far = phase.isIdentity ? 0 : (phase == .willAppear) == way.isUp ? 0.378 : -0.378
+            content.visualEffect { v, g in v.offset(y: g.size.height * far) }.opacity(phase.isIdentity ? 1 : 0)
+        }
+    }
+    /// A digit that comes or goes makes room for itself, and does not push the others at once.
+    private struct Squeezed: Transition {
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            Narrow(share: phase.isIdentity ? 1 : 0) { content }.opacity(phase == .didDisappear ? 0 : 1)
+        }
+    }
+    private struct Narrow: Layout {
+        var share: Double
+        var animatableData: Double { get { share } set { share = newValue } }
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let s = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+            return CGSize(width: s.width * share, height: s.height)
+        }
+        func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: b.origin, proposal: .unspecified)
+        }
     }
 }
 extension Animation {

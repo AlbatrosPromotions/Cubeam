@@ -385,7 +385,7 @@ struct NetBlock: View {
         .fixedSize()
     }
     @ViewBuilder private func broken(_ o: Outage) -> some View {
-        let f = BarText.fault(o, model.linkKind)
+        let f = BarText.fault(o, model.linkKind, since: model.outageSince)
         ChainPicture(outage: o, kind: model.linkKind).frame(width: 156, height: 30).at(14, 30)
         if !f.why.isEmpty { Text(f.why).font(.panelText).paint(.lowText).line().at(14, 60) }
         if o == .link, model.linkKind == .wifi {

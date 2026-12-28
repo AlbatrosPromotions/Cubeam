@@ -282,12 +282,12 @@ extension BarText {
         case .unknown: tr("Internet uzildi")
         }
     }
-    static func fault(_ o: Outage, _ k: LinkKind) -> (why: String, tip: String) {
+    static func fault(_ o: Outage, _ k: LinkKind, since: Date = .now) -> (why: String, tip: String) {
         let isPhone = k == .iPhone || k == .hotspot
         return switch o {
         case .link: k == .cable ? (tr("Kabel uzilgan"), tr("Kabelni tekşiring")) : isPhone ? (tr("\(name(k)) uzilgan"), tr("\(name(k))ʼni tekşiring")) : (tr("Wi‑Fi uzilgan"), "")
         case .router: isPhone ? (tr("\(name(k)) javob bermayapti"), tr("\(name(k))ʼni tekşiring")) : (tr("Router javob bermayapti"), tr("Routerni öçirib yoqing"))
-        case .provider: (isPhone ? tr("Mobil aloqa yöq") : tr("Provayderda uziliş"), tr("Hozirgina uzildi"))
+        case .provider: (isPhone ? tr("Mobil aloqa yöq") : tr("Provayderda uziliş"), -since.timeIntervalSinceNow < 60 ? tr("Hozirgina uzildi") : tr("\(span(-since.timeIntervalSinceNow)) oldin uzildi"))
         case .unknown: (tr("Internet javob bermayapti"), "")
         }
     }

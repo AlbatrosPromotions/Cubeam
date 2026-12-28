@@ -5,3 +5,5 @@ NSDesktopFolderUsageDescription = "To find large files. Nothing is deleted witho
 NSDocumentsFolderUsageDescription = "To find large files. Nothing is deleted without asking you.";
 NSDownloadsFolderUsageDescription = "To find large files. Nothing is deleted without asking you.";
 NSRemovableVolumesUsageDescription = "To find large files. Nothing is deleted without asking you.";
+/* The app in the menu bar. */
+NSBluetoothAlwaysUsageDescription = "To connect and disconnect headphones, mice and keyboards from the panel.";
