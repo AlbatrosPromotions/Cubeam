@@ -103,15 +103,14 @@ final class BarApp: NSObject, NSApplicationDelegate {
         if panel != nil { close() } else if finished.isWaiting { finished.bringBack() } else { finished.putAside(); open() }
     }
 
-    /// Under the icon and wholly on the screen. The upper left corner of a window that wide.
-    private func corner(width: CGFloat) -> NSPoint? {
-        guard let button = item?.button, let bar = button.window else { return nil }
-        let place = bar.convertToScreen(button.convert(button.bounds, to: nil)), room = (bar.screen ?? NSScreen.main)?.visibleFrame ?? .zero
-        return NSPoint(x: min(max(place.midX - width / 2, room.minX + 8), room.maxX - width - 8), y: place.minY - 6)
+    /// Under the icon and wholly on the screen, below the menu bar and the notch.
+    private func place(_ size: CGSize) -> (corner: NSPoint, scale: CGFloat)? {
+        guard let button = item?.button, let bar = button.window, let screen = bar.screen ?? NSScreen.main else { return nil }
+        return BarRoom(screen: screen.frame, free: screen.visibleFrame, notch: screen.safeAreaInsets.top).place(size, under: bar.convertToScreen(button.convert(button.bounds, to: nil)))
     }
 
     private func showSmall() {
-        guard small == nil, let at = corner(width: FinishedPanel.width) else { return }
+        guard small == nil, let at = place(CGSize(width: FinishedPanel.width, height: 1))?.corner else { return }
         hideCharge()
         let small = FinishedPanel(finished)
         self.small = small
@@ -123,7 +122,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
     }
     /// Not over anything of ours that is open already: the panel says the same by itself.
     private func showCharge(_ g: Gadget) -> Bool {
-        guard panel == nil, small == nil, charge == nil, !Self.isAway, let at = corner(width: ChargePanel.size.width) else { return false }
+        guard panel == nil, small == nil, charge == nil, !Self.isAway, let at = place(ChargePanel.size)?.corner else { return false }
         let card = ChargePanel(g) { [weak self] in self?.hideCharge(); self?.open(); self?.model.go(.battery) }
         charge = card
         card.appear(under: at)
@@ -142,13 +141,13 @@ final class BarApp: NSObject, NSApplicationDelegate {
     }
 
     private func open() {
-        guard let button = item?.button, let at = corner(width: PanelSize.main.width) else { return }
+        guard let button = item?.button, let (at, scale) = place(PanelSize.main) else { return }
         hideCharge()
         // The page of a block opens to the left, where the icons of the menu bar leave room, or to the right when there is none.
-        let beside = PanelSize.window.width - PanelSize.main.width, isLeft = at.x - beside >= (button.window?.screen ?? NSScreen.main)?.visibleFrame.minX ?? 0
-        let panel = BarPanel(model: model, isSideLeft: isLeft)
+        let beside = (PanelSize.window.width - PanelSize.main.width) * scale, isLeft = at.x - beside >= (button.window?.screen ?? NSScreen.main)?.visibleFrame.minX ?? 0
+        let panel = BarPanel(model: model, isSideLeft: isLeft, scale: scale)
         panel.onClose = { [weak self] in self?.close() }
-        panel.setFrameOrigin(NSPoint(x: isLeft ? at.x - beside : at.x, y: at.y - PanelSize.window.height))
+        panel.setFrameOrigin(NSPoint(x: isLeft ? at.x - beside : at.x, y: at.y - panel.frame.height))
         self.panel = panel
         model.open()
         button.highlight(true)
@@ -174,9 +173,11 @@ final class BarPanel: NSPanel {
     var onClose: (() -> Void)?
     private let model: BarModel
 
-    init(model: BarModel, isSideLeft: Bool = true) {
+    /// `scale` is less than 1 only on a screen that is lower than the panel.
+    init(model: BarModel, isSideLeft: Bool = true, scale: CGFloat = 1) {
         self.model = model
-        super.init(contentRect: NSRect(origin: .zero, size: PanelSize.window), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        let size = CGSize(width: PanelSize.window.width * scale, height: PanelSize.window.height * scale)
+        super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         level = .popUpMenu
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
         isOpaque = false
@@ -185,7 +186,7 @@ final class BarPanel: NSPanel {
         isReleasedWhenClosed = false
         animationBehavior = .none
         wear()
-        let view = BarView(rootView: AnyView(PanelRoot(isSideLeft: isSideLeft).environment(model)))
+        let view = BarView(rootView: AnyView(PanelRoot(isSideLeft: isSideLeft).environment(model).scaleEffect(scale, anchor: .topLeading).frame(width: size.width, height: size.height, alignment: .topLeading)))
         view.sizingOptions = []
         contentView = view
         model.reshaped = { [weak self] in self?.castShadow() }
@@ -212,7 +213,7 @@ final class BarPanel: NSPanel {
     func appear() {
         let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, end = frame.origin
         alphaValue = 0
-        if !calm { setFrameOrigin(NSPoint(x: end.x, y: end.y + 8)) }
+        if !calm { setFrameOrigin(NSPoint(x: end.x, y: end.y + BarRoom.gap)) }
         makeKeyAndOrderFront(nil)
         NSAnimationContext.runAnimationGroup { c in
             c.duration = 0.18
