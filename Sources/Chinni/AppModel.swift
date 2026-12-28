@@ -604,6 +604,7 @@ final class AppModel {
         LanguageChoice.choose(language)
         self.language = language
         MenuWords.shared.soon()
+        BarControl.tellChanged()
         // The labels under the sentence were worded when it was read.
         ask(search.text)
     }
@@ -625,6 +626,7 @@ final class AppModel {
     func showDeveloper(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.developerKey)
         lookForDeveloper()
+        BarControl.tellChanged()
         if !on, current.isForDevelopers { current = .home }
     }
     private func lookForDeveloper() {

@@ -360,13 +360,14 @@ final class BarModel {
         }
         if -slowAt.timeIntervalSinceNow > 60 {
             slowAt = .now
-            lookAtDisk()
+            Task { [weak self, monitor] in self?.take(await monitor.slow()) }
             Task { [weak self] in
                 let found = await Task.detached(priority: .utility) { let d = DiaryWork.keeper(in: .live).load(); return (FillWatch.week(d), d.owners) }.value
                 self?.growers = found.0
                 self?.count(found.1)
             }
         }
+        lookIntoTrash()
         if page == .network { lookOutside() }
     }
 
@@ -645,6 +646,8 @@ final class BarModel {
             hold(second)
         }
         if page == .network { lookOutside() }
+        if page == .disk { lookIntoTrash() }
+        if page == .settings { lookAtLogin() }
     }
     /// A block pressed again closes its page. After a freeze the page of the processor opens at that moment.
     func press(_ page: Page) {
@@ -1074,14 +1077,31 @@ final class BarModel {
         if isPretending { return }
         #endif
         junk = store.junk
-        lookAtDisk()
-    }
-    private func lookAtDisk() {
         Task { [weak self, monitor] in self?.take(await monitor.slow()) }
+        lookIntoTrash(isNew: true)
+    }
+    @ObservationIgnored private var trashAt = Date.distantPast
+    /// It may have been emptied in Finder a moment ago.
+    private func lookIntoTrash(isNew: Bool = false) {
+        #if DEBUG
+        if isPretending { return }
+        #endif
+        guard isNew || -trashAt.timeIntervalSinceNow > 5 else { return }
+        trashAt = .now
+        let staged = stagedAt
         Task { [weak self] in
             let bin = await BarControl.trashSize()
-            self?.trash = bin?.all; self?.waiting = bin?.ours ?? 0
+            guard let self else { return }
+            trash = bin?.all; waiting = bin?.ours ?? 0
+            // Nothing is left to bring back or to erase.
+            if bin?.quick == 0, stagedAt == staged, case .trashed = stage { stage = .idle; leftover = nil }
         }
+    }
+    private func lookAtLogin() {
+        #if DEBUG
+        if isPretending { return }
+        #endif
+        Task { [weak self] in await BarControl.lookAtLogin(); self?.readSettings() }
     }
     @ObservationIgnored private(set) var lastLink = LinkKind.wifi
 

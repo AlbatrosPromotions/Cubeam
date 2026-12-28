@@ -331,7 +331,8 @@ struct DiskPage: View {
                 }
             }
         }
-        if let bin = model.trash {
+        // Without Full Disk Access its size is not known, and the way back is needed all the same.
+        if let bin = model.trash ?? model.stage.waits {
             PanelFact(name: tr("Savat"), value: bin > 0 ? Format.size(bin) : tr("Böş")) {
                 if model.stage.waits != nil { WordButton(title: tr("Qaytariş"), id: "bin") { model.bringBackFiles() }.opacity(model.stage.isWork ? 0.3 : 1).disabled(model.stage.isWork) } else if bin > 0, !model.stage.isWork { WordButton(title: model.waiting > 0 ? tr("Böşatiş") : tr("Oçiş"), id: "bin") { model.waiting > 0 ? BarControl.openMain("trash") : BarControl.openTrash() } } }
         }
