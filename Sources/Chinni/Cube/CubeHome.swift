@@ -189,9 +189,7 @@ private struct CubeTitle: View {
         let o = m.outcome, pending = app.pendingSize
         switch stage {
         case .start:
-            guard let at = app.lookedAt(.home) else { return tr("Tekşiruv ötkazilmagan") }
-            let days = Format.days(since: at)
-            return days > 0 ? tr("\(days) kundan beri tekşirilmagan") : tr("Bugun tekşirilgan")
+            return app.lookedWhen(.home)
         case .scanning: return pending > 0 ? tr("\(Format.size(pending)) keraksiz fayl") : tr("Tekşirilmoqda")
         case .found:
             if pending > 0 { return tr("\(Format.size(pending)) keraksiz fayl") }

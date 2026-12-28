@@ -829,6 +829,16 @@ final class BarModel {
         closing.subtract(ids)
     }
 
+    /// The program of somebody who blocks sleep. All sessions of Claude Code are one program, and any of them may be the one.
+    func program(of w: Waker) -> Program? {
+        let all = vitals?.programs ?? []
+        return all.first { $0.id.pid == w.pid } ?? (claudes.contains { $0.pid == w.pid } ? all.first { $0.tool == .claude } : nil)
+    }
+    /// One for each program.
+    var wakers: [Waker] {
+        var seen: Set<Running.ID> = []
+        return (vitals?.wakers ?? []).filter { w in program(of: w).map { seen.insert($0.id).inserted } ?? true }
+    }
     /// Whom to ask when Claude Code is to stop.
     private var claudes: [Running.ID] { (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .claude }.flatMap(\.heads) }
 
