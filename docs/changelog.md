@@ -1,6 +1,9 @@
 # Tarix
 
 ## Keyingi versiya
+- Tozalash musiqasi yangilandi: tozalashning oʻzi uchun yozilgan qismlardan tuziladi. Avj endi yarmida uzilmaydi: koʻtarilish boshlansa, choʻqqisiga yetadi va kamida toʻrt takt yangraydi, yorugʻ yakun joy rostdan ochilgach keladi. Oldin musiqa ish qachon tugashini taxmin qilar, xato boʻlsa avj oʻrniga jimlik yoki boshqa qism eshitilardi.
+- "Musiqani eşitiş" oʻzgarmadi, eski tugal asarni chaladi.
+- Ilova 1,5 MB ga kattalashdi (`Cubeam-asar.m4a` 3,1 MB, eski `Cubeam-yol.m4a` olib tashlandi).
 - Tugagan worktreeʼlarni oʻchirish toʻliq tekshirildi (44 xil uydirma worktree, haqiqiy git bilan) va xavfsizroq boʻldi. Endi bular ham joyida qoladi: Jupyter natijasi kabi, git filtri commitga qoʻymagan qismi bor fayl; branchsiz qilinib, tashlab ketilgan commit; submoduleʼda faqat teg bilan saqlangan commit; loyihaning oʻzida turib worktreeʼda ishlayotgan Claude yoki Codex; muharrirda ochiq yoki Docker ishlatayotgan papka; draft PR; asosiy branchi `develop` boʻlgan loyihada endi ochilgan worktree.
 - "Merge bölganini söramay öçir" endi yoqilishidan oldin yigʻilganlarini ham oladi. Oldin "Keyinroq" bosilsa yoki "söra" ham belgilansa, ular abadiy qolib ketardi (0.18.0 da shunday qoldirilganlari qoladi, ularni roʻyxatdan tozalasa boʻladi).
 - Birinchi marta yoqqanda chiqadigan roʻyxat javobsiz yopilsa, keyingi safar yana chiqadi.
