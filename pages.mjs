@@ -4,7 +4,7 @@
 // %1 birinchi qiymat, {1:файл|файла|файлов} unga mos shakl. Hajmlar (2,4 GB) oʻzi oʻgiriladi.
 import fs from 'fs';
 
-const SITE = 'https://albatrospromotions.github.io/Cubeam/', MODULES = ['page.js', 'disk.js', 'month.js'];
+const SITE = 'https://cubeam.app/', MODULES = ['page.js', 'disk.js', 'month.js'];
 const words = new Map(), used = new Set(), missing = new Set();
 for (const block of fs.readFileSync('words.txt', 'utf8').trim().split('\n\n')) {
   const [uz, ru = uz, en = uz, extra] = block.split('\n');
