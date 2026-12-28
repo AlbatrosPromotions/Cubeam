@@ -85,7 +85,7 @@ struct MusicWalk: Sendable {
     /// Things go to the Trash.
     mutating func clean() {
         renew()
-        (work, wish) = (.clean, .answer)
+        (work, wish, isStraight) = (.clean, .answer, false)
     }
     /// They lie there, and the person is asked.
     mutating func wait() { if work == .clean || work == .erase { work = .wait } }
@@ -96,7 +96,10 @@ struct MusicWalk: Sendable {
     /// There is more room, or there is not. Room that macOS counts late lets the music rise once more.
     mutating func end(hasRoom: Bool) {
         work = hasRoom ? .free : .less
-        if hasRoom, now == nil { (wish, isStraight) = (.answer, true) }
+        guard hasRoom else { return }
+        if now == nil { (wish, isStraight) = (.answer, true) }
+        // The quiet end before a silence is heard to its end, and then it rises.
+        if now?.part == .quiet { isStraight = true }
     }
     mutating func stop() {
         work = .stop
@@ -128,7 +131,7 @@ struct MusicWalk: Sendable {
             return isOver && bars % 2 == 1 && bars > 1 ? .to(work == .free ? .question : .quiet) : .on
         case .question: return .to(work == .free ? .light : peak)
         // These ring out by themselves.
-        case .light, .short, .quiet, .stroke: return isLast ? .rings : .on
+        case .light, .short, .quiet, .stroke: return !isLast ? .on : part == .quiet && work == .free ? .to(.answer) : .rings
         }
     }
 

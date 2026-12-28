@@ -262,14 +262,12 @@ final class MusicPlayer: @unchecked Sendable {
         queue.async { [self] in
             guard goal != aim else { return }
             let isNew = aim == 0 && engine == nil
+            // Joined halfway it comes in softly, but the first beat of a clean-up is not faded in.
+            if isNew { loud = stretch.map { ProcessInfo.processInfo.systemUptime - $0.began >= 2 } == true ? 0 : goal }
             aim = goal
             pace = abs(goal - loud) / Float(max(1, (goal > 0 ? 0.4 : seconds) / (Double(Self.piece) / MusicScore.rate)))
             guard isNew else { return }
-            // Joined halfway it comes in softly, but the first beat of a clean-up is not faded in.
-            if let s = stretch {
-                loud = ProcessInfo.processInfo.systemUptime - s.began < 2 ? goal : 0
-                if !score.isWorking { start() }
-            } else { loud = goal }
+            if stretch != nil, !score.isWorking { start() }
             wake()
         }
     }
@@ -305,10 +303,11 @@ final class MusicPlayer: @unchecked Sendable {
 
     /// Begins to send sound, if there is any.
     private func wake() {
+        // What fades out ends by itself, in `feed` or in the nap.
+        guard aim > 0 else { return }
         nap?.cancel()
         nap = nil
         guard failures < 3 else { return giveUp() }
-        guard aim > 0 else { return }
         if score.isOver(frame) {
             if waiting == 0 { close() }
             return
@@ -340,6 +339,7 @@ final class MusicPlayer: @unchecked Sendable {
         } catch {
             failures += 1
             letGo()
+            return giveUp()
         }
         tellMain()
     }
@@ -360,13 +360,14 @@ final class MusicPlayer: @unchecked Sendable {
     }
     /// Whoever comes back finds the work, not the music that was left.
     private func close() {
-        score.leave(frame, 0)
         letGo()
-        mixer = nil
+        (mixer, score) = (nil, MusicScore())
         tellMain()
     }
     private func changeOver() {
         guard engine != nil else { return }
+        // It was fading out, and there is nothing to come back to.
+        guard aim > 0 else { return close() }
         letGo()
         wake()
     }
@@ -376,7 +377,7 @@ final class MusicPlayer: @unchecked Sendable {
         wasPlaying = on
         DispatchQueue.main.async { MainActor.assumeIsolated { self.told(on) } }
     }
-    /// Three times it did not work, so nobody waits for the music any more.
+    /// It did not work, so nobody waits for the music any more. After three times it is not tried again.
     private func giveUp() {
         wasPlaying = true
         tellMain()

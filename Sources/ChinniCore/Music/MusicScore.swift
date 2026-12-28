@@ -82,7 +82,7 @@ struct MusicVoice: Sendable {
     fileprivate(set) var rises = false
     /// Falls to nothing in the seam before its end, while something else rises that is the same sound there.
     fileprivate(set) var falls = false
-    fileprivate(set) var fade: (from: Int, long: Int)?
+    fileprivate(set) var fade: (from: Int, long: Int, top: Float)?
     /// Taken away from what is heard, and not added to it.
     fileprivate(set) var isTaken = false
 
@@ -91,8 +91,12 @@ struct MusicVoice: Sendable {
         var x: Float = 1
         if rises { x *= min(1, Float(t - start) / seam) }
         if falls { x *= min(1, max(0, Float(end - t) / seam)) }
-        if let fade, t > fade.from { x *= pow(max(0, 1 - Float(t - fade.from) / Float(fade.long)), 1.5) }
+        x *= faded(t)
         return isTaken ? -x : x
+    }
+    fileprivate func faded(_ t: Int) -> Float {
+        guard let fade, t > fade.from else { return 1 }
+        return fade.top * pow(max(0, 1 - Float(t - fade.from) / Float(fade.long)), 1.5)
     }
 }
 
@@ -196,7 +200,8 @@ public struct MusicScore: Sendable {
         let from = max(at, voices[i].start), long = max(1, Int(secs * Self.rate))
         // What dies away sooner stays as it is.
         guard voices[i].end > from + long else { return }
-        (voices[i].fade, voices[i].end) = ((from, long), from + long)
+        // From where an earlier fade has got to.
+        (voices[i].fade, voices[i].end) = ((from, long, voices[i].faded(from)), from + long)
     }
 
     /// Everything out of the way.

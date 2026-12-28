@@ -117,6 +117,32 @@ import Testing
         }
     }
 
+    /// Long work may be over at any moment, also in the quiet end before a silence and in the silence itself.
+    @Test func lightComesWheneverTheRoomDoes() {
+        for seed in 1...4 {
+            for over in 0..<1300 {
+                var walk = MusicWalk(seed: UInt64(seed)), n = 0, light: Int?
+                walk.erase()
+                while light == nil, n < over + 200 {
+                    if n == over { walk.end(hasRoom: true) }
+                    if walk.step(rest: 1e6).contains(where: { $0 == .begins(.light) || $0 == .begins(.short) }) { light = n }
+                    n += 1
+                }
+                #expect(light.map { $0 - over < 68 } == true, "room at step \(over), light at \(light ?? -1)")
+            }
+        }
+    }
+
+    /// Whoever presses twice hears no jump: a second fade goes on from where the first one is.
+    @Test func aFadeNeverStartsAgainFromFull() {
+        var m = MusicScore()
+        m.playAll(0)
+        m.leave(48_000, 0.4)
+        let before = m.voices.map { $0.gain(54_400) }
+        m.playAll(54_400)
+        for (v, x) in zip(m.voices, before) { #expect(abs(v.gain(54_401) - x) < 0.01) }
+    }
+
     @Test func stoppedBeforeTheFirstNoteItStaysSilent() {
         for work in [MusicWork.clean, .erase, .forGood] {
             var m = MusicScore()
