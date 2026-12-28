@@ -242,6 +242,7 @@ enum BarDebug {
         say("sensors \(v.sensors)")
         say("battery \(v.battery.map { "\($0)" } ?? "-")")
         say("network \(v.network)")
+        say("outage \(await Outage.check(v.network).map { "\($0)" } ?? "none")")
         say("disk \(v.disk.map { "\($0)" } ?? "-") thermal \(v.thermal.rawValue)")
         for p in v.programs.prefix(10) { say("  mem \(Format.size(p.memory)) cpu \(Int(p.cpu * 100)) W \(p.power) n \(p.processes) sys \(p.isSystem) \(p.name)") }
         for p in v.programs.sorted(by: { $0.cpu > $1.cpu }).prefix(10) { say("  cpu \(Int(p.cpu * 100)) mem \(Format.size(p.memory)) n \(p.processes) sys \(p.isSystem) \(p.name)") }
