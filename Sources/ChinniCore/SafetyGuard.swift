@@ -82,8 +82,8 @@ public struct SafetyGuard: Sendable {
             let relative = url.path.dropFirst(home.path.count + 1).split(separator: "/")
             guard relative.first != "Library", !relative.contains(where: { $0.hasPrefix(".") })
             else { throw SafetyError.protectedPlace }
-            // A single file, or a bundle that Finder shows as one file. Never a plain folder.
-            if (st.st_mode & S_IFMT) == S_IFDIR, !LargeFileScanner.isBundle(url) { throw SafetyError.protectedPlace }
+            // A single file, a bundle that Finder shows as one file, or the folder a tool builds into. Never any other folder.
+            if (st.st_mode & S_IFMT) == S_IFDIR, !LargeFileScanner.isBundle(url), !ToolParts.isBuildFolder(url) { throw SafetyError.protectedPlace }
             // Nor a part of an SDK, also when it was found in another way or before it was known for one.
             if ToolParts.holds(url, home: home) { throw SafetyError.protectedPlace }
         case .copy(let twin):

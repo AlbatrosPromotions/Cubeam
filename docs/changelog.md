@@ -5,6 +5,7 @@
 - Steam va Claude kabi ilovalar oʻz papkasi bilan ketadi. Oldin macOS sozlamasida papkaning nomi turgani uchun u "boshqaga kerak" deb hisoblanib, bir necha GB joyida qolardi.
 - Ilova oʻchganda nima qolishi aytiladi: qatorida "2 GB qoladi", ochilganda va natija sahifasida sababi. Oldin buni hech narsa bildirmasdi.
 - Chrome haqiqiy hajmi bilan turadi, macOS saqlaydigan nusxalari ham u bilan ketadi. Oldin 0 MB koʻrinardi.
+- "Katta fayllar" loyiha va dasturlarning ichki fayllarini taklif qilmaydi. Loyihaning yigʻish papkasi bitta qator, sababi "Yiğiş natijalari".
 - Savat boʻsh boʻlsa, panel "Böş" deydi. Oldin Finderʼning xizmat faylini ham sanab, "549 KB" deb turar, Savat ochilsa ichida hech narsa koʻrinmasdi. Yordamchi ham Savatni savol berilgan paytda oʻlchaydi, oldin disk tarixidagi eskiroq raqamni aytardi.
 
 ## 0.21.0 (2026-12-28)
