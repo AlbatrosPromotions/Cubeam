@@ -7,6 +7,8 @@ struct WelcomeView: View {
     nonisolated static let due = "welcome.due"
     @Environment(AppModel.self) private var app
     @AppStorage(AccessNote.asked) private var hasAsked = false
+    /// The question itself is forgotten as soon as the access is there.
+    @State private var wasMissing = false
 
     var body: some View {
         GeometryReader { geo in
@@ -38,6 +40,7 @@ struct WelcomeView: View {
         .environment(\.isByTheCube, true)
         // Whoever comes back from the settings sees the tick, where macOS allows that without a restart.
         .task(id: hasAsked) { if hasAsked { await app.waitForAccess() } }
+        .onChange(of: app.asksForAccess, initial: true) { _, isMissing in if isMissing { wasMissing = true } }
     }
 
     /// Nobody is asked for what cannot be known or is already there.
@@ -47,7 +50,7 @@ struct WelcomeView: View {
                 promise("key", tr("Töliq disk ruxsati"), tr("Töliq tekşiriş uçun kerak"), isOn: false)
                 Button(tr("Ruxsat beriş")) { AccessNote.openSettings() }.buttonStyle(CubeSideStyle())
             }
-        } else if app.fullAccess, hasAsked {
+        } else if app.fullAccess, wasMissing {
             promise("key", tr("Töliq disk ruxsati"), tr("Berilgan"))
         }
     }
