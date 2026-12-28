@@ -1,0 +1,33 @@
+# Hamma test va tayyor (release) yiğma, tekin Macʼda. Kalit va sertifikat yöq, versiya bu yerdan çiqmaydi.
+# Batafsil: docs/architecture.md, "GitHubdagi sinov".
+name: Testlar
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths: [Sources/**, Tests/**, Package.swift, Package.resolved, .github/workflows/tests.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testlar-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  # Çiqariladigan versiya qaysi Xcode bilan yiğilsa, öşa.
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+jobs:
+  testlar:
+    # Bitta Macʼda ketma-ket: GitHubda böş Mac kam, ikkinçisi köpinça topilmay, yolğon xato beradi.
+    # Qoralama (draft) hali tayyor emas: "Ready for review" bosilganda yuradi.
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift build --build-tests
+      - run: swift test --skip-build
+      # Testlar yiqilsa ham köriladi: bitta yuriş ikkala javobni aytadi.
+      - if: ${{ !cancelled() }}
+        run: swift build -c release

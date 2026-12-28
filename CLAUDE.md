@@ -6,6 +6,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 
 ## Buyruqlar
 - Test: `swift test` (faqat vaqtinchalik papkada ishlaydi)
+- GitHubda: pull request tayyor boʻlganda testlar va tayyor yigʻma oʻzi yuradi, yashil boʻlgach qoʻshiladi (`docs/architecture.md`, "GitHubdagi sinov")
 - Tayyor ilova: `scripts/build-app.sh` → `dist/Cubeam.app` (faqat M chip)
 - Oʻrnatish oynasi: `scripts/make-dmg.sh` (`release.sh` oʻzi chaqiradi), surati `docs/dmg`
 - Belgi: `Resources/Cubeam.iconset` va `Cubeam.icon` dan `scripts/make-icon.sh` yigʻadi
@@ -46,7 +47,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`: muzlatgich (eski loyihani siqish, solishtirish, qaytarish; ayoz, muz kartalari)
 - `Sources/ChinniCore/DeveloperScanner.swift`, `DeveloperTools.swift`: dasturchi axlati, simctl va docker bilan ishlash
 - `Sources/ChinniCore/Music`, `Sources/Chinni/Music.swift`: tozalash musiqasi (`MusicWalk` qaysi qism qachon, `MusicScore` soatga qoʻyish, `MusicMixer` ovozi, chalish, oʻchirish tugmasi)
-- `Sources/ChinniCore/Feedback.swift`, `Sources/Chinni/FeedbackSheet.swift`, `bot/`: fikr bildirish (xabar, oyna, Telegram bot, yopiq baza). Kelgan fikrlarni oʻqish: `node bot/read.mjs [kun]`
+- `Sources/ChinniCore/Feedback.swift`, `FeedbackPicture.swift`, `Sources/Chinni/FeedbackSheet.swift`, `FeedbackPictures.swift`, `bot/`: fikr bildirish (xabar, rasm, oyna, Telegram bot, yopiq baza). Kelgan fikrlarni oʻqish: `node bot/read.mjs [kun]`
 - `Sources/ChinniCore/Share`, `Sources/Chinni/Sharing.swift`, `share/`: anonim maʼlumot (rozilik, nima yuboriladi, kuniga bir marta yuborish; server va natijalar sahifasi)
 - `Sources/Chinni/Updates.swift`, `UpdatePage.swift`: yangilanish xabari va sahifasi (Sparkle). `ChinniCore/News`: yangiliklar matni va kub nima qilishi
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

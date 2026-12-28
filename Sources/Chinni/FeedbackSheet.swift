@@ -12,9 +12,18 @@ final class FeedbackModel {
     var kind = Feedback.Kind.bug
     var text = ""
     var hasFacts = true
+    var pictures: [FeedbackPicture] = []
+    var pictureTrouble: PictureTrouble?
+    /// How much of the pictures has gone, 0 to 1. Nil while the words are on their way.
+    private(set) var progress: Double?
     private(set) var facts: [String] = []
     private(set) var stage = Stage.writing
     private(set) var trouble: Feedback.Trouble?
+    /// Cubeam's window as it was before this one came over it: macOS greys whatever lies under a sheet. Only here, and gone with the window unless its button is pressed.
+    var before: CGImage?
+    /// The picture made of it.
+    var ownWindow: FeedbackPicture.ID?
+    @ObservationIgnored private var isOpening = false
     @ObservationIgnored private var task: Task<Void, Never>?
 
     /// The bot's address in Info.plist. Empty until there is one, and then nothing about feedback is shown.
@@ -27,25 +36,38 @@ final class FeedbackModel {
 
     var draft: Feedback { Feedback(kind: kind, text: text, facts: hasFacts ? facts : []) }
     var isSent: Bool { if case .sent = stage { true } else { false } }
+    /// The words have arrived and the pictures have not.
+    var hasLeftPictures: Bool { isSent && !pictures.isEmpty }
 
     func open(at section: Section, access: FullAccess) {
         facts = Feedback.facts(version: Updates.current, section: section.title, access: access)
+        // Those left over belong to a message that has gone.
+        if isSent { pictures = [] }
         stage = .writing
-        trouble = nil
-        isShown = true
+        (trouble, pictureTrouble, progress) = (nil, nil, nil)
+        guard !isShown, !isOpening else { return }
+        isOpening = true
+        Task { show(await Self.pictureOfWindow()) }
+        // The window never waits for a picture that may not be wanted.
+        Task { try? await Task.sleep(for: .milliseconds(400)); show(nil) }
+    }
+    private func show(_ picture: CGImage?) {
+        guard isOpening else { return }
+        (isOpening, before, isShown) = (false, picture, true)
     }
 
     func send() {
         guard stage == .writing, draft.canGo, let address = Self.address else { return }
         let draft = draft
         stage = .sending
-        trouble = nil
+        (trouble, pictureTrouble) = (nil, nil)
         task = Task {
             do throws(Feedback.Trouble) {
                 let reply = try await draft.send(to: address)
-                // It has arrived, even if the window was closed meanwhile.
+                await sendPictures(after: reply, to: address)
+                // The words have arrived, even if the window was closed meanwhile.
                 text = ""
-                if !Task.isCancelled { stage = .sent(reply) }
+                if Task.isCancelled { pictures = [] } else { stage = .sent(reply) }
             } catch {
                 guard !Task.isCancelled else { return }
                 trouble = error
@@ -53,9 +75,23 @@ final class FeedbackModel {
             }
         }
     }
+    /// Whatever goes wrong here, the words are there already.
+    private func sendPictures(after reply: URL?, to address: URL) async {
+        guard let reply, !pictures.isEmpty, !Task.isCancelled else { return }
+        progress = 0
+        do throws(Feedback.Trouble) {
+            try await Feedback.send(pictures, after: reply, to: address) { part in Task { @MainActor in if self.progress != nil { self.progress = part } } }
+            pictures = []
+        } catch {}
+        progress = nil
+    }
+    func sendLeftPictures() {
+        guard case .sent(let reply) = stage, progress == nil, let address = Self.address else { return }
+        task = Task { await sendPictures(after: reply, to: address) }
+    }
     func close() {
         task?.cancel()
-        isShown = false
+        (isShown, before) = (false, nil)
     }
 }
 
@@ -84,19 +120,22 @@ struct FeedbackButton: View {
 
 struct FeedbackSheet: View {
     @Environment(AppModel.self) private var app
+    @State private var isOver = false
 
     var body: some View {
         let f = app.feedback
         VStack(alignment: .leading, spacing: 0) {
             Text(f.isSent ? tr("Fikringiz qabul qilindi") : tr("Fikringizni yozing")).display(.medium).accessibilityAddTraits(.isHeader)
-            Text(f.isSent ? tr("Rahmat. Javob oliş yoki ekran rasmini yuboriş uçun Telegramda davom eting. Şunda ismingiz körinadi.")
+            Text(f.hasLeftPictures ? tr("Matn yetib bordi, rasm yuborilmadi.")
+                 : f.isSent ? tr("Rahmat. Javob oliş uçun Telegramda davom eting. Şunda ismingiz körinadi.")
                  : tr("Xabar Cubeam muallifiga yuboriladi"))
                 .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
             if !f.isSent {
                 Group {
                     KindPicker().padding(.top, 18)
-                    MessageCard().padding(.top, 10)
+                    MessageCard(isOver: isOver).padding(.top, 10)
+                    PictureButtons().padding(.top, 10)
                 }
                 .disabled(f.stage == .sending)
                 footnote(f).padding(.top, 10)
@@ -107,8 +146,10 @@ struct FeedbackSheet: View {
         }
         .padding(28)
         .frame(width: 520, alignment: .leading)
+        .overlay { PictureCatcher(isOpen: f.stage == .writing, isOver: $isOver) { f.add($0) }.accessibilityHidden(true) }
         .interactiveDismissDisabled()
         .animation(.easeOut(duration: 0.2), value: f.stage)
+        .animation(.easeOut(duration: 0.2), value: f.pictures)
     }
 
     private func footnote(_ f: FeedbackModel) -> some View {
@@ -117,10 +158,14 @@ struct FeedbackSheet: View {
             case .offline: tr("Internetga ulanib bölmadi. Keyinroq qayta urinib köring.")
             case .refused: tr("Xabar yuborilmadi. Bir daqiqadan keyin qayta urinib köring.")
             case .blocked: tr("Bu tarmoqdan xabar qabul qilinmaydi.")
-            case nil: nil
+            case nil: switch f.pictureTrouble {
+                case .unreadable: tr("Bu fayl rasm sifatida oçilmadi.")
+                case .tooMany: tr("Köpi bilan 3 ta rasm qöşiladi.")
+                case nil: nil
+                }
             }
         }
-        return Text(trouble ?? tr("Ismingiz va fayl nomlari qöşilmaydi."))
+        return Text(trouble ?? (f.pictures.isEmpty ? tr("Ismingiz va fayl nomlari qöşilmaydi.") : tr("Rasmda şaxsiy fayl nomlari körinişi mumkin.")))
             .font(.ui(.note, trouble == nil ? .regular : .medium, digits: true))
             .foregroundStyle(trouble == nil ? AnyShapeStyle(.soft) : AnyShapeStyle(Warn()))
             .fixedSize(horizontal: false, vertical: true)
@@ -129,15 +174,21 @@ struct FeedbackSheet: View {
     private func buttons(_ f: FeedbackModel) -> some View {
         SheetButtons {
             if case .sent(let reply) = f.stage {
-                if let reply { Button(tr("Telegramda davom etiş")) { NSWorkspace.shared.open(reply); f.close() }.buttonStyle(QuietButtonStyle()) }
-                Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                if f.hasLeftPictures {
+                    Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                    Button { f.sendLeftPictures() } label: { SendLabel(word: tr("Rasmni qayta yuboriş"), isSending: f.progress != nil, part: f.progress) }
+                        .buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction).allowsHitTesting(f.progress == nil)
+                } else {
+                    if let reply { Button(tr("Telegramda davom etiş")) { NSWorkspace.shared.open(reply); f.close() }.buttonStyle(QuietButtonStyle()) }
+                    Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                }
             } else {
                 Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 // It stays lit while the message is on its way: a grey button would look as if nothing had happened, and somebody would press again. `send` lets only one go.
-                Button { f.send() } label: { SendLabel(isSending: f.stage == .sending) }.buttonStyle(GlazeButtonStyle())
+                Button { f.send() } label: { SendLabel(word: tr("Yuboriş"), isSending: f.stage == .sending, part: f.progress) }.buttonStyle(GlazeButtonStyle())
                     .keyboardShortcut(.return, modifiers: .command)
                     .allowsHitTesting(f.stage != .sending)
-                    .disabled(!f.draft.canGo)
+                    .disabled(!f.draft.canGo && f.stage != .sending)
             }
         }
     }
@@ -145,12 +196,21 @@ struct FeedbackSheet: View {
 
 /// As wide as the longer of its two words, so that nothing beside it moves.
 private struct SendLabel: View {
+    let word: String
     let isSending: Bool
+    /// The pictures take longer than the words, so for them the ring fills up.
+    let part: Double?
     var body: some View {
         ZStack {
-            Text(tr("Yuboriş")).opacity(isSending ? 0 : 1).accessibilityHidden(isSending)
+            Text(word).opacity(isSending ? 0 : 1).accessibilityHidden(isSending)
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small).environment(\.colorScheme, .dark)
+                if let part {
+                    Circle().stroke(.white.opacity(0.3), lineWidth: 2.5)
+                        .overlay { Circle().trim(from: 0, to: max(0.03, part)).stroke(.white, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90)) }
+                        .frame(width: 14, height: 14).padding(1)
+                        .animation(.easeOut(duration: 0.25), value: part)
+                        .accessibilityElement().accessibilityLabel(part.formatted(.percent.precision(.fractionLength(0))))
+                } else { ProgressView().controlSize(.small).environment(\.colorScheme, .dark) }
                 Text(tr("Yuborilmoqda"))
             }
             .opacity(isSending ? 1 : 0).accessibilityHidden(!isSending)
@@ -185,6 +245,8 @@ private struct KindPicker: View {
 
 /// The message itself, as it will arrive: the person writes inside it, and what Cubeam adds stands below in the same card.
 private struct MessageCard: View {
+    /// A picture is held over the window.
+    let isOver: Bool
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     @FocusState private var focused: Bool
@@ -216,6 +278,7 @@ private struct MessageCard: View {
                     if f.text.isEmpty { Text(hint(f.kind)).font(.ui(.strong)).foregroundStyle(.faint).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 12)
+            PictureRow()
             Divider().opacity(0.6).padding(.horizontal, 16)
             Button { f.hasFacts.toggle() } label: {
                 HStack(alignment: .top, spacing: 12) {
@@ -234,6 +297,7 @@ private struct MessageCard: View {
             .accessibilityAddTraits(f.hasFacts ? .isSelected : [])
         }
         .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { if isOver { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.mark(scheme), lineWidth: 2) } }
         .animation(.easeOut(duration: 0.15), value: f.hasFacts)
         .onAppear { focused = true }
     }

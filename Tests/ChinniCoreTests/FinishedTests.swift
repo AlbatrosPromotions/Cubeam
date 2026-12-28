@@ -180,12 +180,11 @@ extension Sandbox {
         #expect(throws: Remover.FinishedError.notFinished) { try s.remover().eraseFinished(s.found("login", in: repo), .merged, shelf: s.shelf) }
         try s.quieten(w, hours: 1.1)
         // Somebody's terminal stands in it.
-        let p = Process()
-        p.executableURL = URL(filePath: "/bin/sleep"); p.arguments = ["30"]; p.currentDirectoryURL = w
-        try p.run()
+        let sitter = Sitter(in: w)
+        try sitter.sit(); defer { sitter.leave() }
         #expect(s.judge.judge(try s.found("login", in: repo)).stay == .working)
         #expect(throws: Remover.FinishedError.notFinished) { try s.remover().eraseFinished(s.found("login", in: repo), .merged, shelf: s.shelf) }
-        p.terminate(); p.waitUntilExit()
+        sitter.leave()
         _ = try s.remover().eraseFinished(s.found("login", in: repo), .merged, shelf: s.shelf)
         #expect(!s.exists(w))
         // Only sent, not merged: never without a word.

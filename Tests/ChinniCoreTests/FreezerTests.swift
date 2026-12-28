@@ -386,11 +386,10 @@ extension Sandbox: @unchecked Sendable {
         // Git and Spotlight may still be looking at something made a moment ago.
         try s.freezer().waitUntilFree(repo)
 
-        let sleeper = Process()
-        sleeper.executableURL = URL(filePath: "/bin/sleep"); sleeper.arguments = ["30"]; sleeper.currentDirectoryURL = repo
-        try sleeper.run()
+        let sitter = Sitter(in: repo)
+        try sitter.sit(); defer { sitter.leave() }
         #expect(scanner.obstacle(to: repo) == "Hozir işlatilmoqda")
-        sleeper.terminate(); sleeper.waitUntilExit()
+        sitter.leave()
 
         let outside = s.workspace.home.appending(path: "Projects/repo-fix")
         try s.git.run(["worktree", "add", "-q", "-b", "fix", outside.path], in: repo)
@@ -415,11 +414,10 @@ extension Sandbox: @unchecked Sendable {
     @Test func doesNotTakeAFolderSomebodyStandsIn() async throws {
         let s = try Sandbox(), url = s.workspace.home.appending(path: "dokon")
         try s.file("dokon/x.txt", bytes: 300_000)
-        let sitter = Process()
-        sitter.executableURL = URL(filePath: "/bin/sleep"); sitter.arguments = ["60"]; sitter.currentDirectoryURL = url
-        defer { if sitter.isRunning { sitter.terminate() } }
+        let sitter = Sitter(in: url)
+        defer { sitter.leave() }
         var f = s.freezer()
-        f.at = { if $0 == .named { try sitter.run() } }
+        f.at = { if $0 == .named { try sitter.sit() } }
         await #expect(throws: FreezeError.blocked("Hozir işlatilmoqda")) { try await f.freeze(s.project(url), remover: s.remover()) }
         #expect(s.exists(url.appending(path: "x.txt")) && s.inTrash.isEmpty && s.inFreezer.isEmpty)
     }
@@ -444,12 +442,11 @@ extension Sandbox: @unchecked Sendable {
         #expect(throws: FreezeError.changed) { try s.remover().erase(two) }
         #expect(s.exists(b.appending(path: "boshqa.txt")) && s.exists(home.appending(path: "ikki/x.txt")))
         // Somebody stands in it.
-        let (three, c) = try await freeze("uch"), sitter = Process()
-        sitter.executableURL = URL(filePath: "/bin/sleep"); sitter.arguments = ["60"]; sitter.currentDirectoryURL = c
-        try sitter.run()
+        let (three, c) = try await freeze("uch"), sitter = Sitter(in: c)
+        try sitter.sit(); defer { sitter.leave() }
         #expect(throws: FreezeError.blocked("Hozir işlatilmoqda")) { try s.remover().erase(three) }
         #expect(s.exists(c.appending(path: "x.txt")))
-        sitter.terminate(); sitter.waitUntilExit()
+        sitter.leave()
         try s.remover().erase(three)
         #expect(!s.exists(c))
         // Untouched: goes as before.

@@ -8,6 +8,8 @@ import { ABOUT, UPDATES } from "./profile.mjs";
 const MOST = 2600; // the app's own limit and the lines it adds
 const FIRST_LINE = /^#chinni [^\n#·]{1,40}$/;
 const PERSON = / · #u(\d{1,16})$/;
+const PICTURES = 3;
+const PICTURE_BYTES = 1_500_000; // the app makes them no bigger
 const CAPTIONED = ["photo", "video", "animation", "document", "audio", "voice"];
 const MEDIA = [...CAPTIONED, "video_note", "sticker", "location", "contact"];
 /** An address goes after 90 days. The database can be wound back for 7 of them, so it is taken out before that. */
@@ -20,6 +22,7 @@ export default {
     const path = new URL(request.url).pathname;
     if (request.method !== "POST") return say(404);
     if (path === "/fikr") return fromApp(request, env);
+    if (path === "/rasm") return pictures(request, env);
     if (path === "/telegram") return fromTelegram(request, env);
     return say(404);
   },
@@ -31,11 +34,8 @@ export default {
 
 async function fromApp(request, env) {
   if (Number(request.headers.get("content-length") ?? 0) > 20_000) return say(413);
-  const address = request.headers.get("cf-connecting-ip"), who = address ?? "?";
-  // Counted by Cloudflare for a minute and then forgotten.
-  for (const [limit, key] of [[env.PER_PERSON, who], [env.ALTOGETHER, "all"]]) {
-    if (limit && !(await limit.limit({ key })).success) return say(429);
-  }
+  const address = request.headers.get("cf-connecting-ip");
+  if (await isTooOften(address, env)) return say(429);
   let text, notice;
   try { ({ text, notice } = await request.json()); } catch { return say(400); }
   if (typeof text !== "string" || text.length > MOST) return say(400);
@@ -52,6 +52,53 @@ async function fromApp(request, env) {
   const isTold = Number.isInteger(notice) && notice >= 1;
   await keep(env, { id, source: "app", text, notice: isTold, ...(isTold && { ip: address }) });
   return Response.json({ reply: `https://t.me/${env.BOT_NAME}?start=${id}_${await seal(env, id)}` });
+}
+
+/** Counted by Cloudflare for a minute and then forgotten. */
+async function isTooOften(address, env) {
+  for (const [limit, key] of [[env.PER_PERSON, address ?? "?"], [env.ALTOGETHER, "all"]]) {
+    if (limit && !(await limit.limit({ key })).success) return true;
+  }
+  return false;
+}
+
+/**
+ * The pictures of a message that is already there, as an answer to it. They come after the words and apart from them: whatever happens here, the words have arrived.
+ * They go on to Telegram and are kept nowhere else. The database only learns how many there were.
+ */
+async function pictures(request, env) {
+  // Every picture needs a length that can be believed, or the whole of it would have to be read first.
+  const length = Number(request.headers.get("content-length") ?? 0);
+  if (!(length > 0)) return say(411);
+  if (length > PICTURES * PICTURE_BYTES + 5_000) return say(413);
+  // Whoever holds the link that the app was given wrote that message.
+  const [, id, mark] = /^(\d{1,16})_([\w-]+)$/.exec(request.headers.get("x-fikr") ?? "") ?? [];
+  if (!id || !(await same(mark, await seal(env, id)))) return say(403);
+  const address = request.headers.get("cf-connecting-ip");
+  if (await isTooOften(address, env)) return say(429);
+  if (await isBarred(env, { ip: address })) return say(403);
+  // An answer that was lost on the way back brings the same pictures again.
+  if ((await ask(env, (db) => db.prepare("SELECT media FROM messages WHERE id = ?").bind(Number(id)).first()))?.media) return say(200);
+
+  let all;
+  try { all = (await request.formData()).getAll("rasm"); } catch { return say(400); }
+  if (all.length < 1 || all.length > PICTURES || !(await Promise.all(all.map(isPicture))).every(Boolean)) return say(400);
+  const form = new FormData();
+  form.set("chat_id", String(env.OWNER));
+  form.set("reply_parameters", JSON.stringify({ message_id: Number(id), allow_sending_without_reply: true }));
+  if (all.length > 1) form.set("media", JSON.stringify(all.map((_, i) => ({ type: "photo", media: `attach://rasm${i}` }))));
+  all.forEach((p, i) => form.set(all.length > 1 ? `rasm${i}` : "photo", p, `${i + 1}.jpg`));
+  const sent = await call(env, all.length > 1 ? "sendMediaGroup" : "sendPhoto", form);
+  if (!sent.ok) return say(502);
+  await ask(env, (db) => db.prepare("UPDATE messages SET media = ? WHERE id = ?").bind(all.length > 1 ? `photo ×${all.length}` : "photo", Number(id)).run());
+  return say(200);
+}
+
+/** By its first letters, whatever it says about itself. */
+async function isPicture(p) {
+  if (typeof p === "string" || p.size > PICTURE_BYTES) return false;
+  const [a, b, c] = new Uint8Array(await p.slice(0, 3).arrayBuffer());
+  return a === 0xff && b === 0xd8 && c === 0xff;
 }
 
 // MARK: From Telegram
@@ -267,8 +314,9 @@ const thumb = (m, env) => call(env, "setMessageReaction", { chat_id: m.chat.id, 
 
 async function call(env, method, body) {
   try {
+    const isForm = body instanceof FormData;
     const r = await fetch(`${env.TELEGRAM ?? "https://api.telegram.org"}/bot${env.BOT_TOKEN}/${method}`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      method: "POST", ...(!isForm && { headers: { "content-type": "application/json" } }), body: isForm ? body : JSON.stringify(body),
     });
     return await r.json();
   } catch { return { ok: false, error_code: 0 }; }

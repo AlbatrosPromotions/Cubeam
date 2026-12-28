@@ -2527,9 +2527,61 @@ Fikringiz qabul qilindi
 Отзыв принят
 Your feedback was received
 
-Rahmat. Javob oliş yoki ekran rasmini yuboriş uçun Telegramda davom eting. Şunda ismingiz körinadi.
-Спасибо. Чтобы получить ответ или отправить снимок экрана, продолжите в Telegram. При этом будет видно ваше имя.
-Thank you. To get an answer or send a screenshot, continue in Telegram. Your name will be seen then.
+Rahmat. Javob oliş uçun Telegramda davom eting. Şunda ismingiz körinadi.
+Спасибо. Чтобы получить ответ, продолжите в Telegram. При этом будет видно ваше имя.
+Thank you. To get an answer, continue in Telegram. Your name will be seen then.
+
+Matn yetib bordi, rasm yuborilmadi.
+Текст доставлен, изображение не отправлено.
+The text has arrived, the picture was not sent.
+
+Rasmni qayta yuboriş
+Отправить ещё раз
+Send again
+
+Qöşiş
+Добавить
+Add
+
+Rasm qöşiş…
+Добавить изображение…
+Add a picture…
+
+Rasmni bu oynaga taşlaş yoki nusxasini ⌘V bilan qöyiş ham mumkin
+Изображение можно также перетащить в это окно или вставить через ⌘V
+A picture can also be dropped on this window or pasted with ⌘V
+
+Cubeam oynasini rasmga oliş
+Снимок окна Cubeam
+Capture Cubeam window
+
+Faqat Cubeam oynasi olinadi, ekrandagi boşqa narsalar tuşmaydi
+Снимается только окно Cubeam, остальное на экране не попадает
+Only the Cubeam window is taken, nothing else on the screen
+
+Rasmda şaxsiy fayl nomlari körinişi mumkin.
+На изображении могут быть видны имена личных файлов.
+Names of personal files may be seen in the picture.
+
+Bu fayl rasm sifatida oçilmadi.
+Файл не открывается как изображение.
+The file could not be opened as a picture.
+
+Köpi bilan 3 ta rasm qöşiladi.
+Можно добавить не более 3 изображений.
+Up to 3 pictures can be added.
+
+Rasmni olib taşlaş
+Убрать изображение
+Remove the picture
+
+Kattalaştiriş
+Увеличить
+Enlarge
+
+Rasmni kattalaştiriş
+Увеличить изображение
+Enlarge the picture
 
 Xabar Cubeam muallifiga yuboriladi
 Сообщение отправляется автору Cubeam

@@ -151,8 +151,8 @@ final class Sandbox {
 
     @Test func processInsideBlocksIt() async throws {
         let s = try Sandbox(), repo = try s.repository(), w = try s.worktree("busy", in: repo)
-        let p = Process(); p.executableURL = URL(filePath: "/bin/sleep"); p.arguments = ["30"]; p.currentDirectoryURL = w
-        try p.run(); defer { p.terminate() }
+        let sitter = Sitter(in: w)
+        try sitter.sit(); defer { sitter.leave() }
         #expect(try await s.scanWorktrees()["busy"]?.verdict == .blocked)
     }
 

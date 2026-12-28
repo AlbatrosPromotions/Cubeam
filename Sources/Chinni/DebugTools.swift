@@ -487,7 +487,7 @@ import SwiftUI
         }
     }
 
-    /// `CHINNI_FEEDBACK=open|typed|bare|long|send` with `CHINNI_FEEDBACK_URL` and `bot/pretend.mjs`, after `CHINNI_WALK` has brought a section up. `CHINNI_SAYS` is the text.
+    /// `CHINNI_FEEDBACK=open|typed|bare|long|send|shoot` (`shoot` pictures the window and sends it along) with `CHINNI_FEEDBACK_URL` and `bot/pretend.mjs`, after `CHINNI_WALK` has brought a section up. `CHINNI_SAYS` is the text.
     static func driveFeedback(_ model: AppModel) async {
         let env = ProcessInfo.processInfo.environment, f = model.feedback
         guard let step = env["CHINNI_FEEDBACK"] else { return }
@@ -496,7 +496,13 @@ import SwiftUI
         f.text = env["CHINNI_SAYS"] ?? "Disk xaritasida papkani bosdim, lekin içi oçilmadi. Ikkinçi marta bosganimda oçildi."
         if step == "bare" { f.hasFacts = false; f.kind = .idea }
         if step == "long" { f.text = String(repeating: f.text + " ", count: 30) }
-        if step == "send" { try? await Task.sleep(for: .seconds(1)); f.send() }
+        if step == "shoot" {
+            try? await Task.sleep(for: .seconds(1))
+            f.shoot()
+            for _ in 0..<50 where f.pictures.isEmpty && f.pictureTrouble == nil { try? await Task.sleep(for: .milliseconds(100)) }
+            print("shoot", f.pictures.map(\.jpeg.count), f.pictureTrouble as Any)
+        }
+        if step == "send" || step == "shoot" { try? await Task.sleep(for: .seconds(1)); f.send() }
     }
 
     /// `freezer:results` finds old projects, `:ticked` ticks the oldest, `:freeze` stops in the middle of freezing, `:done` ends it, `:erased` erases the originals too,

@@ -7,6 +7,7 @@
 - "Bu versiyani ötkazib yuboriş" olib tashlandi, "Keyinroq" yetadi.
 - Yonma-yon tugmalar hamma sahifa va oynada bir xil oʻlchamda. Oldin asosiysi katta, yonidagisi kichik edi.
 - Oyna ochilgandan keyingi birinchi soniyalarda kub ekranning toʻliq tezligida (120 kadr) chizilib, ortiqcha quvvat olardi. Endi boshidan 60 kadr.
+- Fikr oynasida rasm qoʻshsa boʻladi, koʻpi bilan 3 ta: tashlab, ⌘V bilan qoʻyib yoki "Rasm qöşiş…" bilan tanlab. "Cubeam oynasini rasmga oliş" faqat Cubeam oynasini oladi, ruxsat soʻramaydi. Rasm yuborishdan oldin koʻrinadi, joylashuv kabi yashirin maʼlumot olib tashlanadi, matn bilan birga muallifning Telegramiga boradi. Rasm yetmay qolsa, matn baribir yetadi va rasmni qayta yuborsa boʻladi. Oldin rasm yuborish uchun Telegramga oʻtish kerak edi.
 - Savat boʻsh boʻlsa, panel "Böş" deydi. Oldin Finderʼning xizmat faylini ham sanab, "549 KB" deb turar, Savat ochilsa ichida hech narsa koʻrinmasdi. Yordamchi ham Savatni savol berilgan paytda oʻlchaydi, oldin disk tarixidagi eskiroq raqamni aytardi.
 
 ## 0.21.0 (2026-12-28)
