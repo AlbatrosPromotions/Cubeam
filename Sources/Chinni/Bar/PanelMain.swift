@@ -261,10 +261,12 @@ struct DiskBlock: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         PanelBlock(page: .disk, width: 184, height: 152) {
-            let d = model.disk, free = Format.parts(d?.free ?? 0), junk = model.junk?.bytes ?? 0
-            Caption(tr("Disk")).at(14, 12)
-            if let d {
-                BlockFigure(text: free.number, value: Double(d.free), unit: " " + free.unit, word: tr("böş")).frame(height: 30).at(14, 30)
+            let d = model.disk, free = Format.parts(d?.free ?? 0), stage = model.stage, junk = stage.waits ?? (model.stage == .idle ? model.junk?.bytes ?? 0 : 0)
+            Caption(title).at(14, 12)
+            if case .moving(let done, let total) = stage { progress(done, total) } else if case .erasing(let done, let total) = stage { progress(done, total) } else if let d {
+                if let waits = stage.waits { BlockFigure(text: Format.size(waits), value: Double(waits)).frame(height: 30).at(14, 30) } else {
+                    BlockFigure(text: free.number, value: Double(d.free), unit: " " + free.unit, word: tr("böş")).frame(height: 30).at(14, 30)
+                }
                 let total = Double(max(1, d.total)), used = Double(d.used) / total, can = min(used, Double(junk) / total)
                 HStack(spacing: 0) {
                     Rectangle().fill(Ink.fill).frame(width: 156 * (used - can))
@@ -274,9 +276,41 @@ struct DiskBlock: View {
                 .frame(width: 156, height: 24).background(Ink.track).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .animation(.panelBar, value: [used, can]).accessibilityHidden(true).at(14, 68)
             }
-            Button(junk > 0 ? tr("\(Format.size(junk)) tozalaş") : tr("Tekşiriş")) { BarControl.openMain("check") }.buttonStyle(PanelButton(isQuiet: junk <= 0))
-                .place("clean", corner: 11, gap: 1) { BarControl.openMain("check") }.foot(152)
+            Group {
+                switch stage {
+                case .idle: button(junk > 0 ? tr("\(Format.size(junk)) tozalaş") : tr("Tekşiriş"), isQuiet: junk <= 0) { model.clean() }
+                case .moving, .erasing: button(tr("Töxtatiş"), isQuiet: true) { model.stopCleaning() }
+                case .trashed(_, asks: false): button(tr("Joyni böşatiş")) { model.askToErase(true) }
+                case .trashed(_, asks: true):
+                    HStack(spacing: 6) {
+                        button(tr("Qoldiriş"), id: "keep", isQuiet: true) { model.askToErase(false) }.frame(width: 74)
+                        button(BarText.erase, id: "erase") { model.eraseCleaned() }
+                    }
+                case .returning: EmptyView()
+                case .freed(let b): Text(tr("\(Format.size(b)) böşadi")).font(.panelText).paint(.soft).line().frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .foot(152)
         }
+    }
+    private var title: String {
+        switch model.stage {
+        case .idle, .freed: tr("Disk")
+        case .moving: tr("Savatga köçirilyapti")
+        case .erasing: tr("Öçirilyapti")
+        case .trashed(_, asks: true): tr("Qayta tiklab bölmaydi")
+        case .trashed, .returning: BarText.capital(tr("Savatda"))
+        }
+    }
+    private func button(_ title: String, id: String = "clean", isQuiet: Bool = false, _ run: @escaping @MainActor () -> Void) -> some View {
+        Button(title, action: run).buttonStyle(PanelButton(isQuiet: isQuiet)).place(id, corner: 11, gap: 1, run: run)
+    }
+    @ViewBuilder private func progress(_ done: Int64, _ total: Int64) -> some View {
+        let all = Format.parts(total), share = min(1, Double(done) / Double(max(1, total)))
+        BlockFigure(text: BarText.part(done, of: total), value: Double(done), unit: " / \(all.number) \(all.unit)").frame(height: 30).at(14, 30)
+        Rectangle().fill(Ink.track).overlay(alignment: .leading) { Rectangle().fill(Ink.free).frame(width: 156 * share) }
+            .frame(width: 156, height: 24).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .animation(.linear(duration: 0.28), value: share).accessibilityHidden(true).at(14, 68)
     }
 }
 

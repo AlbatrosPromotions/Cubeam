@@ -6,9 +6,44 @@ import Foundation
 public enum OwnName {
     /// What it printed, or nil when it failed or took longer than `limit` seconds.
     public static func run(_ program: String, _ words: [String], limit: Double = 30) -> String? {
+        guard let (child, out) = start(program, words) else { return nil }
+        defer { close(out) }
+        let late = DispatchWorkItem { kill(child, SIGTERM) }
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: late)
+        let data = (try? FileHandle(fileDescriptor: out, closeOnDealloc: false).readToEnd()) ?? Data()
+        let isFine = end(of: child)
+        late.cancel()
+        return isFine ? String(decoding: data, as: UTF8.self) : nil
+    }
+
+    /// The same for long work: every line is handed on as soon as it is printed. `began` gets the number that a word to stop is sent to. False when it failed.
+    public static func follow(_ program: String, _ words: [String], began: (pid_t) -> Void, line: (String) -> Void) -> Bool {
+        guard let (child, out) = start(program, words) else { return false }
+        defer { close(out) }
+        began(child)
+        var rest = Data(), some = [UInt8](repeating: 0, count: 4096)
+        while true {
+            let n = read(out, &some, some.count)
+            if n < 0, errno == EINTR { continue }
+            guard n > 0 else { break }
+            rest.append(contentsOf: some[..<n])
+            while let i = rest.firstIndex(of: 10) {
+                line(String(decoding: rest[rest.startIndex..<i], as: UTF8.self))
+                rest = Data(rest[(i + 1)...])
+            }
+        }
+        return end(of: child)
+    }
+
+    private static func end(of child: pid_t) -> Bool {
+        var status: Int32 = 0
+        while waitpid(child, &status, 0) == -1, errno == EINTR {}
+        return status == 0
+    }
+
+    private static func start(_ program: String, _ words: [String]) -> (pid_t, Int32)? {
         var pipes: [Int32] = [0, 0]
         guard pipe(&pipes) == 0 else { return nil }
-        defer { close(pipes[0]) }
         var actions: posix_spawn_file_actions_t?, attributes: posix_spawnattr_t?
         posix_spawn_file_actions_init(&actions)
         posix_spawnattr_init(&attributes)
@@ -25,14 +60,7 @@ public enum OwnName {
         var pid = pid_t(0)
         let ok = posix_spawn(&pid, program, &actions, &attributes, &arguments, environ)
         close(pipes[1])
-        guard ok == 0 else { return nil }
-        let child = pid
-        let late = DispatchWorkItem { kill(child, SIGTERM) }
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: late)
-        let data = (try? FileHandle(fileDescriptor: pipes[0], closeOnDealloc: false).readToEnd()) ?? Data()
-        var status: Int32 = 0
-        while waitpid(child, &status, 0) == -1, errno == EINTR {}
-        late.cancel()
-        return status == 0 ? String(decoding: data, as: UTF8.self) : nil
+        guard ok == 0 else { close(pipes[0]); return nil }
+        return (pid, pipes[0])
     }
 }

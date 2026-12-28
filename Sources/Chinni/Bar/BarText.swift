@@ -5,6 +5,11 @@ import Foundation
 @MainActor enum BarText {
     nonisolated static let none = "–"
     static var no: String { tr("Yöq") }
+    /// The same word is said of apps too, and English has another one for those.
+    static var erase: String { Language.current == .en ? "Erase" : tr("Öçiriş") }
+    /// How much of it is over, in the unit of the whole and never rounded up.
+    static func part(_ done: Int64, of total: Int64) -> String { "\(done / (total >= 1_000_000_000 ? 1_000_000_000 : total >= 1_000_000 ? 1_000_000 : 1_000))" }
+    static func capital(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
     // MARK: Figures
 

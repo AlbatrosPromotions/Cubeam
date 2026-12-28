@@ -253,6 +253,21 @@ enum BarDebug {
 }
 
 extension BarModel {
+    /// The clean-up as it is drawn: 4.4 GB a second, nothing is touched.
+    func pretend(_ word: QuickWords.Word, _ now: @escaping @MainActor (QuickClean.Step) -> CleanStage, _ end: @escaping @MainActor (BarModel, QuickClean.Step?) -> Void) {
+        let total = word == .move ? junk?.bytes ?? 0 : stage.waits ?? drawnBytes
+        drawnBytes = total
+        pretended = Task {
+            var done: Int64 = 0
+            while word == .move, done < total {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                done = min(total, done + 1_100_000_000)
+                stage = now(.init(done: done, total: total))
+            }
+            end(self, .init(done: total, total: total, isOver: true))
+        }
+    }
     /// A Mac that does not exist, for pictures that may be shown to others.
     func pretend(_ mood: String) {
         if mood == "namuna" { return pretendDrawing() }

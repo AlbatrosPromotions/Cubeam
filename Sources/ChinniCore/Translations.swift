@@ -5690,5 +5690,25 @@ Went down %1 ago
 Himoya devori öçiq
 Брандмауэр выключен
 The firewall is off
+
+Qoldiriş
+Оставить
+Keep
+
+Savatga köçirilyapti
+В Корзину
+Moving to Trash
+
+Öçirilyapti
+Удаляется
+Erasing
+
+Ular hozir işlatilyapti yoki özgargan
+Сейчас используются или изменились
+They are in use or have changed
+
+Fayllar öçirilmadi
+Файлы не удалены
+No files were erased
 """#
 }

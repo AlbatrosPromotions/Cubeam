@@ -39,13 +39,17 @@ extension AppModel {
             return asksWaiting ? .asking : .trash
         }
     }
+    private static let notes = DispatchQueue(label: "notes", qos: .utility)
     /// What can go now, written down for the menu bar whenever a check or a cleaning has ended and when the person turns to something else.
     func leaveNote() {
         guard [.found, .trash, .free].contains(cubeStage), let at = lookedAt(.home) else { return }
-        let all = CleanItem.once(parts.filter(isTold).flatMap { self[$0].selected }).filter { !leaving.contains($0.id) }, home = workspace.home.path
-        let shares = Dictionary(all.map { (DiskParts.kind(of: $0, home: home).rawValue, $0.size) }, uniquingKeysWith: +)
-        let note = JunkNote(at: at, bytes: pendingSize, shares: shares), store = BarStore()
-        if store.junk != note { store.junk = note }
+        noticePanel()
+        // The panel cleans with one press and shows no list, so it is told only of what is surely safe.
+        let all = CleanItem.once(parts.filter(isTold).flatMap { self[$0].selected }).filter { !leaving.contains($0.id) && QuickClean.fits($0) }
+        let note = JunkNote.of(all, at: at, home: workspace.home.path), store = BarStore(), workspace = workspace
+        guard store.junk != note else { return }
+        store.junk = note
+        Self.notes.async { QuickWords.quick(workspace).leave(all, at: at) }
     }
 
     /// The pieces that lead somewhere on this Mac.

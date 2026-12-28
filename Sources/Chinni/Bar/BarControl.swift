@@ -130,11 +130,12 @@ import ServiceManagement
             guard (try? FileManager.default.contentsOfDirectory(at: bin, includingPropertiesForKeys: nil)) != nil,
                   let size = try? TreeWalker.measure(bin).size else { exit(1) }
             // And how much of it this app moved there itself.
-            let ours = TrashLedger.load(TrashLedger.file(in: .live, id: mainID)).reduce(0) { $0 + $1.item.size }
+            let ours = TrashLedger.load(TrashLedger.file(in: .live, id: mainID)).reduce(0) { $0 + $1.item.size } + QuickClean.waiting(in: .live, id: mainID).reduce(0) { $0 + $1.item.size }
             print(size, ours)
             exit(0)
         }
         if a.contains(DiaryWork.argument) { DiaryWork.keepAndQuit() }
+        if let i = a.firstIndex(of: QuickWords.argument) { QuickWords.answerAndQuit(Array(a[(i + 1)...])) }
         if let i = a.firstIndex(of: FinishedWords.argument) { FinishedWords.answerAndQuit(Array(a[(i + 1)...])) }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
         let service = SMAppService.loginItem(identifier: mainID + suffix)
@@ -199,14 +200,22 @@ import ServiceManagement
     /// Today's page of the disk's diary. Quiet work of some minutes.
     nonisolated static func keepDiary() async { _ = await ask([DiaryWork.argument], limit: 960) }
 
-    /// Runs the main program for one short answer, answering for itself before macOS rather than for the menu bar.
-    nonisolated static func ask(_ words: [String], limit: Double = 30) async -> String? {
+    private nonisolated static var program: String? {
         var program = mainApp.appending(path: "Contents/MacOS/Chinni").path
         #if DEBUG
         // A trial runs the bare binary.
-        if !isBundled, FinishedDebug.play != nil { program = Bundle.main.executablePath ?? program }
+        if !isBundled, FinishedDebug.play != nil || ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] != nil { program = Bundle.main.executablePath ?? program }
         #endif
-        guard FileManager.default.isExecutableFile(atPath: program) else { return nil }
+        return FileManager.default.isExecutableFile(atPath: program) ? program : nil
+    }
+    /// The same for long work, line by line. Waits, so never on the main thread.
+    nonisolated static func follow(_ words: [String], began: (pid_t) -> Void, line: (String) -> Void) -> Bool {
+        program.map { OwnName.follow($0, words, began: began, line: line) } ?? false
+    }
+
+    /// Runs the main program for one short answer, answering for itself before macOS rather than for the menu bar.
+    nonisolated static func ask(_ words: [String], limit: Double = 30) async -> String? {
+        guard let program else { return nil }
         return await withCheckedContinuation { c in
             DispatchQueue.global(qos: .utility).async { c.resume(returning: OwnName.run(program, words, limit: limit)) }
         }

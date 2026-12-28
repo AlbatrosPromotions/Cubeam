@@ -683,6 +683,7 @@ final class AppModel {
 
     func refresh() {
         freeRows()
+        noticePanel()
         disk = DiskSpace.current(at: workspace.home)
         lookAtSnapshots()
         lookForDeveloper()
@@ -704,6 +705,21 @@ final class AppModel {
         keepLedger()
     }
 
+    @ObservationIgnored private var quickAt = BarStore().quickAt
+    /// The panel may have cleaned meanwhile: what it took is no longer on the lists.
+    func noticePanel() {
+        guard let at = BarStore().quickAt, at != quickAt, !sections.values.contains(where: { $0.phase == .cleaning }) else { return }
+        quickAt = at
+        for (section, list) in sections where section != .search && !list.items.isEmpty {
+            let gone = Set(list.items.lazy.filter { QuickClean.hasGone($0) }.map(\.id))
+            guard !gone.isEmpty else { continue }
+            list.drop(gone)
+            keepLook(section)
+        }
+        refreshSearch()
+        map.isStale = true
+    }
+
     // MARK: What waits in the Trash
 
     /// Moved there by earlier clean-ups, and its page is closed.
@@ -716,7 +732,8 @@ final class AppModel {
     /// Written down at once: the app may be closed with a result page open.
     private func keepLedger() {
         ledger = TrashLedger.merged(ledger.filter { !$0.isGone })
-        let there = ledger.filter(\.isThere)
+        // The panel has a list of its own of what it moved, so that neither of the two writes over the other.
+        let there = TrashLedger.merged(ledger.filter(\.isThere) + QuickClean.waiting(in: workspace, id: BarControl.mainID))
         if waiting != there { withAnimation(.easeInOut(duration: 0.3)) { waiting = there } }
         let open = sections.values.filter { $0.section != .freezer && $0.phase == .done }.flatMap(\.outcome.trashed)
         TrashLedger.save(ledger + open, to: TrashLedger.file(in: workspace, id: BarControl.mainID))

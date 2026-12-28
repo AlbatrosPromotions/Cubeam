@@ -253,6 +253,12 @@ final class BarModel {
         lookForDeveloper()
         isOpen = true
         junk = store.junk
+        // What the last clean-up came to has been seen, and what waits in the Trash for long has its own row there.
+        switch stage {
+        case .freed: stage = .idle
+        case .trashed(let b, _): stage = stagedAt.timeIntervalSinceNow < -3600 ? .idle : .trashed(b, asks: false)
+        default: break
+        }
         cursor = nil; peek = nil; hint = nil; asked = nil
         awakeUntil = stay.isHolding ? stay.until : nil
         // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
@@ -296,11 +302,7 @@ final class BarModel {
         }
         if -slowAt.timeIntervalSinceNow > 60 {
             slowAt = .now
-            Task { [weak self, monitor] in self?.take(await monitor.slow()) }
-            Task { [weak self] in
-                let bin = await BarControl.trashSize()
-                self?.trash = bin?.all; self?.waiting = bin?.ours ?? 0
-            }
+            lookAtDisk()
             Task { [weak self] in
                 let found = await Task.detached(priority: .utility) { let d = DiaryWork.keeper(in: .live).load(); return (FillWatch.growers(d), d.owners) }.value
                 self?.growers = found.0
@@ -366,7 +368,7 @@ final class BarModel {
         if let s = new.last { live.take(written: s.written) }
         readBook()
         // A quiet look now and then: does the internet still answer?
-        if beats % 5 == 0 { lookForOutage() }
+        if beats % (outage == nil ? 10 : 3) == 0 { lookForOutage() }
         isMemoryShort = isWhole && recorder.series(last: 10).isSwapping(now: now)
         recent = new.last.flatMap(recorder.moment(of:))
         if beats % 30 == 3 { lookAtGrowth() }
@@ -805,7 +807,29 @@ final class BarModel {
     /// The one who keeps the processor busy, and since when.
     private(set) var busy: (program: Program, since: Date)?
     /// Room is being made on the disk right here.
-    private(set) var isCleaning = false
+    var isCleaning: Bool { stage.isWork }
+    /// The clean-up in the cell of the disk, `QuickWords`.
+    var stage = CleanStage.idle
+    @ObservationIgnored var worker: pid_t?
+    #if DEBUG
+    @ObservationIgnored var pretended: Task<Void, Never>?
+    @ObservationIgnored var drawnBytes: Int64 = 0
+    #endif
+    @ObservationIgnored private var stagedAt = Date.distantPast
+    /// The figures around it are read anew.
+    func cleaned() {
+        stagedAt = .now
+        guard !isPretending else { return }
+        junk = store.junk
+        lookAtDisk()
+    }
+    private func lookAtDisk() {
+        Task { [weak self, monitor] in self?.take(await monitor.slow()) }
+        Task { [weak self] in
+            let bin = await BarControl.trashSize()
+            self?.trash = bin?.all; self?.waiting = bin?.ours ?? 0
+        }
+    }
     @ObservationIgnored private(set) var lastLink = LinkKind.wifi
 
     private func speak(atOnce: Bool = false) {
@@ -859,7 +883,8 @@ final class BarModel {
     @ObservationIgnored private var owners: [(owner: DiskOwner, size: Int64)] = []
     private func count(_ found: [(owner: DiskOwner, size: Int64)]? = nil) {
         if let found { owners = found }
-        guard let d = disk else { return }
+        // What lies in the Trash because of the panel is still where it was drawn.
+        guard let d = disk, parts == nil || stage.waits == nil && !stage.isWork else { return }
         let owners = owners, shares = junk?.shares.map { Dictionary($0.compactMap { k, v in DiskParts.Kind(rawValue: k).map { ($0, v) } }, uniquingKeysWith: +) } ?? junk.map { [.rest: $0.bytes] }
         Task { [weak self] in
             let home = NSHomeDirectory()
@@ -1231,6 +1256,11 @@ extension DiskSpace {
     var askedAboutLogin: Bool {
         get { d.bool(forKey: "bar.askedLogin") }
         nonmutating set { d.set(newValue, forKey: "bar.askedLogin") }
+    }
+    /// When the panel last cleaned, so that the main window looks at its lists again.
+    var quickAt: Date? {
+        get { d.object(forKey: "bar.quickAt") as? Date }
+        nonmutating set { d.set(newValue, forKey: "bar.quickAt") }
     }
     var beside: BarModel.Beside {
         get { d.string(forKey: "bar.beside").flatMap(BarModel.Beside.init) ?? .space }

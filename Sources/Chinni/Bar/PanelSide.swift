@@ -310,7 +310,8 @@ struct DiskPage: View {
             }
         }
         if let bin = model.trash {
-            PanelFact(name: tr("Savat"), value: bin > 0 ? Format.size(bin) : tr("Böş")) { if bin > 0 { WordButton(title: model.waiting > 0 ? tr("Böşatiş") : tr("Oçiş"), id: "bin") { model.waiting > 0 ? BarControl.openMain("trash") : BarControl.openTrash() } } }
+            PanelFact(name: tr("Savat"), value: bin > 0 ? Format.size(bin) : tr("Böş")) {
+                if model.stage.waits != nil { WordButton(title: tr("Qaytariş"), id: "bin") { model.bringBackFiles() }.opacity(model.stage.isWork ? 0.3 : 1).disabled(model.stage.isWork) } else if bin > 0, !model.stage.isWork { WordButton(title: model.waiting > 0 ? tr("Böşatiş") : tr("Oçiş"), id: "bin") { model.waiting > 0 ? BarControl.openMain("trash") : BarControl.openTrash() } } }
         }
         SideBoxes {
             let w = model.live.written

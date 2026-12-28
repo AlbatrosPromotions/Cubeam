@@ -1,0 +1,134 @@
+import ChinniCore
+import Foundation
+
+/// `Chinni --quick <word>`: the main program moves, puts back or erases for the panel, with its own rights and without a window.
+/// It prints how far it is a few times a second, and a word to stop (SIGTERM) lets it finish the thing under way.
+enum QuickWords {
+    static let argument = "--quick"
+    enum Word: String { case move, back, erase }
+
+    private static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0" }
+    nonisolated static func quick(_ w: Workspace = FinishedWords.workspace()) -> QuickClean {
+        QuickClean(w, id: BarControl.mainID, version: version, git: Git.locate(), runningApps: { AppModel.runningApps() })
+    }
+
+    nonisolated static func answerAndQuit(_ words: [String]) -> Never {
+        TreeWalker.forbidCloudDownloads()
+        guard let word = words.first.flatMap(Word.init) else { exit(1) }
+        #if DEBUG
+        // A trial never touches the files of the Mac somebody works on.
+        if ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] == nil { exit(1) }
+        #endif
+        // The panel may be gone before the work is over, and the work goes on without it.
+        signal(SIGPIPE, SIG_IGN)
+        signal(SIGTERM, SIG_IGN)
+        let quick = quick(), items = word == .move ? quick.items : quick.waiting.map(\.item), total = items.reduce(0) { $0 + $1.size }
+        let meter = EraseMeter(items, at: ProcessInfo.processInfo.systemUptime)
+        let stop = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global(qos: .userInitiated))
+        stop.setEventHandler { meter.stop() }
+        stop.resume()
+        @Sendable func say(_ s: QuickClean.Step) {
+            guard let data = try? JSONEncoder().encode(s) else { return }
+            _ = (data + [10]).withUnsafeBytes { write(1, $0.baseAddress, $0.count) }
+        }
+        let clock = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
+        clock.schedule(deadline: .now() + 0.2, repeating: 0.25)
+        clock.setEventHandler { let p = meter.progress; if !p.isOver { say(.init(done: Int64(p.done * Double(total)), total: total)) } }
+        if word != .back { clock.resume() }
+        Task.detached(priority: .userInitiated) {
+            let end = switch word { case .move: await quick.move(meter); case .back: quick.putBack(); case .erase: await quick.erase(meter) }
+            await MainActor.run {
+                let store = BarStore()
+                if word != .erase { store.junk = .of(quick.items, at: store.junk?.at ?? .now) }
+                store.quickAt = .now
+            }
+            withExtendedLifetime((stop, clock)) { say(end) }
+            exit(0)
+        }
+        dispatchMain()
+    }
+}
+
+extension JunkNote {
+    static func of(_ items: [CleanItem], at: Date, home: String = NSHomeDirectory()) -> JunkNote {
+        JunkNote(at: at, bytes: items.reduce(0) { $0 + $1.size }, shares: Dictionary(items.map { (DiskParts.kind(of: $0, home: home).rawValue, $0.size) }, uniquingKeysWith: +))
+    }
+}
+
+/// How far the clean-up of the panel is.
+enum CleanStage: Equatable {
+    case idle
+    case moving(done: Int64, total: Int64)
+    /// It waits in the Trash. `asks`: whether to erase it is being asked.
+    case trashed(Int64, asks: Bool)
+    case returning(Int64)
+    case erasing(done: Int64, total: Int64)
+    case freed(Int64)
+
+    var isWork: Bool { switch self { case .moving, .erasing, .returning: true; default: false } }
+    /// What lies in the Trash because of the panel.
+    var waits: Int64? { switch self { case .trashed(let b, _), .returning(let b): b; default: nil } }
+}
+
+/// The clean-up inside the panel: started here, done by the main program.
+extension BarModel {
+    /// The blue button of the disk. Without a list that still holds, the main window reads the Mac first.
+    func clean() {
+        guard !stage.isWork else { return }
+        guard let total = junk?.bytes, total > 0 else { BarControl.openMain("check"); return }
+        stage = .moving(done: 0, total: total)
+        work(.move, { .moving(done: $0.done, total: $0.total) }) { model, end in
+            guard let end else { model.stage = .idle; BarControl.openMain("check"); return }
+            model.stage = end.done > 0 ? .trashed(end.done, asks: false) : .idle
+            if end.done == 0 { end.total == 0 ? BarControl.openMain("check") : model.say(tr("Fayllar köçirilmadi"), tr("Ular hozir işlatilyapti yoki özgargan"), .trouble) }
+        }
+    }
+    /// The thing under way is finished first. What has gone already waits in the Trash like after a whole clean-up.
+    func stopCleaning() {
+        #if DEBUG
+        if isPretending { pretended?.cancel(); stage = .idle; return }
+        #endif
+        if let worker { kill(worker, SIGTERM) }
+    }
+    func askToErase(_ on: Bool) { if let b = stage.waits, !stage.isWork { stage = .trashed(b, asks: on) } }
+    func eraseCleaned() {
+        guard let total = stage.waits, !stage.isWork else { return }
+        stage = .erasing(done: 0, total: total)
+        work(.erase, { .erasing(done: $0.done, total: $0.total) }) { model, end in
+            guard let end else { model.stage = .trashed(total, asks: false); model.say(tr("Fayllar öçirilmadi"), "", .trouble); return }
+            if end.failed > 0 { model.say(tr("\(end.failed) tasi Savatdan öçirilmadi. Keyinroq qayta urinib köring"), "", .trouble) }
+            model.stage = .freed(end.done)
+        }
+    }
+    func bringBackFiles() {
+        guard let total = stage.waits, !stage.isWork else { return }
+        stage = .returning(total)
+        work(.back, { _ in .returning(total) }) { model, end in
+            if let end, end.failed == 0 { model.stage = .idle } else {
+                model.stage = .trashed(end.map { $0.total - $0.done } ?? total, asks: false)
+                model.say(tr("\(end?.failed ?? 1) tasi qaytarilmadi, Savatda qoldi"), "", .trouble)
+            }
+        }
+    }
+
+    private func work(_ word: QuickWords.Word, _ now: @escaping @MainActor (QuickClean.Step) -> CleanStage, _ end: @escaping @MainActor (BarModel, QuickClean.Step?) -> Void) {
+        #if DEBUG
+        if isPretending { pretend(word, now, end); return }
+        #endif
+        Task.detached(priority: .userInitiated) { [weak self] in
+            nonisolated(unsafe) var last: QuickClean.Step?
+            let isFine = BarControl.follow([QuickWords.argument, word.rawValue], began: { pid in Task { @MainActor in self?.worker = pid } }) { line in
+                guard let step = try? JSONDecoder().decode(QuickClean.Step.self, from: Data(line.utf8)) else { return }
+                last = step
+                if !step.isOver { Task { @MainActor in if self?.stage.isWork == true { self?.stage = now(step) } } }
+            }
+            let over = isFine && last?.isOver == true ? last : nil
+            await MainActor.run {
+                guard let self else { return }
+                self.worker = nil
+                end(self, over)
+                self.cleaned()
+            }
+        }
+    }
+}
