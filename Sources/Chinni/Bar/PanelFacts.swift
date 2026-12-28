@@ -22,6 +22,24 @@ struct PanelProject: Identifiable, Equatable {
     var isShared = false, hasDatabase = false
 }
 
+/// A server that can be stopped by itself. One process, at however many ports.
+struct PanelServer: Identifiable, Equatable {
+    var listener: Listener, ports: [Int]
+    var id: Running.ID { listener.process }
+}
+extension PanelProject {
+    var each: [PanelServer] {
+        servers.reduce(into: []) { all, l in
+            if let i = all.firstIndex(where: { $0.id == l.process }) { all[i].ports.append(l.port) } else { all.append(PanelServer(listener: l, ports: [l.port])) }
+        }
+    }
+    /// There is nothing else in it to stop, so its own cross is the server's too. One that no tool is known for is not among the heads.
+    var only: PanelServer? {
+        guard sessions == 0, heads.count == 1, each.count == 1, let s = each.first, s.id == heads[0] || s.listener.tool != .other else { return nil }
+        return s
+    }
+}
+
 /// The Mac or a device of the first page. Without a charge it has just been cut off.
 struct PanelCharge: Identifiable, Equatable { var id: String, name: String, signs: [String], charge: Int?, isLow: Bool, isUnderfed = false }
 
@@ -163,20 +181,21 @@ extension BarModel {
         guard let v = vitals else { return [] }
         var out = v.benches.map { b in
             let isShared = b.folder == Bench.simulators || b.folder == Bench.containers
-            var p = PanelProject(id: b.id, name: BarText.name(b), memory: b.memory, sessions: b.sessions, servers: isShared ? [] : v.listeners.filter { $0.project == b.name && $0.tool != .docker }, isShared: isShared)
+            var p = PanelProject(id: b.id, name: BarText.name(b), memory: b.memory, sessions: b.sessions, servers: isShared ? [] : v.listeners.filter { $0.project == b.name && $0.tool != .docker && !closing.contains($0.process) }, isShared: isShared)
             p.others = b.tools.filter { ![.claude, .shell, .other, .docker].contains($0.tool) }.prefix(2).map { BarText.name($0.tool) }
             p.heads = b.tools.filter { ![.shell, .other, .docker].contains($0.tool) }.flatMap(\.heads)
             p.hasDatabase = b.tools.contains { $0.tool == .database }
             return p
         }
         let there = Set(v.benches.filter { $0.folder != Bench.simulators && $0.folder != Bench.containers }.map(\.name))
-        for l in v.listeners where l.tool != .docker && !(l.project.map(there.contains) ?? false) {
+        for l in v.listeners where l.tool != .docker && !closing.contains(l.process) && !(l.project.map(there.contains) ?? false) {
             if let i = out.firstIndex(where: { $0.id == "servers:" + (l.project ?? l.id) }) {
                 if !out[i].servers.contains(where: { $0.process == l.process }) { out[i].memory += l.memory; out[i].heads.append(l.process) }
                 out[i].servers.append(l)
             } else { out.append(PanelProject(id: "servers:" + (l.project ?? l.id), name: l.project ?? BarText.name(l), memory: l.memory, servers: [l], heads: [l.process], isShared: l.project == nil, hasDatabase: l.tool == .database)) }
         }
-        return out.filter { p in !p.heads.contains { closing.contains($0) } }.sorted { ($0.isShared ? 1 : 0, -$0.memory, $0.id) < ($1.isShared ? 1 : 0, -$1.memory, $1.id) }
+        // One server may go while the rest of its project stays.
+        return out.filter { p in p.heads.isEmpty || !p.heads.allSatisfy(closing.contains) }.sorted { ($0.isShared ? 1 : 0, -$0.memory, $0.id) < ($1.isShared ? 1 : 0, -$1.memory, $1.id) }
     }
 
     // MARK: The internet
@@ -321,6 +340,12 @@ extension BarText {
         } else if p.servers.count > 1 { out.append(tr("\(p.servers.count) ta server")) }
         if out.isEmpty { out = p.others }
         return out.joined(separator: ", ")
+    }
+    /// What it costs to stop one server, in a few words.
+    static func loss(_ l: Listener) -> String {
+        if l.tool == .database { return tr("Unga ulangan saytlar işlamay qoladi") }
+        if let site = l.site { return tr("\(site) oçilmay qoladi") }
+        return l.keeper == .nobody ? tr("Kodga tegilmaydi") : tr("Keyin yana işga tuşişi mumkin")
     }
     static func monthName(_ month: Int) -> String {
         [tr("Yanvar"), tr("Fevral"), tr("Mart"), tr("Aprel"), tr("May"), tr("Iyun"), tr("Iyul"), tr("Avgust"), tr("Sentabr"), tr("Oktabr"), tr("Noyabr"), tr("Dekabr")][month - 1]

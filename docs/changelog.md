@@ -11,6 +11,7 @@
 - Tozalashda bir qismi qolsa, nechta fayl va nima uchun qolgani yoziladi. Ikki ventilyatorli Macʼda ikkalasining tezligi koʻrinadi.
 - Panel sozlamalari qayta chizildi: belgi yonidagi sonni jonli koʻrinishidan tanlasa boʻladi, uyqu rejimi 1 soat, 4 soat yoki doimga oʻchiriladi.
 - Tugagan loyihalar haqidagi savol panel koʻrinishiga oʻtdi, tozalash paytida nechanchisi ketayotgani koʻrinadi.
+- "Loyihalar" sahifasida bir necha server ishlayotgan loyihada endi har biri alohida toʻxtatiladi, porti koʻrinadi va bosilsa brauzerda oʻsha manzil ochiladi. "Disk" sahifasiga disk xaritasiga havola qaytdi.
 - Panel yopiq turganda sarfi ikki baravar kamaydi, ochiq turganda ham eskisidan kam.
 
 ## 0.19.0 (2026-12-28)

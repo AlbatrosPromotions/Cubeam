@@ -5754,5 +5754,13 @@ Force quit
 Majburan töxtatiş
 Остановить принудительно
 Force stop
+
+%@ oçilmay qoladi
+%1 перестанет открываться
+%1 will stop opening
+
+Keyin yana işga tuşişi mumkin
+Может запуститься снова
+It may start again
 """#
 }

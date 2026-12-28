@@ -718,6 +718,7 @@ final class BarModel {
     static func row(_ p: Program) -> String { "app-\(p.id.pid)" }
     /// Not by its name: two servers without a project may be called the same.
     static func row(_ p: PanelProject) -> String { "project-\(p.id)" }
+    static func row(_ s: PanelServer) -> String { "server-\(s.id.pid)" }
     /// What was tried on it. When its last session ends, what is left of it goes on under another id, and is known by its processes.
     func attempt(on p: PanelProject, among rows: Set<String>) -> (row: String, what: Attempt)? {
         let own = Self.row(p)
@@ -761,7 +762,7 @@ final class BarModel {
         if row == "login" { return page == .settings }
         if row == "idle-servers" { return page == .memory }
         if row.hasPrefix("disk-") { return page == .disk }
-        if row.hasPrefix("project-") { return page == .projects }
+        if row.hasPrefix("project-") || row.hasPrefix("server-") { return page == .projects }
         switch page {
         // Looking back, the page shows who was there at that time.
         case .processor: return pin == nil
@@ -990,6 +991,8 @@ final class BarModel {
     func stop(_ w: PanelProject) {
         Task { await end(w.heads, w.name, row: Self.row(w)) }
     }
+    /// One server, while the rest of its project goes on.
+    func stop(_ s: PanelServer) { Task { await end([s.id], BarText.name(s.listener), row: Self.row(s)) } }
     func stop(_ l: [Listener]) { Task { await end(l.map(\.process), "", row: "idle-servers") } }
 
     // MARK: What has just changed

@@ -170,6 +170,12 @@ import ServiceManagement
         }
     }
 
+    /// A server of the person's own Mac, in their browser. A trial opens nothing.
+    static func open(port: Int) {
+        guard isBundled, let url = URL(string: "http://localhost:\(port)") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
     /// The Trash is opened, not emptied: Chinni deletes for good only what it moved there itself.
     static func openTrash() { NSWorkspace.shared.open(.homeDirectory.appending(path: ".Trash")) }
 

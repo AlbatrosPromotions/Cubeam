@@ -293,7 +293,11 @@ struct DiskPage: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         let d = model.disk, parts = model.parts?.all ?? [], total = Double(max(1, d?.total ?? 1))
-        SideHead(tr("Disk"))
+        HStack(spacing: 8) {
+            SideHead(tr("Disk"))
+            Spacer(minLength: 0)
+            WordButton(title: tr("Disk xaritasi"), id: "map") { BarControl.openMain("map") }
+        }
         if let l = model.leftover, model.stage != .idle, !model.stage.isWork {
             Text(l.why).font(.panelText).paint(.lowText).lineLimit(2).fixedSize(horizontal: false, vertical: true).lineSpacing(2).frame(minHeight: 18).padding(.top, 2)
         } else { SideNote([d.map { Format.size($0.total) }, BarText.filling(model.forecast)].compactMap(\.self).joined(separator: ", ")) }
@@ -507,11 +511,50 @@ struct ProjectsPage: View {
                         Text(BarText.line(p)).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
                     }
                     .frame(width: 142, alignment: .leading)
-                    Text(value).font(.panelStrong).paint(.text).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(value).font(.panelStrong).paint(.text).line()
+                        if let s = p.only { Ports(server: s) }
+                    }
                     Spacer(minLength: 0)
                     if !p.heads.isEmpty { SignButton(sign: "xmark", title: tr("\(p.name)ʼni töxtatiş"), id: id) { model.asked = id }.padding(.trailing, -4) }
                 }
                 .frame(height: 46)
+            }
+            if p.only == nil { ForEach(p.each) { PanelServerRow(server: $0) } }
+        }
+    }
+}
+/// One server of a project that has more in it, with the cross that stops only this one.
+struct PanelServerRow: View {
+    let server: PanelServer
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        let id = BarModel.row(server), name = BarText.name(server.listener)
+        Group {
+            if let a = model.attempts[id] { AttemptRow(row: id, attempt: a, name: name, height: 38) { EmptyView() } } else if model.asked == id {
+                RowQuestion(ask: RowAsk(title: tr("\(name) töxtatilsinmi?"), line: BarText.loss(server.listener), yes: tr("Töxtatiş")), height: 38) { yes in model.asked = nil; if yes { model.stop(server) } }
+            } else {
+                HStack(spacing: 6) {
+                    Text(name).font(.panelText).paint(.text).truncationMode(.middle).line().frame(width: 128, alignment: .leading)
+                    Ports(server: server)
+                    Spacer(minLength: 0)
+                    SignButton(sign: "xmark", title: tr("\(name)ʼni töxtatiş"), id: id) { model.asked = id }.padding(.trailing, -4)
+                }
+                .frame(height: 38)
+            }
+        }
+        .padding(.leading, 14)
+    }
+}
+/// Where a server stands. A press opens it in the browser; a database has nothing to show there.
+struct Ports: View {
+    let server: PanelServer
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(server.ports.prefix(2), id: \.self) { port in
+                if server.listener.tool == .database { Text(verbatim: ":\(port)").font(.panelText).paint(.soft).line() } else {
+                    WordButton(title: ":\(port)", id: "port-\(port)") { BarControl.open(port: port) }.hint("localhost:\(port)")
+                }
             }
         }
     }
