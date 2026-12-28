@@ -62,7 +62,7 @@ final class Music {
         hope = nil
         work = Work(section: section, meter: meter, isErasing: isErasing, isForGood: model.isForGood && !isErasing, free: DiskSpace.current(at: app.workspace.home)?.free)
         if isListening { isListening = false }
-        player.begin(meter, isErasing: isErasing, isForGood: model.isForGood && !isErasing)
+        player.begin(meter, isErasing ? .erase : model.isForGood ? .forGood : .clean)
         settle()
     }
 
@@ -146,7 +146,7 @@ final class Music {
         let how = words.count > 2 ? words[2] : "free", began = ProcessInfo.processInfo.systemUptime
         isAlone = true
         isSounding = true
-        player.act(secs, aim: how == "trash" ? .trash : .free)
+        player.act(secs, how == "trash" ? .clean : .forGood)
         settle()
         Task {
             try? await Task.sleep(for: .seconds(secs))
@@ -182,11 +182,8 @@ final class MusicPlayer: @unchecked Sendable {
     /// A stretch of work and what part of the whole it is.
     private struct Stretch {
         let began = ProcessInfo.processInfo.systemUptime, look: @Sendable () -> (done: Double, wasStopped: Bool)
-        var share: MusicShare?, from = 0.0, to = 1.0
-        mutating func done() -> Double {
-            let x = look().done
-            return from + (to - from) * (share?.at(ProcessInfo.processInfo.systemUptime - began, done: x) ?? x)
-        }
+        var from = 0.0, to = 1.0
+        var done: Double { from + (to - from) * look().done }
     }
 
     /// Whether anything is being played. Set once, before the first note.
@@ -199,11 +196,10 @@ final class MusicPlayer: @unchecked Sendable {
     private var buffers: [AVAudioPCMBuffer] = [], turn = 0, waiting = 0
     /// Frames made so far. This is the clock of the music.
     private var frame = 0
-    private var time: Double { Double(frame) / MusicScore.rate }
     /// Goes up when the loudspeaker is let go of: what the old one still has to say does not count.
     private var life = 0
     private var loud: Float = 0, aim: Float = 0, pace: Float = 0
-    private var stretch: Stretch?, isAgain = false, goal = MusicEnding.free
+    private var stretch: Stretch?, kind = MusicWork.clean
     private var observer: (any NSObjectProtocol)?
     /// While a long clean-up is silent, nothing is sent to the loudspeaker.
     private var nap: (any DispatchSourceTimer)?, napped = 0.0
@@ -214,47 +210,51 @@ final class MusicPlayer: @unchecked Sendable {
     static let isMute = ProcessInfo.processInfo.environment["CHINNI_MUSIC"]?.hasPrefix("mute") == true
     static func say(_ s: String) { FileHandle.standardError.write(Data("Music \(String(format: "%.1f", ProcessInfo.processInfo.systemUptime)): \(s)\n".utf8)) }
     private var said = 0
+    /// Seconds of the music's own clock.
+    private func at(_ frame: Int) -> String { String(format: "%.1f", Double(frame) / MusicScore.rate) }
     private func tell() {
         while said < score.way.count {
-            let to = score.way[said]
+            let (at, part) = score.way[said]
             said += 1
-            Self.say("\(String(format: "%.1f", time)) \(to.map { "bar \($0)" } ?? "silence")")
+            Self.say("\(self.at(at)) \(part)")
         }
     }
-    func act(_ secs: Double, aim: MusicEnding) {
+    func act(_ secs: Double, _ work: MusicWork) {
         let began = ProcessInfo.processInfo.systemUptime
-        queue.async { [self] in open(Stretch(look: { (min(1, (ProcessInfo.processInfo.systemUptime - began) / secs), false) }), again: false, aim: aim) }
+        queue.async { [self] in open(Stretch(look: { (min(1, (ProcessInfo.processInfo.systemUptime - began) / secs), false) }), work) }
     }
     #endif
 
     // MARK: What is asked of it
 
-    func begin(_ meter: EraseMeter, isErasing: Bool, isForGood: Bool) {
+    func begin(_ meter: EraseMeter, _ work: MusicWork) {
         queue.async { [self] in
             // Moving to the Trash is quick, and most of the time is taken by the erasing that follows.
-            let s = Stretch(look: { (meter.progress.done, meter.wasStopped) }, share: isErasing ? .erasing : .cleaning, to: isForGood ? 0.15 : 1)
-            open(s, again: isErasing, aim: isErasing || isForGood ? .free : .trash)
+            open(Stretch(look: { (meter.progress.done, meter.wasStopped) }, to: work == .forGood ? 0.15 : 1), work)
         }
     }
     func goOn(_ meter: EraseMeter) {
-        queue.async { [self] in stretch = Stretch(look: { (meter.progress.done, meter.wasStopped) }, share: .erasing, from: 0.15) }
+        queue.async { [self] in stretch = Stretch(look: { (meter.progress.done, meter.wasStopped) }, from: 0.15) }
     }
     func finish(_ how: MusicEnding) {
         queue.async { [self] in
             stretch = nil
             guard score.isWorking else { return }
-            score.finish(time, how)
-            #if DEBUG
-            if Self.isMute { Self.say("\(String(format: "%.1f", time)) \(how)\(score.light.map { String(format: ", light at %.1f", $0) } ?? "")") }
-            #endif
+            end(how)
             wake()
         }
     }
+    private func end(_ how: MusicEnding) {
+        score.finish(how, frame)
+        #if DEBUG
+        if Self.isMute { Self.say("\(at(frame)) \(how)") }
+        #endif
+    }
     func listen(_ on: Bool) {
         queue.async { [self] in
-            guard on else { return score.leave(time, 0.4) }
+            guard on else { return score.leave(frame, 0.4) }
             guard prepare() else { return giveUp() }
-            score.playAll(time)
+            score.playAll(frame)
             wake()
         }
     }
@@ -262,29 +262,27 @@ final class MusicPlayer: @unchecked Sendable {
         queue.async { [self] in
             guard goal != aim else { return }
             let isNew = aim == 0 && engine == nil
+            // Joined halfway it comes in softly, but the first beat of a clean-up is not faded in.
+            if isNew { loud = stretch.map { ProcessInfo.processInfo.systemUptime - $0.began >= 2 } == true ? 0 : goal }
             aim = goal
             pace = abs(goal - loud) / Float(max(1, (goal > 0 ? 0.4 : seconds) / (Double(Self.piece) / MusicScore.rate)))
             guard isNew else { return }
-            // Joined halfway it comes in softly, but the first beat of a clean-up is not faded in.
-            if let s = stretch {
-                loud = ProcessInfo.processInfo.systemUptime - s.began < 2 ? goal : 0
-                if !score.isWorking { start() }
-            } else { loud = goal }
+            if stretch != nil, !score.isWorking { start() }
             wake()
         }
     }
 
-    private func open(_ s: Stretch, again: Bool, aim: MusicEnding) {
-        (stretch, isAgain, goal) = (s, again, aim)
+    private func open(_ s: Stretch, _ work: MusicWork) {
+        (stretch, kind) = (s, work)
         // Who may not be heard yet joins later, see `play`.
-        if engine != nil { start(); wake() }
+        if engine != nil || aim > 0 { start(); wake() }
     }
     private func start() {
         guard prepare() else { return }
-        score.start(time, done: stretch?.done() ?? 0, again: isAgain, aim: goal)
+        score.begin(kind, frame)
         #if DEBUG
         said = 0
-        if Self.isMute { Self.say("\(String(format: "%.1f", time)) begins, again: \(isAgain), aim: \(goal)") }
+        if Self.isMute { Self.say("\(at(frame)) begins: \(kind)") }
         #endif
     }
 
@@ -305,10 +303,15 @@ final class MusicPlayer: @unchecked Sendable {
 
     /// Begins to send sound, if there is any.
     private func wake() {
+        // What fades out ends by itself, in `feed` or in the nap.
+        guard aim > 0 else { return }
         nap?.cancel()
         nap = nil
         guard failures < 3 else { return giveUp() }
-        guard aim > 0, !score.isOver(time) else { return }
+        if score.isOver(frame) {
+            if waiting == 0 { close() }
+            return
+        }
         do {
             if let engine { if !engine.isRunning { try engine.start(); node.play() } } else {
                 let engine = AVAudioEngine()
@@ -336,6 +339,7 @@ final class MusicPlayer: @unchecked Sendable {
         } catch {
             failures += 1
             letGo()
+            return giveUp()
         }
         tellMain()
     }
@@ -351,11 +355,19 @@ final class MusicPlayer: @unchecked Sendable {
         engine = nil
         waiting = 0
         #if DEBUG
-        if Self.isMute { Self.say("\(String(format: "%.1f", time)) lets go of the loudspeaker") }
+        if Self.isMute { Self.say("\(at(frame)) lets go of the loudspeaker") }
         #endif
+    }
+    /// Whoever comes back finds the work, not the music that was left.
+    private func close() {
+        letGo()
+        (mixer, score) = (nil, MusicScore())
+        tellMain()
     }
     private func changeOver() {
         guard engine != nil else { return }
+        // It was fading out, and there is nothing to come back to.
+        guard aim > 0 else { return close() }
         letGo()
         wake()
     }
@@ -365,19 +377,19 @@ final class MusicPlayer: @unchecked Sendable {
         wasPlaying = on
         DispatchQueue.main.async { MainActor.assumeIsolated { self.told(on) } }
     }
-    /// Three times it did not work, so nobody waits for the music any more.
+    /// It did not work, so nobody waits for the music any more. After three times it is not tried again.
     private func giveUp() {
         wasPlaying = true
         tellMain()
     }
 
     private func tick() {
-        guard var s = stretch else { return }
-        score.tick(time, done: s.done())
-        // The door closes when the button is pressed, not when the thing under way is done.
-        let wasStopped = s.look().wasStopped
-        stretch = wasStopped ? nil : s
-        if wasStopped { score.finish(time, .stopped) }
+        // The music ends when the button is pressed, not when the thing under way is done.
+        if stretch?.look().wasStopped == true {
+            stretch = nil
+            end(.stopped)
+        }
+        score.tick(frame, done: stretch?.done)
         #if DEBUG
         if Self.isMute { tell() }
         #endif
@@ -386,15 +398,11 @@ final class MusicPlayer: @unchecked Sendable {
     private func feed() {
         guard engine != nil, nap == nil, let mixer else { return }
         while waiting < Self.ahead {
-            if loud == 0 && aim == 0 || score.isOver(time) {
+            if loud == 0 && aim == 0 || score.isOver(frame) {
                 guard waiting == 0 else { return }
-                // Whoever comes back finds the work, not the music that was left.
-                score.leave(time, 0)
-                letGo()
-                self.mixer = nil
-                return tellMain()
+                return close()
             }
-            if score.isQuiet, score.isStill(time) {
+            if score.isQuiet, score.isStill(frame) {
                 if waiting == 0 { rest() }
                 return
             }
@@ -429,23 +437,19 @@ final class MusicPlayer: @unchecked Sendable {
     private func rest() {
         engine?.pause()
         #if DEBUG
-        if Self.isMute { Self.say("\(String(format: "%.1f", time)) rests") }
+        if Self.isMute { Self.say("\(at(frame)) rests") }
         #endif
         napped = ProcessInfo.processInfo.systemUptime
         let t = DispatchSource.makeTimerSource(queue: queue)
         t.schedule(deadline: .now() + 0.1, repeating: 0.1, leeway: .milliseconds(20))
         t.setEventHandler { [weak self] in
             guard let self, nap != nil else { return }
-            let now = ProcessInfo.processInfo.systemUptime
-            frame += Int((now - napped) * MusicScore.rate)
-            napped = now
+            // In whole steps, so that the seams that come later lie evenly on them.
+            let steps = Int((ProcessInfo.processInfo.systemUptime - napped) * MusicScore.rate) / Self.step
+            frame += steps * Self.step
+            napped += Double(steps * Self.step) / MusicScore.rate
             tick()
-            if aim == 0 {
-                score.leave(time, 0)
-                letGo()
-                mixer = nil
-                tellMain()
-            } else if !score.isQuiet { wake() }
+            if aim == 0 || score.isOver(frame) { close() } else if !score.isQuiet { wake() }
         }
         nap = t
         t.resume()

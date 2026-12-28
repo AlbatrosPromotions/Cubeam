@@ -30,6 +30,8 @@ final class FinishedChoice {
 
     private(set) var link = GitHub.Link.ready
     private(set) var gone: [GoneWorktree] = []
+    /// Names of the projects GitHub said nothing about.
+    private(set) var silent: [String] = []
     private(set) var isLooking = false
     var pile: Pile?
     /// Being opened again, and what went wrong with it.
@@ -47,11 +49,17 @@ final class FinishedChoice {
         #endif
         if isOn != store.isOn { isOn = store.isOn }
         always = store.always
+        silent = store.silent.map { ($0 as NSString).lastPathComponent }
+        // Switched on, and closed before the answer about the heap.
+        if isOn, pile == nil { begin() }
         let workspace = FinishedWords.workspace()
         gone = WorktreeShelf(in: workspace, id: BarControl.mainID).all().filter { $0.state != .keeping }
         Task {
             let now = await Task.detached { GitHub.link(in: workspace) }.value
-            if link != now { link = now }
+            guard link != now else { return }
+            link = now
+            // GitHub was connected or lost: the menu bar looks anew at once.
+            if isOn { BarControl.tellChanged() }
         }
     }
 
@@ -76,21 +84,23 @@ final class FinishedChoice {
                 let repositories = await desk.repositories()
                 store.repositories = repositories.map(\.path)
                 let look = await desk.look(repositories, known: store.pulls)
-                store.pulls = store.pulls.merging(look.pulls) { $1 }
+                store.note(look, of: repositories.map(\.path))
                 let judged = await desk.judged(look.works.filter { $0.stage != nil }), ready = judged.filter { FinishedWay.listed.allows($0) }
                 let sizes = (try? await TogetherSize.measure(ready.map(\.url))) ?? .init()
                 let projects = Dictionary(grouping: ready, by: \.repository).map { Pile.Project(path: $0.key, works: $0.value) }.sorted { sizes.freed($0.works.map(\.path)) > sizes.freed($1.works.map(\.path)) }
                 return Pile(projects: projects, sizes: sizes, chosen: Set(projects.map(\.path)), unfinished: look.works.count - ready.count)
             }.value
             guard isOn, let found else { return }
-            store.hasOffered = true
-            if !found.projects.isEmpty { pile = found }
+            // It counts as offered with the answer, not before: the window may be closed over it.
+            if found.projects.isEmpty { store.hasOffered = true } else { pile = found }
+            read()
         }
     }
 
     func cleanPile() {
         guard let p = pile, !p.isBusy, !p.going.isEmpty else { return }
         pile?.isBusy = true
+        store.hasOffered = true
         refuse(p.projects.filter { !p.chosen.contains($0.path) })
         let app = app, order = FinishedOrder(p.going, .listed)
         let work = Task.detached(priority: .userInitiated) { await FinishedWords.desk()?.erase(order) }
@@ -108,13 +118,15 @@ final class FinishedChoice {
     /// They were seen here once. Later each of them would only be the same question again.
     func leavePile() {
         guard let p = pile, !p.isBusy else { return }
-        if p.outcome == nil { refuse(p.projects) }
+        store.hasOffered = true
+        if p.outcome == nil { refuse(p.projects, forNow: true) }
         pile = nil
     }
-    private func refuse(_ projects: [Pile.Project]) {
+    /// "Later" is no "no": such a one is only not asked about by itself.
+    private func refuse(_ projects: [Pile.Project], forNow: Bool = false) {
         guard !projects.isEmpty else { return }
         var book = store.book
-        for w in projects.flatMap(\.works) { book.refused(w) }
+        for w in projects.flatMap(\.works) { if forNow { book.passed(w) } else { book.refused(w) } }
         store.book = book
         BarControl.tellChanged()
     }
@@ -149,8 +161,8 @@ final class FinishedChoice {
 
     #if DEBUG
     @ObservationIgnored private var isPretended = false
-    func pretend(isOn: Bool, asks: Bool, merged: Bool, limit: Int, always: [String], gone: [GoneWorktree], link: GitHub.Link, pile: Pile? = nil) {
-        (store.hasOffered, isPretended) = (true, true)
+    func pretend(isOn: Bool, asks: Bool, merged: Bool, limit: Int, always: [String], gone: [GoneWorktree], link: GitHub.Link, pile: Pile? = nil, silent: [String] = []) {
+        (store.hasOffered, isPretended, self.silent) = (true, true, silent)
         (self.isOn, self.asks, self.goesWhenMerged, self.limit, self.always, self.gone, self.link, self.pile) = (isOn, asks, merged, limit, always, gone, link, pile)
     }
     #endif

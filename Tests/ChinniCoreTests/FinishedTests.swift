@@ -519,7 +519,7 @@ extension Sandbox {
         try s.commit(in: alone)
         try s.quieten(sent, hours: 5)
         let desk = try desk(s), look = await desk.look([repo])
-        #expect(desk.github == nil && look.silent == [repo.path])
+        #expect(desk.github == nil && look.silent.isEmpty)
         let w = try #require(look.works.first { $0.name == "sent" }), judged = await desk.judged([w])
         #expect(w.stage == .sent && w.pull == nil && look.works.first { $0.name == "alone" }?.stage == nil)
         #expect(FinishedWay.listed.allows(judged[0]) && !FinishedWay.always.allows(judged[0]) && !FinishedWay.asked.allows(judged[0]) && !FinishedWay.mayAsk(judged[0]))

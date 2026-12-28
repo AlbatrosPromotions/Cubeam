@@ -9,6 +9,8 @@ struct OwnFiles: Sendable, Equatable {
     var onlyHere: [File] = []
     /// Large, with the same contents in the main folder. Brought back from there.
     var same: [String] = []
+    /// Submodules that were filled. Git opens a worktree with empty ones.
+    var modules: [String] = []
 
     static let smallFile: Int64 = 10_000_000, smallPlace: Int64 = 20_000_000, smallAll: Int64 = 100_000_000, most = 5000
 
@@ -18,6 +20,7 @@ struct OwnFiles: Sendable, Equatable {
         var out = OwnFiles(), budget: Int64 = 3_000_000_000, places: [String] = []
         for folder in [url] + nested where folder == url || !isInsideCache(folder, of: url) {
             let above = folder == url ? "" : String(folder.path.dropFirst(url.path.count).drop { $0 == "/" }) + "/"
+            if folder != url { out.modules.append(String(above.dropLast())) }
             for named in try git.run(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"], in: folder).split(separator: "\0") {
                 let place = above + (named.hasSuffix("/") ? String(named.dropLast()) : String(named))
                 if !places.contains(where: { place == $0 || place.hasPrefix($0 + "/") }) { places.append(place) }

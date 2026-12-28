@@ -4,27 +4,44 @@ import Synchronization
 
 /// Files the person's own programs hold open at this moment. A build in progress keeps its cache open.
 struct OpenFiles: Sendable {
-    private let paths: [String]
+    private(set) var paths: [String]
     /// Being written to, or programs at work.
     private let busy: [String]
+    /// Open in a program of the person. macOS itself reads everywhere, to make things findable, and so does Cubeam.
+    private let held: [String]
 
     static func now() -> OpenFiles {
         var pids = [pid_t](repeating: 0, count: 8192)
         let bytes = proc_listpids(UInt32(PROC_UID_ONLY), getuid(), &pids, Int32(pids.count * MemoryLayout<pid_t>.size))
-        var paths: [String] = [], busy: [String] = []
+        var paths: [String] = [], busy: [String] = [], held: [String] = []
+        let me = Bundle.main.executablePath
         for pid in pids.prefix(max(0, Int(bytes)) / MemoryLayout<pid_t>.size) where pid > 0 {
             // A program keeps no open file for its own code, yet needs it to the end.
-            var own = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
-            if proc_pidpath(pid, &own, UInt32(own.count)) > 0 { paths.append(String(cString: own)); busy.append(paths.last!) }
+            var own = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4), name = ""
+            if proc_pidpath(pid, &own, UInt32(own.count)) > 0 { name = String(cString: own); paths.append(name); busy.append(name) }
+            let isPersons = name != me && !["/System/", "/usr/libexec/", "/usr/sbin/"].contains(where: name.hasPrefix) && !isOurs(pid)
             for fd in descriptors(of: pid) where fd.proc_fdtype == UInt32(PROX_FDTYPE_VNODE) {
                 var info = vnode_fdinfowithpath()
                 let size = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
                 guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else { continue }
                 paths.append(withUnsafeBytes(of: &info.pvip.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) })
                 if info.pfi.fi_openflags & UInt32(FWRITE) != 0 { busy.append(paths.last!) }
+                if isPersons { held.append(paths.last!) }
             }
         }
-        return OpenFiles(paths: paths, busy: busy)
+        return OpenFiles(paths: paths, busy: busy, held: held)
+    }
+
+    /// The gits this very program has started, and what those have started.
+    private static func isOurs(_ pid: pid_t) -> Bool {
+        var one = pid, facts = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        for _ in 0..<6 where one > 1 {
+            if one == getpid() { return true }
+            guard proc_pidinfo(one, PROC_PIDTBSDINFO, 0, &facts, size) == size else { return false }
+            one = pid_t(facts.pbi_ppid)
+        }
+        return false
     }
 
     /// A program may open more between the two questions. A list that filled its room is asked for again, or what did not fit would count as closed.
@@ -60,6 +77,9 @@ struct OpenFiles: Sendable {
     func touch(_ url: URL) -> Bool { Self.lead(paths, to: url) }
     /// A download, a recording, a virtual machine or an app at work. Whoever only looks at a film loses nothing when it moves.
     func workOn(_ url: URL) -> Bool { Self.lead(busy, to: url) }
+
+    /// Read by a program of the person at this moment, if by nobody else.
+    func hold(_ url: URL) -> Bool { Self.lead(held, to: url) }
 
     /// Asked twice: a program just being started holds what its parent had open for some thousandths of a second.
     static func isWorkedOn(_ url: URL) async -> Bool {
