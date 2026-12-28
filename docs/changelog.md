@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.20.1 (2026-12-28)
 - Menyu qatoridagi panel Macʼning tepa qoshi va menyu qatori tagiga kirib ketmaydi: ikkala oyna ham ulardan 6 nuqta pastda ochiladi. Zaryad eslatmasi va tugagan loyihalar haqidagi savol ham shunday. Ekran paneldan past boʻlsa, panel biroz kichrayib toʻliq koʻrinadi.
 
 ## 0.20.0 (2026-12-28)
