@@ -1,5 +1,8 @@
 # Tarix
 
+## Keyingi versiya
+- Menyu qatoridagi panel Macʼning tepa qoshi va menyu qatori tagiga kirib ketmaydi: ikkala oyna ham ulardan 6 nuqta pastda ochiladi. Zaryad eslatmasi va tugagan loyihalar haqidagi savol ham shunday. Ekran paneldan past boʻlsa, panel biroz kichrayib toʻliq koʻrinadi.
+
 ## 0.20.0 (2026-12-28)
 - Menyu qatoridagi panel butunlay yangi: hamma asosiy raqam birinchi sahifada, blok bosilsa yonida oʻz sahifasi ochiladi. Kichik kub paneldan ketdi, belgilar Appleʼniki, dasturlar oʻz belgisi bilan. Asosiy oyna va menyudagi belgi oʻzgarmadi.
 - Diskni panelning oʻzida tozalasa boʻladi: birinchi bosish Savatga koʻchiradi, ikkinchisi alohida savol bilan joyni boʻshatadi. Faqat xavfsiz deb topilgani kiradi, qolgani asosiy oynada.
