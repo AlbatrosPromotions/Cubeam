@@ -1,0 +1,4 @@
+When sleep is turned off in the panel, the screen stays on too. The choice is kept after an update
+After this update, turning sleep off has to be chosen once more: the previous version did not save it
+Disk history no longer skips days: an interrupted reading continues from where it stopped
+Weekly growth matches the real change on the disk, and temporary files have a row of their own

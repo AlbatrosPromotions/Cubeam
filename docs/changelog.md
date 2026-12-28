@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.20.2 (2026-12-28)
 - Disk tarixi ishonchli boʻldi. Kunlik oʻqish uzilib qolsa, boshidan emas, kelgan joyidan davom etadi: band Macʼda kunlar endi tushib qolmaydi.
 - Loyiha nusxasi oʻchirilganda asl papka "oʻsdi" deb koʻrinmaydi, oldingi kunlardagi shunday sonlar ham tuzaladi. Haftalik oʻsish endi faqat oʻlchangan kunlardan olinadi va diskdagi haqiqiy oʻzgarishga teng: koʻpaygani undan katta boʻlsa, nima ketgani ham yoziladi.
 - Vaqtincha fayllar oʻz qatorida koʻrinadi, oldin "macOS va boshqalar" ichida edi.

@@ -1,0 +1,4 @@
+Panelda uyqu rejimi öçirilsa, ekran ham yoniq turadi. Tanlov yangilanişdan keyin saqlanadi
+Şu yangilanişdan keyin uyqu rejimini öçiriş yana bir marta tanlanadi: oldingi versiya uni saqlamagan
+Disk tarixi kunlarni taşlab ketmaydi: uzilgan öqiş kelgan joyidan davom etadi
+Haftalik ösiş diskdagi haqiqiy özgarişga teng, vaqtinça fayllar alohida qatorda körinadi
