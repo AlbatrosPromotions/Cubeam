@@ -122,6 +122,7 @@ public struct OriginReader: Sendable {
                 if place.folder == "Shared library", OriginPlaces.ofSharedSystem.contains(name) || name.hasPrefix("com.apple.") { continue }
                 if place.folder == "Recent", name.hasPrefix("com.apple.") { continue }
                 if ["ByHost", "DiagnosticReports", ".DS_Store", ".localized", ".GlobalPreferences.plist", "Retired"].contains(name) { continue }
+                if place.folder == "X", !OriginPlaces.isOwnClone(name) { continue }
                 // Named after nobody: by the thousand, and macOS clears them away itself.
                 if place.folder == "T", !name.contains(".") || name.wholeMatch(of: /[a-z]{2,8}\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_.\-]+/) == nil || name.contains(/[0-9A-F]{8}-[0-9A-F]{4}-/) { continue }
                 jobs.append((place.url.appending(path: name), place))

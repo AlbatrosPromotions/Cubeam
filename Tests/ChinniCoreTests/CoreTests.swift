@@ -287,4 +287,20 @@ final class Sandbox {
         #expect(try TreeWalker.measure(copy.deletingLastPathComponent()).size < 100_000)
         #expect(try TreeWalker.measure(copy).size < 100_000)
     }
+    /// Together they free what each of them alone does not. One more clone somewhere else, and nothing comes back.
+    @Test func clonesThatGoTogetherCountOnce() throws {
+        let s = try Sandbox(), a = try s.file("a/original", bytes: 4_000_000), alone = try s.file("c/other", bytes: 1_000_000)
+        func clone(_ to: String) throws -> URL {
+            let url = s.workspace.home.appending(path: to)
+            try s.fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            #expect(clonefile(a.path, url.path, 0) == 0)
+            return url
+        }
+        let one = try clone("b/one"), two = try clone("b/two"), roots = [a.deletingLastPathComponent(), one.deletingLastPathComponent(), alone]
+        let all = try TreeWalker.measure(together: roots)
+        #expect(all[0] < 100_000 && (4_000_000..<4_100_000).contains(all[1]) && (1_000_000..<1_100_000).contains(all[2]))
+        #expect(try TreeWalker.measure(together: [a, one, two]).reduce(0, +) == all[0] + all[1])
+        _ = try clone("d/three")
+        #expect(try TreeWalker.measure(together: roots).prefix(2).reduce(0, +) < 100_000)
+    }
 }

@@ -123,7 +123,8 @@ public struct OriginContents: Sendable {
             if !isPassing(given), InnerData.isWallet((path as NSString).lastPathComponent) { return whole(.work, .secret) }
             if Treasure.isDatabase(names) { return whole(.work, .database) }
             // A signed bundle of the owner, or an extension that lies in a public gallery under its number.
-            if Self.bundles.contains((path as NSString).pathExtension.lowercased()), let s = Signature.read(URL(filePath: path)), owner.made(s) { return whole(.renewable, .ownCode) }
+            // Steam keeps itself in a folder that is a program in all but its name.
+            if Self.bundles.contains((path as NSString).pathExtension.lowercased()) || names.contains("Contents") && access(path + "/Contents/Info.plist", F_OK) == 0 && access(path + "/Contents/MacOS", F_OK) == 0, let s = Signature.read(URL(filePath: path)), owner.made(s) { return whole(.renewable, .ownCode) }
             if names.contains("package.json") || names.contains("manifest.json"), Gallery.has(path, names) { return whole(.renewable, .gallery) }
             if owner.guests.contains(path) || InnerData.isGuest(path, owner) { return whole(.unknown, .guest) }
             if given == .profile, !owner.talks, InnerData.isOwnPages(path) { return whole(.unknown, .none) }
@@ -151,6 +152,11 @@ public struct OriginContents: Sendable {
                 // The engine leaves an empty file beside a database that is gone by now: its name says whose it is.
                 if own != nil, stats[n]!.st_mode & S_IFMT == S_IFREG, stats[n]!.st_size == 0 { pieces.append(Piece(path: p, kind: own == .profile ? .inner : .renewable, reason: own!, bytes: 0, files: 1)); continue }
                 if let x = file(p, stats[n]!, own ?? given, isClosed, isInDatabase: isDatabase) { pieces.append(x) } else { bare += Int64(stats[n]!.st_blocks) * 512; bareCount += 1 }
+            }
+            // A project somebody can go on with. While something of it stays, all of it does: without its libraries, its lock file and its empty files it would not build.
+            if given == nil, InnerData.hasManifest(names), pieces.contains(where: { $0.kind == .work || $0.kind == .unknown }) {
+                let work = pieces.first { $0.kind == .work }
+                return [Piece(path: path, kind: work == nil ? .unknown : .work, reason: work?.reason ?? .none, bytes: pieces.reduce(bare) { $0 + $1.bytes }, files: pieces.reduce(bareCount) { $0 + $1.files })]
             }
             // What holds nothing would be all that is left of the folder.
             if bareCount > 0, Set(pieces.map(\.kind)) == [.renewable, .inner] { for (n, isFolder) in inside where !isFolder && stats[n]!.st_mode & S_IFMT == S_IFREG && stats[n]!.st_size == 0 { pieces.append(Piece(path: path + "/" + n, kind: .renewable, reason: .empty, bytes: 0, files: 1)) } }

@@ -471,11 +471,12 @@ struct AppRow: View {
         let isOpen = all.isOpen(app)
         if app.isGone { return app.isOnlyMemory ? tr("Ilova öçirilgan, içki maʼlumotlari qolgan") : tr("Ilova öçirilgan, \(app.places) ta qoldiq aniqlandi") }
         let left = app.places == 0 ? nil : tr("\(app.places) ta qoldiq, \(Format.size(app.total - app.app.size))")
-        return isOpen ? [tr("Hozir oçiq"), left].compactMap { $0 }.joined(separator: ", ") : left ?? tr("Ilovaning özi")
+        let what = isOpen ? [tr("Hozir oçiq"), left].compactMap { $0 }.joined(separator: ", ") : left ?? tr("Ilovaning özi")
+        return app.stays == 0 ? what : what + ", " + tr("\(Format.size(app.stays)) qoladi")
     }
 
     var body: some View {
-        let on = model.selection.contains(app.app.id), open = model.unfolded.contains(app.id)
+        let on = model.selection.contains(app.app.id), open = model.unfolded.contains(app.id), hasMore = !app.leftovers.isEmpty || app.stays > 0
         VStack(spacing: 0) {
             HStack(spacing: 13) {
                 Tick(isOn: on)
@@ -487,7 +488,7 @@ struct AppRow: View {
                 }
                 Spacer(minLength: 12)
                 RevealButton(url: app.app.url).modifier(ToolsInRow(hovering: hovering))
-                if !app.leftovers.isEmpty { UnfoldButton(isOpen: open) { model.unfold(app.id, !open) } }
+                if hasMore { UnfoldButton(isOpen: open) { model.unfold(app.id, !open) } }
                 // The head of the column says what day it is.
                 Text(Format.ago(app.opened) ?? "").font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
                 Text(Format.size(app.total)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
@@ -500,13 +501,16 @@ struct AppRow: View {
             .onTapGesture { model.toggle(app) }
             .contextMenu {
                 RowMenu(model: model, item: app.app)
-                if !app.leftovers.isEmpty {
+                if hasMore {
                     Divider()
                     Button(open ? tr("Qoldiqlarni yaşiriş") : tr("Qoldiqlarni körsatiş")) { model.unfold(app.id, !open) }
                 }
             }
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-            if open { ForEach(app.leftovers) { LeftoverRow(model: model, item: $0) } }
+            if open {
+                ForEach(app.leftovers) { LeftoverRow(model: model, item: $0) }
+                StayingRows(app: app)
+            }
         }
         .padding(.top, 2)
     }
@@ -534,6 +538,43 @@ struct LeftoverRow: View {
         .contentShape(Rectangle())
         .onTapGesture { model.toggle(item) }
         .contextMenu { RowMenu(model: model, item: item) }
+    }
+}
+
+/// What stays when the app goes, a line for each reason. There is nothing to tick: whoever wants it gone looks at it in Finder.
+struct StayingRows: View {
+    let app: InstalledApp
+    var inset: CGFloat = 58
+    var body: some View {
+        ForEach(app.staying ?? [], id: \.why) { s in
+            HStack(spacing: 10) {
+                Tick(isOn: false).hidden()
+                Text(s.why.title.text).font(.ui(.note)).lineLimit(1)
+                Text(tr("qoladi")).font(.ui(.small)).lineLimit(1)
+                Spacer()
+                RevealButton(url: URL(filePath: s.path))
+                Text(Format.size(s.size)).font(.ui(.note, digits: true))
+            }
+            .foregroundStyle(.soft)
+            .padding(.leading, inset).padding(.trailing, 12)
+            .frame(height: 38)
+            .padding(.horizontal, 8)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// On the page of the result: how much of the apps that went is still here, and why.
+struct StayedLine: View {
+    let stayed: [Staying]
+    var body: some View {
+        if let most = stayed.max(by: { $0.size < $1.size }) {
+            HStack(spacing: 8) {
+                Text(tr("\(Format.size(stayed.reduce(0) { $0 + $1.size })) qoldi") + ". " + most.why.title.text).foregroundStyle(.soft)
+                Button(tr("Finderʼda körsatiş")) { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: most.path)]) }.buttonStyle(.words)
+            }
+            .font(.ui(.body))
+        }
     }
 }
 
