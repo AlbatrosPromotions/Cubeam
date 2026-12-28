@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.19.0 (2026-12-28)
 - Tozalash musiqasi yangilandi: tozalashning oʻzi uchun yozilgan qismlardan tuziladi. Avj endi yarmida uzilmaydi: koʻtarilish boshlansa, choʻqqisiga yetadi va kamida toʻrt takt yangraydi, yorugʻ yakun joy rostdan ochilgach keladi. Oldin musiqa ish qachon tugashini taxmin qilar, xato boʻlsa avj oʻrniga jimlik yoki boshqa qism eshitilardi.
 - "Musiqani eşitiş" oʻzgarmadi, eski tugal asarni chaladi.
 - Ilova 1,5 MB ga kattalashdi (`Cubeam-asar.m4a` 3,1 MB, eski `Cubeam-yol.m4a` olib tashlandi).
