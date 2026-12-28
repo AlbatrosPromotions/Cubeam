@@ -1054,7 +1054,9 @@ final class BarModel {
     /// The figures around it are read anew.
     func cleaned() {
         stagedAt = .now
-        guard !isPretending else { return }
+        #if DEBUG
+        if isPretending { return }
+        #endif
         junk = store.junk
         lookAtDisk()
     }
