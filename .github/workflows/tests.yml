@@ -17,6 +17,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
 jobs:
   testlar:
+    # Bitta Macʼda ketma-ket: GitHubda böş Mac kam, ikkinçisi köpinça topilmay, yolğon xato beradi.
     # Qoralama (draft) hali tayyor emas: "Ready for review" bosilganda yuradi.
     if: ${{ !github.event.pull_request.draft }}
     runs-on: xcode-27
@@ -27,12 +28,6 @@ jobs:
           persist-credentials: false
       - run: swift build --build-tests
       - run: swift test --skip-build
-  yigma:
-    if: ${{ !github.event.pull_request.draft }}
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: swift build -c release
+      # Testlar yiqilsa ham köriladi: bitta yuriş ikkala javobni aytadi.
+      - if: ${{ !cancelled() }}
+        run: swift build -c release
