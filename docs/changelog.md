@@ -1,6 +1,13 @@
 # Tarix
 
 ## Keyingi versiya
+- Menyu qatoridagi panel butunlay yangi: hamma asosiy raqam birinchi sahifada, blok bosilsa yonida oʻz sahifasi ochiladi. Kichik kub paneldan ketdi, belgilar Appleʼniki, dasturlar oʻz belgisi bilan. Asosiy oyna va menyudagi belgi oʻzgarmadi.
+- Diskni panelning oʻzida tozalasa boʻladi: birinchi bosish Savatga koʻchiradi, ikkinchisi alohida savol bilan joyni boʻshatadi. Faqat xavfsiz deb topilgani kiradi, qolgani asosiy oynada.
+- Internet sahifasida trafik kunlar va oylar boʻyicha, har tarmoqda alohida, qaysi dastur qancha ishlatgani bilan. Tezlik birinchi sahifadan oʻlchanadi, manzillar bitta bosishda nusxa olinadi.
+- Internet uzilsa, sababi aytiladi: ulanish, router yoki provayder. VPN yoqilgan boʻlsa aybdor aytilmaydi.
+- AirPodsʼning chap, oʻng va gʻilof quvvati alohida, qurilmani paneldan ulash va uzish mumkin (ruxsat birinchi bosilganda soʻraladi). Quvvati tugayotgan qurilma haqida bir marta eslatiladi. Zaryadlagich kuchsiz boʻlsa, necha vatt kelib, necha vatt ketayotgani koʻrinadi.
+- Raqamlar titramaydi: mayda oʻzgarish koʻrsatilmaydi, kattasi darhol chiqadi. Ventilyator aylansa, tezligi yoziladi.
+- Panel yopiq turganda sarfi ikki baravar kamaydi, ochiq turganda ham eskisidan kam.
 - "Ilovalar" va "Katta fayllar" endi birdaniga toʻliq roʻyxat boʻlib ochiladi, oldin avval toʻrtta kub chiqardi. Sabablar roʻyxat ustidagi tugmalarda: "Bir oy oçilmagan", "Ekran va Zoom yozuvlari". Kichik kub chapda turadi, bosilsa bosh sahifaga qaytaradi. Boshqa boʻlimlar oʻzgarmadi.
 - Oʻchirilgan ilovalardan qolgan narsa "Ilovalar" tepasida bitta qatorda, ochilsa har ilova alohida belgilanadi. Savatga koʻchirilgandan keyin ham roʻyxat joyida qoladi.
 - Qolgan boʻlimlarning yozuvlari ham qayta yozildi (worktree oynalaridan tashqari): boʻlim ichi, qidiruv, nusxalar, disk tarixi, menyu qatori, yordamchi, muzlatgich, yangilanish va fikr bildirish. Yordamchi ham "men" demaydi; AIʼga beriladigan yoʻriqnoma ham shu ohangga oʻtdi.
