@@ -3739,17 +3739,17 @@ Klaviatura
 Клавиатура
 Keyboard
 
-Uyqu rejimi %@ gaça öçirilgan
-Режим сна отключён до %1
-Sleep is turned off until %1
+Mac va ekran %@ gaça öçmaydi
+Mac и экран не выключатся до %1
+The Mac and its screen stay on until %1
 
 Mac tezligi pasaytirilgan
 Скорость Mac снижена
 The Mac’s speed is reduced
 
-Uyqu rejimi öçirilgan
-Режим сна отключён
-Sleep is turned off
+Mac va ekran öçmaydi
+Mac и экран не выключаются
+The Mac and its screen stay on
 
 Oxirgi kunlarda özgariş yöq
 В последние дни без изменений

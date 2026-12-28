@@ -86,6 +86,7 @@ enum BarDebug {
                 case "click": item.button?.performClick(nil)
                 case "wait": try? await Task.sleep(for: .seconds(Double(w[1]) ?? 1))
                 case "login": app.model.setLogin(w[1] == "on")
+                case "awake": app.model.stayAwake(Double(w[1]).flatMap(BarModel.Awake.init) ?? .no)
                 case "remove": BarControl.remove()
                 case "tape": try? app.model.seconds(3600).map { "\($0.at.timeIntervalSince1970) \($0.span) \(Int($0.load * 100)) \($0.isFrozen)" }.joined(separator: "\n").write(toFile: String(w[1]), atomically: true, encoding: .utf8)
                 case "esc":
