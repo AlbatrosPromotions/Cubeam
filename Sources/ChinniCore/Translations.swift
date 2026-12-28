@@ -347,17 +347,21 @@ Tozalaş tugaşi kutilmoqda
 Ожидание окончания очистки
 Waiting for the clean-up
 
-Yuklanadigan hajm: %@.
-Размер загрузки: %1.
-Download size: %1.
+Yangi versiya yuklanmadi
+Новая версия не загружена
+The new version was not downloaded
+
+Internet aloqasi uzildi
+Соединение с интернетом прервано
+The internet connection was lost
+
+Cubeam %@ örnatildi
+Cubeam %1 установлен
+Cubeam %1 is installed
 
 Yangi versiya tozalaşdan keyin avtomatik örnatiladi
 Новая версия установится автоматически после очистки
 The new version installs automatically after the clean-up
-
-Yuklab olindi
-Загружено
-Downloaded
 
 Internetdan javob kutilmoqda
 Ожидание ответа из интернета
@@ -375,33 +379,21 @@ Connecting
 {1:Осталась|Осталось|Осталось} %1 {1:минута|минуты|минут}
 %1 {1:minute|minutes} left
 
-Yuklaş
-Загрузка
-Download
-
-Örnatiş
-Установка
-Install
-
-Faylni tekşiriş
-Проверка
-Check
-
 Yangilaş bajarilmadi
 Обновление не выполнено
 The update failed
 
-Hozirgi versiya %@.
-Текущая версия %1.
-Current version %1.
+Hozirgi versiya %@
+Текущая версия %1
+Current version %1
+
+Hozirgi versiya %@. Hajmi %@
+Текущая версия %1. Размер %2
+Current version %1. Size %2
 
 Dastur avtomatik qayta işga tuşadi
 Программа перезапустится автоматически
 The app restarts automatically
-
-Bu versiyani ötkazib yuboriş
-Пропустить эту версию
-Skip this version
 
 Tanlangan papka: %@
 Выбранная папка: %1

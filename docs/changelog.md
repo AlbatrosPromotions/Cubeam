@@ -1,6 +1,12 @@
 # Tarix
 
 ## Keyingi versiya
+- Yangilanish alohida oyna emas, bosh oynaning oʻz sahifasi. Har yangilik qatorida fakt, belgi va kim topgani turadi, kub har hazilni oʻzi oʻynab koʻrsatadi. Bu koʻrinishni foydalanuvchi keyingi yangilanishda koʻradi: sahifani eski versiya chizadi.
+- Yuklash, tekshirish va oʻrnatish kub nurida koʻrinadi: yuklanganicha nur koʻtariladi, tekshirilayotganda kubdan oʻtadi, oʻrnatilayotganda kub yopilib aylanadi. Internet uzilsa, "Qayta uriniş" chiqadi, oldin sahifani yopib, boshidan boshlash kerak edi. Qayta ochilgandan keyin bir marta "Cubeam X örnatildi" yoziladi.
+- Imzosi notoʻgʻri fayl kelsa, sababi aniq aytiladi: "Yuklangan fayl imzosi tasdiqlanmadi". Oldin umumiy "örnatilmadi" chiqardi.
+- "Bu versiyani ötkazib yuboriş" olib tashlandi, "Keyinroq" yetadi.
+- Yonma-yon tugmalar hamma sahifa va oynada bir xil oʻlchamda. Oldin asosiysi katta, yonidagisi kichik edi.
+- Oyna ochilgandan keyingi birinchi soniyalarda kub ekranning toʻliq tezligida (120 kadr) chizilib, ortiqcha quvvat olardi. Endi boshidan 60 kadr.
 - Savat boʻsh boʻlsa, panel "Böş" deydi. Oldin Finderʼning xizmat faylini ham sanab, "549 KB" deb turar, Savat ochilsa ichida hech narsa koʻrinmasdi. Yordamchi ham Savatni savol berilgan paytda oʻlchaydi, oldin disk tarixidagi eskiroq raqamni aytardi.
 
 ## 0.21.0 (2026-12-28)

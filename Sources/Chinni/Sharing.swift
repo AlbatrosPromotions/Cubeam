@@ -101,8 +101,7 @@ struct ShareQuestion: View {
             }
             .font(.ui(.body)).padding(.top, 12)
             // No key answers this: a yes given by mistake cannot be taken back.
-            HStack(spacing: 12) {
-                Spacer()
+            SheetButtons {
                 Button(tr("Rad etiş")) { answer(false) }.buttonStyle(QuietButtonStyle())
                 Button(tr("Ruxsat beriş")) { answer(true) }.buttonStyle(GlazeButtonStyle())
             }
@@ -179,7 +178,7 @@ struct ShareList: View {
             }
             .frame(height: 460)
             .padding(.top, 18)
-            HStack { Spacer(); Button(tr("Yopiş"), action: close).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction) }.padding(.top, 20)
+            SheetButtons { Button(tr("Yopiş"), action: close).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction) }.padding(.top, 20)
         }
         .padding(28)
         .frame(width: 600, alignment: .leading)

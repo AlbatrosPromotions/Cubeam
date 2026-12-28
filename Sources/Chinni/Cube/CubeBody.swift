@@ -1,3 +1,4 @@
+import ChinniCore
 import Foundation
 import simd
 
@@ -120,6 +121,13 @@ struct CubeFacts: Equatable {
     private(set) var turning: Float = 0
     private(set) var full: Float = 0
     private(set) var sink: Float = 0
+    /// The page of a new version, while it is open.
+    var news: CubeNews?
+    /// How far the cube has gone over to telling the news, 0...1, what it does there, and where.
+    private(set) var telling: Float = 0
+    private(set) var tale = NewsPose()
+    private(set) var room: CubeCamera.Room?
+    private var isTelling = false
     /// How far it has gone aside, how far beside a list, and how far out of sight, 0...1.
     private(set) var aside: Float = 0, beside: Float = 0, gone: Float = 0
     private var lean = SIMD2<Float>(), phase: Float = 0, depth: Float = 0, speed: Float = 0, fall: Float = 0, isUp = false, clock: Float = 0
@@ -143,7 +151,7 @@ struct CubeFacts: Equatable {
 
     /// Nothing but the breath is left to move.
     var isResting: Bool {
-        guard facts.looking.isEmpty, turning == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0) else { return false }
+        guard facts.looking.isEmpty, turning == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0), telling == (news == nil ? 0 : 1), !isTelling else { return false }
         return CubePart.allCases.allSatisfy { p in
             let g = self[p]
             return abs(g.lift - (forward == p ? Self.raised : 0)) < 0.001 && (spread > 0 ? abs(g.gap - spread) < 0.0005 : g.isShut)
@@ -162,7 +170,8 @@ struct CubeFacts: Equatable {
         clock = facts.looking.isEmpty ? 0 : clock + dt
         phase += dt * 6.283 * 0.12
         if phase > 6.283 { phase -= 6.283 }
-        depth += ((isAsleep || isStill ? 0 : 1) - depth) * ease(0.9)
+        // A joke is told by a cube that holds its breath.
+        depth += ((isAsleep || isStill || news != nil ? 0 : 1) - depth) * ease(news == nil ? 0.9 : 6)
         breath = isStill ? 0 : sin(phase) * depth
         lean += ((isStill ? .zero : pointer) - lean) * ease(4)
 
@@ -180,8 +189,26 @@ struct CubeFacts: Equatable {
         full += (facts.full - full) * ease(4)
         aside += ((facts.stand == .aside ? 1 : 0) - aside) * ease(5)
         beside += ((facts.stand == .beside ? 1 : 0) - beside) * ease(6)
+        tell(dt, snap, ease)
         gone = snap ? (facts.isGone ? 1 : 0) : min(1, max(0, gone + (facts.isGone ? 1 : -1) * dt / 0.3))
         stand(ease)
+    }
+
+    private func tell(_ dt: Float, _ snap: Bool, _ ease: (Float) -> Float) {
+        let goal: Float = news == nil ? 0 : 1
+        isTelling = news?.step(dt, isStill: isStill) ?? false
+        if let news {
+            tale = news.pose
+            if let to = news.room.map(CubeCamera.Room.init) {
+                // It comes from wherever it stood, and on the page itself it glides when the list grows.
+                if let now = room, telling > 0, !snap {
+                    room = .init(middle: now.middle + (to.middle - now.middle) * ease(6), tall: now.tall + (to.tall - now.tall) * ease(6))
+                    if abs(to.middle - now.middle) + abs(to.tall - now.tall) < 0.3 { room = to } else { isTelling = true }
+                } else { room = to }
+            }
+        }
+        telling += (goal - telling) * ease(6)
+        if abs(goal - telling) < 0.002 { telling = goal }
     }
 
     /// The disk stands on the light of what still takes room. Only when that is gone does it drop.
@@ -216,6 +243,7 @@ struct CubeFacts: Equatable {
             }
             let isAlone = self[p].isShut && self[p].open == 0 && base < 0.0001
             self[p].at = (p.seat - 0.5) * (1 + self[p].gap + self[p].lift + (isAlone ? 0 : breath * 0.014)) + [0, base, 0]
+            if telling > 0 { self[p].at = simd_mix(self[p].at, told(p), SIMD3(repeating: telling)) }
             guard p.isMouth else { continue }
             let strips = facts.strips[p] ?? [], all = max(0.0001, facts.sum(p))
             let act = p == .large ? largeGlow : strips.reduce(0) { $0 + Self.act($1) * $1.gb / all }
@@ -269,11 +297,16 @@ struct CubeFacts: Equatable {
         if p != .back, p != .disk { speed -= 0.14 }
     }
 
-    func camera(_ size: CGSize) -> CubeCamera { CubeCamera(size: size, aside: aside, beside: beside) }
+    func camera(_ size: CGSize) -> CubeCamera { CubeCamera(size: size, aside: aside, beside: beside, telling: telling, room: room) }
 
     /// Follows the pointer a little. After a clean-up one slow turn, so that every side can be seen to be clean.
     var pose: simd_quatf {
-        let q = simd_quatf(angle: lean.x * 0.16, axis: [0, 1, 0]) * simd_quatf(angle: lean.y * 0.06, axis: simd_normalize([1, 0, -1]))
+        var q = simd_quatf(angle: lean.x * 0.16, axis: [0, 1, 0]) * simd_quatf(angle: lean.y * 0.06, axis: CubeCamera.side)
+        if telling > 0 {
+            // Whole turns do not count when the page is left.
+            let yaw = tale.yaw - 2 * .pi * (tale.yaw / (2 * .pi)).rounded()
+            q = simd_quatf(angle: tale.roll * telling, axis: CubeCamera.sight) * simd_quatf(angle: tale.pitch * telling, axis: CubeCamera.side) * simd_quatf(angle: yaw * telling, axis: [0, 1, 0]) * q
+        }
         let t = min(1, max(0, 1 - turning / 5))
         guard turning > 0, t > 0 else { return q }
         return q * simd_quatf(angle: -2 * .pi * (t * t * t * (t * (t * 6 - 15) + 10)), axis: [0, 1, 0])
@@ -281,7 +314,7 @@ struct CubeFacts: Equatable {
     /// From the cube's own frame to the world.
     var root: float4x4 {
         var m = float4x4(pose)
-        m.columns.3 = [0, spring - sink, 0, 1]
+        m.columns.3 = SIMD4([0, spring - sink, 0] + simd_cross(CubeCamera.sight, CubeCamera.side) * (tale.up * telling), 1)
         return m
     }
 
@@ -341,21 +374,30 @@ struct CubeCamera {
     static let right: Float = 0.48
     /// How wide a piece is beside a list, in points.
     static let small: Float = 62
+    /// Where the page of a new version has room for it, in points.
+    struct Room { var middle: Float, tall: Float }
 
     /// `aside` moves the picture to the right half and `beside` to its place at the left of a list, as it is, without turning anything.
-    init(size: CGSize, aside: Float = 0, beside: Float = 0) {
+    /// `telling` moves it to the middle of its `room`.
+    init(size: CGSize, aside: Float = 0, beside: Float = 0, telling: Float = 0, room: Room? = nil) {
         self.size = size
         let w = Float(max(1, size.width)), h = Float(max(1, size.height))
         // Moved up a little, because the button below weighs more than the title above.
         let up: Float = 2 * (h < 700 ? 12 : 14) / h
         // In a wide or a narrow window the cube is as large as its shorter side allows.
         let far = 6.9 / 2 / tan(Self.lens) * max(1, 1.24 / (w / h))
-        let e = simd_normalize(SIMD3<Float>(1, 0.8, 1)), at = e * far
+        let e = Self.sight, at = e * far
         let x = simd_normalize(simd_cross([0, 1, 0], e)), y = simd_cross(e, x), near = max(1, far - 5), end = far + 5, k = 1 / tan(Self.lens)
         let look = float4x4(rows: [SIMD4(x, -simd_dot(x, at)), SIMD4(y, -simd_dot(y, at)), SIMD4(e, -simd_dot(e, at)), [0, 0, 0, 1]])
         // Beside a list: at the place where an opened piece stands beside its own.
-        let zoom = 1 + (Self.small * 2 * far * tan(Self.lens) / h - 1) * beside
-        let right = Self.right * aside + (2 * Float(InsideBody.side.x) / w - 1) * beside, above = up * (1 - beside) + (1 - 2 * Float(InsideBody.side.y)) * beside
+        let unit = 2 * far * tan(Self.lens) / h
+        var zoom = 1 + (Self.small * unit - 1) * beside
+        let right = Self.right * aside + (2 * Float(InsideBody.side.x) / w - 1) * beside
+        var above = up * (1 - beside) + (1 - 2 * Float(InsideBody.side.y)) * beside
+        if let room, telling > 0 {
+            zoom += (room.tall / CubeBody.tall * unit - zoom) * telling
+            above += (1 - 2 * room.middle / h - above) * telling
+        }
         let lens = float4x4(rows: [[k * h / w * zoom, 0, -right, 0], [0, k * zoom, -above, 0], [0, 0, end / (near - end), end * near / (near - end)], [0, 0, -1, 0]])
         view = lens * look
         eye = at

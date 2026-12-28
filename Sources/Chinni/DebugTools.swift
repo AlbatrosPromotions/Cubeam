@@ -66,8 +66,35 @@ import SwiftUI
         map.show(MapDemo.make())
         map.free = 78_000_000_000
         if map.layers.first(where: \.isFree)?.size != 78_000_000_000 { wrong.append("the disk says another free room than the first page") }
+        wrong += measureUpdate(sizes)
         print(wrong.isEmpty ? "even: \(count) cubes" : wrong.prefix(40).joined(separator: "\n") + "\n\(wrong.count) wrong")
         exit(wrong.isEmpty ? 0 : 1)
+    }
+
+    /// The page of a new version: the cube stays between the words and the list, and the list off the buttons. And the buttons of every foot have room for their words in three languages.
+    private static func measureUpdate(_ sizes: [CGSize]) -> [String] {
+        var wrong: [String] = []
+        for size in sizes {
+            let at = CubeLayout(size), place = UpdatePlace(at)
+            func check(_ isRight: Bool, _ word: String) { if !isRight { wrong.append("\(Int(size.width))x\(Int(size.height)), new version: \(word)") } }
+            for list in [0, 3 * place.row(3), 8 * place.row(8) + 6, place.list] where list <= place.list {
+                let cube = place.cube(list: list), low = list > 0 ? size.height - place.bottom - list : at.button - 23
+                check(cube.middle - cube.tall / 2 > place.top + place.head + 4, "the cube meets the words above a list of \(list)")
+                check(cube.middle + cube.tall / 2 < low - 4, "the cube meets what is below it, a list of \(list)")
+                check(cube.tall > 110, "the cube is only \(cube.tall) high above a list of \(list)")
+            }
+            check(at.button - 23 - (size.height - place.bottom) > 12, "the list meets the buttons")
+            let feet: [[Phrase]] = [["Qaytariş", "Joyni böşatiş", "Tayyor"], ["Bekor qiliş", "Butunlay öçiriş"], ["Oxirgi natija", "Tekşiriş"], ["Keyinroq", "Yangilaş"], ["Keyinroq", "Qayta uriniş"], ["Bekor qiliş", "Yuboriş"]]
+            for foot in feet { for language in Language.allCases {
+                let words = foot.map { ($0.text(in: language) as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: TextSize.lead.rawValue, weight: .semibold)]).width }
+                for notes in [false, true] {
+                    let one = EvenRow.width(words.map { $0 + 28 }, least: CubeButtonStyle.width, in: CubeButtons<EmptyView, EmptyView, EmptyView>.room(size.width, besideNotes: notes))
+                    // Between two notes words may shrink to 0.8. Elsewhere they are all as large as each other, and nothing is ever cut off.
+                    check((words.max() ?? 0) * (notes ? 0.8 : 1) <= one - 28, "no room for the words of \(foot.map { $0.text(in: language) }) in \(one)\(notes ? " between the notes" : "")")
+                }
+            } }
+        }
+        return wrong
     }
 
     /// Reads the real disk and prints what the first page of the diary would say. Nothing is written, so the diary the person uses stays as it is.
@@ -345,7 +372,6 @@ import SwiftUI
         let env = ProcessInfo.processInfo.environment
         guard let walk = env["CHINNI_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ $0 == "welcome" ? .home : Section(rawValue: String($0)) }) else { return }
         if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
-        CubeSurface.drawsWhenCovered = true
         // Stays behind the person's own windows while pictures are taken.
         let window = NSApp.windows.first { $0.canBecomeMain }
         window?.orderBack(nil)
@@ -354,7 +380,8 @@ import SwiftUI
         if let window, window.frame.contains(NSEvent.mouseLocation) { window.setFrameOrigin(NSPoint(x: NSEvent.mouseLocation.x + 24, y: window.frame.minY)) }
         let step = walk.count > 1 ? walk[1] : "intro"
         try? await Task.sleep(for: .seconds(0.5))
-        model.current = section
+        // Already there, it would only close the page of a new version.
+        if model.current != section { model.current = section }
         if let keys = env["CHINNI_KEYS"] { Task { await press(keys) } }
         if walk.first == "welcome" { model.showWelcome(); return }
         if section == .search {
@@ -403,7 +430,7 @@ import SwiftUI
             if step == "swap", let set = m.groups.flatMap(\.sets).first(where: \.canSwap) { m.keep(set.extras[0], in: set) }
         }
         openList(model, env)
-        guard ["clean", "done", "erase", "halt", "emptied", "close", "closeall"].contains(step), env["CHINNI_SANDBOX"] != nil else { return }
+        guard ["clean", "done", "ask", "erase", "halt", "emptied", "close", "closeall"].contains(step), env["CHINNI_SANDBOX"] != nil else { return }
         if step == "closeall" { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         // Nothing is ticked by itself in these two.
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
@@ -415,6 +442,13 @@ import SwiftUI
             try? await Task.sleep(for: .seconds(1))
             model.close(part)
             print("after \(section.rawValue):", model.current.rawValue, "left:", model[section].items.count); fflush(stdout)
+            return
+        }
+        // `:ask` presses "Joyni böşatiş", and the question stays open.
+        if step == "ask" {
+            while model[section].phase != .done { try? await Task.sleep(for: .milliseconds(50)) }
+            try? await Task.sleep(for: .seconds(1))
+            if section == .home { model.asksWaiting = true } else { model.inside.asks = true }
             return
         }
         // `:erase` presses "Savatdan ham öçiriş" twice, `:halt` stops it, `:emptied` empties the pretend Trash behind its back.
@@ -439,7 +473,7 @@ import SwiftUI
 
     /// `CHINNI_KEYS=down,down,space` presses keys in the window once the walk had time to end.
     private static func press(_ keys: String) async {
-        let codes: [String: (UInt16, Int)] = ["down": (125, NSDownArrowFunctionKey), "up": (126, NSUpArrowFunctionKey), "right": (124, NSRightArrowFunctionKey), "left": (123, NSLeftArrowFunctionKey), "space": (49, 32), "return": (36, 13)]
+        let codes: [String: (UInt16, Int)] = ["down": (125, NSDownArrowFunctionKey), "up": (126, NSUpArrowFunctionKey), "right": (124, NSRightArrowFunctionKey), "left": (123, NSLeftArrowFunctionKey), "space": (49, 32), "return": (36, 13), "escape": (53, 27)]
         try? await Task.sleep(for: .seconds(4))
         guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else { return }
         for word in keys.split(separator: ",") {

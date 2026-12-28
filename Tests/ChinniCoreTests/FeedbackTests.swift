@@ -16,7 +16,8 @@ import Testing
         let sent = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(f.packet)) as? [String: Any])
         #expect(Set(sent.keys) == ["text", "notice"] && sent["text"] as? String == f.message && sent["notice"] as? Int == 2)
         let window = try String(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/Chinni/FeedbackSheet.swift").standardizedFileURL, encoding: .utf8)
-        #expect(window.contains("if !f.isSent { PrivacyLink()"))
+        let writing = try #require(window.range(of: "if !f.isSent {").map { window[$0.upperBound...] }), link = try #require(writing.range(of: "PrivacyLink()"))
+        #expect(!writing[..<link.lowerBound].contains("private func"), "the link stands beside the words, not somewhere else in the file")
     }
 
     /// `bot/worker.js` turns away any other first line.

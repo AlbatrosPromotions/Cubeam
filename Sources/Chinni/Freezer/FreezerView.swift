@@ -76,8 +76,7 @@ struct FreezeSheet: View {
             .background(.primary.opacity(0.04))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.vertical, 18)
-            HStack(spacing: 12) {
-                Spacer()
+            SheetButtons {
                 Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(tr("Muzlatiş"), action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
             }

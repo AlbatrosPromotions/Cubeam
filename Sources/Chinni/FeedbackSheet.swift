@@ -100,6 +100,8 @@ struct FeedbackSheet: View {
                 }
                 .disabled(f.stage == .sending)
                 footnote(f).padding(.top, 10)
+                // The page says what is kept besides the letters in the card. It is there to read before sending, and `Feedback.notice` tells the bot so.
+                PrivacyLink().font(.ui(.note)).padding(.top, 4)
             }
             buttons(f).padding(.top, f.isSent ? 26 : 20)
         }
@@ -125,24 +127,18 @@ struct FeedbackSheet: View {
     }
 
     private func buttons(_ f: FeedbackModel) -> some View {
-        HStack(spacing: 20) {
-            // The page says what is kept besides the letters in the card. It is there to read before sending, and `Feedback.notice` tells the bot so.
-            if !f.isSent { PrivacyLink().font(.ui(.note)) }
-            Spacer(minLength: 0)
-            HStack(spacing: 12) {
-                if case .sent(let reply) = f.stage {
-                    if let reply { Button(tr("Telegramda davom etiş")) { NSWorkspace.shared.open(reply); f.close() }.buttonStyle(QuietButtonStyle()) }
-                    Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
-                } else {
-                    Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                    // It stays lit while the message is on its way: a grey button would look as if nothing had happened, and somebody would press again. `send` lets only one go.
-                    Button { f.send() } label: { SendLabel(isSending: f.stage == .sending) }.buttonStyle(GlazeButtonStyle())
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .allowsHitTesting(f.stage != .sending)
-                        .disabled(!f.draft.canGo)
-                }
+        SheetButtons {
+            if case .sent(let reply) = f.stage {
+                if let reply { Button(tr("Telegramda davom etiş")) { NSWorkspace.shared.open(reply); f.close() }.buttonStyle(QuietButtonStyle()) }
+                Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+            } else {
+                Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                // It stays lit while the message is on its way: a grey button would look as if nothing had happened, and somebody would press again. `send` lets only one go.
+                Button { f.send() } label: { SendLabel(isSending: f.stage == .sending) }.buttonStyle(GlazeButtonStyle())
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .allowsHitTesting(f.stage != .sending)
+                    .disabled(!f.draft.canGo)
             }
-            .fixedSize()
         }
     }
 }

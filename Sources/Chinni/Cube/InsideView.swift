@@ -423,13 +423,7 @@ private struct InsideFoot: View {
         ZStack {
             // The rows of a list pass behind the button, so there is no room for more words.
             if list == nil { line(m).lineLimit(1).fixedSize(horizontal: stage != .cleaning && stage != .erasing, vertical: true).frame(width: 420).position(x: at.middle, y: at.line) }
-            main(m).position(x: at.middle, y: at.button)
-            HStack(spacing: CubeButtonStyle.width + 24) {
-                HStack { left(m) }.frame(maxWidth: .infinity, alignment: .trailing)
-                HStack { right(m) }.frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(CubeSideStyle())
-            .position(x: at.middle, y: at.button)
+            CubeButtons(at: at) { left(m) } main: { main(m) } right: { right(m) }
         }
         .disabled(m.isReturning)
     }
@@ -449,7 +443,6 @@ private struct InsideFoot: View {
             case .free: Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction)
             }
         }
-        .buttonStyle(CubeButtonStyle())
     }
 
     @ViewBuilder private func found(_ m: SectionModel) -> some View {
@@ -479,16 +472,14 @@ private struct InsideFoot: View {
     }
 
     @ViewBuilder private func left(_ m: SectionModel) -> some View {
-        if stage == .trash, part != .ice, !m.outcome.trashed.isEmpty, !m.outcome.isOld {
-            Button(tr("Qaytariş")) { app.putBack(m.section) }.keyboardShortcut("z")
-        }
-    }
-    @ViewBuilder private func right(_ m: SectionModel) -> some View {
         switch stage {
-        case .trash: if !app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction) }
+        case .trash: if part != .ice, !m.outcome.trashed.isEmpty, !m.outcome.isOld { Button(tr("Qaytariş")) { app.putBack(m.section) }.keyboardShortcut("z") }
         case .asking: Button(tr("Bekor qiliş")) { app.inside.asks = false }.keyboardShortcut(.cancelAction)
         default: EmptyView()
         }
+    }
+    @ViewBuilder private func right(_ m: SectionModel) -> some View {
+        if stage == .trash, !app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction) }
     }
 
     @ViewBuilder private func line(_ m: SectionModel) -> some View {
