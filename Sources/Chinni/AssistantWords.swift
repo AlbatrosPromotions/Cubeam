@@ -70,9 +70,10 @@ import Foundation
             p.isUnsure = true
             p.answer = tr("«\(called)» nomli \(paths.count) ta papka aniqlandi")
             p.detail = tr("Keraklisini tanlang.")
-        case .trash(let size):
+        case .trash(let bin):
+            guard bin?.isEmpty != true else { p.answer = tr("Savat böş"); break }
             p.answer = tr("Savatni böşatiş mumkin")
-            p.detail = [size > 0 ? tr("Savatdagi fayllar hajmi \(Format.size(size)).") : nil, tr("Savatdan öçirilgan fayllarni qayta tiklab bölmaydi.")].compactMap(\.self).joined(separator: " ")
+            p.detail = [bin.flatMap { $0.size > 0 ? tr("Savatdagi fayllar hajmi \(Format.size($0.size)).") : nil }, tr("Savatdan öçirilgan fayllarni qayta tiklab bölmaydi.")].compactMap(\.self).joined(separator: " ")
         case .apps(let n, let size):
             p.answer = n > 0 ? tr("\(n) ta ilova uzoq vaqt oçilmagan: \(Format.size(size))") : tr("Işlatilmaydigan ilovalar yöq")
             p.detail = n > 0 ? tr("Oxirgi oçilgan sana böyiça aniqlandi.") : ""

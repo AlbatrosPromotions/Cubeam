@@ -32,11 +32,30 @@ struct FindingTests {
 
     /// What Cubeam itself proposes to ask must never cost anything, in any language.
     @Test func proposedQuestionsAreAnsweredHere() throws {
-        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders(system: 0), .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .room(DiskSpace(total: 200 * Self.gb, free: 90 * Self.gb), .steady), .notFound(""), .shelf(name: "", size: 0), .which(name: "Cache", ["~/Library/Caches/Foo Bar"]), .apps(0, 0), .copies(0, 0), .trash(0), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
+        let kinds: [Finding.Kind] = [.internet, .hello, .unread, .thanks, .holders(system: 0), .battery(nil), .room(DiskSpace(total: 1, free: 1), .steady), .room(DiskSpace(total: 200 * Self.gb, free: 90 * Self.gb), .steady), .notFound(""), .shelf(name: "", size: 0), .which(name: "Cache", ["~/Library/Caches/Foo Bar"]), .apps(0, 0), .copies(0, 0), .trash(nil), .frees(goal: nil, free: 0, safe: 0, look: 0), .may(.system, name: "", size: 0), .may(.app(nil), name: "", size: 0), .slow(Vitals().diagnosis, restart: nil)]
         for q in Finding.examples + kinds.flatMap({ Finding($0).next }) { for l in Language.allCases {
             #expect(Wish.of(q.text(in: l)) != nil, "\(l): \(q.text(in: l))")
             #expect(l == .uz || q.text(in: l) != q.text(in: .uz), "\(q)")
         } }
+    }
+    /// The Trash is told of as it is now. What the diary read yesterday may have been emptied since.
+    @Test func theTrashIsLookedIntoWhenAskedAbout() throws {
+        var diary = DiskDiary()
+        diary.note(DiskReading(at: .now, total: 245 * Self.gb, free: 40 * Self.gb, roots: ["~/.Trash": .init(owner: .trash, size: 12 * Self.gb)]), arrivals: [])
+        for wish in [Wish.much("savat"), .may("korzina")] {
+            var s = Self.source()
+            s.diary = diary
+            #expect(Finding.of(wish, s).missing(for: wish, s) == .bin)
+            // Without Full Disk Access there is no figure, and nobody looks a second time.
+            s.bin = nil
+            #expect(Finding.of(wish, s).kind == .trash(nil) && Finding.of(wish, s).missing(for: wish, s) == nil)
+            s.bin = Bin(isEmpty: true)
+            #expect(Finding.of(wish, s).kind == .trash(Bin(isEmpty: true)) && Finding.of(wish, s).missing(for: wish, s) == nil)
+        }
+        var s = Self.source()
+        s.bin = Bin(size: 3 * Self.gb, isEmpty: false)
+        guard case .much(.owner(.trash), 3_000_000_000, _) = Finding.of(.much("savat"), s).kind else { Issue.record("\(Finding.of(.much("savat"), s).kind)"); return }
+        #expect(Finding.of(.may("savat"), s).kind == .trash(s.bin))
     }
     @Test func theMacKeepsItsShare() {
         #expect([128, 245, 500, 995, 2000, 8000].map { RoomGoal.reserve(of: $0 * Self.gb) / Self.gb } == [15, 15, 15, 25, 50, 50])

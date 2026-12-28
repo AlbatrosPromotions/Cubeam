@@ -1,5 +1,8 @@
 # Tarix
 
+## Keyingi versiya
+- Savat boʻsh boʻlsa, panel "Böş" deydi. Oldin Finderʼning xizmat faylini ham sanab, "549 KB" deb turar, Savat ochilsa ichida hech narsa koʻrinmasdi. Yordamchi ham Savatni savol berilgan paytda oʻlchaydi, oldin disk tarixidagi eskiroq raqamni aytardi.
+
 ## 0.21.0 (2026-12-28)
 - Anonim maʼlumot yuborish: rozi boʻlgan odamning Cubeamʼi kuniga bir marta ommaviy ilovalar nomi, versiyasi va papkalarini, Macʼning umumiy holatini, topilgan va boʻshagan joyni yuboradi. Ism, fayl va loyiha nomlari ketmaydi. Nima ketishini oldindan koʻrsa, istalgan vaqtda Sozlamalarda toʻxtatsa boʻladi; yuborilgani saqlanib qoladi. Shart oʻzgarsa, yuborish toʻxtaydi va ruxsat qayta soʻraladi. Batafsili saytdagi yangi "Maxfiylik siyosati" sahifasida, oynada va Sozlamalarda unga havola bor.
 - Muallif uchun natijalar sahifasi: atlasda yoʻq papkalar, ilovalar, boʻlimlar, oʻchmay qolganlarning sababi. Kirish Telegram botga `/natija` yozish bilan. Ilova va papka nomlari kamida uchta Macʼdan maʼlumot kelgach koʻrinadi.

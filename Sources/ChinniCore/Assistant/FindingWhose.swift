@@ -11,9 +11,12 @@ extension Finding {
         /// What this one program may lose.
         case app(String)
         case lists(Set<MacFacts.Topic>)
+        /// What lies in the Trash now.
+        case bin
     }
     /// The quickest first: whose a folder is takes seconds, all the lists take minutes, and mostly nobody has to wait for them.
     public func missing(for wish: Wish, _ s: Source) -> Missing? {
+        if case .trash = kind { return s.knowsBin ? nil : .bin }
         let name: String
         switch wish {
         case .whose(let n) where !n.isEmpty: name = n

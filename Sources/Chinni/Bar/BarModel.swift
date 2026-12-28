@@ -70,7 +70,7 @@ final class BarModel {
     }
     /// Who added most to the disk in the last week, and what went if that is needed to understand it.
     private(set) var growers: [DiskSum] = []
-    private(set) var trash: Int64?
+    private(set) var trash: Bin?
     /// How much of it Chinni itself moved there. Only that can be erased from here.
     private(set) var waiting: Int64 = 0
     /// What the main window last found that can go.
@@ -527,7 +527,7 @@ final class BarModel {
         isPretending = true
         isOpen = true
         self.history = history; self.growers = growers
-        self.slow = slow; self.trash = trash; self.junk = junk; waiting = trash / 2
+        self.slow = slow; self.trash = Bin(size: trash, isEmpty: trash == 0); self.junk = junk; waiting = trash / 2
         madeUp = (seconds, moment)
         now = .now
         self.book = book; self.grown = grown
@@ -577,9 +577,9 @@ final class BarModel {
         case "nowifi": v.network.address = nil; v.network.router = nil; outage = .link; outageSince = .now.addingTimeInterval(-70); attempts["wifi"] = Attempt(stage: .failed, title: tr("Wi‑Fi qayta ulanmadi"), line: tr("Menyu qatoridagi Wi‑Fi belgisidan tarmoqni tanlaş kerak"))
         case "asleep": awake = .four; awakeUntil = Calendar.current.date(bySettingHour: 18, minute: 20, second: 0, of: .now)
         case "nologin": startsAtLogin = false; attempts["login"] = Attempt(stage: .failed, title: tr("macOS ruxsat bermadi"), line: tr("Tizim sozlamalarida Kiriş obyektlari bölimidan yoqiş kerak"))
-        case "partly": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = 35_700_000_000; leftover = Leftover(count: 3, why: tr("\(3) ta faylga macOS ruxsat bermadi"))
+        case "partly": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = Bin(size: 35_700_000_000, isEmpty: false); leftover = Leftover(count: 3, why: tr("\(3) ta faylga macOS ruxsat bermadi"))
         case "run": stage = .moving(done: 12 * gb, total: junk?.bytes ?? 0)
-        case "bin": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = 35_700_000_000
+        case "bin": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = Bin(size: 35_700_000_000, isEmpty: false)
         case "sure": stage = .trashed(junk?.bytes ?? 0, asks: true)
         case "freed": stage = .freed(junk?.bytes ?? 0)
         case "wifi": outage = .link; outageSince = .now.addingTimeInterval(-70)
