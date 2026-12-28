@@ -251,24 +251,30 @@ public struct SpeedTest: Sendable, Equatable {
     }
 }
 
-/// Keeps the Mac awake for a while because the person asked for it.
+/// Keeps the Mac awake and its screen lit for a while because the person asked for it.
 @MainActor public final class StayAwake {
-    private var claim: IOPMAssertionID?
+    private var claims: [IOPMAssertionID] = []
     /// nil while nothing is held; `.distantFuture` until told otherwise.
     public private(set) var until: Date?
     public init() {}
 
-    public func hold(_ seconds: TimeInterval?, reason: String) {
+    /// What is over already is not held.
+    public func hold(until end: Date, reason: String) {
         release()
-        var id = IOPMAssertionID(0)
-        guard IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleSystemSleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), reason as CFString, &id) == kIOReturnSuccess else { return }
-        if let seconds { IOPMAssertionSetProperty(id, kIOPMAssertionTimeoutKey as CFString, seconds as CFNumber) }
-        claim = id
-        until = seconds.map { Date(timeIntervalSinceNow: $0) } ?? .distantFuture
+        let left = end.timeIntervalSinceNow
+        guard left > 0 else { return }
+        // Awake alone lets the screen go dark and lock, which looks like a Mac that went off. The screen alone lets the Mac sleep once a hot corner darkens it.
+        for kind in [kIOPMAssertPreventUserIdleSystemSleep, kIOPMAssertPreventUserIdleDisplaySleep] {
+            var id = IOPMAssertionID(0)
+            guard IOPMAssertionCreateWithName(kind as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), reason as CFString, &id) == kIOReturnSuccess else { release(); return }
+            claims.append(id)
+            if end != .distantFuture { IOPMAssertionSetProperty(id, kIOPMAssertionTimeoutKey as CFString, left as CFNumber) }
+        }
+        until = end
     }
     public func release() {
-        if let claim { IOPMAssertionRelease(claim) }
-        claim = nil
+        claims.forEach { IOPMAssertionRelease($0) }
+        claims = []
         until = nil
     }
     /// macOS lets go by itself when the time is over.
