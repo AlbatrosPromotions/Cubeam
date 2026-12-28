@@ -1,0 +1,4 @@
+The menu bar panel is all new: every main figure on one page, with details one click away
+The disk can be cleaned right in the panel: files go to the Trash first
+Internet traffic is shown by day, month, network and app. If the connection drops, the cause is named
+AirPods show the charge of each part, and Bluetooth devices connect and disconnect from the panel
