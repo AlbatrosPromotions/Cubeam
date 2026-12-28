@@ -1,0 +1,1 @@
+Menyu qatoridagi panel endi menyu qatori va kamera joyi tagiga kirib qolmaydi. Past ekranda ham töliq körinadi
