@@ -199,6 +199,12 @@ extension AppModel {
         return self[.copies].groups.flatMap(\.sets).flatMap(\.extras).filter { !ids.contains($0.id) }.reduce(m.found) { $0 + $1.size }
     }
 
+    func lookedWhen(_ s: Section) -> String {
+        guard let at = lookedAt(s) else { return tr("Tekşiruv ötkazilmagan") }
+        let days = Format.days(since: at)
+        return days > 0 ? tr("\(days) kundan beri tekşirilmagan") : tr("Bugun tekşirilgan")
+    }
+
     /// More about a piece that somebody points at.
     func detail(_ p: CubePart) -> String {
         guard let s = p.section else { return "" }
@@ -211,7 +217,7 @@ extension AppModel {
         case .ice, .back: return tr("Uzoq vaqt oçilmagan loyihalar siqiladi")
         default: break
         }
-        guard isTold(s) else { return isLooking(s) ? tr("Tekşirilmoqda") : tr("Tekşiruv ötkazilmagan") }
+        guard isTold(s) else { return isLooking(s) ? tr("Tekşirilmoqda") : lookedWhen(s) }
         let ticked = m.selection.isEmpty ? "" : ", " + tr("\(Format.size(m.selectedSize)) tanlangan")
         switch p {
         case .large: return tr("\(m.items.count) ta katta fayl") + ticked

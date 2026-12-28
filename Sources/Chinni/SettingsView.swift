@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsView: View {
     enum Room: String, CaseIterable { case general, bar, notices, worktrees, assistant }
     @Environment(AppModel.self) private var app
+    @Environment(Watch.self) private var watch
     @Environment(\.colorScheme) private var scheme
     @State private var room = Room.first
     @State private var finished = FinishedChoice()
@@ -19,7 +20,9 @@ struct SettingsView: View {
             Tab(tr("Yordamçi"), systemImage: Section.assistant.symbol, value: Room.assistant) { page { Keys() } }
         }
         .environment(finished)
-        .onAppear { finished.app = app }
+        .onAppear { finished.app = app; BarControl.readLogin() }
+        // Back from System Settings, perhaps with the main window closed.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in app.lookAtAccess(); watch.refresh(); BarControl.readLogin() }
         .font(.ui(.body))
         .toggleStyle(.switch)
         .tint(Palette.mark(scheme))

@@ -108,6 +108,8 @@ import ServiceManagement
                 store.place = nil
                 show()
             }
+            // `readLogin` may have looked in between.
+            store.startsAtLogin = on
             return true
         } catch {
             NSLog("Chinni at login: \(error), status \(service.status.rawValue)")
@@ -119,9 +121,19 @@ import ServiceManagement
 
     /// The menu bar and the settings window each keep their own copy of the settings while they are open.
     nonisolated static var changed: Notification.Name { .init(mainID + suffix + ".changed") }
-    static func tellChanged() { if isBundled { DistributedNotificationCenter.default().postNotificationName(changed, object: nil, deliverImmediately: true) } }
+    nonisolated static func tellChanged() { if isBundled { DistributedNotificationCenter.default().postNotificationName(changed, object: nil, deliverImmediately: true) } }
 
-    /// `--bar-login on|off`, run by the menu bar in the main app's name: macOS lets only the main app register its helpers.
+    /// It can be turned off and on in System Settings as well, and macOS tells only the main app. Nothing but a clear answer counts.
+    nonisolated static func readLogin() {
+        let store = UserDefaults.standard, key = "bar.login"
+        guard isBundled, store.string(forKey: BarStore.place) == mainApp.path else { return }
+        let now: Bool? = switch SMAppService.loginItem(identifier: mainID + suffix).status { case .enabled: true; case .requiresApproval: false; default: nil }
+        guard let now, now != store.bool(forKey: key) else { return }
+        store.set(now, forKey: key)
+        tellChanged()
+    }
+
+    /// `--bar-login on|off|look`, run by the menu bar in the main app's name: macOS lets only the main app register its helpers.
     nonisolated static func answerIfAsked() {
         let a = CommandLine.arguments
         if a.contains("--trash-size") {
@@ -130,14 +142,16 @@ import ServiceManagement
             guard (try? FileManager.default.contentsOfDirectory(at: bin, includingPropertiesForKeys: nil)) != nil,
                   let size = try? TreeWalker.measure(bin).size else { exit(1) }
             // And how much of it this app moved there itself.
-            let ours = TrashLedger.load(TrashLedger.file(in: .live, id: mainID)).reduce(0) { $0 + $1.item.size } + QuickClean.waiting(in: .live, id: mainID).reduce(0) { $0 + $1.item.size }
-            print(size, ours)
+            let quick = QuickClean.waiting(in: .live, id: mainID).reduce(0) { $0 + $1.item.size }
+            let ours = TrashLedger.load(TrashLedger.file(in: .live, id: mainID)).reduce(0) { $0 + $1.item.size } + quick
+            print(size, ours, quick)
             exit(0)
         }
         if a.contains(DiaryWork.argument) { DiaryWork.keepAndQuit() }
         if let i = a.firstIndex(of: QuickWords.argument) { QuickWords.answerAndQuit(Array(a[(i + 1)...])) }
         if let i = a.firstIndex(of: FinishedWords.argument) { FinishedWords.answerAndQuit(Array(a[(i + 1)...])) }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
+        if a[i + 1] == "look" { readLogin(); exit(0) }
         let service = SMAppService.loginItem(identifier: mainID + suffix)
         UserDefaults.standard.set(a[i + 1] == "on" ? mainApp.path : nil, forKey: BarStore.place)
         // Unregistering stops the asking menu bar by force when macOS opened it at login. It only asked not to be opened next time, so another takes over.
@@ -197,10 +211,12 @@ import ServiceManagement
     }
 
     nonisolated static func setLogin(_ on: Bool) async -> Bool { await ask(["--bar-login", on ? "on" : "off"]) != nil }
+    nonisolated static func lookAtLogin() async { _ = await ask(["--bar-login", "look"]) }
     /// Full Disk Access belongs to the main app, so it does the counting. nil without that access.
-    nonisolated static func trashSize() async -> (all: Int64, ours: Int64)? {
+    /// `quick`: what a clean-up in the panel has left there.
+    nonisolated static func trashSize() async -> (all: Int64, ours: Int64, quick: Int64)? {
         let sizes = await ask(["--trash-size"])?.split(whereSeparator: \.isWhitespace).compactMap { Int64($0) } ?? []
-        return sizes.first.map { ($0, sizes.count > 1 ? sizes[1] : 0) }
+        return sizes.count == 3 ? (sizes[0], sizes[1], sizes[2]) : nil
     }
 
     /// Today's page of the disk's diary, or one go at it. Quiet work of some minutes. True when a part of it is left for another go.
