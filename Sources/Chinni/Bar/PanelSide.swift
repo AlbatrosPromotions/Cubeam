@@ -331,7 +331,8 @@ struct DiskPage: View {
                 }
             }
         }
-        if let bin = model.trash {
+        // Without Full Disk Access its size is not known, and the way back is needed all the same.
+        if let bin = model.trash ?? model.stage.waits {
             PanelFact(name: tr("Savat"), value: bin > 0 ? Format.size(bin) : tr("Böş")) {
                 if model.stage.waits != nil { WordButton(title: tr("Qaytariş"), id: "bin") { model.bringBackFiles() }.opacity(model.stage.isWork ? 0.3 : 1).disabled(model.stage.isWork) } else if bin > 0, !model.stage.isWork { WordButton(title: model.waiting > 0 ? tr("Böşatiş") : tr("Oçiş"), id: "bin") { model.waiting > 0 ? BarControl.openMain("trash") : BarControl.openTrash() } } }
         }
@@ -397,7 +398,7 @@ struct DevicesPage: View {
         if let b = model.vitals?.battery {
             card {
                 head(DeviceSigns.mac, "Mac", BarText.lasting(b), charge: b.charge, isLow: b.isUnderfed || (b.charge <= 20 && !b.isPluggedIn), isFed: b.isPluggedIn) { EmptyView() }
-                ForEach(model.vitals?.wakers.prefix(2) ?? []) { WakerRow(waker: $0) }
+                ForEach(model.wakers.prefix(2)) { WakerRow(waker: $0) }
             }
         }
         ForEach(model.gear) { g in
@@ -431,7 +432,7 @@ struct DevicesPage: View {
         }
         let all = model.vitals?.programs.reduce(0) { $0 + $1.power } ?? 0
         // Whoever keeps the Mac awake has a row above already.
-        let awake = Set(model.vitals?.battery == nil ? [] : model.vitals?.wakers.prefix(2).map(\.pid) ?? []), users = model.ordered(4).filter { model.attempts[BarModel.row($0)] == nil || !awake.contains($0.id.pid) }
+        let awake = Set(model.vitals?.battery == nil ? [] : model.wakers.prefix(2).map { model.program(of: $0)?.id.pid ?? $0.pid }), users = model.ordered(4).filter { model.attempts[BarModel.row($0)] == nil || !awake.contains($0.id.pid) }
         if all > 0.05, !users.isEmpty {
             SidePart(title: tr("Batareyani eng köp sarflayotgani"), value: model.vitals?.sensors.watts.map { "\(Int($0.rounded())) \(tr("W"))" } ?? "")
             ForEach(users) { p in
@@ -475,7 +476,7 @@ struct WakerRow: View {
     let waker: Waker
     @Environment(BarModel.self) private var model
     var body: some View {
-        let p = model.vitals?.programs.first { $0.id.pid == waker.pid }, name = p.map(BarText.name) ?? waker.name, id = "waker-\(waker.pid)", now = p.flatMap(model.running)
+        let p = model.program(of: waker), name = p.map(BarText.name) ?? waker.name, id = "waker-\(waker.pid)", now = p.flatMap(model.running)
         VStack(spacing: 4) {
             Rule()
             if let p, let a = model.attempts[BarModel.row(p)] {
@@ -484,7 +485,14 @@ struct WakerRow: View {
                 RowQuestion(ask: RowAsk(title: tr("\(name) yopilsinmi?"), yes: tr("Yopiş")), height: 36) { yes in model.asked = nil; if yes { model.quit(now) } }
             } else {
                 HStack(spacing: 12) {
-                    Group { if let p { ProgramIcon(program: p, size: 20) } else { Sign(name: "moon.zzz", box: 20, size: 14).paint(.soft) } }.padding(.horizontal, 1)
+                    Group {
+                        if let p { ProgramIcon(program: p, size: 20) } else {
+                            // It may have started after the last look at the programs.
+                            let own = NSRunningApplication(processIdentifier: waker.pid)?.bundleURL.map { [$0.path] } ?? []
+                            AppPicture(source: PictureSource(bundles: own, symbol: "moon.zzz"), size: 20) { Sign(name: "moon.zzz", box: 20, size: 14).paint(.soft) }
+                        }
+                    }
+                    .padding(.horizontal, 1)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(name).font(.panelStrong).paint(.text).line()
                         Text(tr("Uyqu rejimini bloklamoqda")).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
