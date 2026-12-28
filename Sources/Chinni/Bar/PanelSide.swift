@@ -318,7 +318,7 @@ struct DiskPage: View {
         if model.week.count > 1 || !model.growers.isEmpty {
             SidePart(title: tr("Şu hafta qöşildi"))
             if model.week.count > 1 { WeekLine().padding(.top, 2).padding(.bottom, 6) }
-            ForEach(model.growers.prefix(3)) { g in PanelRow(id: "grower-\(g.id)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net)) { OwnerSign(owner: g.owner) } }
+            ForEach(model.growers.prefix(3)) { g in PanelRow(id: "grower-\(g.id)", name: HistoryText.name(g.owner), value: g.net < 0 ? HistoryText.removed(-g.net) : HistoryText.added(g.net)) { OwnerSign(owner: g.owner) } }
         }
         SideRule()
         let disks = model.gadgets.filter { $0.kind == .disk }

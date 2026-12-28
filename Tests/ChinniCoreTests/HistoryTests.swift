@@ -88,6 +88,109 @@ private let gb: Int64 = 1_000_000_000
         #expect(try await read(s, since: .init(timeIntervalSinceNow: 5)).arrivals.isEmpty)
     }
 
+    /// A worktree is made as a clone of the folder it belongs to. When it goes, the folder has not grown: it only holds alone what the two held together.
+    @Test func aCopyThatGoesIsNotGrowth() async throws {
+        let s = try Sandbox(), gone = s.workspace.home.appending(path: "Projects/oyin/.claude/worktrees/yangi")
+        try s.file("Projects/oyin/.git/HEAD")
+        let one = try s.file("Projects/oyin/Library/a.bin", bytes: 30_000_000)
+        try s.fm.createDirectory(at: gone, withIntermediateDirectories: true)
+        try s.fm.copyItem(at: one, to: gone.appending(path: "a.bin"))
+        let project = DiskOwner.place("~/Projects/oyin")
+        let before = try await read(s, used: 100_000_000)
+        #expect(try #require(before.reading.roots[":shared"]).size >= 30_000_000 && before.reading.roots["~/Projects/oyin"]!.size < 1_000_000)
+        #expect(before.reading.shares?["~/Projects/oyin"] ?? 0 >= 30_000_000)
+        // It is there since it was first written, whoever else holds on to it.
+        #expect(before.arrivals.first { $0.owner == project }?.bytes ?? 0 >= 30_000_000)
+        try s.fm.removeItem(at: gone)
+        let after = try await read(s, used: 100_000_000)
+        #expect(after.reading.roots["~/Projects/oyin"]!.size >= 30_000_000)
+        let old = before.reading.sizes(comparedWith: after.reading), new = after.reading.sizes(comparedWith: before.reading)
+        #expect(abs((new[project] ?? 0) - (old[project] ?? 0)) < 100_000)
+        #expect(old[.shared] ?? 0 == 0 && new[.shared] ?? 0 == 0)
+    }
+
+    // MARK: In goes
+
+    /// Says no after so many folders.
+    private final class Patience: @unchecked Sendable {
+        var left: Int
+        init(_ left: Int) { self.left = left }
+        func isOver() -> Bool { left -= 1; return left < 0 }
+    }
+    private func go(_ s: Sandbox, _ part: URL, _ diary: DiskDiary = DiskDiary(), folders: Int = .max) throws -> DiskGo {
+        let patience = Patience(folders)
+        return try DiskMapScanner(s.workspace, fullAccess: true).readOn(part, for: diary, disk: DiskSpace(total: 1000 * gb, free: 999 * gb), seconds: 60) { patience.isOver() }
+    }
+    private func whole(_ go: DiskGo) throws -> (reading: DiskReading, arrivals: [Arrival]) {
+        guard case .whole(let r, let a) = go else { throw CocoaError(.featureUnsupported) }
+        return (r, a)
+    }
+    private func manyFolders() throws -> Sandbox {
+        let s = try Sandbox()
+        for i in 0..<6 { try s.file("Projects/p\(i)/ichida/yana/f.bin", bytes: 1_200_000 + i * 100_000) }
+        try s.file("Projects/p0/.git/HEAD")
+        try s.fm.linkItem(at: s.workspace.home.appending(path: "Projects/p1/ichida/yana/f.bin"), to: s.workspace.home.appending(path: "Projects/p5/ulangan.bin"))
+        try s.fm.copyItem(at: s.workspace.home.appending(path: "Projects/p2/ichida/yana/f.bin"), to: s.workspace.home.appending(path: "Projects/p0/nusxa.bin"))
+        return s
+    }
+
+    @Test func aReadingCutOffAgainAndAgainIsCarriedOn() async throws {
+        let s = try manyFolders(), part = s.root.appending(path: "diary.part")
+        let once = try whole(try go(s, s.root.appending(path: "other.part")))
+        var goes = 0, last = DiskGo.part(folders: 0, waiting: 0), read = 0
+        while case .part(let folders, _) = last {
+            #expect(goes == 0 || folders > read)
+            read = folders
+            // Everything it knows goes over the disk and comes back between two goes.
+            last = try go(s, part, folders: 4)
+            goes += 1
+            #expect(goes < 50)
+        }
+        let many = try whole(last)
+        #expect(goes > 4)
+        #expect(many.reading.roots == once.reading.roots && many.reading.shares == once.reading.shares && many.reading.closed == once.reading.closed && many.reading.places == once.reading.places)
+        func plain(_ a: [Arrival]) -> [String] { a.map { "\($0.owner.word) \($0.day) \($0.bytes)" }.sorted() }
+        #expect(plain(many.arrivals) == plain(once.arrivals) && !many.arrivals.isEmpty)
+        #expect((try s.fm.attributesOfItem(atPath: part.path)[.posixPermissions] as? Int) == 0o600)
+    }
+
+    @Test func aFolderThatWentBetweenTwoGoesIsNotAClosedOne() throws {
+        let s = try manyFolders(), part = s.root.appending(path: "diary.part")
+        guard case .part = try go(s, part, folders: 2) else { Issue.record("read in one go"); return }
+        try s.fm.removeItem(at: s.workspace.home.appending(path: "Projects"))
+        #expect(try whole(try go(s, part)).reading.closed.isEmpty)
+    }
+
+    @Test func onlyAFittingPartIsCarriedOn() async throws {
+        let s = try manyFolders(), part = s.root.appending(path: "diary.part"), places: Set = ["~"]
+        // A broken file begins anew instead of stopping the diary for good.
+        try Data("buzilgan".utf8).write(to: part)
+        #expect(try whole(try go(s, part)).reading.roots["~"] != nil)
+        let now = Date.now, empty = DiskDiary()
+        func head(_ ago: Double, since: Date? = nil) -> CensusPart.Head {
+            let began = now.addingTimeInterval(-ago)
+            return .init(since: since ?? empty.since(began), began: began, disk: DiskSpace(total: gb, free: 0), swap: 0, places: places, fullAccess: true)
+        }
+        #expect(head(3600).fits(empty, places, true, now))
+        #expect(!head(25 * 3600).fits(empty, places, true, now) && !head(-60).fits(empty, places, true, now))
+        #expect(!head(3600, since: now).fits(empty, places, true, now) && !head(3600).fits(empty, ["~", "/opt"], true, now) && !head(3600).fits(empty, places, false, now))
+        // The app has read the whole disk in the meantime.
+        var diary = DiskDiary()
+        diary.note(reading(now.addingTimeInterval(-600), used: 100 * gb, [:]), arrivals: [])
+        #expect(!head(3600, since: diary.since(now.addingTimeInterval(-3600))).fits(diary, places, true, now))
+    }
+
+    @Test func aFinishedReadingTakesThePartAway() async throws {
+        let s = try manyFolders(), keeper = DiaryKeeper(s.root.appending(path: "x/diary"))
+        guard case .part = try go(s, keeper.part, folders: 3) else { Issue.record("read in one go"); return }
+        #expect(keeper.hasPart)
+        let r = try whole(try go(s, keeper.part))
+        #expect(keeper.hasPart)
+        _ = try await keeper.keep(r.reading, arrivals: r.arrivals, levels: DiskHistory())
+        #expect(!keeper.hasPart && keeper.load().lastRead == r.reading.at)
+        #expect(DiaryRule.rest(after: 0) == 6 * 3600 && DiaryRule.rest(after: 1) < 1800 && DiaryRule.rest(after: 9) == 6 * 3600)
+    }
+
     // MARK: Comparing two readings
 
     private let calendar = Calendar.current
@@ -148,6 +251,52 @@ private let gb: Int64 = 1_000_000_000
         #expect(d.pages == [.init(day: 1001, changes: [.init(xcode, 3 * gb)])])
         d.note(reading(noon(1002), used: 105 * gb, ["~/Library/Containers/com.docker.docker": (docker, 42 * gb), "x": (xcode, 13 * gb)]), arrivals: [])
         #expect(d.pages.last == .init(day: 1002, changes: [.init(docker, 2 * gb)]))
+    }
+
+    /// Readings of before know only how much is shared, not by whom.
+    @Test func whatChangedHandsIsNotGrowth() {
+        let game = DiskOwner.place("~/oyin")
+        var d = DiskDiary()
+        d.note(reading(noon(1000), used: 200 * gb, ["g": (game, 30 * gb), "w": (.worktrees, 50 * gb), ":shared": (.shared, 75 * gb)]), arrivals: [])
+        // One worktree went: 25 GB are the game's own again. It brought 2 GB more, and macOS 6 GB.
+        d.note(reading(noon(1001), used: 200 * gb, ["g": (game, 57 * gb), "w": (.worktrees, 42 * gb), ":shared": (.shared, 50 * gb)]), arrivals: [.init(owner: game, day: 1001, bytes: 12 * gb)])
+        #expect(d.pages == [.init(day: 1001, changes: [.init(.system, 6 * gb), .init(game, 2 * gb), .init(.worktrees, -8 * gb)])])
+        // And one was made.
+        d.note(reading(noon(1002), used: 201 * gb, ["g": (game, 37 * gb), "w": (.worktrees, 43 * gb), ":shared": (.shared, 70 * gb)]), arrivals: [])
+        #expect(d.pages.last == .init(day: 1002, changes: [.init(.worktrees, gb)]))
+    }
+
+    /// The temporary files are looked at since 0.21. On the first day they are nobody's growth, from then on they have a line of their own.
+    @Test func aPlaceLookedAtForTheFirstTimeIsNotGrowth() {
+        func look(_ day: Int, used: Int64, passing: Int64?) -> DiskReading {
+            var r = reading(noon(day), used: used * gb, ["~": (.place("~"), 10 * gb)].merging(passing.map { ["/private/tmp": (.temporary, $0 * gb)] } ?? [:]) { $1 })
+            r.places = passing == nil ? nil : ["~", "/private/tmp"]
+            return r
+        }
+        var d = DiskDiary()
+        d.note(look(1000, used: 100, passing: nil), arrivals: [])
+        d.note(look(1001, used: 101, passing: 30), arrivals: [])
+        #expect(d.pages == [.init(day: 1001, changes: [.init(.system, gb)])])
+        d.note(look(1002, used: 91, passing: 18), arrivals: [])
+        #expect(d.pages.last == .init(day: 1002, changes: [.init(.system, 2 * gb), .init(.temporary, -12 * gb)]))
+        #expect(owners.top("/private/var/folders").owner == .temporary)
+    }
+
+    /// What the week says about its growers has to agree with what the disk lost in it.
+    @Test func theWeekAddsUpToTheDisk() {
+        let game = DiskOwner.place("~/oyin")
+        var d = DiskDiary()
+        // Traced: 60 GB came to the game in these days and are still here. What they took the place of nobody knows.
+        d.note(reading(noon(1000), used: 100 * gb, ["g": (game, 60 * gb), "x": (xcode, 5 * gb), "t": (.temporary, 20 * gb)]), arrivals: [.init(owner: game, day: 998, bytes: 40 * gb), .init(owner: game, day: 1000, bytes: 20 * gb)])
+        #expect(FillWatch.growers(d, today: 1000).map(\.net) == [60 * gb] && FillWatch.week(d, today: 1000).map(\.net) == [60 * gb])
+        d.note(reading(noon(1001), used: 109 * gb, ["g": (game, 66 * gb), "x": (xcode, 8 * gb), "t": (.temporary, 20 * gb)]), arrivals: [])
+        #expect(FillWatch.week(d, today: 1001).map(\.net) == [6 * gb, 3 * gb])
+        // More came than the disk lost, so the last line says why.
+        d.note(reading(noon(1002), used: 105 * gb, ["g": (game, 71 * gb), "x": (xcode, 11 * gb), "t": (.temporary, 8 * gb)]), arrivals: [])
+        #expect(FillWatch.week(d, today: 1002).map(\.owner) == [game, xcode, .temporary] && FillWatch.week(d, today: 1002).map(\.net) == [11 * gb, 6 * gb, -12 * gb])
+        #expect(FillWatch.growers(d, today: 1002).map(\.net) == [11 * gb, 6 * gb])
+        #expect(DiskDiary.sums(d.measured(last: 7, today: 1002)).reduce(0) { $0 + $1.net } == 5 * gb)
+        #expect(d.pages.map(\.isTraced) == [true, true, false, false])
     }
 
     @Test func changesAddUpToTheDisk() {

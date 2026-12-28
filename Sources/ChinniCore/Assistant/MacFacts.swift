@@ -163,7 +163,7 @@ public struct MacFacts: Sendable, Equatable {
     /// Who holds the disk and who grew, from the diary. Without one, the folders of the map.
     private mutating func holders(_ s: Source, _ home: String, _ now: Date, _ isFolder: (URL) -> Bool) {
         let owners = s.diary.owners.filter { $0.size >= 500_000_000 && $0.owner != .small && $0.owner != .shared }
-        let grown = Dictionary(DiskDiary.sums(s.diary.pages(last: 7, today: DiskHistory.day(now))).map { ($0.owner, $0.net) }, uniquingKeysWith: { a, _ in a })
+        let grown = Dictionary(DiskDiary.sums(s.diary.measured(last: 7, today: DiskHistory.day(now))).map { ($0.owner, $0.net) }, uniquingKeysWith: { a, _ in a })
         let growers = Set(owners.filter { (grown[$0.owner] ?? 0) >= 1_000_000_000 }.sorted { grown[$0.owner]! > grown[$1.owner]! }.prefix(4).map(\.owner))
         for (n, o) in owners.enumerated().filter({ $0.offset < Self.most.holders || growers.contains($0.element.owner) }).map(\.element).enumerated() {
             let label: Phrase, name: String
@@ -180,6 +180,7 @@ public struct MacFacts: Sendable, Equatable {
             case .mail: (label, name) = (.plain("Mail"), "Mail")
             case .messages: (label, name) = (.plain("Messages"), "Messages")
             case .trash: (label, name) = ("Savat", "the Trash")
+            case .temporary: (label, name) = ("Vaqtinça fayllar", "temporary files outside the home folder")
             case .swap: (label, name) = ("Xotiraga siğmagani", "memory swapped to the disk")
             case .system, .shared, .small: (label, name) = ("macOS va boşqalar", "macOS and what cannot be read")
             }

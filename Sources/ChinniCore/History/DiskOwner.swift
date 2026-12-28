@@ -6,6 +6,8 @@ public enum DiskOwner: Hashable, Sendable {
     /// A path, with "~" for the home folder.
     case place(String)
     case worktrees, backups, photos, mail, messages, trash
+    /// What programs put aside for a while, outside the home folder.
+    case temporary
     /// Memory that macOS moved to the disk.
     case swap
     /// Blocks several copies of a file share. They belong to nobody alone.
@@ -18,7 +20,7 @@ public enum DiskOwner: Hashable, Sendable {
 
 /// Saved as one short word. Not `RawRepresentable`: that would make `==` compare the words.
 extension DiskOwner: Codable {
-    private static let plain: [DiskOwner] = [.worktrees, .backups, .photos, .mail, .messages, .trash, .swap, .shared, .system, .small]
+    private static let plain: [DiskOwner] = [.worktrees, .backups, .photos, .mail, .messages, .trash, .temporary, .swap, .shared, .system, .small]
     public init?(word: String) {
         if word.hasPrefix("program:") { self = .program(String(word.dropFirst(8))) }
         else if word.hasPrefix("place:") { self = .place(String(word.dropFirst(6))) }
@@ -34,6 +36,7 @@ extension DiskOwner: Codable {
         case .mail: "mail"
         case .messages: "messages"
         case .trash: "trash"
+        case .temporary: "temporary"
         case .swap: "swap"
         case .shared: "shared"
         case .system: "system"
@@ -80,7 +83,10 @@ struct DiskOwners: Sendable {
         self.init(home: workspace.home.path, installed: found)
     }
 
-    func short(_ path: String) -> String { path == home ? "~" : path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path }
+    func short(_ path: String) -> String { Self.short(path, home: home) }
+    static func short(_ path: String, home: String) -> String { path == home ? "~" : path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path }
+    /// Lies in a worktree an agent has made, a copy of something that is kept elsewhere.
+    static func isCopy(_ path: String) -> Bool { path.contains("/.claude-worktrees/") || path.contains("/worktrees/") && agents.contains { path.contains("/\($0)/worktrees/") } }
 
     /// Where reading begins.
     func top(_ path: String) -> Part {
@@ -89,6 +95,7 @@ struct DiskOwners: Sendable {
         case "/Library": Part(owner: .system, zone: .library)
         case "/opt", "/usr/local": Part(owner: .place(path), zone: .optional)
         case DiskMapScanner.assets: Part(owner: .system, zone: .assets)
+        case _ where DiskMapScanner.passing.contains(path): Part(owner: .temporary, zone: .sealed)
         default: path.hasSuffix("/Applications") ? Part(owner: .place(short(path)), zone: .apps) : Part(owner: .place(short(path)), zone: .sealed)
         }
     }

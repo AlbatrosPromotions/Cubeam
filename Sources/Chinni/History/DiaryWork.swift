@@ -1,6 +1,7 @@
 import ChinniCore
 import Foundation
 import IOKit.ps
+import Synchronization
 
 /// Keeps the diary of the disk going without a window: one quiet look a day, asked for by the menu bar or by the daily watch.
 enum DiaryWork {
@@ -29,29 +30,59 @@ enum DiaryWork {
         return (diary, levels)
     }
 
+    /// Seconds one go reads, and the most a process of its own stays.
+    static let go = 600.0, limit = 900.0
+    /// The last goes, how each of them ended.
+    static let goes = "diary.goes"
+    private static let isStopped = Atomic(false)
+
+    /// One go at the page of the day. True when the page is written.
     @discardableResult static func keepIfDue(in w: Workspace) async -> Bool {
         // Without full access the walk could raise a question out of nowhere. Then the page waits until the app is open.
         guard isDue(), AppModel.hasFullAccess() else { return false }
-        return await keeper(in: w).readAlone {
-            let since = keeper(in: w).load().since()
-            guard let disk = DiskSpace.current(at: w.home),
-                  let found = try? await DiskMapScanner(w, fullAccess: true).read(since: since, disk: disk, isQuiet: true, progress: { _ in }) else { return false }
-            guard (try? await write((found.reading, found.arrivals), in: w)) != nil else { return false }
+        let keeper = keeper(in: w)
+        return await keeper.readAlone {
+            guard let disk = DiskSpace.current(at: w.home) else { return false }
+            let began = Date.now, isCarriedOn = keeper.hasPart
+            func note(_ end: String) {
+                let line = "\(began.formatted(.iso8601)) \(Int(Date.now.timeIntervalSince(began))) s\(isCarriedOn ? ", carried on" : ""): \(end)"
+                UserDefaults.standard.set(Array((UserDefaults.standard.stringArray(forKey: goes) ?? []).suffix(19)) + [line], forKey: goes)
+            }
+            do {
+                switch try DiskMapScanner(w, fullAccess: true).readOn(keeper.part, for: keeper.load(), disk: disk, seconds: go, isStopped: { isStopped.load(ordering: .relaxed) }) {
+                case .part(let folders, let waiting):
+                    note("\(folders) folders read, at least \(waiting) left")
+                    return false
+                case .whole(let reading, let arrivals):
+                    _ = try await write((reading, arrivals), in: w)
+                    note("written")
+                }
+            } catch {
+                note("\(error)")
+                return false
+            }
+            // From here on nothing is lost by stopping at once.
+            signal(SIGTERM, SIG_DFL)
             // And whose files are whose, so that the list of the apps is there quickly when somebody opens it.
             _ = try? await OriginKeeper.shared.facts(in: w, file: OriginKeeper.file(in: w, id: BarControl.mainID), isWaitedFor: false)
             return true
         } ?? false
     }
 
-    /// `Chinni --diary`: no window, no Dock icon, never longer than a quarter of an hour.
+    /// `Chinni --diary`: no window, no Dock icon, never longer than a quarter of an hour. What is not read by then is read by the next one.
     static func keepAndQuit() -> Never {
         TreeWalker.forbidCloudDownloads()
-        DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 900) { exit(1) }
+        DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + limit) { exit(1) }
+        // Asked to stop, by the menu bar or by a Mac that shuts down: what has been read is kept first.
+        signal(SIGTERM, SIG_IGN)
+        let word = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global(qos: .utility))
+        word.setEventHandler { isStopped.store(true, ordering: .relaxed) }
+        word.resume()
         var workspace = Workspace.live
         #if DEBUG
         if let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] { workspace = .sandbox(URL(filePath: path)) }
         #endif
         Task.detached(priority: .background) { [workspace] in exit(await keepIfDue(in: workspace) ? 0 : 1) }
-        dispatchMain()
+        withExtendedLifetime(word) { dispatchMain() }
     }
 }

@@ -203,8 +203,11 @@ import ServiceManagement
         return sizes.first.map { ($0, sizes.count > 1 ? sizes[1] : 0) }
     }
 
-    /// Today's page of the disk's diary. Quiet work of some minutes.
-    nonisolated static func keepDiary() async { _ = await ask([DiaryWork.argument], limit: 960) }
+    /// Today's page of the disk's diary, or one go at it. Quiet work of some minutes. True when a part of it is left for another go.
+    nonisolated static func keepDiary() async -> Bool {
+        _ = await ask([DiaryWork.argument], limit: DiaryWork.limit + 60)
+        return DiaryWork.keeper(in: FinishedWords.workspace()).hasPart
+    }
 
     private nonisolated static var program: String? {
         var program = mainApp.appending(path: "Contents/MacOS/Chinni").path
