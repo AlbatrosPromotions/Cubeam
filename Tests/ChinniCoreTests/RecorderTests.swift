@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import ChinniCore
 
@@ -116,22 +117,25 @@ import Testing
     }
 
     @Test func recordsByItself() async throws {
-        let r = Recorder()
+        let r = Recorder(), began = Clock.awake, isDone = Atomic(false)
         r.start()
-        // Work of our own, so that somebody is to be found.
-        let work = Task.detached { var x = 1.0; while !Task.isCancelled { x = sin(x) + 1 }; return x }
-        try await Task.sleep(for: .seconds(4.2))
-        work.cancel()
+        // Work of our own, so that somebody is to be found. On a thread of its own: the few that tasks share may all be taken by other tests.
+        Thread.detachNewThread { var x = 1.0; while !isDone.load(ordering: .relaxed) { x = sin(x) + 1 } }
+        // On a busy Mac a look comes late and then covers more than a second, so seconds are waited for, not time.
+        while r.series(last: 600).count < 4, Clock.awake - began < 120 { try await Task.sleep(for: .milliseconds(100)) }
+        isDone.store(true, ordering: .relaxed)
         r.stop()
-        let all = r.series(last: 60)
-        #expect((3...5).contains(all.count) && all.allSatisfy { $0.load > 0 && $0.memory > 1_000_000_000 && abs($0.span - 1) < 0.5 })
-        #expect(zip(all, all.dropFirst()).allSatisfy { $0.at < $1.at })
+        let all = r.series(last: 600), took = Clock.awake - began
+        #expect(all.count >= 4 && Double(all.count) < took + 1)
+        #expect(all.allSatisfy { $0.load > 0 && $0.memory > 1_000_000_000 && $0.span > 0.15 })
+        // Nothing is left out between two of them, and nothing is counted twice.
+        #expect(zip(all, all.dropFirst()).allSatisfy { abs($1.at.timeIntervalSince($0.at) - $1.span) < 0.3 })
         // The same seconds, whenever they are asked about.
         try await Task.sleep(for: .milliseconds(30))
-        #expect(r.series(last: 60).prefix(all.count) == all[...])
+        #expect(r.series(last: 600).prefix(all.count) == all[...])
         #expect(try #require(r.moment(of: all[1])).second.at == all[1].at)
-        let m = try #require(r.moment(at: .now)), me = try #require(Ledger.coalition(of: getpid()))
-        #expect(m.programs.contains { $0.cpu > 0.3 } && me > 0)
+        #expect(all.contains { r.moment(of: $0)?.programs.contains { $0.cpu > 0.3 } == true })
+        #expect(r.moment(at: .now) != nil && Ledger.coalition(of: getpid()) != nil)
     }
 
     // MARK: The chart

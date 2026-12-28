@@ -455,6 +455,16 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Release yigʻma va eski versiyalar odatdagidek oldinga chiqadi. Yangilanish sinovi shunday: avval foydalanuvchidan vaqt soʻra.
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
+## GitHubdagi sinov (`.github/workflows/tests.yml`)
+- Nima: hamma test (`swift test`) va tayyor yigʻma (`swift build -c release`), bitta Macʼda ketma-ket, 10–14 daqiqa. Kalit, sertifikat va bot belgisi u yerda yoʻq, versiya faqat egasining Macʼida chiqadi.
+- Qachon: `main` ga ochilgan pull request tayyor boʻlganda (draft emas) va undagi har yangi pushʼda, faqat kod, test yoki shu fayl oʻzgargan boʻlsa. Eskisi toʻxtatiladi. Qoʻlda: `gh workflow run tests.yml --ref <branch>`. Commit matnida `[skip ci]` boʻlsa, yurmaydi: kod oʻzgargan ishda yozma.
+- Mashina: `xcode-27`, ochiq repo uchun tekin (M1, 3 yadro, 7 GB, macOS 27.0). `-xlarge` va `-large` bilan tugagani pullik, ishlatma. Xcode versiyasi `DEVELOPER_DIR` da, chiqariladigan versiyaniki bilan bir xil boʻlsin: GitHub eskisini olib tashlasa yoki Macʼda yangilansa, shu qatorni almashtir (roʻyxat: `actions/runner-images`, `xcode-27-arm64-Readme.md`).
+- "The job was not acquired by Runner": GitHubda boʻsh Mac topilmagan (15 daqiqa kutadi), kodga aloqasi yoʻq. Bu tez-tez boʻladi, GitHubning ochiq muammosi (`actions/runner-images`, 15291): bir vaqtda soʻralgan bir necha Macʼdan odatda bittasi berilgan, shuning uchun ish ikkiga boʻlinmagan. Qayta yurgiz (`gh run rerun <id>`); shoshilinch boʻlsa, Macʼning oʻzidagi `swift test` yetadi.
+- Har yiqilgan yurish egasiga xat yuboradi, shuning uchun sinab koʻrish uchun push qilaverma.
+- Begona odamning pull requesti faqat egasi ruxsat bersa yuradi (Settings → Actions). `pull_request_target` ishlatilmaydi, tayyor qadamlar (`uses`) commit raqami bilan yoziladi.
+- U yerda koʻrinmaydi: kub va panelning koʻrinishi, Bluetooth, batareya, Wi‑Fi, haqiqiy Savat va toʻliq disk ruxsati. Bular Macʼning oʻzida tekshiriladi.
+- Test sekin Macʼda ham rost boʻlsin: yordamchi dastur `sleep 30` emas, `Sitter` (test qoʻyib yubormaguncha turadi); "4 soniya kut" emas, "4 ta yozuv kelguncha kut"; kutayotgan ishni `Task` ga emas, oʻz `Thread` iga ber (umumiy uch-toʻrt oqim boshqa testlar bilan band boʻlishi mumkin). Shundan keyin GitHub Macʼida 19 toʻliq yurishdan 18 tasi oʻtgan (2026-12-28); yiqilgan bittasining qaysi test ekani yozilmay qolgan.
+
 ## Tozalash va oʻchirishning borishi (`Sources/ChinniCore/EraseProgress.swift`)
 - Hisoblagich ekranga xabar bermaydi, shuning uchun `SectionModel.meter` ni oʻqigan har oyna soniyasiga besh marta qayta soʻraydi (`beat`). Usiz bitta katta narsa oʻchayotganda yoki ilova yopilishi kutilayotganda yozuv qotib turardi.
 - Savatga koʻchirish ham, Savatdan oʻchirish ham bitta `EraseMeter` dan foydalanadi (`SectionModel.meter`), ekrani ham bitta (`WorkProgress`). Koʻchirish narsama-narsa sanaladi, oʻchirish fayl-fayl. Toʻxtatish faqat `meter.stop()` orqali, `Task.cancel()` emas.
