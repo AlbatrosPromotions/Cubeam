@@ -7,6 +7,7 @@
 - Til yoki dasturchi boʻlimlari sozlamada oʻzgarsa, menyu qatori buni darhol biladi. Oldin panel ochilguncha eski tilda qolardi.
 - "Mac yonganda işga tuşiriş" kaliti tizim sozlamalarida oʻchirilgan yoki yoqilganini koʻrsatadi. Sozlamalar oynasi tizim sozlamalaridan qaytilganda ruxsatlarni ham yangidan oʻqiydi.
 - Uyqu rejimini bloklayotgan dastur oʻz belgisi bilan koʻrinadi. Oldin bir necha Claude Code suhbati ochiq boʻlsa, oʻrniga oy belgisi chiqardi.
+- Birinchi ochilish sahifasida toʻliq disk ruxsati berilgach, qatori "Berilgan" deb turadi. Oldin qator jimgina yoʻqolardi.
 - Kichik oyna (fikr bildirish, yangilanish, tasdiq) ochiq turganda ham ilovadan chiqsa boʻladi. Oldin ⌘Q ishlamas, Macʼni oʻchirish ham shu sabab toʻxtab qolardi.
 - Muzlatgichda bir nechta loyiha belgilansa, "aniqlandi" soni kamayib qolmaydi. Bosh sahifada boʻlim ustiga borilganda "Tekşiruv ötkazilmagan" emas, qachon tekshirilgani yoziladi.
 
