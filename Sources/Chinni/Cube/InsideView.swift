@@ -364,7 +364,7 @@ private struct InsideTitle: View {
             guard let root = app.map.path.first else { return section }
             return app.map.isAtTop ? tr("\(section), jami \(Format.size(root.size))") : app.map.focus.map { MapText.name($0) + ", " + MapText.share(Double($0.size) / Double(max(1, root.size))) } ?? section
         case .ice:
-            let all = app.shelves(.ice), on = app.freezer.picked.count, count = on > 0 ? on : all.reduce(0) { $0 + $1.count }
+            let count = app.shelves(.ice).reduce(0) { $0 + $1.count }
             return count > 0 ? tr("\(count) ta eski loyiha aniqlandi") : app.freezer.projects == nil ? tr("Uzoq vaqt oçilmagan loyihalar aniqlanadi") : tr("5 MB dan katta loyiha papkalari tekşirildi")
         default:
             if app.isRefused(part) { return tr("Bu bölimni tekşiriş uçun diskka ruxsat kerak") }

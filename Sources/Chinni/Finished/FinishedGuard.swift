@@ -101,9 +101,14 @@ final class FinishedGuard {
         guard store.isOn else { return stop() }
         if store.asks, !asked { unsettled = Set(store.repositories) }
         (book, asked, emptyUntil) = (store.book, store.asks, .distantPast)
+        // A question goes together with the switch that let it be asked.
+        queue.removeAll { !isWanted($0) }
+        if let scene, !isWanted(scene) { close(scene: nil) }
         next = [:]
         tick(free: DiskSpace.current(at: .homeDirectory)?.free)
     }
+
+    private func isWanted(_ s: Scene) -> Bool { switch s { case .room: store.tellsRoom; case .ask: store.asks; default: true } }
 
     private func stop() {
         guard events != nil || scene != nil else { return }

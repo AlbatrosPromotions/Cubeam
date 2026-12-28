@@ -7,7 +7,17 @@ import ChinniCore
     var model: AppModel?
 
     /// Before the first window is drawn, so that it does not open in one look and change to the other.
-    func applicationWillFinishLaunching(_ notification: Notification) { NSApp.appearance = LookChoice.current.appearance }
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.appearance = LookChoice.current.appearance
+        NotificationCenter.default.addObserver(self, selector: #selector(sheetBegins), name: NSWindow.willBeginSheetNotification, object: nil)
+    }
+
+    /// macOS lets no app quit while a sheet is open, and the Mac itself would not shut down for a forgotten one. What must not be broken off asks for itself below.
+    @objc private func sheetBegins(_ note: Notification) {
+        let window = note.object as? NSWindow
+        // The sheet is not attached yet.
+        Task { for sheet in window?.sheets ?? [] { sheet.preventsApplicationTerminationWhenModal = false } }
+    }
 
     /// With nothing under way the app goes with its window, as it always has. Otherwise it stays in the Dock, where a click brings the window and the result back.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { (model?.working ?? 0) == 0 }
