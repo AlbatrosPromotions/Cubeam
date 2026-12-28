@@ -86,6 +86,69 @@ extension Trace {
         for r in removed.reversed() { try s.remover().putBack(r) }
         #expect(contents(s, kept + Self.programs) == before)
     }
+    /// Ten gigabytes that stay are told in the row of the app, with the reason. Until now only what goes was.
+    @Test(arguments: [true, false]) func whatStaysIsToldWithItsReason(isHere: Bool) async throws {
+        let s = try town(isHere: isHere), place = "Library/Application Support/\(Self.id)", mb = 1_000_000
+        try put(s, place + "/Exports/katta.docx", String(repeating: "a;b;c\n", count: 2 * mb)); try put(s, place + "/xyz.bin", String(repeating: "?", count: 20 * mb)); try age(s)
+        let app = try #require(try await apps(s).first { $0.bundleID == Self.id }), told = try #require(app.staying)
+        #expect(Set(told.map(\.why)) == [.work, .unknown] && told.allSatisfy { $0.size >= 10 * Int64(mb) && s.fm.fileExists(atPath: $0.path) } && app.stays == told.reduce(0) { $0 + $1.size }, "\(told)")
+        #expect(told.map(\.size) == told.map(\.size).sorted(by: >))
+        // It is told, never offered, and not counted with what goes.
+        let offered = ([app.app] + app.leftovers).flatMap(\.places)
+        #expect(told.allSatisfy { t in !offered.contains { t.path == $0 || t.path.hasPrefix($0 + "/") } } && app.total == ([app.app] + app.leftovers).reduce(0) { $0 + $1.size })
+        // Clones of what stays hold no room of their own.
+        for n in 1...5 { #expect(clonefile(s.workspace.home.appending(path: place + "/xyz.bin").path, s.workspace.home.appending(path: place + "/xyz-\(n).bin").path, 0) == 0) }
+        try age(s)
+        #expect(try await apps(s).first { $0.bundleID == Self.id }?.staying?.first { $0.why == .unknown }.map { $0.size < 30 * Int64(mb) } == true)
+        // A few files are not worth a line.
+        let small = try town(isHere: isHere)
+        #expect(try await apps(small).first { $0.bundleID == Self.id }?.staying == [])
+    }
+    /// A project made in the folder of a program stays, and then with its libraries, its lock file and its empty files.
+    @Test(arguments: [true, false]) func aProjectThatStaysStaysWhole(isHere: Bool) async throws {
+        let s = try town(isHere: isHere), place = "Library/Application Support/\(Self.id)/workspaces/film"
+        let files = ["package.json": "{}", "yarn.lock": "zod@3.1", "src/index.ts": "export const x = 1", "src/empty.ts": "", "logs/build.log": "ok", "node_modules/zod/package.json": #"{"name":"zod","version":"3.1.0","repository":"https://github.com/colinhacks/zod"}"#,
+                     "node_modules/zod/index.js": "module.exports = {}"]
+        for (n, text) in files { try put(s, place + "/" + n, text) }
+        try age(s)
+        let l = try #require(OriginLeaving.of(Self.id, judge: OriginJudge(try await OriginReader(s.workspace).read())))
+        let whole = s.workspace.home.appending(path: place).path
+        #expect(!l.goes.isEmpty && l.goes.allSatisfy { !$0.path.hasPrefix(whole) }, "\(l.goes.map(\.path).filter { $0.hasPrefix(whole) })")
+        #expect(l.stays.contains { whole == $0.path || whole.hasPrefix($0.path + "/") })
+    }
+    /// A shop of games keeps them, and what was reached in them, in its own folder. Where its own code lies loose beside them, that goes and they stay.
+    @Test(arguments: [true, false]) func gamesAndWhatWasReachedInThemStay(isHere: Bool) async throws {
+        let s = try town(isHere: isHere), place = "Library/Application Support/\(Self.id)"
+        let mine = ["userdata/12/440/remote/slot1.sav", "userdata/12/440/remote/profile.json", "apps/common/Qala/Saves/1.json", "apps/common/Qala/data.pak", "apps/common/Qala/progress.dat"]
+        for m in mine { try put(s, place + "/" + m, "level 41 \(m)") }
+        try age(s)
+        let l = try #require(OriginLeaving.of(Self.id, judge: OriginJudge(try await OriginReader(s.workspace).read())))
+        for m in mine { let p = s.workspace.home.appending(path: place + "/" + m).path; #expect(!l.goes.contains { p == $0.path || p.hasPrefix($0.path + "/") }, "\(m)") }
+    }
+    /// Where somebody else may need the place, that is the reason.
+    @Test func whatAnotherMayNeedIsToldSo() async throws {
+        let s = try town(isHere: true), place = "Library/Application Support/\(Self.id)"
+        try put(s, place + "/Cache/data_9", String(repeating: "x", count: 30_000_000))
+        try put(s, "Library/Preferences/net.othermaker.other.helper.plist", #"<?xml version="1.0"?><plist version="1.0"><dict><key>path</key><string>\#(s.workspace.home.path)/\#(place)/Cache</string></dict></plist>"#); try age(s)
+        #expect(try await apps(s).first { $0.bundleID == Self.id }?.staying?.map(\.why) == [.shared])
+    }
+    /// Chrome weighed 0 MB: every start leaves a clone of it behind, and what clones share belongs to none of them alone.
+    @Test func anAppAndItsClonesWeighWhatComesBack() async throws {
+        let s = try town(isHere: true), own = s.root.appending(path: "Applications/Fakestudio.app/Contents/Resources/engine.bin"), cache = s.workspace.home.appending(path: "Library/Caches/\(Self.id)")
+        try s.fm.createDirectory(at: own.deletingLastPathComponent(), withIntermediateDirectories: true); try Data((0..<6_000_000).map { UInt8(truncatingIfNeeded: $0 &* 31 >> 3) }).write(to: own)
+        for n in 1...5 { #expect(clonefile(own.path, cache.appending(path: "start-\(n).bin").path, 0) == 0) }
+        func weight() async throws -> Int64 { try #require(try await apps(s).first { $0.bundleID == Self.id }).total }
+        #expect((6_000_000..<6_500_000).contains(try await weight()))
+        // Where somebody else holds the same blocks, they do not come back.
+        #expect(clonefile(own.path, s.workspace.home.appending(path: "nusxa.bin").path, 0) == 0)
+        #expect(try await weight() < 500_000)
+    }
+    /// A list that was kept by an older version has no word about it.
+    @Test func anOlderListIsStillRead() throws {
+        let app = InstalledApp(app: CleanItem(url: URL(filePath: "/Applications/Zz.app"), kind: .application(bundleID: "a.b"), name: "Zz", group: "Ilovalar", size: 1, verdict: .review), leftovers: [], bundleID: "a.b")
+        var old = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(app)) as? [String: Any]); old["staying"] = nil
+        #expect(try JSONDecoder().decode(InstalledApp.self, from: JSONSerialization.data(withJSONObject: old)).stays == 0)
+    }
     /// Between the list and the click the person may save something, or open the program.
     @Test func theLastLookSeesWhatCameSince() async throws {
         let s = try town(isHere: true), judge = OriginJudge(try await OriginReader(s.workspace).read()), l = try #require(OriginLeaving.of(Self.id, judge: judge))

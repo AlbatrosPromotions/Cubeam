@@ -86,6 +86,8 @@ struct Outcome: Equatable {
     struct ClosedSpace: Equatable { var before: Int64, after: Int64; var gained: Int64 { after - before } }
     /// Of what was erased, what a snapshot of the disk keeps.
     var held: [HeldRoom] = []
+    /// What the apps that went have left behind, and why.
+    var stayed: [Staying] = []
     /// Worth a word: a few megabytes among many are not.
     var tellsHeld: Bool { held.bytes >= max(50_000_000, cleared / 10) }
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
@@ -1303,6 +1305,7 @@ final class AppModel {
             // The same file can be listed in several sections.
             var before = (again ? befores[section] : nil) ?? Before(gone: [], search: search.remembered, ticks: self[.search].selection)
             before.gone.formUnion(gone)
+            for a in self[.apps].apps.isEmpty ? model.apps : self[.apps].apps where outcome.removed.contains(where: { $0.item.id == a.id }) { outcome.stayed += a.staying ?? [] }
             for (section, list) in sections where section != .search && !list.items.isEmpty {
                 let was = list.copy
                 list.drop(gone.union(emptied))

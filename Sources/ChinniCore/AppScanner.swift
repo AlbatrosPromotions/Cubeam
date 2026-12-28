@@ -11,6 +11,9 @@ public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     public var opened: Date?
     /// Dragged to the Trash some day, while what it kept elsewhere is still here.
     public var isGone = false
+    /// What stays when it goes, and why. nil in a list from before this was told.
+    public var staying: [Staying]?
+    public var stays: Int64 { staying?.reduce(0) { $0 + $1.size } ?? 0 }
     public var total: Int64 { app.size + leftovers.reduce(0) { $0 + $1.size } }
     /// What goes when somebody says yes to the whole of it.
     public var parts: [CleanItem] { ([app] + leftovers).filter { !$0.needsOwnTick } }
@@ -41,7 +44,7 @@ public struct AppScanner: Sendable {
         let meter = ProgressMeter(progress), running = runningApps, home = workspace.home.path
         let found = Self.bundles(in: workspace).filter { !$0.1.hasPrefix("com.apple.") && $0.1 != ownBundleID }
         let wanted = only.map { id in found.filter { $0.1.lowercased() == id } } ?? found
-        async let measured = concurrentMap(wanted) { url, id in
+        async let measured = concurrentMap(wanted) { url, id -> (InstalledApp, Int64) in
             meter.note(path: url.path)
             let m = try TreeWalker.measure(url)
             let used = (try? url.resourceValues(forKeys: [.contentAccessDateKey]))?.contentAccessDate
@@ -51,10 +54,11 @@ public struct AppScanner: Sendable {
             let app = CleanItem(url: url, kind: .application(bundleID: id), name: name, group: "Ilovalar",
                                 note: .plain(id), size: m.size, lastUsed: opened ?? used, verdict: .review)
             meter.note(path: url.path, bytes: m.size, items: 1)
-            return InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened)
+            return (InstalledApp(app: app, leftovers: [], bundleID: id, opened: opened), m.shared)
         }
         let facts = if let known { known } else { try await OriginKeeper.shared.facts(in: workspace, file: memory, fullAccess: fullAccess) { meter.note(path: $0) } }
-        var apps = try await measured
+        let own = try await measured
+        var apps = own.map(\.0)
         // Two copies of one app share their files, so those stay until the last copy goes.
         let copies = Dictionary(found.map { ($0.1.lowercased(), 1) }, uniquingKeysWith: +)
         let judge = OriginJudge(facts)
@@ -65,14 +69,28 @@ public struct AppScanner: Sendable {
         for (e, look) in zip(errands, looks) {
             let l = OriginLeaving.weigh(e, look, judge)
             if let n = at.removeValue(forKey: l.id) {
-                apps[n].leftovers = l.items()
+                apps[n].leftovers = l.items(); apps[n].staying = l.staying()
+                // Its own size holds only what nobody shares with it. What it shares with things that go along comes back too.
+                if own[n].1 > 0 || apps[n].leftovers.contains(where: \.holdsClones) { apps[n].leftovers = try Self.weighed(apps[n].leftovers, beside: apps[n].app.url).sorted { $0.size > $1.size } }
             } else if l.isGone {
                 // The first of these speaks for the app, the others are its rows.
-                let rows = [l.whole, l.guarded(), l.memory].compactMap { $0 }
-                if let first = rows.first { apps.append(InstalledApp(app: first.named(l.name), leftovers: Array(rows.dropFirst()), bundleID: l.id, isGone: true)) }
+                var rows = [l.whole, l.guarded(), l.memory].compactMap { $0 }
+                if rows.contains(where: \.holdsClones) { rows = try Self.weighed(rows) }
+                if let first = rows.first { apps.append(InstalledApp(app: first.named(l.name), leftovers: Array(rows.dropFirst()), bundleID: l.id, isGone: true, staying: l.staying())) }
             }
         }
         return apps.sorted { $0.total > $1.total }
+    }
+
+    /// The same rows, each with what really comes back when all of them go, and the app with them.
+    static func weighed(_ rows: [CleanItem], beside app: URL? = nil) throws -> [CleanItem] {
+        let places = rows.flatMap(\.places), first = app == nil ? 0 : 1
+        let sizes = try TreeWalker.measure(together: (app.map { [$0] } ?? []) + places.map { URL(filePath: $0) })
+        let now = Dictionary(zip(places, sizes.dropFirst(first)), uniquingKeysWith: { a, _ in a })
+        return rows.map { row in
+            guard case .trace(let t) = row.kind else { return row }
+            return row.with(t.parts.map { Trace.Part(path: $0.path, size: now[$0.path] ?? $0.size) }.sorted { ($1.size, $0.path) < ($0.size, $1.path) }, of: t)
+        }
     }
 
     /// Cubeam itself, also a copy of it that is only tried out: what those write is not told of as rubbish.

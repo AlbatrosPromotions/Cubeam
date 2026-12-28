@@ -61,12 +61,13 @@ final class BulkMeasure: Sendable {
 
     private func read(_ path: String, _ buffer: UnsafeMutableRawPointer, _ capacity: Int) {
         var folders: [String] = [], nested: [String] = [], linked: [(UInt64, Int64)] = []
-        var size: Int64 = 0, newest = 0
+        var size: Int64 = 0, common: Int64 = 0, newest = 0
         defer {
             shared.withLock { s in
                 s.pending += folders
                 s.active -= 1
                 s.total.size += size
+                s.total.shared += common
                 s.total.nestedRepositories += nested
                 s.total.newest = max(s.total.newest, Date(timeIntervalSince1970: Double(newest)))
                 for (inode, bytes) in linked where s.links.insert(inode).inserted { s.total.size += bytes }
@@ -76,6 +77,7 @@ final class BulkMeasure: Sendable {
             if e.name == ".git", path != root { nested.append(path) }
             if e.type == VDIR.rawValue { return folders.append(path + "/" + e.name) }
             if e.type == VREG.rawValue { newest = max(newest, e.modified) }
+            common += e.shared
             if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
         }
     }

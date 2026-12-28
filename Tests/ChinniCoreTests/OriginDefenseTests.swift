@@ -45,6 +45,17 @@ import Testing
         let o = try #require(objection([Town.unit(place, [0, 30], "m1"), settings]) { _ in })
         #expect(o.bits >= OriginObjection.keeps && o.who?.id == "com.fakeother.code" && o.reasons == [.pointedAt])
     }
+    /// macOS writes down which programs asked it for a right: that is about the program that goes, nobody else needs the place.
+    @Test func whatMacOSWroteDownAboutItIsNoObjection() {
+        let u = Town.unit(place, [0, 30], "m1")
+        func says(_ path: String) -> Double { objection([u, Town.unit(path, [7], file: true) { $0.pointsAt = [place + "/Fakepaint.app"] }]) { _ in }?.bits ?? 0 }
+        for path in ["/Library/Preferences/com.apple.networkextension.plist", "Library/Preferences/com.apple.universalaccess.plist", "Library/Preferences/com.apple.universalaccessAuthWarning.plist",
+                     "Library/Preferences/ByHost/com.apple.settings.storage.43A16679-0000-0000-0000-000000000000.plist"] { #expect(says(path) < OriginObjection.doubts, "\(path)") }
+        // What the person put on the desktop or in the Dock, and a file that only goes by such a name, still speak up.
+        for path in ["Library/Preferences/com.apple.dock.plist", "Library/Preferences/com.apple.wallpaper.plist", "Library/Zzother/com.apple.networkextension.plist", "Library/Preferences/com.apple.universalaccess.zz.plist"] {
+            #expect(says(path) >= OriginObjection.doubts, "\(path)")
+        }
+    }
     /// The paper it left in a browser's folder leads to it: that is nobody else who needs it, and it goes too.
     @Test func itsOwnNoteToABrowser() throws {
         let notes = "Library/Application Support/Zzbrowser/NativeMessagingHosts/", u = Town.unit(place, [0, 30], "m1")
@@ -53,6 +64,18 @@ import Testing
         #expect((objection([u, Town.unit("Library/Zzother/list.json", [7], file: true) { $0.pointsAt = [place + "/host"] }]) { _ in }?.bits ?? 0) >= OriginObjection.doubts)
         let t = Town([paint, code], both + [note("com.fakes.meeting.json", "Library/Application Support/\(paint.id)/host"), note("com.fakes.two.json", "Library/Zznobody")])
         t.check(notes + "com.fakes.meeting.json", "app:\(paint.id)"); t.check(notes + "com.fakes.two.json", "unknown", "kept")
+    }
+    /// A browser leaves a clone of itself at every start, in a folder of macOS that has no name.
+    @Test func aBrowsersClonesOfItselfAreIts() {
+        let x = "/private/var/folders/zz/zzzz/X/"
+        Town([paint, code], both + [Town.unit(x + paint.id + ".code_sign_clone", [7])]).check(x + paint.id + ".code_sign_clone", "app:\(paint.id)")
+        // Another program of the same maker is signed by the same hand, and needs nothing of it (Google Drive and Chrome).
+        let sister = Town.app("com.fakemaker.drive", "Fakedrive"), signed = Town.unit(x + paint.id + ".code_sign_clone", [7]) { $0.signers = ["AAAAAAAAAA", "AAAAAAAAAA/\(paint.id)"] }
+        let judge = OriginJudge(Town([paint, code, sister], both + Town.usual(sister.id, "m3", [9, 50]) + [signed]).facts)
+        #expect((judge.objection(to: signed.path, going: paint.id, seen: OriginWitness())?.bits ?? 0) < OriginObjection.doubts)
+        #expect((judge.objection(to: signed.path, going: sister.id, seen: OriginWitness())?.bits ?? 0) >= OriginObjection.doubts)
+        guard let place = OriginPlaces.all(in: .live, isLive: true).first(where: { $0.folder == "X" })?.url else { Issue.record("no such place"); return }
+        #expect(OriginPlaces.holds(place.appending(path: "com.zz.sinov.code_sign_clone/a"), in: .live) && !OriginPlaces.holds(place.appending(path: "com.zz.sinov/a"), in: .live) && !OriginPlaces.holds(place, in: .live))
     }
     /// The engine of Safari keeps pictures for an app under both names.
     @Test func whatSafarisEngineKeepsForIt() {

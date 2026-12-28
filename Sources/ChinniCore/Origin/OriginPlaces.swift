@@ -36,7 +36,10 @@ enum OriginPlaces {
         for name in [_CS_DARWIN_USER_CACHE_DIR, _CS_DARWIN_USER_TEMP_DIR] {
             var buffer = [CChar](repeating: 0, count: 1024)
             guard confstr(name, &buffer, buffer.count) > 0 else { continue }
-            all.append(Place(url: Workspace.real(URL(filePath: String(cString: buffer))), folder: name == _CS_DARWIN_USER_CACHE_DIR ? "C" : "T", isHidden: false))
+            let url = Workspace.real(URL(filePath: String(cString: buffer)))
+            all.append(Place(url: url, folder: name == _CS_DARWIN_USER_CACHE_DIR ? "C" : "T", isHidden: false))
+            // Beside the two lies a third, for which macOS has no name.
+            if name == _CS_DARWIN_USER_TEMP_DIR { all.append(Place(url: url.deletingLastPathComponent().appending(path: "X"), folder: "X", isHidden: false)) }
         }
         return all
     }
@@ -56,6 +59,9 @@ enum OriginPlaces {
     /// What the shell, Git and ssh of the person themselves keep there.
     static let ofPerson: Set<String> = [".Trash", ".ssh", ".zshrc", ".zprofile", ".zshenv", ".zsh_history", ".zsh_sessions", ".bash_history", ".bash_profile", ".bashrc", ".profile", ".gitconfig", ".viminfo", ".vimrc", ".CFUserTextEncoding", ".DS_Store", ".localized", ".config", ".cache", ".local", ".gnupg", ".netrc", ".tcshrc", ".bash_sessions", ".python_history", ".lesshst"]
 
+    /// Chrome, and every browser made from it, puts a clone of itself there at each start, under its own inner name. When it is not closed in order, the clone stays.
+    static func isOwnClone(_ name: String) -> Bool { name.hasSuffix(".code_sign_clone") }
+
     static func isOfMac(_ name: String) -> Bool { let n = name.lowercased(); return n.hasPrefix("com.apple.") || n.hasPrefix("systemgroup.com.apple.") || n.contains(".com.apple.") }
 
     /// Something inside a program's place. Never such a folder itself, nothing of macOS, nothing the person keeps in the home folder.
@@ -67,6 +73,7 @@ enum OriginPlaces {
             case "home": return first.hasPrefix(".") && !ofPerson.contains(first)
             case "Library": return !ofSystem.contains(first)
             case "Shared library": return !ofSharedSystem.contains(first)
+            case "X": return isOwnClone(first)
             default: return !first.lowercased().hasPrefix("com.apple.") || InnerName.isOfEngine(first)
             }
         }

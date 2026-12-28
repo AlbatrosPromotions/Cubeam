@@ -244,7 +244,7 @@ private struct GoneLine: View {
                 Text(app.app.name).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
                 Text(app.isOnlyMemory ? app.app.fullName : tr("\(app.places) ta qoldiq")).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1)
                 Spacer(minLength: 12)
-                if !app.leftovers.isEmpty { UnfoldButton(isOpen: isOpen) { model.unfold(app.id, !isOpen) } }
+                if !app.leftovers.isEmpty || app.stays > 0 { UnfoldButton(isOpen: isOpen) { model.unfold(app.id, !isOpen) } }
                 Text(Format.size(app.total)).font(.ui(.note, digits: true)).foregroundStyle(.soft).frame(minWidth: 84, alignment: .trailing)
             }
             .padding(.leading, 58).padding(.trailing, 12)
@@ -255,7 +255,10 @@ private struct GoneLine: View {
             .onTapGesture { model.toggle(app) }
             .contextMenu { RowMenu(model: model, item: app.app) }
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-            if isOpen { ForEach(app.leftovers) { LeftoverRow(model: model, item: $0, inset: 87) } }
+            if isOpen {
+                ForEach(app.leftovers) { LeftoverRow(model: model, item: $0, inset: 87) }
+                StayingRows(app: app, inset: 87)
+            }
         }
     }
 }

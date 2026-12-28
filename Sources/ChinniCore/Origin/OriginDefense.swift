@@ -167,6 +167,16 @@ extension OriginJudge {
         })
     }
 
+    /// Where macOS writes down which programs asked it for the network or for a right, and how big they are. Such a list is about the program that lies in the place;
+    /// it needs nothing there. Only these: what else macOS remembers may be a picture on the desktop or something in the Dock.
+    private static let records = ["com.apple.networkextension", "com.apple.universalaccess", "com.apple.universalaccessAuthWarning", "com.apple.settings.storage"]
+    static func isRecord(_ path: String) -> Bool {
+        let folder = (path as NSString).deletingLastPathComponent, name = (path as NSString).lastPathComponent
+        guard folder.hasSuffix("/Library/Preferences") || folder.hasSuffix("/Library/Preferences/ByHost") else { return false }
+        // Those of one Mac carry its number: "com.apple.settings.storage.43A1….plist".
+        return records.contains { name == $0 + ".plist" || folder.hasSuffix("/ByHost") && name.hasPrefix($0 + ".") && name.hasSuffix(".plist") }
+    }
+
     /// The strongest objection to taking `path` away when the program `going` goes, or nil when nobody speaks up.
     /// `ofPerson`: also speak for the person. Not needed where every piece is looked at on its own: then their work stays and the cache beside it may go.
     public func objection(to path: String, going id: String, seen w: OriginWitness, ofPerson: Bool = true) -> OriginObjection? {
@@ -202,7 +212,7 @@ extension OriginJudge {
         }
 
         // Somebody's settings lead here. One that leads to many places says less.
-        for n in units where n.depth == 0 && n !== u && n.unit.pointsAt.count <= 12 && n.unit.pointsAt.contains(where: { $0 == u.place || $0.hasPrefix(u.place + "/") }) {
+        for n in units where n.depth == 0 && n !== u && !Self.isRecord(n.unit.path) && n.unit.pointsAt.count <= 12 && n.unit.pointsAt.contains(where: { $0 == u.place || $0.hasPrefix(u.place + "/") }) {
             let many = log2(Double(max(1, n.unit.pointsAt.count)))
             if let o = n.taught?.end { if lives(o) { add(.owner(o), .pointedAt, 7 - many) } } else if !n.isNote { add(.somebody, .pointedAt, 4 - many) }
         }
@@ -239,6 +249,10 @@ extension OriginJudge {
             let after = w.days.reduce(0) { $0 + ($1.key > last + 7 ? $1.value : 0) }
             if last > 0, after > 0 { add(.somebody, .aliveAfter, min(8, 3 + log2(Double(after)))) }
         }
+
+        // Such a clone is named after the program it is of, and holds nothing but that. Its files speak of its maker, and so of all the maker's other programs.
+        let place = (path as NSString).lastPathComponent, isItself = OriginPlaces.isOwnClone(place) && going.contains { $0.id.lowercased() == (place as NSString).deletingPathExtension.lowercased() }
+        if isItself { said = said.compactMapValues { why in why[.atWork].map { [.atWork: $0] } } }
 
         func name(_ w: Who) -> String { switch w { case .owner(let o): o.id; case .tool(let t): t; case .person: ""; case .somebody: "~" } }
         guard let best = said.map({ ($0.key, $0.value.values.reduce(0, +), $0.value.keys.sorted { $0.rawValue < $1.rawValue }) }).max(by: { ($0.1, name($1.0)) < ($1.1, name($0.0)) }) else { return nil }
