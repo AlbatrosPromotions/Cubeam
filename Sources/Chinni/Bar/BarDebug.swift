@@ -60,7 +60,7 @@ enum BarDebug {
                     case "hour": model.stretch = .hour
                     case "days": model.calendar.show(.days)
                     case "months": model.calendar.show(.months)
-                    default: break
+                    default: model.act(stop[2])
                     }
                 }
                 if tour.count > 1 { FileHandle.standardError.write(Data("tour \(stop.joined(separator: "-"))\n".utf8)) }

@@ -323,8 +323,8 @@ struct ChargeBlock: View {
                 ForEach(model.charges) { c in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 9) {
-                            DeviceSign(names: c.signs, box: 22).foregroundStyle(c.isLow ? Ink.lowText : .soft)
-                            if let n = c.charge { Figure("\(n)%", Double(n)).font(.panelFigure(20)).tracking(-0.2).paint(c.isLow ? .lowText : .text) } else { Text(tr("Uzilgan")).font(.panelText).paint(.soft) }
+                            DeviceSign(names: c.signs, box: 22).foregroundStyle(c.isLow || c.isUnderfed ? Ink.lowText : .soft)
+                            if let n = c.charge { Figure("\(n)%", Double(n)).font(.panelFigure(20)).tracking(-0.2).paint(c.isLow || c.isUnderfed ? .lowText : .text) } else { Text(tr("Uzilgan")).font(.panelText).paint(.soft) }
                         }
                         .frame(height: 30)
                         Gauge(share: Double(c.charge ?? 0) / 100, isLow: c.isLow)

@@ -1,0 +1,158 @@
+import Foundation
+import Testing
+@testable import ChinniCore
+
+/// What the panel of the menu bar shows: when a figure may change, where the line goes, who is named.
+@Suite struct PanelFiguresTests {
+    private func second(_ ago: Double, load: Double = 0.1, swapped: Double = 0) -> Second {
+        var s = Second()
+        s.at = Self.now.addingTimeInterval(-ago); s.load = load; s.swapped = swapped
+        return s
+    }
+    private static let now = Date(timeIntervalSince1970: 1_798_000_000)
+
+    @Test func smallTremblingDoesNotReachTheScreen() {
+        var s = Steady.processor, shown: Set<Double> = []
+        // The very first reading may be off the middle and is put right once.
+        for i in 0..<120 { s.take(20 + (i % 2 == 0 ? 1.5 : -1.5), at: Double(i) / 2); if i > 10 { shown.insert(s.shown) } }
+        #expect(shown.count == 1)
+        // A real change is seen at once, and a lasting small one within some seconds.
+        s.take(60, at: 60)
+        #expect(s.shown == 60)
+        for i in 1...40 { s.take(64, at: 60 + Double(i) / 2) }
+        #expect(abs(s.shown - 64) <= 2)
+        s.forget()
+        s.take(7, at: 90)
+        #expect(s.shown == 7)
+    }
+
+    @Test func aFigureChangesNoMoreThanOnceASecondWhileItDrifts() {
+        var s = Steady.memory, changes: [Double] = [], old = 0.0
+        for i in 0..<60 { let t = Double(i) / 2; s.take(10 + t * 0.2, at: t); if s.shown != old { changes.append(t); old = s.shown } }
+        #expect(zip(changes, changes.dropFirst()).allSatisfy { $1 - $0 >= 1 } && changes.count > 5)
+    }
+
+    @Test func theLineNeverGoesPastItsGoalNorChangesItsPast() {
+        var l = LoadTrace(at: 0, value: 0.2)
+        l.take(0.8, at: 1)
+        l.take(0.8, at: 3)
+        let past = l.points
+        #expect(past.allSatisfy { $0 >= 0.2 - 1e-9 && $0 <= 0.8 + 1e-9 } && past.last! > 0.7)
+        #expect(zip(past, past.dropFirst()).allSatisfy { $1 >= $0 - 1e-9 })
+        l.take(0.1, at: 5)
+        #expect(Array(l.points.prefix(past.count)) == past)
+        #expect(abs(l.value(at: 1) - 0.2) < 1e-9 && l.value(at: 4.5) > 0.75)
+        // What is drawn ahead is where the line really goes when nothing new comes.
+        let ahead = l.ahead(1)
+        l.take(0.1, at: 6)
+        #expect(zip(l.points.suffix(ahead.count), ahead).allSatisfy { abs($0 - $1) < 1e-9 })
+    }
+
+    @Test func aHillIsNamedOnce() {
+        var h = Hills(), named: [Double] = []
+        for i in 0..<120 {
+            let load = (30..<45).contains(i) || (80..<95).contains(i) ? 0.6 : 0.15 + (i % 3 == 0 ? 0.03 : 0)
+            if let s = h.take(second(Double(120 - i), load: load)) { named.append(s.at.timeIntervalSince(Self.now) + 120) }
+        }
+        #expect(named.count == 2 && (30...34).contains(named[0]) && (80...84).contains(named[1]))
+    }
+
+    /// The size of the swap stays after the need is gone, so only its movement counts.
+    @Test func swapIsActiveOnlyWhileItMoves() {
+        #expect((0..<30).map { second(Double($0), swapped: 9e6) }.isSwapping(now: Self.now))
+        #expect(!(0..<30).map { second(Double($0), swapped: 1e6) }.isSwapping(now: Self.now))
+        #expect(!(12..<30).map { second(Double($0), swapped: 9e7) }.isSwapping(now: Self.now))
+        #expect(![Second]().isSwapping(now: Self.now))
+    }
+
+    @Test func aWeakChargerIsOneThatLosesCharge() {
+        func battery(_ watts: Double?, plugged: Bool = true, charge: Int = 60) -> BatteryState { BatteryState(charge: charge, isPluggedIn: plugged, isCharging: false, minutes: nil, cycles: 1, watts: watts) }
+        #expect(battery(-8).isUnderfed)
+        #expect(!battery(-8, plugged: false).isUnderfed && !battery(12).isUnderfed && !battery(-0.2).isUnderfed && !battery(nil).isUnderfed)
+    }
+
+    /// Columns of `arp -an -l`: address, hardware, heard until (out), heard until (in), card, references, tries.
+    @Test func theRouterIsJudgedByWhatMacOSHasHeard() {
+        let table = """
+        Neighbor                Linklayer Address Expire(O) Expire(I)    Netif Refs Prbs
+        192.168.1.1             aa:bb:cc:0:11:22  1m3s      19m2s         en0    1
+        192.168.1.7             (incomplete)      expired   expired       en0    1
+        192.168.1.8             aa:bb:cc:0:11:33  expired   expired       en0    1    5
+        192.168.1.9             aa:bb:cc:0:11:44  expired   expired       en0    1
+        """
+        #expect(Outage.answers("192.168.1.1", in: table) == true)
+        #expect(Outage.answers("192.168.1.7", in: table) == false && Outage.answers("192.168.1.8", in: table) == false)
+        #expect(Outage.answers("192.168.1.9", in: table) == nil && Outage.answers("192.168.1.10", in: table) == nil && Outage.answers("192.168.1.1", in: "") == nil)
+    }
+
+    @Test func noByteOfTheDiskIsCountedTwice() {
+        let gb: Int64 = 1_000_000_000
+        let owners: [(owner: DiskOwner, size: Int64)] = [(.program("Xcode"), 100 * gb), (.worktrees, 40 * gb), (.photos, 30 * gb), (.place("~/Desktop"), 20 * gb), (.place("~/Projects/shop"), 10 * gb)]
+        let p = DiskParts(used: 260 * gb, owners: owners, junk: [.apps: 15 * gb, .projects: 5 * gb]) { _ in true }
+        #expect(p.all.map(\.kind) == [.junk, .apps, .projects, .media, .rest])
+        #expect(p.all.map { $0.bytes / gb } == [20, 85, 45, 30, 80] && p.all.reduce(0) { $0 + $1.bytes } == 260 * gb)
+        // Read some hours ago, and much has been erased since: nothing is made up to fill the gap.
+        #expect(DiskParts(used: 100 * gb, owners: owners, junk: nil) { _ in false }.all.allSatisfy { $0.kind != .rest && $0.kind != .junk })
+    }
+}
+
+/// One press in the panel, and what comes after it.
+@Suite struct QuickCleanTests {
+    private func item(_ s: Sandbox, _ name: String, verdict: Verdict = .safe, kind: CleanItem.Kind = .junk) throws -> CleanItem {
+        let file = try s.file("Library/Caches/\(name)/a.txt", bytes: 300)
+        return CleanItem(url: file.deletingLastPathComponent(), kind: kind, name: name, group: "", size: 300, verdict: verdict)
+    }
+    private func quick(_ s: Sandbox, version: String = "1") -> QuickClean { QuickClean(s.workspace, id: "sinov", version: version, git: nil, runningApps: { [] }) }
+
+    @Test func movesPutsBackAndErases() async throws {
+        let s = try Sandbox(), all = [try item(s, "bir"), try item(s, "ikki")], q = quick(s)
+        q.leave(all, at: .now)
+        let moved = await q.move(EraseMeter(all, at: 0))
+        #expect(moved == .init(done: 600, total: 600, isOver: true) && !s.exists(all[0].url) && !s.exists(all[1].url))
+        #expect(q.items.isEmpty && q.waiting.count == 2 && QuickClean.waiting(in: s.workspace, id: "sinov").count == 2 && all.allSatisfy(QuickClean.hasGone))
+        // Everything as it was, the list too.
+        #expect(q.putBack().failed == 0 && s.exists(all[0].url) && s.exists(all[1].url) && q.waiting.isEmpty)
+        #expect(Set(q.items.map(\.id)) == Set(all.map(\.id)))
+        _ = await q.move(EraseMeter(all, at: 0))
+        let trashed = q.waiting.compactMap(\.trashed)
+        #expect(await q.erase(EraseMeter(all, at: 0)).failed == 0 && trashed.count == 2 && trashed.allSatisfy { !s.exists($0) } && q.waiting.isEmpty)
+    }
+
+    /// It is pressed without a look at the list, so nothing that needs a look, a password or an open app may be on it.
+    @Test func takesOnlyWhatIsSurelySafe() async throws {
+        let s = try Sandbox(), safe = try item(s, "bir"), unsure = try item(s, "ikki", verdict: .review), own = try item(s, "uç", kind: .largeFile), app = try item(s, "tört", kind: .application(bundleID: "a.b"))
+        let tool = CleanItem(url: safe.url, kind: .tool(.dockerBuildCache), name: "tool", group: "", size: 5, verdict: .safe)
+        #expect(QuickClean.fits(safe) && ![unsure, own, app, tool].contains(where: QuickClean.fits))
+        let q = quick(s)
+        q.leave([safe, unsure, own, app, tool], at: .now)
+        #expect(q.items.map(\.id) == [safe.id])
+        _ = await q.move(EraseMeter([safe], at: 0))
+        #expect(!s.exists(safe.url) && s.exists(unsure.url) && s.exists(own.url) && s.exists(app.url))
+    }
+
+    @Test func stopsBetweenTwoThings() async throws {
+        let s = try Sandbox(), all = [try item(s, "bir"), try item(s, "ikki")], q = quick(s), meter = EraseMeter(all, at: 0)
+        q.leave(all, at: .now)
+        meter.stop()
+        #expect(await q.move(meter).done == 0)
+        #expect(q.items.count == 2 && q.waiting.isEmpty && s.exists(all[0].url))
+    }
+
+    @Test func aListOfAnotherVersionOrOfLongAgoIsNotUsed() async throws {
+        let s = try Sandbox(), one = try item(s, "bir")
+        quick(s).leave([one], at: .now)
+        #expect(quick(s, version: "2").items.isEmpty)
+        #expect(await quick(s, version: "2").move(EraseMeter([one], at: 0)) == .init(done: 0, total: 0, isOver: true) && s.exists(one.url))
+        quick(s).leave([one], at: .now.addingTimeInterval(-15 * 86_400))
+        #expect(quick(s).items.isEmpty)
+    }
+
+    /// Something new stands in the old place: it is not replaced, and the old one goes on waiting in the Trash.
+    @Test func whatCannotComeBackStaysInTheTrash() async throws {
+        let s = try Sandbox(), one = try item(s, "bir"), q = quick(s)
+        q.leave([one], at: .now)
+        _ = await q.move(EraseMeter([one], at: 0))
+        _ = try item(s, "bir")
+        #expect(q.putBack().failed == 1 && q.waiting.count == 1 && q.items.isEmpty)
+    }
+}

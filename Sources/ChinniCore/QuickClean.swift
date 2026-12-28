@@ -48,6 +48,7 @@ public struct QuickClean: Sendable {
     public func leave(_ items: [CleanItem], at: Date) { write(Order(version: version, at: at, items: items.filter(Self.fits)), to: orderFile) }
     /// Empty when there is none, or when it is from another version or too old.
     public var items: [CleanItem] { order?.items ?? [] }
+    public var hasList: Bool { order != nil }
     private var order: Order? {
         guard let o: Order = read(orderFile), o.version == version, o.at.timeIntervalSinceNow > -14 * 86_400 else { return nil }
         return o

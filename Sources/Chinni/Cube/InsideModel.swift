@@ -232,7 +232,6 @@ extension AppModel {
             return all.indices.contains(i) ? all[i].id.why.text + ", " + tr("\(all[i].count) ta") : nil
         case .rest: return restWhy(p)
         case .ice: return tr("Siqilgan loyihalar")
-        case .tank: return nil
         case .layer(let id):
             guard let l = map.layers.first(where: { $0.id == id }) else { return nil }
             if l.node?.kind == .system { return MapText.systemHelp }

@@ -499,6 +499,30 @@ final class BarModel {
         count(owners)
         speak(atOnce: true)
     }
+    /// One of the states the drawing has beside the calm one.
+    func act(_ word: String) {
+        guard var v = vitals else { return }
+        outage = nil; stage = .idle; v.battery = BatteryState(charge: 84, isPluggedIn: false, isCharging: false, minutes: 310, cycles: 312, watts: -11)
+        openedAt = .now
+        for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .mouse { slow?.gadgets[i].charge = 42 }
+        let gb: Int64 = 1_000_000_000
+        switch word {
+        case "run": stage = .moving(done: 12 * gb, total: junk?.bytes ?? 0)
+        case "bin": stage = .trashed(junk?.bytes ?? 0, asks: false); trash = 35_700_000_000
+        case "sure": stage = .trashed(junk?.bytes ?? 0, asks: true)
+        case "freed": stage = .freed(junk?.bytes ?? 0)
+        case "wifi": outage = .link; outageSince = .now.addingTimeInterval(-70)
+        case "router": outage = .router; outageSince = .now.addingTimeInterval(-70)
+        case "provider": outage = .provider; outageSince = .now.addingTimeInterval(-70)
+        case "weak": v.battery = BatteryState(charge: 84, isPluggedIn: true, isCharging: false, minutes: 310, cycles: 312, watts: -8); v.battery?.adapterWatts = 20
+        case "plug": v.battery = BatteryState(charge: 84, isPluggedIn: true, isCharging: true, minutes: 48, cycles: 312, watts: 38); v.battery?.adapterWatts = 96
+        case "low": for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .mouse { slow?.gadgets[i].charge = 10 }
+        case "quit": asked = v.programs.first { $0.name == "Safari" }.map { "quit-\($0.id.pid)" }
+        default: break
+        }
+        vitals = v
+        speak(atOnce: true)
+    }
     /// Does to the made-up Mac what would be done to a real one.
     private func pretend(without ids: [Running.ID]) {
         guard var v = vitals else { return }

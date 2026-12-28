@@ -50,7 +50,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 /// so whoever must not wait for that has it made elsewhere.
 struct CubeKit: @unchecked Sendable {
     let device: MTLDevice, queue: MTLCommandQueue
-    let solid, shadow, light, room, around, bright, small, large, last, loose, ice: MTLRenderPipelineState
+    let solid, shadow, light, room, around, bright, small, large, last, ice: MTLRenderPipelineState
     let near, look: MTLDepthStencilState
     let corners, index: MTLBuffer, indexCount: Int
     let signs: MTLTexture
@@ -91,7 +91,6 @@ struct CubeKit: @unchecked Sendable {
             small = try pipe("pageVertex", "smallFragment", Self.hdr)
             large = try pipe("pageVertex", "largeFragment", Self.hdr, over: .blendColor)
             last = try pipe("pageVertex", "lastFragment", Self.screen)
-            loose = try pipe("pageVertex", "looseFragment", Self.screen)
         } catch {
             NSLog("Cube: \(error)")
             return nil
@@ -562,8 +561,6 @@ struct CubeKit: @unchecked Sendable {
                 add(low, shell, Stuff.shell, [side(true, isUpper), glow, -1, 0])
                 add(s.top, shell, Stuff.shell, [side(!s.isTall && !isUpper, true), glow, 1, 0], [s.sign.map { Float($0.rawValue) } ?? -1, color.x, color.y, color.z],
                     s.isWhole ? [0.52, 0, 0, 0] : [0.4, s.seat.x == s.seat.z ? 0 : 0.13, 0, 0])
-            } else if s.spot == .tank {
-                add(s.top, ink(0x1c4fd6), Stuff.disk, .zero)
             } else if s.spot == .ice {
                 add(s.top, ink(isDark ? 0x7fb4ea : 0xb8dcff), Stuff.ice, .zero)
             } else {
@@ -690,8 +687,6 @@ struct CubeKit: @unchecked Sendable {
 enum CubeSign: Int, CaseIterable {
     case crossed, spark, large, code, flake
     case again, lines, check, talk, stack, glass, build, pack, dead, clock, record, copies, tray, month, lock
-    /// Those of the panel in the menu bar.
-    case processor, memory, wifi, battery, down, up, bin, headphones, mouse, keyboard, phone
 }
 
 /// Thin signs, all of one hand, to be cut into the pieces. Drawn on a field of 24 by 24, as signs of this kind usually are.
@@ -767,30 +762,6 @@ enum CubeSigns {
         case .lock:
             box(4.5, 10.5, 15, 11, 2.4)
             p.move(to: CGPoint(x: 7.8, y: 10.5)); p.addLine(to: CGPoint(x: 7.8, y: 7)); p.addArc(center: CGPoint(x: 12, y: 7), radius: 4.2, startAngle: .pi, endAngle: 0, clockwise: false); p.addLine(to: CGPoint(x: 16.2, y: 10.5))
-        case .processor:
-            box(5.5, 5.5, 13, 13, 2.6); box(9.8, 9.8, 4.4, 4.4, 1)
-            for x: CGFloat in [9.3, 14.7] { line((x, 2.5), (x, 5.5)); line((x, 18.5), (x, 21.5)); line((2.5, x), (5.5, x)); line((18.5, x), (21.5, x)) }
-        case .memory:
-            box(2.5, 6.5, 19, 10, 2.2)
-            for x: CGFloat in [7.3, 12, 16.7] { line((x, 10.2), (x, 12.8)) }
-            for x: CGFloat in [5.8, 10, 14, 18.2] { line((x, 16.5), (x, 19.8)) }
-        case .wifi:
-            for r: CGFloat in [2.6, 7.2, 11.8] {
-                p.move(to: CGPoint(x: 12 + r * cos(-.pi * 0.77), y: 18.2 + r * sin(-.pi * 0.77)))
-                p.addArc(center: CGPoint(x: 12, y: 18.2), radius: r, startAngle: -.pi * 0.77, endAngle: -.pi * 0.23, clockwise: false)
-            }
-        case .battery: box(2.5, 7, 16.5, 10, 2.6); line((21.6, 10.4), (21.6, 13.6)); line((6.3, 10.2), (6.3, 13.8)); line((9.8, 10.2), (9.8, 13.8))
-        case .down: line((12, 3.5), (12, 20)); line((5, 13), (12, 20), (19, 13))
-        case .up: line((12, 20.5), (12, 4)); line((5, 11), (12, 4), (19, 11))
-        case .bin: line((4.2, 6.5), (19.8, 6.5)); line((9.2, 6.5), (9.2, 3.5), (14.8, 3.5), (14.8, 6.5)); line((6.4, 6.5), (7.3, 20.5), (16.7, 20.5), (17.6, 6.5))
-        case .headphones:
-            p.move(to: CGPoint(x: 3.8, y: 14)); p.addLine(to: CGPoint(x: 3.8, y: 12)); p.addArc(center: CGPoint(x: 12, y: 12), radius: 8.2, startAngle: .pi, endAngle: 0, clockwise: false); p.addLine(to: CGPoint(x: 20.2, y: 14))
-            box(2.8, 13.5, 4.6, 7.2, 2); box(16.6, 13.5, 4.6, 7.2, 2)
-        case .mouse: box(6.5, 2.8, 11, 18.4, 5.5); line((12, 7.2), (12, 10.6))
-        case .keyboard:
-            box(2, 6, 20, 12, 2.4); line((7.5, 14.4), (16.5, 14.4))
-            for x: CGFloat in [6, 10, 14, 18] { line((x, 10), (x + 0.01, 10)) }
-        case .phone: box(6, 2, 12, 20, 2.8); line((10.4, 18.6), (13.6, 18.6))
         // A flake of snow.
         case .flake:
             for k in 0..<6 {

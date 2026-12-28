@@ -292,7 +292,7 @@ struct DiskPage: View {
         ForEach(Array(parts.enumerated()), id: \.offset) { i, p in
             HStack(spacing: 0) {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(ink(i, p.kind)).frame(width: 10, height: 10).padding(.leading, 5).padding(.trailing, 15)
-                Text(BarText.name(p.kind)).font(.panelText).paint(.text).frame(width: 118, alignment: .leading)
+                Text(p.kind == .junk && model.stage.waits != nil ? BarText.capital(tr("Savatda")) : BarText.name(p.kind)).font(.panelText).paint(.text).frame(width: 118, alignment: .leading)
                 Text(Format.size(p.bytes)).font(.panelStrong).paint(.text)
                 Spacer(minLength: 0)
             }
@@ -426,7 +426,7 @@ struct DevicesPage: View {
     }
     private func head(_ signs: [String], _ name: String, _ sub: String, charge: Int?, isLow: Bool, @ViewBuilder _ end: () -> some View) -> some View {
         HStack(spacing: 12) {
-            DeviceSign(names: signs, box: 22).paint(.soft).frame(width: 22, alignment: .leading)
+            DeviceSign(names: signs, box: 22).paint(.soft).offset(x: signs.count > 1 ? -5 : 0).frame(width: 22, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(.panelStrong).paint(.text).line()
                 if !sub.isEmpty { Text(sub).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line() }

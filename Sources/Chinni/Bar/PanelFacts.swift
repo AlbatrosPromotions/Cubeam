@@ -21,7 +21,7 @@ struct PanelProject: Identifiable, Equatable {
 }
 
 /// The Mac or a device of the first page. Without a charge it has just been cut off.
-struct PanelCharge: Identifiable, Equatable { var id: String, name: String, signs: [String], charge: Int?, isLow: Bool }
+struct PanelCharge: Identifiable, Equatable { var id: String, name: String, signs: [String], charge: Int?, isLow: Bool, isUnderfed = false }
 
 extension BarModel {
     // MARK: The sentence
@@ -144,7 +144,7 @@ extension BarModel {
     /// The Mac first, then what is joined to it. Three stand side by side.
     var charges: [PanelCharge] {
         var out: [PanelCharge] = []
-        if let b = vitals?.battery { out.append(PanelCharge(id: "mac", name: "Mac", signs: DeviceSigns.mac(isPluggedIn: b.isPluggedIn), charge: b.charge, isLow: b.charge <= 20 && !b.isPluggedIn)) }
+        if let b = vitals?.battery { out.append(PanelCharge(id: "mac", name: "Mac", signs: DeviceSigns.mac(isPluggedIn: b.isPluggedIn), charge: b.charge, isLow: b.charge <= 20 && !b.isPluggedIn, isUnderfed: b.isUnderfed)) }
         let all = gadgets.filter { $0.kind != .disk && ($0.isConnected ? $0.charge != nil : cutNow.contains($0.id)) }
         out += all.sorted { Self.rank($0) < Self.rank($1) }.prefix(3 - out.count).map { g in PanelCharge(id: g.id, name: g.name, signs: DeviceSigns.of(g), charge: g.isConnected ? g.charge : nil, isLow: g.isConnected && g.isLow) }
         return out
