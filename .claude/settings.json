@@ -1,0 +1,21 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|mcp__.*(pull_request|create_or_update_file|push_files).*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "i=$(cat); case \"$i\" in *commit*|*merge*|*'gh pr'*|*'gh api'*|*pull_request*) s=\"$CLAUDE_PROJECT_DIR/scripts/people-only.py\"; [ -f \"$s\" ] || exit 0; printf '%s' \"$i\" | python3 \"$s\" claude;; esac",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
