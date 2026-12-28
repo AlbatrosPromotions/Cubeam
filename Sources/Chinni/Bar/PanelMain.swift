@@ -346,14 +346,14 @@ struct ChargeBlock: View {
                 ForEach(model.charges) { c in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 9) {
-                            DeviceSign(names: c.signs, box: 22).foregroundStyle(c.isLow || c.isUnderfed ? Ink.lowText : .soft)
-                            if let n = c.charge { Figure("\(n)%", Double(n)).font(.panelFigure(20)).tracking(-0.2).paint(c.isLow || c.isUnderfed ? .lowText : .text) } else { Text(tr("Uzilgan")).font(.panelText).paint(.soft) }
+                            DeviceSign(name: c.sign, box: 22, bolt: c.isUnderfed ? .lowText : c.isFed ? .powerText : nil).foregroundStyle(c.isLow || c.isUnderfed ? Ink.lowText : .soft)
+                            if let n = c.charge { Figure("\(n)%", Double(n)).font(.panelFigure(20)).tracking(-0.2).paint(c.isLow || c.isUnderfed ? .lowText : .text) } else { Text(tr("Uzilgan")).font(.panelText).paint(.soft).minimumScaleFactor(0.8).lineLimit(1) }
                         }
                         .frame(height: 30)
-                        Gauge(share: Double(c.charge ?? 0) / 100, isLow: c.isLow)
+                        Gauge(share: Double(c.charge ?? 0) / 100, isLow: c.isLow || c.isUnderfed, isFed: c.isFed)
                     }
                     .frame(width: 304 / 3, alignment: .leading)
-                    .accessibilityElement(children: .ignore).accessibilityLabel("\(c.name), \(c.charge.map { "\($0)%" } ?? tr("Uzilgan"))")
+                    .accessibilityElement(children: .ignore).accessibilityLabel(c.words)
                 }
             }
             .at(14, 16)
@@ -361,17 +361,21 @@ struct ChargeBlock: View {
         }
     }
 }
-/// Apple's own signs side by side: a plugged in Mac has its bolt beside it, never upon it.
+/// Apple's own sign of a device. While power comes in a bolt stands beside it, never upon it.
 struct DeviceSign: View {
-    let names: [String], box: CGFloat
+    let name: String, box: CGFloat
+    var bolt: Ink?
     var body: some View {
         HStack(spacing: 1) {
-            ForEach(names, id: \.self) { n in
-                Image(systemName: n).font(.system(size: n == "bolt.fill" ? box * 0.42 : box * 0.76, weight: .regular)).frame(width: n == "bolt.fill" ? box * 0.4 : box, height: box)
-            }
+            Image(systemName: name).font(.system(size: box * 0.76, weight: .regular)).frame(width: box, height: box)
+            if let bolt { Bolt(box: box).paint(bolt) }
         }
         .accessibilityHidden(true)
     }
+}
+struct Bolt: View {
+    let box: CGFloat
+    var body: some View { Image(systemName: "bolt.fill").font(.system(size: box * 0.48)).frame(width: box * 0.42, height: box).accessibilityHidden(true) }
 }
 
 struct NetBlock: View {

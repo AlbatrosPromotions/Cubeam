@@ -1,5 +1,10 @@
 # Tarix
 
+## Keyingi versiya
+- Quvvat olayotgan har bir qurilma yashil chaqmoq va yashil chiziq bilan ajralib turadi: Mac, har bir quloqchin, quloqchin qutisi, sichqoncha, klaviatura. Birinchi sahifada ham, Qurilmalar sahifasida ham bir xil. Qutisida yotgan, Macʼdan uzilgan AirPods ham koʻrinadi.
+- Panel ochiq turganda qurilma ulangani, uzilgani, foizi va quvvat olayotgani 2 soniyada oʻzi yangilanadi (oldin 20 soniyada). AirPods quloqqa taqilganda tugma bosish shart emas.
+- Qurilma allaqachon ulangan boʻlsa, uning tugmasi Bluetooth ruxsatini soʻramaydi.
+
 ## 0.20.2 (2026-12-28)
 - Disk tarixi ishonchli boʻldi. Kunlik oʻqish uzilib qolsa, boshidan emas, kelgan joyidan davom etadi: band Macʼda kunlar endi tushib qolmaydi.
 - Loyiha nusxasi oʻchirilganda asl papka "oʻsdi" deb koʻrinmaydi, oldingi kunlardagi shunday sonlar ham tuzaladi. Haftalik oʻsish endi faqat oʻlchangan kunlardan olinadi va diskdagi haqiqiy oʻzgarishga teng: koʻpaygani undan katta boʻlsa, nima ketgani ham yoziladi.

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The colours of the panel. Blue means one thing: room that can be freed, and work that can be pressed. Amber is only for trouble.
+/// The colours of the panel. Blue means one thing: room that can be freed, and work that can be pressed. Amber is only for trouble, and green only for power that comes in.
 struct Ink: ShapeStyle {
     let dark: UInt32, light: UInt32
     /// The same colour on a block that is chosen, where it differs.
@@ -20,7 +20,7 @@ struct Ink: ShapeStyle {
     /// Pieces of the disk, and days and months from little to much.
     static let parts = [Ink(0x9ba9c8, 0x8594b3), Ink(0x7987a8, 0xa2aec6), Ink(0x5b6889, 0xb6c1d5), Ink(0x46526f, 0xc8d1e1)]
     static let heat = [Ink(0x243352, 0xd9e3f6), Ink(0x2f4470, 0xc2d1f0), Ink(0x3c578c, 0xa7bce8), Ink(0x4b6ba9, 0x8ca7e0)]
-    static let low = Ink(0xe6a24a, 0xd08420), lowText = Ink(0xe6a24a, 0x955300), run = Ink(0x3c5fa8, 0xb5c9f6)
+    static let low = Ink(0xe6a24a, 0xd08420), lowText = Ink(0xe6a24a, 0x955300), power = Ink(0x6cc78f, 0x2f8a59), powerText = Ink(0x7fd3a0, 0x1c7546), run = Ink(0x3c5fa8, 0xb5c9f6)
 }
 extension EnvironmentValues {
     /// Inside a block whose page is open beside the panel.
