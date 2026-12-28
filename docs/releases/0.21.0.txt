@@ -1,3 +1,4 @@
+Bu versiyada tuzatilgan kamçiliklarni topgan Boburga rahmat
 "Katta fayllar" Flutter va Android SDK kabi dasturçi asboblarining içki fayllarini taklif qilmaydi
 Tekşiriş paytida neçta bölim tugagani va qaysi biri qolgani körinadi
 Har içki sahifada "Boş sahifa" tugmasi va töliq yöl bor, disk xaritasida istalgan papkaga bir bosişda qaytiladi

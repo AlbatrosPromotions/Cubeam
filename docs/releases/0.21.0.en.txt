@@ -1,3 +1,4 @@
+Thanks to Bobur for finding the faults fixed in this version
 Large files no longer lists the inner files of developer tools such as Flutter and the Android SDK
 While scanning, the app shows how many sections are done and which one is left
 Every inner page has a Home button and the full path, and the disk map returns to any folder in one click
