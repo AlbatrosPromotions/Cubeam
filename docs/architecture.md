@@ -452,7 +452,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
 ## GitHubdagi sinov (`.github/workflows/tests.yml`)
-- Nima: hamma test (`swift test`) va tayyor yigʻma (`swift build -c release`), bitta Macʼda ketma-ket, 12–14 daqiqa. Kalit, sertifikat va bot belgisi u yerda yoʻq, versiya faqat egasining Macʼida chiqadi.
+- Nima: hamma test (`swift test`) va tayyor yigʻma (`swift build -c release`), bitta Macʼda ketma-ket, 10–14 daqiqa. Kalit, sertifikat va bot belgisi u yerda yoʻq, versiya faqat egasining Macʼida chiqadi.
 - Qachon: `main` ga ochilgan pull request tayyor boʻlganda (draft emas) va undagi har yangi pushʼda, faqat kod, test yoki shu fayl oʻzgargan boʻlsa. Eskisi toʻxtatiladi. Qoʻlda: `gh workflow run tests.yml --ref <branch>`. Commit matnida `[skip ci]` boʻlsa, yurmaydi: kod oʻzgargan ishda yozma.
 - Mashina: `xcode-27`, ochiq repo uchun tekin (M1, 3 yadro, 7 GB, macOS 27.0). `-xlarge` va `-large` bilan tugagani pullik, ishlatma. Xcode versiyasi `DEVELOPER_DIR` da, chiqariladigan versiyaniki bilan bir xil boʻlsin: GitHub eskisini olib tashlasa yoki Macʼda yangilansa, shu qatorni almashtir (roʻyxat: `actions/runner-images`, `xcode-27-arm64-Readme.md`).
 - "The job was not acquired by Runner": GitHubda boʻsh Mac topilmagan (15 daqiqa kutadi), kodga aloqasi yoʻq. Bu tez-tez boʻladi, GitHubning ochiq muammosi (`actions/runner-images`, 15291): bir vaqtda soʻralgan bir necha Macʼdan odatda bittasi berilgan, shuning uchun ish ikkiga boʻlinmagan. Qayta yurgiz (`gh run rerun <id>`); shoshilinch boʻlsa, Macʼning oʻzidagi `swift test` yetadi.
