@@ -706,6 +706,8 @@ final class AppModel {
     }
 
     @ObservationIgnored private var quickAt = BarStore().quickAt
+    /// What the panel was last told it may move.
+    @ObservationIgnored var toldItems: [String]?
     /// The panel may have cleaned meanwhile: what it took is no longer on the lists.
     func noticePanel() {
         guard let at = BarStore().quickAt, at != quickAt, !sections.values.contains(where: { $0.phase == .cleaning }) else { return }
@@ -1325,10 +1327,13 @@ final class AppModel {
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         beginWork()
         model.isReturning = true
+        let workspace = workspace, isOld = model.outcome.isOld
         Task {
             // The last one first: a folder made anew for one of them must not stand in the way of another.
             let failed = await Task.detached(priority: .userInitiated) { () -> [(id: String, reason: SafetyError)] in
-                removed.reversed().compactMap { r in
+                let turn = isOld ? QuickClean.turn(in: workspace, id: BarControl.mainID) : nil
+                defer { turn?.end() }
+                return removed.reversed().compactMap { r in
                     do { try remover.putBack(r); return nil } catch { return (r.item.id, error as? SafetyError ?? .noPermission) }
                 }
             }.value
@@ -1404,10 +1409,13 @@ final class AppModel {
         let meter = EraseMeter(removed, at: Self.uptime)
         model.meter = meter
         model.notice = nil
-        let home = workspace.home, before = model.outcome.room?.before ?? DiskSpace.current(at: home)?.free
+        let workspace = workspace, home = workspace.home, before = model.outcome.room?.before ?? DiskSpace.current(at: home)?.free, isOld = model.outcome.isOld
         Task {
             defer { endWork() }
             let (gone, failed, kept) = await Task.detached(priority: .userInitiated) { () -> (Set<String>, [Removed], Int) in
+                // Among those that have waited for long are the panel's, and it may be putting them back at this moment.
+                let turn = isOld ? QuickClean.turn(in: workspace, id: BarControl.mainID) : nil
+                defer { turn?.end() }
                 var gone: Set<String> = [], failed: [Removed] = [], kept = 0
                 meter.watchSnapshots(at: home)
                 for r in removed where !meter.wasStopped {

@@ -208,8 +208,8 @@ struct MemoryBlock: View {
             } else if let r = model.relieved {
                 Text(r.freed > 50_000_000 ? tr("\(Format.memory(r.freed)) böşadi") : tr("Yopildi")).font(.panelText).paint(.soft).line(32).at(14, 108)
             } else if spare > 0.05 {
-                Button(tr("\(BarText.tenths(spare)) \(BarText.gb) böşatiş")) { model.relieveAll() }.buttonStyle(PanelButton(isQuiet: true))
-                    .hint(model.idleApps.map(BarText.name).joined(separator: ", ")).place("relieve", corner: 11, gap: 1) { model.relieveAll() }.foot(152)
+                Button(tr("\(BarText.tenths(spare)) \(BarText.gb) böşatiş")) { model.relieve() }.buttonStyle(PanelButton(isQuiet: true))
+                    .hint(model.idleApps.map(BarText.name).joined(separator: ", ")).place("relieve", corner: 11, gap: 1) { model.relieve() }.foot(152)
             }
         }
     }

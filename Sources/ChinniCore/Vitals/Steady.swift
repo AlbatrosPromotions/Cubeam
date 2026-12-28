@@ -28,8 +28,9 @@ public struct Steady: Sendable, Equatable {
             now = old + ease(0.12 + 0.9 * abs(slope) / big) * (raw - old)
         }
         smooth = now
-        let far = abs(now - shown)
-        if far >= big || (far >= band && time - at >= 1) { shown = now; at = time }
+        // Next to nothing a small change is a big one: a figure must not stay up when nothing comes any more.
+        let far = abs(now - shown), least = min(band, max(band / 8, max(now, shown) / 2))
+        if far >= big || (far >= least && time - at >= 1) { shown = now; at = time }
     }
     /// The next reading is shown as it is.
     public mutating func forget() { self = Steady(band: band, big: big) }

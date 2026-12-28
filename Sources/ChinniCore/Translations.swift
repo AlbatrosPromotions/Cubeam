@@ -3667,6 +3667,10 @@ Qayta ulaş
 Переподключить
 Reconnect
 
+Fayllar Savatda topilmadi
+Файлов в Корзине нет
+The files are not in the Trash
+
 Qurilmalar
 Устройства
 Devices

@@ -26,6 +26,19 @@ import Testing
         #expect(s.shown == 7)
     }
 
+    /// A download that has ended does not stand at "0,3 MB/s" for ever, and a thin one is not shown as nothing.
+    @Test func aFigureFallsToNothing() {
+        for start in [0.3, 1, 5] {
+            var s = Steady.down
+            for i in 0..<20 { s.take(start, at: Double(i) / 2) }
+            #expect(s.shown == start)
+            for i in 20..<60 { s.take(0, at: Double(i) / 2) }
+            #expect(s.shown < 0.05)
+            for i in 60..<80 { s.take(0.3, at: Double(i) / 2) }
+            #expect(abs(s.shown - 0.3) < 0.16)
+        }
+    }
+
     @Test func aFigureChangesNoMoreThanOnceASecondWhileItDrifts() {
         var s = Steady.memory, changes: [Double] = [], old = 0.0
         for i in 0..<60 { let t = Double(i) / 2; s.take(10 + t * 0.2, at: t); if s.shown != old { changes.append(t); old = s.shown } }
@@ -108,7 +121,7 @@ import Testing
         let s = try Sandbox(), all = [try item(s, "bir"), try item(s, "ikki")], q = quick(s)
         q.leave(all, at: .now)
         let moved = await q.move(EraseMeter(all, at: 0))
-        #expect(moved == .init(done: 600, total: 600, isOver: true) && !s.exists(all[0].url) && !s.exists(all[1].url))
+        #expect(moved == .init(done: 600, total: 600, isOver: true, waits: 600) && !s.exists(all[0].url) && !s.exists(all[1].url))
         #expect(q.items.isEmpty && q.waiting.count == 2 && QuickClean.waiting(in: s.workspace, id: "sinov").count == 2 && all.allSatisfy(QuickClean.hasGone))
         // Everything as it was, the list too.
         #expect(q.putBack().failed == 0 && s.exists(all[0].url) && s.exists(all[1].url) && q.waiting.isEmpty)
@@ -129,6 +142,41 @@ import Testing
         _ = await q.move(EraseMeter([safe], at: 0))
         #expect(!s.exists(safe.url) && s.exists(unsure.url) && s.exists(own.url) && s.exists(app.url))
     }
+
+    /// The question before an erasing names everything that would go, not only what the last press has moved.
+    @Test func saysAllThatWaitsAndNotOnlyTheLastPress() async throws {
+        let s = try Sandbox(), first = try item(s, "bir"), second = try item(s, "ikki"), q = quick(s)
+        q.leave([first], at: .now)
+        #expect(await q.move(EraseMeter([first], at: 0)).waits == 300)
+        q.leave([second], at: .now)
+        let moved = await q.move(EraseMeter([second], at: 0))
+        #expect(moved.done == 300 && moved.waits == 600)
+        // One of them stopped before it began: nothing failed, and all of it still waits.
+        let meter = EraseMeter([first, second], at: 0)
+        meter.stop()
+        let stopped = await q.erase(meter)
+        #expect(stopped.failed == 0 && stopped.waits == 600)
+        #expect(await q.erase(EraseMeter([first, second], at: 0)).waits == 0)
+    }
+
+    @Test func tellsWhenTheTrashWasEmptiedMeanwhile() async throws {
+        let s = try Sandbox(), one = try item(s, "bir"), q = quick(s)
+        q.leave([one], at: .now)
+        _ = await q.move(EraseMeter([one], at: 0))
+        for u in q.waiting.compactMap(\.trashed) { try FileManager.default.removeItem(at: u) }
+        #expect(q.putBack() == .init(done: 0, total: 0, isOver: true))
+    }
+
+    @Test func onlyOneWorksAtATime() async throws {
+        let s = try Sandbox(), order = Order(), first = try #require(QuickClean.turn(in: s.workspace, id: "sinov"))
+        let second = Task.detached { let t = QuickClean.turn(in: s.workspace, id: "sinov"); await order.add("second"); t?.end() }
+        try await Task.sleep(for: .milliseconds(200))
+        await order.add("first")
+        first.end()
+        await second.value
+        #expect(await order.all == ["first", "second"])
+    }
+    private actor Order { var all: [String] = []; func add(_ s: String) { all.append(s) } }
 
     @Test func stopsBetweenTwoThings() async throws {
         let s = try Sandbox(), all = [try item(s, "bir"), try item(s, "ikki")], q = quick(s), meter = EraseMeter(all, at: 0)

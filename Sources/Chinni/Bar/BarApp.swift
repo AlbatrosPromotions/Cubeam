@@ -117,9 +117,13 @@ final class BarApp: NSObject, NSApplicationDelegate {
         self.small = small
         small.appear(under: at)
     }
+    /// The screen is dark or locked, and nobody would see it.
+    private static var isAway: Bool {
+        CGDisplayIsAsleep(CGMainDisplayID()) != 0 || (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true
+    }
     /// Not over anything of ours that is open already: the panel says the same by itself.
     private func showCharge(_ g: Gadget) -> Bool {
-        guard panel == nil, small == nil, charge == nil, let at = corner(width: ChargePanel.size.width) else { return false }
+        guard panel == nil, small == nil, charge == nil, !Self.isAway, let at = corner(width: ChargePanel.size.width) else { return false }
         let card = ChargePanel(g) { [weak self] in self?.hideCharge(); self?.open(); self?.model.go(.battery) }
         charge = card
         card.appear(under: at)

@@ -14,7 +14,7 @@ final class BarModel {
 
     /// Something is about to be stopped, and waits for a yes.
     struct Question: Equatable {
-        enum Work: Equatable { case end([Running.ID], name: String), force(Program), kill([Running.ID]), sleep, rejoin }
+        enum Work: Equatable { case end([Running.ID], name: String), force(Program), kill([Running.ID]), sleep }
         var title: String, line = "", yes: String, work: Work
     }
     /// What has just been done, in the place of the sentence.
@@ -78,7 +78,6 @@ final class BarModel {
     /// Open apps nobody uses, and servers nobody is connected to.
     private(set) var idle: [Idler] = []
     /// Those the person wants to keep.
-    private(set) var kept: Set<Running.ID> = []
 
     private(set) var page: Page?
     /// The figures that move all the time.
@@ -279,7 +278,7 @@ final class BarModel {
         cursor = nil; peek = nil; hint = nil; asked = nil
         awakeUntil = stay.isHolding ? stay.until : nil
         // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
-        if -closedAt.timeIntervalSinceNow > 60 { page = nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; kept = []; idle = []; relieved = nil; calendar = NetCalendar() }
+        if -closedAt.timeIntervalSinceNow > 60 { page = nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; idle = []; relieved = nil; outage = nil; calendar = NetCalendar() }
         beats = 0
         nextKind = nil
         taker = nil
@@ -385,7 +384,8 @@ final class BarModel {
         if let s = new.last { live.take(written: s.written) }
         readBook()
         // A quiet look now and then: does the internet still answer?
-        if beats % (outage == nil ? 10 : 3) == 0 { lookForOutage() }
+        // A little after the opening, when it is known what the Mac is joined to now.
+        if beats % (outage == nil ? 10 : 3) == 2 { lookForOutage() }
         isMemoryShort = isWhole && recorder.series(last: 10).isSwapping(now: now)
         recent = new.last.flatMap(recorder.moment(of:))
         if beats % 30 == 3 { lookAtGrowth() }
@@ -446,7 +446,6 @@ final class BarModel {
         live.take(v.programs)
         sort(again: false)
         if idle != found { idle = found }
-        kept.formIntersection(found.map(\.id))
         if let n = v.network.link == .wifi ? LinkKind.wifi : v.network.link == .cable ? .cable : nil { lastLink = book.now.map { LinkKind($0.network.kind) } ?? n }
         settle()
         speak()
@@ -587,7 +586,6 @@ final class BarModel {
         guard let first = l.first else { return }
         ask(BarText.ask(l), yes: tr("Töxtatiş"), .end(l.map(\.process), name: l.count == 1 ? BarText.name(.server(first)) : ""))
     }
-    func ask(end part: Bench.Part, of bench: Bench) { ask(BarText.ask(part, bench), yes: tr("Töxtatiş"), .end(part.heads, name: BarText.name(part))) }
     func askSleep() { ask(BarText.askSleep(vitals), yes: tr("Uyqu rejimi"), .sleep) }
     /// The question itself is the sentence, and what it would cost is the line under it.
     private func ask(_ text: String, yes: String, _ work: Question.Work) {
@@ -607,7 +605,6 @@ final class BarModel {
             case .end(let ids, let name): await end(ids, name)
             case .force(let p): await force(p)
             case .kill(let ids): await force(ids)
-            case .rejoin: await rejoin()
             case .sleep:
                 #if DEBUG
                 if isPretending { return }
@@ -731,41 +728,31 @@ final class BarModel {
 
     // MARK: Memory
 
-    var chosenIdle: [Idler] { idle.filter { !kept.contains($0.id) } }
-    func toggle(_ all: [Idler]) {
-        let ids = all.map(\.id)
-        if ids.allSatisfy(kept.contains) { kept.subtract(ids) } else { kept.formUnion(ids) }
-    }
-
-    /// From the first page, where everybody is named and nobody can be unticked.
-    func relieveAll() { kept = []; relieve() }
-
-    /// Closes what is ticked, politely, and says how much memory there really is afterwards.
+    /// Closes the idle apps, politely, and says how much memory there really is afterwards.
     func relieve() {
-        let all = chosenIdle, before = vitals?.memory.used ?? 0
-        guard !all.isEmpty, !isRelieving else { return }
+        // Servers that nobody uses are asked about on the page of memory, by themselves.
+        let apps = idleApps, before = vitals?.memory.used ?? 0
+        guard !apps.isEmpty, !isRelieving else { return }
         isRelieving = true
-        let apps = all.compactMap { if case .app(let p) = $0 { p } else { nil } }, servers = all.compactMap { if case .server(let l) = $0 { l.process } else { nil } }
         Task {
             defer { isRelieving = false }
             var left: [Program] = []
             #if DEBUG
-            if isPretending { try? await Task.sleep(for: .milliseconds(500)); pretend(without: all.map(\.id)) } else { left = await sendAway(apps, servers) }
+            if isPretending { try? await Task.sleep(for: .milliseconds(500)); pretend(without: apps.map(\.id)) } else { left = await sendAway(apps) }
             #else
-            left = await sendAway(apps, servers)
+            left = await sendAway(apps)
             #endif
             await lookAgain()
             settle(atOnce: true)
-            let freed = before - (vitals?.memory.used ?? before), gone = all.filter { i in !left.contains { $0.id == i.id } }
+            let freed = before - (vitals?.memory.used ?? before), gone = apps.filter { a in !left.contains { $0.id == a.id } }
             guard !gone.isEmpty else { return stuck(left[0]) }
-            relieved = (max(0, freed), apps.filter { a in !left.contains { $0.id == a.id } })
+            relieved = (max(0, freed), gone)
             if !left.isEmpty { say(tr("\(left.map(BarText.name).joined(separator: ", ")) yopilmadi"), tr("Oçiq oynalarini tekşiriş kerak"), .trouble) }
         }
     }
     /// Those that would not go.
-    private func sendAway(_ apps: [Program], _ servers: [Running.ID]) async -> [Program] {
+    private func sendAway(_ apps: [Program]) async -> [Program] {
         let asked = apps.map { ($0, send(away: $0)) }
-        if !servers.isEmpty { _ = await Task.detached { Stopper.ask(servers) }.value }
         for _ in 0..<24 where !asked.allSatisfy({ $0.1?.isTerminated ?? true }) { try? await Task.sleep(for: .milliseconds(250)) }
         return asked.filter { $0.1.map { !$0.isTerminated } ?? true }.map(\.0)
     }
@@ -860,6 +847,8 @@ final class BarModel {
     /// The clean-up in the cell of the disk, `QuickWords`.
     var stage = CleanStage.idle
     @ObservationIgnored var worker: pid_t?
+    /// The person has pressed "Töxtatiş".
+    @ObservationIgnored var isStopping = false
     #if DEBUG
     @ObservationIgnored var pretended: Task<Void, Never>?
     @ObservationIgnored var drawnBytes: Int64 = 0
@@ -996,8 +985,8 @@ final class BarModel {
         isChecking = true
         Task {
             defer { isChecking = false }
-            // Whatever comes in shows that it works, and nobody has to be asked.
-            let found = live.down > 0.02 && n.link != .none ? nil : await Outage.check(n)
+            // Much coming in shows that it works, and then an answer could be late as well.
+            let found = n.down > 100_000 && n.link != .none ? nil : await Outage.check(n)
             if found != outage { if outage == nil { outageSince = .now }; outage = found }
         }
     }
@@ -1089,12 +1078,6 @@ final class BarModel {
 
     /// When the internet is gone anyway there is nothing to ask.
     func rejoinNow() { Task { await rejoin() } }
-    /// One press must not cut a call or a download without a word.
-    func askRejoin() {
-        guard !isJoining else { return }
-        cursor = nil
-        question = Question(title: tr("Wi‑Fi qayta ulanadi"), line: tr("Internet bir neça soniyaga uziladi"), yes: tr("Qayta ulaş"), work: .rejoin)
-    }
     /// Off and on again: macOS then finds the network it knows by itself. The radio answers slowly, so it is never asked on the main thread.
     private func rejoin() async {
         guard !isJoining else { return }
