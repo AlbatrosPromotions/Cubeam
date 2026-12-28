@@ -2543,9 +2543,17 @@ Xabar Cubeam muallifiga yuboriladi
 Сообщение отправляется автору Cubeam
 The message goes to the author of Cubeam
 
-Xabar şu körinişda yuboriladi. Ismingiz va fayl nomlari qöşilmaydi.
-Сообщение отправляется в этом виде. Ваше имя и имена файлов не добавляются.
-The message is sent as shown. Your name and file names are not added.
+Ismingiz va fayl nomlari qöşilmaydi.
+Ваше имя и имена файлов не добавляются.
+Your name and file names are not added.
+
+Matn saqlanadi va Cubeamʼni yaxşilaş uçun örganiladi. Xavfsizlik uçun yuborilgan vaqt va IP manzil ham saqlanadi.
+Текст сохраняется и изучается, чтобы улучшать Cubeam. Для безопасности сохраняются и время отправки, и IP‑адрес.
+The text is kept and studied to improve Cubeam. For safety, the time and your IP address are kept too.
+
+Bu tarmoqdan xabar qabul qilinmaydi.
+Сообщения из этой сети не принимаются.
+Messages from this network are not accepted.
 
 Matn %@ belgiga uzun. Qisqartiriş kerak.
 Текст длиннее на %1 {1:символ|символа|символов}. Его нужно сократить.
