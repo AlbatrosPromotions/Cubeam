@@ -13,6 +13,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
     /// Finished worktrees and space that runs short; see `FinishedGuard`.
     let finished = FinishedGuard()
     private var small: FinishedPanel?
+    private var charge: ChargePanel?
 
     static func run() -> Never {
         let app = NSApplication.shared
@@ -64,6 +65,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         finished.isPointed = { [weak self] in self?.small.map { $0.frame.contains(NSEvent.mouseLocation) } ?? false }
         finished.isCovered = { [weak self] in self?.panel != nil }
         model.looked = { [weak self] in self?.finished.tick(free: $0) }
+        model.runsOut = { [weak self] in self?.showCharge($0) ?? false }
         BarControl.hasFailed = { [weak self] why in self?.model.say(tr("Cubeam oçilmadi"), why, .trouble) }
         draw()
         model.rest()
@@ -110,10 +112,26 @@ final class BarApp: NSObject, NSApplicationDelegate {
 
     private func showSmall() {
         guard small == nil, let at = corner(width: FinishedPanel.width) else { return }
+        hideCharge()
         let small = FinishedPanel(finished)
         self.small = small
         small.appear(under: at)
     }
+    /// Not over anything of ours that is open already: the panel says the same by itself.
+    private func showCharge(_ g: Gadget) -> Bool {
+        guard panel == nil, small == nil, charge == nil, let at = corner(width: ChargePanel.size.width) else { return false }
+        let card = ChargePanel(g) { [weak self] in self?.hideCharge(); self?.open(); self?.model.go(.battery) }
+        charge = card
+        card.appear(under: at)
+        Task { [weak self, weak card] in
+            try? await Task.sleep(for: .seconds(ChargePanel.life))
+            // Whoever points at it is still reading.
+            while let card, card.frame.contains(NSEvent.mouseLocation), self?.charge === card { try? await Task.sleep(for: .seconds(1)) }
+            if let card, self?.charge === card { self?.hideCharge() }
+        }
+        return true
+    }
+    private func hideCharge() { charge?.vanish(); charge = nil }
     private func hideSmall() {
         small?.vanish()
         small = nil
@@ -121,6 +139,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
 
     private func open() {
         guard let button = item?.button, let at = corner(width: PanelSize.main.width) else { return }
+        hideCharge()
         // The page of a block opens to the left, where the icons of the menu bar leave room, or to the right when there is none.
         let beside = PanelSize.window.width - PanelSize.main.width, isLeft = at.x - beside >= (button.window?.screen ?? NSScreen.main)?.visibleFrame.minX ?? 0
         let panel = BarPanel(model: model, isSideLeft: isLeft)

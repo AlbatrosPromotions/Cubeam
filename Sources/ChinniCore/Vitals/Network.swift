@@ -206,9 +206,13 @@ public struct Gadget: Sendable, Equatable, Identifiable {
     /// Worth a word outside the panel. A mouse goes on for days from 20, headphones for an hour.
     public var isGoingOut: Bool { isConnected && !isCharging && (charge.map { $0 <= (kind == .headphones ? 20 : 10) } ?? false) }
 
+    /// Those joined over Bluetooth, with their charge.
+    public static func wireless() -> [Gadget] {
+        let all = Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"], limit: 10).map { parse(Data($0.utf8)) } ?? []
+        return all.contains { $0.charge == nil && $0.isConnected } ? fill(all, from: GadgetCharge.read()) : all
+    }
     static func read() -> [Gadget] {
-        var wireless = Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"], limit: 10).map { parse(Data($0.utf8)) } ?? []
-        if wireless.contains(where: { $0.charge == nil && $0.isConnected }) { wireless = fill(wireless, from: GadgetCharge.read()) }
+        let wireless = wireless()
         let keys: [URLResourceKey] = [.volumeIsInternalKey, .volumeLocalizedNameKey, .volumeIsBrowsableKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeIsLocalKey]
         let disks = (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: .skipHiddenVolumes) ?? []).compactMap { u -> Gadget? in
             guard let v = try? u.resourceValues(forKeys: Set(keys)), v.volumeIsInternal != true, v.volumeIsBrowsable == true, v.volumeIsLocal == true,

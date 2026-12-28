@@ -41,7 +41,7 @@ extension BarModel {
         default: break
         }
         if v.battery?.isUnderfed == true { return PanelSay(title: v.battery?.adapterWatts.map { tr("Zaryadlagiç kuçsiz: \(BarText.watts(Double($0)))") } ?? tr("Zaryadlagiç kuçsiz"), page: .battery) }
-        if let g = gadgets.first(where: \.isGoingOut) { return PanelSay(title: tr("\(BarText.short(g)) zaryadi tugayapti"), page: .battery) }
+        if let g = gadgets.first(where: \.isGoingOut), openedAt.timeIntervalSinceNow > -12 { return PanelSay(title: tr("\(BarText.short(g)) zaryadi tugayapti"), page: .battery) }
         if let p = busiest { return PanelSay(title: tr("\(BarText.name(p)) Macʼni band qilyapti"), page: .processor) }
         if v.network.link == .wifi, v.network.security == .open { return PanelSay(title: tr("Bu Wi‑Fi himoyasiz"), page: .network) }
         if case .ill(let d) = headline, d.cause != .memory, d.cause != .processor { return PanelSay(title: BarText.title(d, v.memory), page: headline.page) }

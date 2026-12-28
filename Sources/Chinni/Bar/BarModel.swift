@@ -140,6 +140,7 @@ final class BarModel {
     @ObservationIgnored private var beats = 0
     @ObservationIgnored private var looks = 0
     @ObservationIgnored private var isOpen = false
+    @ObservationIgnored private(set) var openedAt = Date.now
     /// Asked to close, and still open when last looked at.
     @ObservationIgnored private var refused: Program?
     #if DEBUG
@@ -233,6 +234,21 @@ final class BarModel {
         }
         changed?()
         looked?(glance.disk?.free)
+        await lookAtCharges()
+    }
+    /// Whether the word about it could be shown.
+    @ObservationIgnored var runsOut: ((Gadget) -> Bool)?
+    @ObservationIgnored private var chargedAt = Date.now
+    /// Every ten minutes is enough for a mouse that has days left, and for headphones that have an hour.
+    private func lookAtCharges() async {
+        guard !isOpen, chargedAt.timeIntervalSinceNow < -600 else { return }
+        chargedAt = .now
+        let all = await Task.detached(priority: .utility) { Gadget.wireless() }.value
+        var watch = ChargeWatch(told: store.toldLow)
+        let g = watch.next(all)
+        // Not seen by anybody: it is tried again at the next look.
+        if let g, runsOut?(g) != true { return }
+        if watch.told != Set(store.toldLow) { store.toldLow = watch.told.sorted() }
     }
 
     @ObservationIgnored private var isKeeping = false
@@ -252,6 +268,7 @@ final class BarModel {
         LanguageChoice.apply()
         lookForDeveloper()
         isOpen = true
+        openedAt = .now
         junk = store.junk
         // What the last clean-up came to has been seen, and what waits in the Trash for long has its own row there.
         switch stage {
@@ -1256,6 +1273,11 @@ extension DiskSpace {
     var askedAboutLogin: Bool {
         get { d.bool(forKey: "bar.askedLogin") }
         nonmutating set { d.set(newValue, forKey: "bar.askedLogin") }
+    }
+    /// Devices whose low charge has been told of.
+    var toldLow: [String] {
+        get { d.stringArray(forKey: "bar.toldLow") ?? [] }
+        nonmutating set { d.set(newValue, forKey: "bar.toldLow") }
     }
     /// When the panel last cleaned, so that the main window looks at its lists again.
     var quickAt: Date? {

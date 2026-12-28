@@ -5710,5 +5710,9 @@ They are in use or have changed
 Fayllar öçirilmadi
 Файлы не удалены
 No files were erased
+
+%@% qoldi
+Осталось %1%
+%1% left
 """#
 }
