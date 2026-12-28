@@ -1,7 +1,8 @@
 // Runs the bot on this Mac with a pretend Telegram, to try the app without sending anything to anybody:
 //   node bot/pretend.mjs 8788
 //   CHINNI_FEEDBACK_URL=http://127.0.0.1:8788 .build/debug/Chinni
-// Prints what the author would get. FAIL=1 turns everything away.
+// Prints what the author would get. FAIL=1 turns everything away, FAIL=rasm only the pictures. SAVE=/folder puts the pictures there.
+import { writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import worker from "./worker.js";
 
@@ -14,11 +15,19 @@ createServer(async (req, res) => {
   for await (const p of req) parts.push(p);
   const body = Buffer.concat(parts);
   if (req.url.startsWith("/bot0:sinov/")) {
-    console.log(`${req.url.split("/").pop()}\n${JSON.parse(body).text}\n`);
+    const method = req.url.split("/").pop(), isForm = req.headers["content-type"]?.startsWith("multipart/");
+    if (isForm) {
+      const form = await new Response(body, { headers: { "content-type": req.headers["content-type"] } }).formData();
+      for (const [key, v] of form) {
+        console.log(method, key, typeof v === "string" ? v : `${v.name} ${v.size}`);
+        if (typeof v !== "string" && process.env.SAVE) writeFileSync(`${process.env.SAVE}/${count}-${v.name}`, Buffer.from(await v.arrayBuffer()));
+      }
+    } else console.log(`${method}\n${JSON.parse(body).text}\n`);
+    const isTurnedAway = process.env.FAIL === "rasm" ? isForm : !!process.env.FAIL;
     res.setHeader("content-type", "application/json");
-    return res.end(JSON.stringify({ ok: !process.env.FAIL, result: { message_id: ++count } }));
+    return res.end(JSON.stringify({ ok: !isTurnedAway, result: { message_id: ++count } }));
   }
-  console.log(req.method, req.url, JSON.stringify(req.headers));
+  console.log(req.method, req.url, body.length, JSON.stringify(req.headers));
   const answer = await worker.fetch(new Request(`http://127.0.0.1:${port}${req.url}`, { method: req.method, headers: req.headers, ...(body.length && { body }) }), env);
   res.writeHead(answer.status, Object.fromEntries(answer.headers));
   res.end(Buffer.from(await answer.arrayBuffer()));

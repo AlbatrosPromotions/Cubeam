@@ -16,7 +16,7 @@ beforeEach(() => {
   count = 500;
   globalThis.fetch = async (url, init) => {
     const method = url.split("/").pop();
-    calls.push({ method, ...JSON.parse(init.body) });
+    calls.push({ method, ...(init.body instanceof FormData ? Object.fromEntries(init.body) : JSON.parse(init.body)) });
     return Response.json(replies[method] ?? { ok: true, result: { message_id: ++count } });
   };
 });
@@ -300,6 +300,60 @@ test("a blocked sender gets no further, and the others do", async () => {
   assert.equal(rows(e).length, before);
   await update({ message: friend({ text: "salom" }, { id: 43, first_name: "Vali" }) }, e);
   assert.equal(rows(e).length, before + 1);
+});
+
+// MARK: Pictures
+
+const jpeg = (size = 2000) => { const b = new Uint8Array(size); b.set([0xff, 0xd8, 0xff]); return b; };
+async function send(ticket, all, e = env, { ip = "203.0.113.7", length } = {}) {
+  const form = new FormData();
+  for (const p of all) form.append("rasm", new Blob([p], { type: "image/jpeg" }), "x.jpg");
+  const packed = new Response(form), body = await packed.arrayBuffer();
+  return worker.fetch(new Request("https://x.dev/rasm", { method: "POST", body, headers: {
+    "content-type": packed.headers.get("content-type"), "content-length": String(length ?? body.byteLength), "x-fikr": ticket, "cf-connecting-ip": ip } }), e);
+}
+const ticket = async (e = env, ip = "203.0.113.7") => new URL((await (await from(ip, { notice: 3 }, e)).json()).reply).searchParams.get("start");
+
+test("pictures follow the words they belong to", async () => {
+  const e = kept(), one = await ticket(e), three = await ticket(e);
+  calls = [];
+  assert.equal((await send(one, [jpeg()], e)).status, 200);
+  assert.deepEqual([calls[0].method, calls[0].chat_id, JSON.parse(calls[0].reply_parameters).message_id, calls[0].photo.size], ["sendPhoto", "77", 501, 2000]);
+  assert.equal((await send(three, [jpeg(), jpeg(3000), jpeg()], e)).status, 200);
+  assert.equal(calls[1].method, "sendMediaGroup");
+  assert.deepEqual(JSON.parse(calls[1].media).map((m) => calls[1][m.media.replace("attach://", "")].size), [2000, 3000, 2000]);
+  // Only their number stays here.
+  assert.deepEqual(rows(e).map((r) => r.media), ["photo", "photo ×3"]);
+  // The answer was lost on the way and the app asks once more.
+  assert.equal((await send(one, [jpeg()], e)).status, 200);
+  assert.equal(calls.length, 2);
+});
+
+test("only the writer of the words may add pictures, and only pictures", async () => {
+  const e = kept(), own = await ticket(e);
+  calls = [];
+  for (const t of ["", "501", "501_AAAAAAAAAAAAAAAAAAAA", own.replace("501", "502")]) assert.equal((await send(t, [jpeg()], e)).status, 403, t);
+  assert.equal((await send(own, [], e)).status, 400);
+  assert.equal((await send(own, [new TextEncoder().encode("<svg/>")], e)).status, 400);
+  assert.equal((await send(own, [jpeg(), jpeg(), jpeg(), jpeg()], e)).status, 400);
+  assert.equal((await send(own, [jpeg(1_500_001)], e)).status, 400);
+  assert.equal((await send(own, [jpeg()], e, { length: 9_000_000 })).status, 413);
+  assert.equal((await send(own, [jpeg()], e, { length: "" })).status, 411);
+  assert.equal((await send(own, [jpeg()], { ...e, PER_PERSON: { limit: async () => ({ success: false }) } })).status, 429);
+  await press("block 501 1", 900, e);
+  calls = [];
+  assert.equal((await send(own, [jpeg()], e)).status, 403);
+  assert.equal(calls.length, 0);
+});
+
+test("pictures that did not get through can be sent again, with or without a database", async () => {
+  const e = kept(), t = await ticket(e);
+  replies.sendPhoto = { ok: false, error_code: 502 };
+  assert.equal((await send(t, [jpeg()], e)).status, 502);
+  assert.equal(rows(e)[0].media, null);
+  delete replies.sendPhoto;
+  assert.equal((await send(t, [jpeg()], e)).status, 200);
+  assert.equal((await send(await ticket(), [jpeg()])).status, 200);
 });
 
 test("a broken database stops nothing", async () => {
