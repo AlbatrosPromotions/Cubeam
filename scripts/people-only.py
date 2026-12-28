@@ -20,8 +20,8 @@ BY = re.compile(r"\b((?:co-?authored|pair-programmed|signed-off|reviewed|helped|
 MADE = re.compile(r"\b(?:" + VERB + r") (?:with|by|using) \W{0,3}" + AI, re.I)
 LINK = re.compile(r"https?://(?:claude\.ai/(?:code|chat|share)|chatgpt\.com|chat\.openai\.com|gemini\.google\.com)[^\s)\"'\\]*", re.I)
 
-# Matn yozadigan buyruqlar. Oʻqiydigani (git log, gh api GET) tekshirilmaydi.
-WRITES = re.compile(r"\bgit\s+(?:-\S+\s+\S+\s+)*(?:commit|merge)\b|\bgh pr (?:create|edit|merge|comment|review)\b"
+# Matn yozadigan buyruqlar. Oʻqiydigani (git log, git merge-base, gh api GET) tekshirilmaydi.
+WRITES = re.compile(r"\bgit\s+(?:-\S+\s+\S+\s+)*(?:commit|merge)(?![\w-])|\bgh pr (?:create|edit|merge|comment|review)\b"
                     r"|\bgh api\b[^|;&]*\s(?:-X|--method|-f|-F|--field|--raw-field|--input)\b")
 
 

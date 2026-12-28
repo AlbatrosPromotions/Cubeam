@@ -208,6 +208,9 @@ final class AssistantModel {
             while let missing = found.missing(for: wish, s), !Task.isCancelled {
                 switch missing {
                 case .owners: s.origins = await app.origins() ?? OriginBook()
+                case .bin:
+                    let w = app.workspace
+                    s.bin = await Task.detached(priority: .userInitiated) { Bin.look(in: w) }.value
                 case .app(let id):
                     s.apps += await app.look(at: id)
                     s.asked.insert(id)

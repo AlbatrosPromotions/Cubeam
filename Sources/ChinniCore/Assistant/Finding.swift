@@ -23,7 +23,8 @@ public struct Finding: Sendable {
         case shelf(name: String, size: Int64)
         /// Several programs have a folder of this name.
         case which(name: String, [String])
-        case trash(Int64)
+        /// nil when macOS does not let us look into it.
+        case trash(Bin?)
         /// How many, and what they weigh together.
         case apps(Int, Int64), projects(Int, Int64), copies(Int, Int64), files(Int, Int64)
         case hello, thanks, abilities
@@ -123,6 +124,9 @@ public struct Finding: Sendable {
         public var origins: OriginBook?
         /// Inner names of the apps that are open. The lists may be older than that.
         public var running: Set<String> = []
+        /// The Trash of this moment: the diary may be a day behind. Looked into only when the question is about it.
+        public var bin: Bin? { didSet { knowsBin = true } }
+        private(set) var knowsBin = false
         /// The lists that were read for this question, and the programs that were looked into one by one.
         public var read: Set<MacFacts.Topic> = [], asked: Set<String> = []
         func knows(_ id: String) -> Bool { read.contains(.apps) || asked.contains(id) }
@@ -252,7 +256,9 @@ public struct Finding: Sendable {
         return f
     }
     private static func much(_ name: String, _ s: Source, _ now: Date) -> Finding {
-        if let (owner, size) = owner(name, s.diary) {
+        let bin = isTrash(name) ? s.bin : nil
+        if isTrash(name), bin?.isEmpty != false { return Finding(.trash(bin)) }
+        if let (owner, size) = bin.map({ (.trash, $0.size) }) ?? owner(name, s.diary) {
             let grown = DiskDiary.sums(s.diary.measured(last: 7, today: DiskHistory.day(now))).first { $0.owner == owner }?.net ?? 0
             var f = Finding(.much(.owner(owner), size, grown: grown))
             f.act = .open(MacFacts.Topic.map.rawValue)
@@ -344,6 +350,7 @@ public struct Finding: Sendable {
     // MARK: May it go?
 
     static let trash: Set<String> = ["savat", "korzina", "korzinu", "trash", "musorka"]
+    private static func isTrash(_ name: String) -> Bool { SmartQuery.forms(SmartQuery.fold(name)).contains(where: trash.contains) }
     /// Parts of macOS people come upon and wonder about.
     static func isSystem(_ name: String) -> Bool {
         let own: Set<String> = ["library", "kutubxona", "system", "sistema", "sistemu", "tizim", "macos", "usr", "bin", "sbin", "private", "var", "etc", "preboot", "kernel_task", "windowserver", "launchd", "mds_stores", "com.apple"]
@@ -353,7 +360,7 @@ public struct Finding: Sendable {
     static func may(_ name: String, _ s: Source, _ now: Date) -> Finding {
         func said(_ j: Judgement, _ size: Int64 = 0, _ name: String = name) -> Finding { Finding(.may(j, name: name, size: size)) }
         guard !name.isEmpty else { var f = said(.nameless); f.act = .pick; return f }
-        if SmartQuery.forms(SmartQuery.fold(name)).contains(where: trash.contains) { return Finding(.trash(s.diary.owners.first { $0.owner == .trash }?.size ?? 0)) }
+        if isTrash(name) { return Finding(.trash(s.bin)) }
         if isSystem(name) { return said(.system) }
         let index = SearchIndex(items: s.items, apps: s.apps, home: s.home), query = index.query(name)
         let hits = index.ignored(query).isEmpty ? index.search(query) : []

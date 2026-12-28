@@ -1,14 +1,8 @@
-"Katta fayllar" endi Flutter va şunga öxşaş asboblarga tegmaydi
-🛟 Bobur ularni sönggi soniyada qutqarib qoldi
-Tekşiriş qayerga yetgani körinib turadi
-⏳ Bobur kutaverib, çoyini ham içib bölgandi
-Fikr yuborilayotgani tugmada bilinadi
-👆 Bobur tugmani yana bir marta bosib kördi. Va yana. Va yana
-Har sahifada boş sahifaga yöl bor, disk xaritasida töliq yöl körinadi
-🧭 Bobur adaşgan joyga körsatkiç qöyildi
-Bölimda iş qolmasa, boş sahifa oçiladi
-🏠 "Böldi, uyga ketdik", dedi Bobur
-"Fikr" belgisi hamma sahifada
-📣 Boburning gapi hali köp ekan
-Anonim maʼlumot yuboriş qöşildi, u faqat ruxsat berilsa işlaydi. Ism, fayl va loyiha nomlari yuborilmaydi, Sozlamalarda öçiriladi
-"Maxfiylik siyosati" sahifasi oçildi. Fikr matni bilan birga yuborilgan vaqt va IP manzil saqlanadi
+Flutter fayllari himoyada 🛟 Bobur qutqardi
+Tekşiriş borişi körinadi ⏳ Bobur kutib çarçagandi
+Fikr ketayotgani bilinadi 👆 Bobur yana bosib kördi
+Boş sahifaga yöl bor 🧭 Bobur adaşib qolgandi
+Iş tugasa, boş sahifa oçiladi 🏠 Bobur uyga ketdi
+"Fikr" hamma sahifada 📣 Bobur yana yozadi
+Anonim maʼlumot, faqat ruxsat bilan
+Maxfiylik siyosati saytda

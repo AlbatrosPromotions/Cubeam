@@ -4299,6 +4299,10 @@ Savatni böşatiş mumkin
 Корзину можно очистить
 You can empty the Trash
 
+Savat böş
+Корзина пуста
+The Trash is empty
+
 Savolda tilga olingan
 Упомянуто в вопросе
 Named in the question
