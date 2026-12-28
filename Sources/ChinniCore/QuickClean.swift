@@ -23,6 +23,8 @@ public struct QuickClean: Sendable {
     }
 
     private let workspace: Workspace, remover: Remover, folder: URL, version: String
+    /// Hears what was erased for good and what could not be moved.
+    public var ended: @Sendable (_ freed: [CleanItem], _ failed: [RemovalFailure]) -> Void = { _, _ in }
     /// `version`: a list belongs to one version of the app, like every list that is kept.
     public init(_ w: Workspace, id: String, version: String, git: Git?, runningApps: @escaping @Sendable () -> Set<String>) {
         workspace = w
@@ -98,7 +100,7 @@ public struct QuickClean: Sendable {
     public func move(_ meter: EraseMeter) async -> Step {
         guard let order else { return Step(done: 0, total: 0, isOver: true, waits: Self.sum(waiting)) }
         let all = CleanItem.inOrder(CleanItem.once(order.items))
-        var moved = waiting, done: Int64 = 0, gone: Set<String> = [], failed: [String] = []
+        var moved = waiting, done: Int64 = 0, gone: Set<String> = [], failed: [String] = [], failures: [RemovalFailure] = []
         for item in all where !meter.wasStopped {
             meter.begin(item)
             defer { meter.end() }
@@ -113,11 +115,13 @@ public struct QuickClean: Sendable {
             } catch SafetyError.missing { gone.insert(item.id) } catch {
                 let failure = RemovalFailure(item: item, error)
                 failed.append(failure.reason)
+                failures.append(failure)
                 // It has changed since the list was read, so it is not tried again before another look.
                 if !failure.canRetry { gone.insert(item.id) }
             }
         }
         write(Order(version: order.version, at: order.at, items: order.items.filter { !gone.contains($0.id) }), to: orderFile)
+        ended([], failures)
         var end = Step(done: done, total: order.items.reduce(0) { $0 + $1.size }, isOver: true, failed: failed.count, waits: Self.sum(moved))
         end.why = Dictionary(failed.map { ($0, 1) }, uniquingKeysWith: +).max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
         end.isForbidden = !failed.isEmpty && failed.allSatisfy { $0 == end.why } && end.why == SafetyError.noPermission.localizedDescription
@@ -139,15 +143,16 @@ public struct QuickClean: Sendable {
     /// For good. `done` is what the disk has really got back, as far as macOS tells within a few seconds.
     public func erase(_ meter: EraseMeter) async -> Step {
         let all = waiting, total = Self.sum(all), home = workspace.home, before = DiskSpace.current(at: home)?.free
-        var bytes: Int64 = 0, left: [Removed] = [], failed = 0
+        var bytes: Int64 = 0, left: [Removed] = [], failed = 0, freed: [CleanItem] = []
         meter.watchSnapshots(at: home)
         for r in all {
             guard !meter.wasStopped else { left.append(r); continue }
             meter.begin(r.item)
-            do { try remover.erase(r, meter); bytes += r.item.size } catch { left.append(r); failed += 1 }
+            do { try remover.erase(r, meter); bytes += r.item.size; freed.append(r.item) } catch { left.append(r); failed += 1 }
             meter.end()
         }
         keep(left)
+        ended(freed, [])
         bytes -= min(bytes, meter.held?.bytes ?? 0)
         guard bytes > 0, let before else { return Step(done: bytes, total: total, isOver: true, failed: failed, waits: Self.sum(left)) }
         var now = before

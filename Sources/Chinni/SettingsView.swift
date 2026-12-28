@@ -161,6 +161,11 @@ private struct General: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage(DiaryWork.off) private var isOff = false
     @State private var music = Music.shared
+    @AppStorage(Sharing.on) private var sharesOn = false
+    @AppStorage(Sharing.answered) private var sharesTerms = 0
+    /// Off as well when the terms have changed since the yes: nothing is sent then.
+    private var shares: Bool { ShareConsent(isOn: sharesOn, answered: sharesTerms).holds(for: Sharing.terms) }
+    @State private var sharing: ShareSheet.Page?
     var body: some View {
         Card {
             LookPicker(chosen: app.look) { app.wear($0) }.padding(12)
@@ -205,6 +210,19 @@ private struct General: View {
             if app.fullAccess || app.asksForAccess {
                 Row(symbol: "key", title: tr("Töliq disk ruxsati"), isOn: app.fullAccess, help: tr("Tozalaş samarali bölişi uçun diskka töliq ruxsat kerak")) {
                     if app.fullAccess { Given(text: tr("Berilgan")) } else { Button(tr("Ruxsat beriş")) { AccessNote.openSettings() } }
+                }
+            }
+            if Sharing.address != nil {
+                VStack(spacing: 0) {
+                    Row(symbol: "chart.bar", title: tr("Anonim maʼlumot yuboriş"), isOn: shares, help: tr("Öçirilsa, yangi maʼlumot yuborilmaydi. Avval yuborilgani saqlanib qoladi")) {
+                        Button(tr("Körsatiş…")) { sharing = .data }
+                        // Whoever turns it on reads first what it means.
+                        Toggle(tr("Anonim maʼlumot yuboriş"), isOn: Binding(get: { shares }, set: { on in if on { sharing = .question } else { Sharing.answer(false, in: app.workspace) } })).labelsHidden()
+                    }
+                    PrivacyLink().font(.ui(.note)).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 56).padding(.bottom, 14)
+                }
+                .sheet(isPresented: Binding(get: { sharing != nil }, set: { if !$0 { sharing = nil } })) {
+                    if let page = sharing { ShareSheet(page) { sharing = nil }.font(.ui(.body)).presentationBackground(.dialog) }
                 }
             }
             Row(symbol: "arrow.down.circle", title: "Cubeam \(Updates.current)") {

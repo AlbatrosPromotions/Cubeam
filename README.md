@@ -102,7 +102,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 - **Hammasi avval Savatga köçadi.** Tozalaşni yarmida töxtatsa ham böladi, “Qaytariş” tugmasi esa hammasini joyiga qöyadi.
 - **Butunlay öçiriş alohida söraladi.** Şunda ham faqat Cubeam köçirgan narsalar öçadi.
 - **Fayllaringiz Macʼda qoladi.** Qidiruvga yozganingiz ham. AI yordamçini öz kalitingiz bilan yoqsangiz, unga faqat papka va ilova nomlari, hajmi va sanasi boradi, röyxatni yuborişdan oldin körasiz.
-- **Internetga qaçon çiqadi?** Yangi versiyani GitHubʼdan tekşirganda. Menyu panelida Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi.
+- **Internetga qaçon çiqadi?** Yangi versiyani GitHubʼdan tekşirganda. Menyu panelida Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboriladi. Batafsil: [Maxfiylik siyosati](https://albatrospromotions.github.io/Cubeam/privacy/).
 
 ### Örnatiş
 

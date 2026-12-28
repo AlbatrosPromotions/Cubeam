@@ -1318,6 +1318,8 @@ final class AppModel {
             befores[section] = before
             outcome.left += items.count - gone.count - (outcome.failures.count - known - partly)
             model.outcome = outcome
+            // Of what did not go now, only the new. What needs no Trash is away already.
+            Sharing.note(freed: outcome.removed.filter { gone.contains($0.item.id) && $0.trashed == nil }.map(\.item), failed: Array(outcome.failures.dropFirst(known)), in: workspace)
             model.notice = outcome.left > 0 ? "Töxtatildi. \(outcome.left) ta fayl öçirilmadi" : nil
             model.meter = nil
             model.phase = .done
@@ -1465,6 +1467,7 @@ final class AppModel {
                 return (gone, failed, kept)
             }.value
             model.meter = nil
+            Sharing.note(freed: removed.filter { gone.contains($0.item.id) }.map(\.item), in: workspace)
             defer { refresh() }
             if let new = meter.held { keepInMind(new) }
             guard model.phase == .done, model.outcome.removed == all else { return }

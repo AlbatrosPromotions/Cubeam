@@ -82,7 +82,13 @@ enum DiaryWork {
         #if DEBUG
         if let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] { workspace = .sandbox(URL(filePath: path)) }
         #endif
-        Task.detached(priority: .background) { [workspace] in exit(await keepIfDue(in: workspace) ? 0 : 1) }
+        Task.detached(priority: .background) { [workspace] in
+            let isKept = await keepIfDue(in: workspace)
+            // Whatever has been read is kept by now, so a Mac that shuts down need not wait for the rest.
+            signal(SIGTERM, SIG_DFL)
+            await Sharing.sendIfDue(in: workspace)
+            exit(isKept ? 0 : 1)
+        }
         withExtendedLifetime(word) { dispatchMain() }
     }
 }

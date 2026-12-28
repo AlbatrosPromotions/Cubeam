@@ -10,13 +10,13 @@ import Testing
         #expect(Feedback(kind: .idea, text: "Salom").message.hasSuffix("\n\nSalom"))
     }
 
-    /// The bot keeps the address only when this number says that the window spoke of it.
+    /// The bot keeps the address only when this number says that the window led to the page that speaks of it.
     @Test func theBotHearsThatTheNoticeWasThere() throws {
         let f = Feedback(kind: .bug, text: "Salom", facts: ["Cubeam 0.21.0, macOS 27.3"])
         let sent = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(f.packet)) as? [String: Any])
-        #expect(Set(sent.keys) == ["text", "notice"] && sent["text"] as? String == f.message && sent["notice"] as? Int == 1)
+        #expect(Set(sent.keys) == ["text", "notice"] && sent["text"] as? String == f.message && sent["notice"] as? Int == 2)
         let window = try String(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/Chinni/FeedbackSheet.swift").standardizedFileURL, encoding: .utf8)
-        #expect(window.contains("yuborilgan vaqt va IP manzil ham saqlanadi"))
+        #expect(window.contains("if !f.isSent { PrivacyLink()"))
     }
 
     /// `bot/worker.js` turns away any other first line.

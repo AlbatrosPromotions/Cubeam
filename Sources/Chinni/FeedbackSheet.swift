@@ -124,16 +124,10 @@ struct FeedbackSheet: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// What is kept besides the letters in the card. Small and out of the way, but always there to read before sending: `Feedback.notice` tells the bot that it was.
-    private var notice: some View {
-        Text(tr("Matn saqlanadi va Cubeamʼni yaxşilaş uçun örganiladi. Xavfsizlik uçun yuborilgan vaqt va IP manzil ham saqlanadi."))
-            .font(.ui(.small)).lineSpacing(1).foregroundStyle(.faint)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
     private func buttons(_ f: FeedbackModel) -> some View {
-        HStack(alignment: .bottom, spacing: 20) {
-            if !f.isSent { notice }
+        HStack(spacing: 20) {
+            // The page says what is kept besides the letters in the card. It is there to read before sending, and `Feedback.notice` tells the bot so.
+            if !f.isSent { PrivacyLink().font(.ui(.note)) }
             Spacer(minLength: 0)
             HStack(spacing: 12) {
                 if case .sent(let reply) = f.stage {

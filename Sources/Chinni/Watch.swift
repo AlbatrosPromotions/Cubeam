@@ -183,6 +183,7 @@ extension Watch {
         DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 900) { exit(0) }
         Task.detached(priority: .background) {
             await look()
+            await Sharing.sendIfDue(in: FinishedWords.workspace())
             exit(0)
         }
         dispatchMain()

@@ -2547,10 +2547,6 @@ Ismingiz va fayl nomlari qöşilmaydi.
 Ваше имя и имена файлов не добавляются.
 Your name and file names are not added.
 
-Matn saqlanadi va Cubeamʼni yaxşilaş uçun örganiladi. Xavfsizlik uçun yuborilgan vaqt va IP manzil ham saqlanadi.
-Текст сохраняется и изучается, чтобы улучшать Cubeam. Для безопасности сохраняются и время отправки, и IP‑адрес.
-The text is kept and studied to improve Cubeam. For safety, the time and your IP address are kept too.
-
 Bu tarmoqdan xabar qabul qilinmaydi.
 Сообщения из этой сети не принимаются.
 Messages from this network are not accepted.
@@ -2566,6 +2562,118 @@ Could not reach the internet. Try again later.
 Xabar yuborilmadi. Bir daqiqadan keyin qayta urinib köring.
 Сообщение не отправлено. Повторите попытку через минуту.
 The message was not sent. Try again in a minute.
+
+Cubeamʼni yaxşilaş uçun kuniga bir marta ommaviy ilovalar va ularning papkalari, Mac holati va tozalaş natijasi haqida maʼlumot yuboriladi. Ismingiz, fayl va loyiha nomlari yuborilmaydi.
+Чтобы улучшать Cubeam, раз в день отправляются сведения об общедоступных приложениях и их папках, состоянии Mac и результате очистки. Ваше имя, имена файлов и проектов не отправляются.
+To improve Cubeam, data about publicly available apps and their folders, the state of the Mac and the result of cleaning is sent once a day. Your name and the names of files and projects are not sent.
+
+Yuborilgani öçirilmaydi.
+Отправленное не удаляется.
+What is sent is not deleted.
+
+Maxfiylik siyosati
+Политика конфиденциальности
+Privacy policy
+
+Anonim maʼlumot yuboriş
+Отправка анонимных данных
+Send anonymous data
+
+Mac holati
+Состояние Mac
+State of the Mac
+
+Rad etiş
+Отказать
+Decline
+
+Yuboriladigan maʼlumot
+Отправляемые данные
+Data to be sent
+
+Şu Macʼdan. Bundan boşqa heç narsa yuborilmaydi.
+С этого Mac. Больше ничего не отправляется.
+From this Mac. Nothing else is sent.
+
+Hisoblanmoqda
+Идёт подсчёт
+Calculating
+
+Yana %@ ta ilova
+Ещё %1 {1:приложение|приложения|приложений}
+%1 more {1:app|apps}
+
+%@ ta papka
+%1 {1:папка|папки|папок}
+%1 {1:folder|folders}
+
+Faqat soni yuboriladi
+Отправляется только число
+Only the count is sent
+
+Ommaviy röyxatda yöq ilovalar
+Приложения не из общего списка
+Apps not on the public list
+
+Egasi yoki nomi noaniq papkalar
+Папки без ясного владельца или имени
+Folders with an unclear owner or name
+
+Cubeam topgan joy
+Место, найденное Cubeam
+Space found by Cubeam
+
+Tozalaşdan keyin
+После очистки
+After a clean-up
+
+Böşagan joy
+Освобождено
+Space freed
+
+Öçmay qolgani va sababi
+Не удалено, с причиной
+Not erased, with the reason
+
+Model
+Модель
+Model
+
+Çip
+Чип
+Chip
+
+Diskda böş
+Свободно на диске
+Free on the disk
+
+Allaqaçon öçirilgan
+Уже удалено
+Already erased
+
+Tekşiruvdan keyin özgargan
+Изменилось после проверки
+Changed after the check
+
+Ilova oçiq
+Приложение открыто
+The app is open
+
+Ilova yopilmadi
+Приложение не закрылось
+The app did not close
+
+Himoyalangan joydan olingan
+Взято из защищённого места
+Taken from a protected place
+
+Boşqa sabab
+Другая причина
+Another reason
+
+Öçirilsa, yangi maʼlumot yuborilmaydi. Avval yuborilgani saqlanib qoladi
+Если выключить, новые данные не отправляются. Отправленные ранее сохраняются
+When off, no new data is sent. What was sent before is kept
 
 Telegramda davom etiş
 Продолжить в Telegram
@@ -2592,8 +2700,8 @@ Fayllar heç qayerga yuborilmaydi
 Files are never sent anywhere
 
 Ruxsat beriş
-Дать доступ
-Allow access
+Разрешить
+Allow
 
 Savatdagi %@ hali öçirilmagan
 %1 в Корзине ещё не удалено

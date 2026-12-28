@@ -9,7 +9,9 @@ enum QuickWords {
 
     private static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0" }
     nonisolated static func quick(_ w: Workspace = FinishedWords.workspace()) -> QuickClean {
-        QuickClean(w, id: BarControl.mainID, version: version, git: Git.locate(), runningApps: { AppModel.runningApps() })
+        var quick = QuickClean(w, id: BarControl.mainID, version: version, git: Git.locate(), runningApps: { AppModel.runningApps() })
+        quick.ended = { freed, failed in Sharing.noteNow(freed: freed, failed: failed, in: w) }
+        return quick
     }
 
     nonisolated static func answerAndQuit(_ words: [String]) -> Never {

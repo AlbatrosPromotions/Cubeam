@@ -41,9 +41,9 @@ public struct Feedback: Sendable, Equatable {
     /// `blocked`: the author wants nothing more from this network, because of threats or insults.
     public enum Trouble: Error, Equatable, Sendable { case offline, refused, blocked }
 
-    /// Which wording about keeping the message stood beside the button. The bot keeps the time and the address only from 1 on; versions before 0.21 said nothing about them and send no number.
-    /// Whoever changes what is kept writes a new wording in `FeedbackSheet` and raises this.
-    public static let notice = 1
+    /// How the sender was told what is kept. 1: a line beside the button, never released. 2: the link to the page `PrivacyPage`. The bot keeps the address only from 1 on; versions before 0.21 said nothing about it and send no number.
+    /// Whoever changes what is kept changes the page first and raises this.
+    public static let notice = 2
     struct Packet: Codable, Equatable { let text: String, notice: Int }
     var packet: Packet { Packet(text: message, notice: Self.notice) }
 
@@ -105,7 +105,7 @@ public struct Feedback: Sendable, Equatable {
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }()
 
-    private static var productName: String? {
+    static var productName: String? {
         let entry = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/product")
         guard entry != 0 else { return nil }
         defer { IOObjectRelease(entry) }
@@ -113,7 +113,7 @@ public struct Feedback: Sendable, Equatable {
         return data.flatMap { String(data: $0.prefix { $0 != 0 }, encoding: .utf8) }.flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    private static func text(_ name: String) -> String? {
+    static func text(_ name: String) -> String? {
         var size = 0
         guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 1 else { return nil }
         var bytes = [UInt8](repeating: 0, count: size)

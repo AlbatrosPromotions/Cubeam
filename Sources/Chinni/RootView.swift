@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(Updates.self) private var updates
     @Environment(Watch.self) private var watch
     @State private var advice: InstallWindow.Advice?
+    @State private var asksToShare = false
     #if DEBUG
     @Environment(\.openSettings) private var openSettings
     #endif
@@ -22,7 +23,15 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { advice != nil }, set: { if !$0 { advice = nil } })) {
             if let advice { InstallNote(advice: advice) { self.advice = nil }.presentationBackground(.dialog) }
         }
+        .sheet(isPresented: $asksToShare) { ShareSheet(.question) { asksToShare = false }.presentationBackground(.dialog) }
         .task { advice = InstallNote.due() }
+        .task {
+            // Somebody new looks round first, and is asked the next time.
+            guard Sharing.isDue, !model.isWelcome else { return }
+            try? await Task.sleep(for: .seconds(2))
+            while !Task.isCancelled, updates.isShown || model.feedback.isShown || advice != nil || model.isWelcome || model.working > 0 || !NSApp.isActive { try? await Task.sleep(for: .seconds(1)) }
+            if !Task.isCancelled, Sharing.isDue { asksToShare = true }
+        }
         .onChange(of: model.cubeStage) { model.leaveNote() }
         // The panel does not make this app step back, so it has to know of a tick at once.
         .task(id: model.pendingSize) {
