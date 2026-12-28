@@ -1,0 +1,4 @@
+Quvvat olayotgan har bir qurilma yaşil çaqmoq bilan belgilanadi: Mac, quloqçin, uning qutisi, siçqonça, klaviatura
+Panel oçiq turganda qurilmalar holati va foizi 2 soniyada yangilanadi
+Qutisida yotgan AirPods quvvati ham körinadi
+Qurilma allaqaçon ulangan bölsa, Bluetooth ruxsati söralmaydi
