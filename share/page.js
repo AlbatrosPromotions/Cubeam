@@ -44,15 +44,15 @@ const nothing = `<p class="foot">Hali maʼlumot yöq</p>`;
 export const FEW = 3;
 const hidden = `<p class="foot">Nomlar kamida ${FEW} ta Macʼdan maʼlumot kelgaç körinadi</p>`;
 
-/** One month. Every name on it is from the public list or from the tables above. */
+/** One month, whatever the terms it was sent under. Every name on it is from the public list or from the tables above. */
 export async function results(db, asked) {
-  const { results: all } = await db.prepare("SELECT month FROM facts WHERE kind = 'mac' ORDER BY month").all(), months = all.map((r) => r.month);
+  const { results: all } = await db.prepare("SELECT DISTINCT month FROM facts WHERE kind = 'mac' ORDER BY month").all(), months = all.map((r) => r.month);
   const month = months.includes(asked) ? asked : months.at(-1) ?? new Date().toISOString().slice(0, 7), at = months.indexOf(month);
   const [few, apps, folders, told] = (await db.batch([
-    db.prepare("SELECT kind, a, b, macs, sum FROM facts WHERE month = ?1 AND kind IN ('mac', 'chip', 'macos', 'full', 'others', 'found', 'freed', 'failed')").bind(month),
-    db.prepare(`SELECT a, macs, (SELECT SUM(f.sum) FROM facts f WHERE f.month = ?1 AND f.kind = 'folder' AND f.a = facts.a) AS sum FROM facts WHERE month = ?1 AND kind = 'app' ORDER BY macs DESC, sum DESC, a LIMIT 25`).bind(month),
-    db.prepare("SELECT a, b, macs, sum FROM facts WHERE month = ?1 AND kind = 'folder' ORDER BY macs DESC, sum DESC LIMIT 1500").bind(month),
-    db.prepare("SELECT COUNT(*) AS n FROM facts WHERE month = ?1 AND kind = 'app'").bind(month),
+    db.prepare("SELECT kind, a, b, SUM(macs) AS macs, SUM(sum) AS sum FROM facts WHERE month = ?1 AND kind IN ('mac', 'chip', 'macos', 'full', 'others', 'found', 'freed', 'failed') GROUP BY kind, a, b").bind(month),
+    db.prepare(`SELECT a, SUM(macs) AS macs, (SELECT SUM(f.sum) FROM facts f WHERE f.month = ?1 AND f.kind = 'folder' AND f.a = facts.a) AS sum FROM facts WHERE month = ?1 AND kind = 'app' GROUP BY a ORDER BY macs DESC, sum DESC, a LIMIT 25`).bind(month),
+    db.prepare("SELECT a, b, SUM(macs) AS macs, SUM(sum) AS sum FROM facts WHERE month = ?1 AND kind = 'folder' GROUP BY a, b ORDER BY macs DESC, sum DESC LIMIT 1500").bind(month),
+    db.prepare("SELECT COUNT(DISTINCT a) AS n FROM facts WHERE month = ?1 AND kind = 'app'").bind(month),
   ])).map((r) => r.results);
   const of = (kind) => few.filter((r) => r.kind === kind), sum = (kind, k = "sum") => of(kind).reduce((n, r) => n + r[k], 0), one = (kind, a) => of(kind).find((r) => r.a === a)?.sum ?? 0;
   const macs = sum("mac", "macs"), isFew = macs > 0 && macs < FEW, name = (id) => safe(app(id)?.name ?? id);

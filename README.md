@@ -102,7 +102,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 - **Hammasi avval Savatga köçadi.** Tozalaşni yarmida töxtatsa ham böladi, “Qaytariş” tugmasi esa hammasini joyiga qöyadi.
 - **Butunlay öçiriş alohida söraladi.** Şunda ham faqat Cubeam köçirgan narsalar öçadi.
 - **Fayllaringiz Macʼda qoladi.** Qidiruvga yozganingiz ham. AI yordamçini öz kalitingiz bilan yoqsangiz, unga faqat papka va ilova nomlari, hajmi va sanasi boradi, röyxatni yuborişdan oldin körasiz.
-- **Internetga qaçon çiqadi?** Yangi versiyani GitHubʼdan tekşirganda. Menyu panelida Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot yuboriladi: ommaviy ilovalar va ularning papkalari, Mac holati, Cubeam topgan va böşatgan joy. Ismingiz, fayl va loyiha nomlari yuborilmaydi.
+- **Internetga qaçon çiqadi?** Yangi versiyani GitHubʼdan tekşirganda. Menyu panelida Internet bölimini oçsangiz, taşqi IP ipify.org dan söraladi, tezlikni ölçaşni esa özingiz bosasiz. Fikr yozsangiz, u bizga Telegram orqali keladi. Rozi bölsangiz, kuniga bir marta anonim maʼlumot yuboriladi: ommaviy ilovalar va ularning papkalari, Mac holati, Cubeam topgan va böşatgan joy. Ismingiz, fayl va loyiha nomlari yuborilmaydi. Maʼlumot sotilmaydi, reklama uçun berilmaydi. Şart özgarsa, ruxsat qayta söraladi.
 
 ### Örnatiş
 

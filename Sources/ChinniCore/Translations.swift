@@ -2607,9 +2607,9 @@ Boşqa maqsadda işlatilmaydi
 Не используются для других целей
 Not used for anything else
 
-Sotilmaydi, reklama uçun berilmaydi
-Не продаются и не передаются для рекламы
-Not sold, not given away for advertising
+Sotilmaydi, reklama uçun berilmaydi. Şart özgarsa, ruxsat qayta söraladi
+Не продаются и не передаются для рекламы. Если условия изменятся, разрешение запрашивается снова
+Not sold, not given away for advertising. If the terms change, permission is asked for again
 
 Yuborilgan maʼlumot Cubeam muallifida doim saqlanadi, uni öçirib bölmaydi. Yuborişni istalgan vaqtda Sozlamalarda töxtatişingiz mumkin.
 Отправленные данные хранятся у автора Cubeam постоянно, удалить их нельзя. Отправку можно остановить в любое время в Настройках.

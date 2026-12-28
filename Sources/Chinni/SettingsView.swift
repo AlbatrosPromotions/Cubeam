@@ -161,7 +161,10 @@ private struct General: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage(DiaryWork.off) private var isOff = false
     @State private var music = Music.shared
-    @AppStorage(Sharing.on) private var shares = false
+    @AppStorage(Sharing.on) private var sharesOn = false
+    @AppStorage(Sharing.answered) private var sharesTerms = 0
+    /// Off as well when the terms have changed since the yes: nothing is sent then.
+    private var shares: Bool { ShareConsent(isOn: sharesOn, answered: sharesTerms).holds(for: Sharing.terms) }
     @State private var sharing: ShareSheet.Page?
     var body: some View {
         Card {

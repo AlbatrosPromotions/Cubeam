@@ -49,13 +49,13 @@ async function words(request) {
   return new Blob(all).text();
 }
 /** All of it or nothing, and a packet that has been here before changes nothing. */
-async function keep(db, { id, month, facts }) {
+async function keep(db, { id, month, terms, facts }) {
   await db.batch([
     db.prepare("INSERT OR IGNORE INTO packets (id, day, lines) VALUES (?1, ?2, ?3)").bind(id, day(), facts.length),
-    db.prepare(`INSERT INTO facts (month, kind, a, b, macs, sum)
-      SELECT ?1, json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'), json_extract(value, '$[4]')
+    db.prepare(`INSERT INTO facts (month, terms, kind, a, b, macs, sum)
+      SELECT ?1, ?4, json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'), json_extract(value, '$[4]')
       FROM json_each(?2) WHERE EXISTS (SELECT 1 FROM packets WHERE id = ?3 AND fresh = 1)
-      ON CONFLICT (month, kind, a, b) DO UPDATE SET macs = macs + excluded.macs, sum = sum + excluded.sum`).bind(month, JSON.stringify(facts), id),
+      ON CONFLICT (month, terms, kind, a, b) DO UPDATE SET macs = macs + excluded.macs, sum = sum + excluded.sum`).bind(month, JSON.stringify(facts), id, terms),
     db.prepare("UPDATE packets SET fresh = 0 WHERE id = ?1").bind(id),
     db.prepare("DELETE FROM packets WHERE day < ?1").bind(day(35)),
   ]);

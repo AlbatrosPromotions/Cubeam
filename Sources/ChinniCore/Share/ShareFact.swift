@@ -51,6 +51,8 @@ struct SharePacket: Codable, Equatable {
     var v = 1
     /// Made up for this packet alone, so that one that arrives twice counts once. The other side forgets it in five weeks.
     var id = SharePacket.mark()
+    /// The terms it was gathered under. It keeps them for good, whatever is promised or allowed later.
+    let terms: Int
     /// "2026-12". Nothing tells the day.
     let month: String
     let facts: [ShareFact]

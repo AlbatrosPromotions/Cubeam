@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, test } from "node:test";
-import { FEW, size } from "./page.js";
-import { app, isTemplate, MOST, read } from "./rules.js";
+import { FEW, results, size } from "./page.js";
+import { app, isTemplate, MOST, read, TERMS } from "./rules.js";
 import worker, { link } from "./worker.js";
 
 /** D1 as far as the worker uses it, on the same engine. */
@@ -30,7 +30,7 @@ beforeEach(() => { env = { DB: pretend(), ADDRESS: "https://x.dev" }; });
 
 const month = new Date().toISOString().slice(0, 7);
 let last = 0;
-const packet = (facts, more = {}) => ({ v: 1, id: String(++last).padStart(32, "0"), month, facts, ...more });
+const packet = (facts, more = {}) => ({ v: 1, terms: 1, id: String(++last).padStart(32, "0"), month, facts, ...more });
 const go = (path, init = {}) => worker.fetch(new Request("https://x.dev" + path, init), env);
 const send = (p) => go("/hisob", { method: "POST", body: typeof p === "string" ? p : JSON.stringify(p) });
 const stored = () => env.DB.raw.prepare("SELECT kind, a, b, macs, sum FROM facts ORDER BY kind, a, b").all().map((r) => Object.values(r).join(" ").replace(/\s+/g, " "));
@@ -40,7 +40,7 @@ test("figures of several Macs add up, and nothing of a single one stays", async 
   for (let i = 0; i < 3; i++) assert.equal((await send(packet(facts))).status, 200);
   assert.deepEqual(stored(), ["app com.docker.docker 3 0", "folder com.docker.docker ~/Library/Containers/com.docker.docker 3 15000000000", "freed agents 9 2100", "mac 3 0"]);
   const columns = ["facts", "packets", "doors"].map((t) => env.DB.raw.prepare(`SELECT name FROM pragma_table_info('${t}')`).all().map((r) => r.name).join());
-  assert.deepEqual(columns, ["month,kind,a,b,macs,sum", "id,day,fresh,lines", "print,kind,until"]);
+  assert.deepEqual(columns, ["month,terms,kind,a,b,macs,sum", "id,day,fresh,lines", "print,kind,until"]);
 });
 
 test("one that arrives twice counts once", async () => {
@@ -62,7 +62,7 @@ test("what does not fit is not stored", async () => {
 
 test("only a packet of these days gets in", async () => {
   const facts = [["mac", "", "", 1, 0]];
-  for (const p of ["{", "null", "[]", packet(facts, { v: 2 }), packet(facts, { id: "aziz" }), packet(facts, { month: "2020-01" }), packet([]), packet(Array(MOST + 1).fill(facts[0]))]) assert.equal((await send(p)).status, 400, JSON.stringify(p).slice(0, 60));
+  for (const p of ["{", "null", "[]", packet(facts, { v: 2 }), packet(facts, { terms: undefined }), packet(facts, { terms: 2 }), packet(facts, { terms: "1" }), packet(facts, { id: "aziz" }), packet(facts, { month: "2020-01" }), packet([]), packet(Array(MOST + 1).fill(facts[0]))]) assert.equal((await send(p)).status, 400, JSON.stringify(p).slice(0, 60));
   assert.equal((await send("x".repeat(400_001))).status, 413);
   // Without a word about its length.
   const long = new ReadableStream({ pull: (c) => c.enqueue(new Uint8Array(65_536).fill(32)) });
@@ -74,6 +74,20 @@ test("only a packet of these days gets in", async () => {
   // Sent on the first of a month, made on the last day of the one before.
   assert.ok(read(packet(facts, { month: "2026-12" }), new Date("2027-01-02T10:00:00Z")));
   assert.equal(read(packet(facts, { month: "2026-12" }), new Date("2027-01-09T10:00:00Z")), null);
+});
+
+test("what was sent under other terms stays apart, and is counted once on the page", async () => {
+  TERMS.push(2);
+  try {
+    const facts = [["mac", "", "", 1, 0], ["app", "com.docker.docker", "", 1, 0], ["freed", "large", "", 1, 5_000_000_000]];
+    for (const terms of [1, 1, 2]) assert.equal((await send(packet(facts, { terms }))).status, 200);
+    const rows = env.DB.raw.prepare("SELECT terms, kind, macs, sum FROM facts WHERE kind IN ('mac', 'freed') ORDER BY terms, kind").all().map((r) => Object.values(r).join(" "));
+    assert.deepEqual(rows, ["1 freed 2 10000000000", "1 mac 2 0", "2 freed 1 5000000000", "2 mac 1 0"]);
+    const text = await (await results(env.DB, month)).text();
+    for (const s of ["3 ta Mac", "15 GB", "<span>3</span>"]) assert.ok(text.includes(s), s);
+    assert.equal(text.match(/>Docker</g).length, 1);
+    assert.ok(!text.includes("oy="), "one month is offered twice");
+  } finally { TERMS.pop(); }
 });
 
 test("nobody fills up the day, nor the author's way in", async () => {

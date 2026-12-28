@@ -15,7 +15,7 @@ import Testing
         try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": id, "CFBundleName": name, "CFBundleExecutable": name, "CFBundleShortVersionString": version], format: .xml, options: 0).write(to: url.appending(path: "Info.plist"))
         try Data("#!/bin/sh".utf8).write(to: url.appending(path: "MacOS/\(name)"))
     }
-    private func keeper(_ s: Sandbox) -> ShareKeeper { ShareKeeper(ShareKeeper.file(in: s.workspace, id: "uz.chinni.test")) }
+    private func keeper(_ s: Sandbox, terms: Int = 1) -> ShareKeeper { ShareKeeper(ShareKeeper.file(in: s.workspace, id: "uz.chinni.test"), terms: terms) }
 
     // MARK: Names
 
@@ -36,6 +36,10 @@ import Testing
         let known = try JSONDecoder().decode([String].self, from: Data(contentsOf: Self.share.appending(path: "known.json")))
         let here: [String] = (AtlasText.all + "\n" + PublicText.rest).split(separator: "\n").map(String.init)
         #expect(known == here)
+        // Both number the terms alike, or everything sent would be turned away.
+        let app = try String(contentsOf: Self.share.appending(path: "../Sources/Chinni/Sharing.swift"), encoding: .utf8), rules = try String(contentsOf: Self.share.appending(path: "rules.js"), encoding: .utf8)
+        let terms = try #require(app.firstMatch(of: /return ([0-9]+)\n    \}\(\)/)?.1), all = try #require(rules.firstMatch(of: /TERMS = \[([0-9, ]+)\]/)?.1)
+        #expect(all.split(separator: ", ").last == terms)
     }
     @Test func onlyTheExactInnerNameIsPublic() {
         #expect(PublicApps.known.app("com.microsoft.VSCode")?.name == "Visual Studio Code" && PublicApps.known.app("us.zoom.xos") != nil && PublicApps.known.app("com.google.drivefs") != nil)
@@ -61,7 +65,7 @@ import Testing
         #expect(all.contains { $0.kind == .folder && $0.b == "~/Library/Containers/com.docker.docker" && $0.sum > 0 })
         #expect(all.contains(ShareFact(.others, "apps", sum: 1)) && all.first { $0.kind == .others && $0.a == "folders" }!.sum >= 2)
         // As it goes, letter for letter.
-        let sent = String(decoding: try JSONEncoder().encode(SharePacket(month: "2026-12", facts: all)), as: UTF8.self).lowercased()
+        let sent = String(decoding: try JSONEncoder().encode(SharePacket(terms: 1, month: "2026-12", facts: all)), as: UTF8.self).lowercased()
         for word in ["aziz", "maxfiy", "company", "secret", "diplom", "shartnoma", "/users/", s.root.lastPathComponent.lowercased(), NSUserName().lowercased(), ProcessInfo.processInfo.hostName.lowercased()] where word.count > 2 { #expect(!sent.contains(word), "\(word)") }
 
         // Without the access no folder is even looked for, and what was told already is left out.
@@ -142,6 +146,36 @@ import Testing
         k.note([ShareFact(.freed, "junk", sum: 7)], mayGo: { isOn })
         #expect(k.waiting.isEmpty)
         #expect(try s.fm.attributesOfItem(atPath: k.file.path)[.posixPermissions] as? Int == 0o600)
+    }
+
+    // MARK: The terms
+
+    @Test func aYesHoldsForItsOwnTermsOnly() {
+        func consent(_ isOn: Bool, _ answered: Int) -> ShareConsent { ShareConsent(isOn: isOn, answered: answered) }
+        // Not asked yet, yes, no, and then the terms change.
+        #expect(!consent(false, 0).holds(for: 1) && consent(false, 0).isAskedAgain(for: 1))
+        #expect(consent(true, 1).holds(for: 1) && !consent(true, 1).isAskedAgain(for: 1))
+        #expect(!consent(true, 1).holds(for: 2) && consent(true, 1).isAskedAgain(for: 2))
+        #expect(!consent(false, 1).holds(for: 2) && !consent(false, 1).isAskedAgain(for: 2))
+        #expect(consent(true, 2).holds(for: 2) && !consent(true, 2).isAskedAgain(for: 2))
+        // An older version put back in its place knows nothing of the newer terms.
+        #expect(!consent(true, 2).holds(for: 1) && !consent(true, 2).isAskedAgain(for: 1))
+    }
+
+    /// What was gathered under the first terms goes under them or not at all.
+    @Test func newTermsStartAfresh() async throws {
+        let s = try Sandbox(), old = keeper(s), new = keeper(s, terms: 2), server = try await PretendServer(["HTTP/1.1 503 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", Self.ok, Self.ok]), now = Date.now
+        #expect(await old.send(to: server.url, now: now, mayGo: { true }) { _ in Self.mac } == .offline)
+        old.note([ShareFact(.freed, "junk", sum: 7)])
+        // Changed, and not answered yet.
+        #expect(await new.send(to: server.url, now: now.addingTimeInterval(4000), mayGo: { false }) { _ in Issue.record("gathered without a yes"); return [] } == .nothing)
+        #expect(server.seen.count == 1)
+        // Agreed: the packet that was on its way still says the first, and what was noted then is dropped.
+        #expect(await new.send(to: server.url, now: now.addingTimeInterval(8000), mayGo: { true }) { _ in [] } == .sent(3))
+        new.note([ShareFact(.freed, "large", sum: 9)])
+        #expect(await new.send(to: server.url, now: now.addingTimeInterval(200_000), mayGo: { true }) { _ in [] } == .sent(1))
+        let all = try packets(server)
+        #expect(all.map(\.terms) == [1, 1, 2] && all[0] == all[1] && all[2].facts == [ShareFact(.freed, "large", sum: 9)])
     }
 
     @Test func aCleanUpIsCountedByListAndReason() throws {

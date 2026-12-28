@@ -2,6 +2,8 @@
 // because anybody can write to this address. Nothing but these shapes is ever stored, and names of apps come from the public list only.
 import known from "./known.json" with { type: "json" };
 
+/** The terms people have agreed to, as numbered in Sharing.swift. An old number stays: a packet of those days may still be on its way. */
+export const TERMS = [1];
 export const MOST = 1000, HEAVIEST = 200_000;
 
 // The same letters stand in PublicApps.swift, and a test there compares them.
@@ -91,9 +93,10 @@ const kinds = {
 };
 
 /** The packet as it may be stored, or null. A line that does not fit is left out: the list here may be some days older than the app's. */
-export function read(packet, now = new Date()) {
+export function read(packet, now = new Date(), known = TERMS) {
   if (typeof packet !== "object" || packet === null || packet.v !== 1) return null;
-  const { id, month } = packet;
+  const { id, month, terms } = packet;
+  if (!known.includes(terms)) return null;
   if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id)) return null;
   // A packet may have waited for the internet over the turn of the month.
   const months = [now, new Date(now - 4 * 86_400_000), new Date(+now + 86_400_000)].map((d) => d.toISOString().slice(0, 7));
@@ -107,7 +110,7 @@ export function read(packet, now = new Date()) {
     const key = JSON.stringify(own);
     return !once.has(key) && once.add(key);
   });
-  return facts.length ? { id, month, facts } : null;
+  return facts.length ? { id, month, terms, facts } : null;
 }
 function fits(f) {
   if (!Array.isArray(f) || f.length !== 5) return false;

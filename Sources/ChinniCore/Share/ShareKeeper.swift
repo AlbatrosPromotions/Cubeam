@@ -3,17 +3,21 @@ import Foundation
 /// What has been told already, what happened since, and the packet that is on its way. One small file on this Mac, and the only door to the other side.
 /// The app, the menu bar's helpers and the daily look all write through it. Whether the person has agreed is asked by whoever calls.
 public struct ShareKeeper: Sendable {
-    public let file: URL
-    public init(_ file: URL) { self.file = file }
+    public let file: URL, terms: Int
+    /// `terms`: the ones the person agrees to now.
+    public init(_ file: URL, terms: Int) { self.file = file; self.terms = terms }
     public static func file(in w: Workspace, id: String) -> URL { w.library.appending(path: "Application Support/\(id)/share/state.json") }
 
     struct State: Codable, Equatable {
         /// The month that `told` belongs to.
         var month = ""
         var told: Set<String> = []
-        /// Freed, failed and stuck since the last packet.
+        /// Freed, failed and stuck since the last packet, and the terms they were noted under.
         var happened: [ShareFact] = []
-        /// Sent again exactly as it was until the other side says it has it.
+        var terms = 0
+        /// What was noted under other terms is not carried over to new ones.
+        mutating func turn(to new: Int) { if terms != new { terms = new; happened = [] } }
+        /// Sent again exactly as it was, under the terms it was made with, until the other side says it has it.
         var packet: SharePacket?
         var sentAt: Date?
         var triedAt: Date?
@@ -33,6 +37,7 @@ public struct ShareKeeper: Sendable {
         guard !new.isEmpty else { return }
         change { s in
             guard mayGo() else { return }
+            s.turn(to: terms)
             for f in new {
                 if let n = s.happened.firstIndex(where: { $0.kind == f.kind && $0.a == f.a && $0.b == f.b }) {
                     s.happened[n].count += f.count
@@ -67,11 +72,12 @@ public struct ShareKeeper: Sendable {
                 let told = old.month == month ? old.told : [], facts = await gather { told.contains($0) }
                 change { s in
                     guard mayGo() else { return }
+                    s.turn(to: terms)
                     if s.month != month { (s.month, s.told) = (month, []) }
                     // What happened comes first: the rest is still there tomorrow, should it not all fit.
                     let new = s.happened.map { var f = $0; f.sum = ShareFact.about(f.sum); return f } + facts.filter { $0.once.map(s.told.contains) != true }
                     s.happened = []
-                    s.packet = new.isEmpty ? nil : SharePacket(month: month, facts: Array(new.prefix(Self.most)))
+                    s.packet = new.isEmpty ? nil : SharePacket(terms: terms, month: month, facts: Array(new.prefix(Self.most)))
                     if new.isEmpty { s.sentAt = now }
                     packet = s.packet
                 }

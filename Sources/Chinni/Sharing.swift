@@ -6,8 +6,16 @@ import SwiftUI
 enum Sharing {
     /// The person's own yes. Without it nothing happens at all.
     static let on = "share.on"
-    /// Which text has been answered. A new kind of data needs a new text, and that one is asked about again.
-    static let answered = "share.answered", text = 1
+    /// Which terms have been answered.
+    static let answered = "share.answered"
+    /// The number of the terms as `ShareQuestion` states them. One more whenever anything in them changes: a new kind of data, another purpose, somebody else who gets it.
+    /// Then nothing is sent until the new ones are agreed to. The server has to know the number first (`TERMS` in share/rules.js).
+    static let terms: Int = {
+        #if DEBUG
+        if let test = ProcessInfo.processInfo.environment["CHINNI_SHARE_TERMS"].flatMap(Int.init) { return test }
+        #endif
+        return 1
+    }()
 
     /// The server's address in Info.plist. Empty until there is one, and then nothing about this is shown.
     static let address: URL? = {
@@ -17,14 +25,15 @@ enum Sharing {
         return Feedback.address(Bundle.main.object(forInfoDictionaryKey: "ChinniShare") as? String)
     }()
 
-    static var isOn: Bool { address != nil && UserDefaults.standard.bool(forKey: on) && UserDefaults.standard.integer(forKey: answered) == text }
-    static var isDue: Bool { address != nil && UserDefaults.standard.integer(forKey: answered) < text }
+    private static var consent: ShareConsent { ShareConsent(isOn: UserDefaults.standard.bool(forKey: on), answered: UserDefaults.standard.integer(forKey: answered)) }
+    static var isOn: Bool { address != nil && consent.holds(for: terms) }
+    static var isDue: Bool { address != nil && consent.isAskedAgain(for: terms) }
 
-    static func keeper(in w: Workspace) -> ShareKeeper { ShareKeeper(ShareKeeper.file(in: w, id: BarControl.mainID)) }
+    static func keeper(in w: Workspace) -> ShareKeeper { ShareKeeper(ShareKeeper.file(in: w, id: BarControl.mainID), terms: terms) }
 
     static func answer(_ yes: Bool, in w: Workspace) {
         UserDefaults.standard.set(yes, forKey: on)
-        UserDefaults.standard.set(text, forKey: answered)
+        UserDefaults.standard.set(terms, forKey: answered)
         let keeper = keeper(in: w)
         Task.detached(priority: .utility) { if yes { await sendIfDue(in: w) } else { keeper.forget() } }
     }
@@ -97,7 +106,7 @@ struct ShareQuestion: View {
                 line
                 row("hand.raised", tr("Yuborilmaydi"), tr("Ismingiz, fayl va loyiha nomlari, fayllar içi"), isOn: false)
                 line
-                row("nosign", tr("Boşqa maqsadda işlatilmaydi"), tr("Sotilmaydi, reklama uçun berilmaydi"), isOn: false)
+                row("nosign", tr("Boşqa maqsadda işlatilmaydi"), tr("Sotilmaydi, reklama uçun berilmaydi. Şart özgarsa, ruxsat qayta söraladi"), isOn: false)
             }
             .padding(.vertical, 4)
             .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
