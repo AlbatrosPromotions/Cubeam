@@ -23,7 +23,7 @@ struct CubeHome: View {
                 .frame(width: min(620, at.size.width - 360))
                 .position(x: at.middle, y: at.title)
             Group {
-                CubeFoot(stage: stage, at: at, confirm: { isConfirming = true })
+                CubeFoot(stage: stage, at: at, isBesideNotes: updates.isWaiting || app.asksForAccess && !noteIsHidden, confirm: { isConfirming = true })
                 corners
             }
             .environment(\.isByTheCube, true)
@@ -45,6 +45,8 @@ struct CubeHome: View {
             return .handled
         }
         .onAppear { hasKeys = true }
+        .onChange(of: stage) { updates.arrived = nil }
+        .onDisappear { updates.arrived = nil }
         .confirmClean(isPresented: $isConfirming, section: .home)
         .sheet(isPresented: $showsFailures) {
             let failures = app[.home].outcome.failures
@@ -87,7 +89,7 @@ struct CubeHome: View {
             HStack(alignment: .bottom) {
                 if app.asksForAccess, !noteIsHidden { AccessNote().frame(width: 216).transition(.opacity) }
                 Spacer()
-                if updates.isWaiting { UpdateNote(version: updates.version) { updates.isShown = true }.frame(width: 216).disabled(app.working > 0).transition(.opacity) }
+                if updates.isWaiting { UpdateNote(version: updates.version) { updates.open() }.frame(width: 216).disabled(app.working > 0).transition(.opacity) }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
@@ -209,7 +211,8 @@ private struct CubeTitle: View {
         } else {
             switch stage {
             case .start:
-                Text(app.history.forecast.warning ?? " ")
+                // Said once, on the first page after the restart.
+                Text(app.updates.arrived.map { tr("Cubeam \($0) örnatildi") } ?? app.history.forecast.warning ?? " ")
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
@@ -234,10 +237,31 @@ private struct CubeTitle: View {
     }
 }
 
+/// The foot of a page: the button that does the next thing, at most one quiet one on each side of it, all of one size.
+struct CubeButtons<Left: View, Main: View, Right: View>: View {
+    let at: CubeLayout
+    var isBesideNotes = false
+    @ViewBuilder let left: Left
+    @ViewBuilder let main: Main
+    @ViewBuilder let right: Right
+    var body: some View {
+        ButtonRow {
+            left.buttonStyle(CubeButtonStyle(isQuiet: true))
+            main.buttonStyle(CubeButtonStyle())
+            right.buttonStyle(CubeButtonStyle(isQuiet: true))
+        }
+        .frame(maxWidth: Self.room(at.size.width, besideNotes: isBesideNotes))
+        .position(x: at.middle, y: at.button)
+    }
+    /// The notes in the lower corners of the first page keep their places in the smallest window too.
+    static func room(_ window: CGFloat, besideNotes: Bool) -> CGFloat { window - 2 * (besideNotes ? 20 + 216 + 12 : 24) }
+}
+
 /// The one button, at most one more on each side of it, and a line above for what is on its way.
 private struct CubeFoot: View {
     let stage: CubeStage
     let at: CubeLayout
+    let isBesideNotes: Bool
     let confirm: @MainActor @Sendable () -> Void
     @Environment(AppModel.self) private var app
 
@@ -245,13 +269,7 @@ private struct CubeFoot: View {
         let m = app[.home]
         ZStack {
             line(m).frame(width: 420).position(x: at.middle, y: at.line)
-            main(m).position(x: at.middle, y: at.button)
-            HStack(spacing: CubeButtonStyle.width + 24) {
-                HStack { left(m) }.frame(maxWidth: .infinity, alignment: .trailing)
-                HStack { right(m) }.frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(CubeSideStyle())
-            .position(x: at.middle, y: at.button)
+            CubeButtons(at: at, isBesideNotes: isBesideNotes) { left(m) } main: { main(m) } right: { right(m) }
         }
         .disabled(m.isReturning)
     }
@@ -274,22 +292,19 @@ private struct CubeFoot: View {
             case .free: Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction)
             }
         }
-        .buttonStyle(CubeButtonStyle())
     }
     private static let command = UUID()
 
     @ViewBuilder private func left(_ m: SectionModel) -> some View {
-        if stage == .trash, !m.outcome.trashed.isEmpty, !m.outcome.isOld {
-            Button(tr("Qaytariş")) { app.putBack(.home) }.keyboardShortcut("z")
-        }
-    }
-    @ViewBuilder private func right(_ m: SectionModel) -> some View {
         switch stage {
         case .start: if app.lookedAt(.home) != nil { Button(tr("Oxirgi natija")) { app.showLastLook() } }
-        case .trash: if !m.outcome.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction) }
+        case .trash: if !m.outcome.trashed.isEmpty, !m.outcome.isOld { Button(tr("Qaytariş")) { app.putBack(.home) }.keyboardShortcut("z") }
         case .asking: Button(tr("Bekor qiliş")) { app.asksWaiting = false }.keyboardShortcut(.cancelAction)
         default: EmptyView()
         }
+    }
+    @ViewBuilder private func right(_ m: SectionModel) -> some View {
+        if stage == .trash, !m.outcome.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(.home) }.keyboardShortcut(.defaultAction) }
     }
 
     @ViewBuilder private func line(_ m: SectionModel) -> some View {
@@ -336,9 +351,12 @@ struct CubeInk: ShapeStyle {
     static let mark = CubeInk(light: [0.090, 0.270, 0.750], dark: [0.640, 0.800, 1], contrast: [0.04, 0.16, 0.55], contrastDark: [0.80, 0.90, 1])
 }
 
+/// The button that is meant to be pressed, and with `isQuiet` the one beside it: as large, only its fill is quieter.
 struct CubeButtonStyle: ButtonStyle {
     static let width: CGFloat = 176
+    var isQuiet = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isInButtonRow) private var isInRow
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
 
@@ -346,15 +364,18 @@ struct CubeButtonStyle: ButtonStyle {
         let isDark = scheme == .dark
         configuration.label
             .font(.ui(.lead, .semibold))
-            .foregroundStyle(!isEnabled ? AnyShapeStyle(CubeInk.soft) : isDark ? AnyShapeStyle(Color([0.059, 0.110, 0.247])) : AnyShapeStyle(.white))
+            .foregroundStyle(!isEnabled ? AnyShapeStyle(CubeInk.soft) : isQuiet ? AnyShapeStyle(CubeInk.strong) : isDark ? AnyShapeStyle(Color([0.059, 0.110, 0.247])) : AnyShapeStyle(.white))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .padding(.horizontal, 14)
-            .frame(width: Self.width, height: 46)
+            .frame(maxWidth: isInRow ? .infinity : Self.width)
+            .frame(width: isInRow ? nil : Self.width, height: 46)
             .background {
-                Capsule().fill(!isEnabled ? AnyShapeStyle(.white.opacity(isDark ? 0.10 : 0.35)) : isDark ? AnyShapeStyle(Color([0.949, 0.965, 1])) : AnyShapeStyle(Color([0.110, 0.310, 0.839])))
+                if isQuiet {
+                    Capsule().fill(isDark ? Color([0.588, 0.686, 0.922]).opacity(!isEnabled ? 0.08 : hovering ? 0.28 : 0.16) : .white.opacity(!isEnabled ? 0.30 : hovering ? 0.80 : 0.55))
+                } else { Capsule().fill(!isEnabled ? AnyShapeStyle(.white.opacity(isDark ? 0.10 : 0.35)) : isDark ? AnyShapeStyle(Color([0.949, 0.965, 1])) : AnyShapeStyle(Color([0.110, 0.310, 0.839])))
                     .overlay { Capsule().fill(.white.opacity(hovering && isEnabled && !isDark ? 0.12 : 0)) }
-                    .opacity(isDark && hovering && isEnabled ? 0.9 : 1)
+                    .opacity(isDark && hovering && isEnabled ? 0.9 : 1) }
             }
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25), value: configuration.isPressed)

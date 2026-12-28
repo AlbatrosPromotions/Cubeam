@@ -26,7 +26,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 ## Xarita
 - `Sources/ChinniCore`: skanerlar, git, xavfsizlik, oʻchirish (UI yoʻq)
 - `Sources/Chinni/AppModel.swift`: `Section` (ekranlar), menyu qatorlari, tekshirish va tozalash yoʻli
-- `Sources/Chinni`: oynalar. `Pieces.swift`: bir necha sahifada ishlatiladigan boʻlaklar
+- `Sources/Chinni`: oynalar. `Pieces.swift`: bir necha sahifada ishlatiladigan boʻlaklar. `ButtonRow.swift`: yonma-yon tugmalar, har doim teng oʻlchamda
 - `Sources/Chinni/Cube`: butun oyna bitta nurli kub atrofida. `CubePage`, `CubeRoom` qaysi sahifa va kub qayerda; `CubeFigures` raqamlar, `CubeBody` harakat, `CubeRenderer` chizish, `CubeHome` bosh sahifa; `Inside*` boʻlim ichi (sabablar `ChinniCore/Reasons.swift` da); `FlatListView` Ilovalar va Katta fayllar, ular darhol roʻyxat boʻlib ochiladi (`ChinniCore/FlatList.swift`); `DaysBody` disk tarixi ustunlari; `CubeWork` tozalash bosqichlari. Kub ustidagi matnga `CubeInk`
 - `Sources/Chinni/Fonts.swift`: yozuv oʻlchamlari va kulranglar. Matnga `.font(.ui(.body))`, sarlavha va katta raqamga `.display(.large)` (`.font` ichida emas), kulrang matnga `.soft` (`.secondary` emas), bosiladigan soʻzga `.buttonStyle(.words)`; `.system` faqat SF Symbol uchun
 - `Sources/ChinniCore/Language.swift`, `Translations.swift`: tillar. `Sources/Chinni/LanguageChoice.swift`: qaysi tilda ochilishi
@@ -49,5 +49,5 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/ChinniCore/Music`, `Sources/Chinni/Music.swift`: tozalash musiqasi (`MusicWalk` qaysi qism qachon, `MusicScore` soatga qoʻyish, `MusicMixer` ovozi, chalish, oʻchirish tugmasi)
 - `Sources/ChinniCore/Feedback.swift`, `FeedbackPicture.swift`, `Sources/Chinni/FeedbackSheet.swift`, `FeedbackPictures.swift`, `bot/`: fikr bildirish (xabar, rasm, oyna, Telegram bot, yopiq baza). Kelgan fikrlarni oʻqish: `node bot/read.mjs [kun]`
 - `Sources/ChinniCore/Share`, `Sources/Chinni/Sharing.swift`, `share/`: anonim maʼlumot (rozilik, nima yuboriladi, kuniga bir marta yuborish; server va natijalar sahifasi)
-- `Sources/Chinni/Updates.swift`: yangilanish xabari va oynasi (Sparkle)
+- `Sources/Chinni/Updates.swift`, `UpdatePage.swift`: yangilanish xabari va sahifasi (Sparkle). `ChinniCore/News`: yangiliklar matni va kub nima qilishi
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

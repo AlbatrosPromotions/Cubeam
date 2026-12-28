@@ -33,15 +33,17 @@ struct CubeRoom: View {
         let page = app.page, model = app[app.isWelcome ? .home : app.current]
         TimelineView(.animation(minimumInterval: 0.2, paused: model.phase != .cleaning && !model.isErasing && app.openPart.map { ![.cleaning, .erasing].contains(app.stage($0)) } ?? true)) { _ in
             GeometryReader { geo in
-                let at = CubeLayout(geo.size)
+                // Asked here once more: a page that opened in the very moment the window came was now and then not passed on.
+                let at = CubeLayout(geo.size), page = app.page
                 ZStack {
-                    CubeView(facts: app.cube, inside: app.insideFacts, days: app.days, hover: app.listed.map(CubeHit.piece) ?? touch.lit, hand: hand, press: press)
+                    CubeView(facts: page == .update ? app.cube.telling : app.cube, inside: app.insideFacts, days: app.days, news: page == .update ? app.updates.news : nil, hover: app.listed.map(CubeHit.piece) ?? touch.lit, hand: hand, press: press)
                         .accessibilityHidden(true)
                         .onContinuousHover { phase in
-                            if case .active(let p) = phase { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }
+                            if case .active(let p) = phase, app.page != .update { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }
                         }
                     Group {
                         switch page {
+                        case .update: UpdatePage(at: at)
                         case .welcome: WelcomeView()
                         case .home: CubeHome(touch: touch, at: at)
                         case .part(let part): InsideView(part: part, open: app.inside.list, touch: touch, at: at)

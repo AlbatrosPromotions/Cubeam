@@ -18,6 +18,7 @@ struct Scene {
     float4 stage;         // part of the window that holds the cube: origin and size in pixels
     float4 window;        // size in pixels, z glow strength, w seed
     float4 skyTop, skyLow, skyGlow; // background, sRGB
+    float4 seam;          // light between the pieces: x strength, y up to which height, z where a bright line passes, w how much falls on them
 };
 struct Box {
     float4x4 place;
@@ -26,14 +27,15 @@ struct Box {
     float4 more;          // x faces that look inwards (bits), y light on the edge of the slit, z which side it comes from, w own light
     float4 mark;          // x which sign or -1, yzw its colour
     float4 cut;           // x how large the sign is, y how far from the middle; z first of the boxes near it, w how many
-    float4 frame;         // x 1 when it belongs to the opened piece
+    float4 frame;         // x 1 when it belongs to the opened piece, y how high its sign stands
+    float4 seam;          // xyz where its middle lies in the whole cube, w how much of the light between the pieces falls on it
 };
 struct Near { float4 at, half_; }; // what stands near, for contact shade
 struct Lamp {
     float4x4 place;
     float4 size;          // xyz, w kind
     float4 at;            // xyz place in the slit, w height of the slit
-    float4 act;           // x
+    float4 act;           // x how strong; y which way a sheet between the pieces lies
 };
 struct Corner { packed_float3 side; packed_float3 n; float face; };
 
@@ -132,6 +134,11 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
         float d = o.half_.y + (o.more.z > 0 ? in.p.y : -in.p.y), g = o.more.y * (0.75 * exp(-d * 20) + 0.4 * exp(-d * 6));
         k.base *= mix(float3(1), float3(0.10, 0.30, 1), min(1.0, g * 1.1)); k.own += float3(0.02, 0.16, 0.95) * g;
     }
+    if (o.seam.w > 0) {
+        float3 at = in.p + o.seam.xyz, d = abs(at), g3 = 0.75 * exp(-d * 20) + 0.4 * exp(-d * 6); float2 up = 1 - smoothstep(s.seam.y - 0.1, s.seam.y + 0.1, float2(at.y, 0));
+        float g = ((g3.x + g3.z) * up.x + g3.y * up.y) * s.seam.x + 1.1 * exp(-abs(at.y - s.seam.z) * 9) * (exp(-d.x * 7) + exp(-d.z * 7)); g = min(1.35, g) * o.seam.w * s.seam.w;
+        k.base *= mix(float3(1), float3(0.10, 0.30, 1), min(1.0, g * 1.1)); k.own += float3(0.02, 0.16, 0.95) * g;
+    }
     // A tight curve seen from afar would sparkle in single points: there the surface counts as duller.
     float3 du = dfdx(n), dv = dfdy(n); float bend = min(0.25, 0.5 * (dot(du, du) + dot(dv, dv)));
     k.rough = pow(pow(k.rough, 4) + bend, 0.25); if (k.coat > 0) k.coatRough = pow(pow(k.coatRough, 4) + bend, 0.25);
@@ -141,7 +148,7 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
     if (o.mark.x >= 0 && !inner) {
         bool side = in.face < 2; float2 q = in.face == 4 ? in.p.xy : in.face == 0 ? float2(-in.p.z, in.p.y) : in.face == 1 ? float2(in.p.z, in.p.y) : in.face == 5 ? float2(-in.p.x, in.p.y) : float2(in.p.x, -in.p.z);
         float size = o.cut.x; if (kind == 3) { size = 0.6; if (in.face == 2) { q = float2(q.x - q.y, q.x + q.y) * 0.70711; size = 0.62; } } else q.x -= side ? o.cut.y : -o.cut.y;
-        q = q / size; float2 dx = dfdx(q), dy = dfdy(q); if (all(abs(q) < 0.5) && (kind == 3 || in.face != 2)) {
+        q.y -= o.frame.y; q = q / size; float2 dx = dfdx(q), dy = dfdy(q); if (all(abs(q) < 0.5) && (kind == 3 || in.face != 2)) {
             constexpr sampler t(filter::linear, mip_filter::linear, max_anisotropy(8)); float m = signs.sample(t, float2(q.x + 0.5, 0.5 - q.y), uint(o.mark.x), gradient2d(dx, dy)).r;
             c = mix(c, o.mark.yzw, m);
         }
@@ -156,7 +163,14 @@ vertex Glow lampVertex(uint v [[vertex_id]], uint i [[instance_id]], constant Co
 }
 static float hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
 fragment float4 lampFragment(Glow in [[stage_in]], constant Lamp* b [[buffer(1)]], constant Scene& s [[buffer(2)]]) {
-    constant Lamp& o = b[in.id]; float kind = o.size.w, a = o.act.x, v = kind < 1.5 ? saturate(in.q.y / max(o.at.w, 0.001)) : in.l.y, h = 1 - abs(2 * v - 1);
+    constant Lamp& o = b[in.id];
+    if (o.size.w > 2.5) {
+        // A sheet between the halves of the cube, white in the middle and blue at the edges.
+        int axis = int(o.act.y); float3 l = in.l - float3(0, 0.5, 0); float y = axis == 1 ? 0 : l.y * 1.9, h = 1 - 2 * abs(l[axis]);
+        float on = max((1 - smoothstep(s.seam.y - 0.03, s.seam.y + 0.03, y)) * s.seam.x, 2 * exp(-abs(y - s.seam.z) * 9)) * o.act.x;
+        return float4(mix(s.deep.rgb, s.hot.rgb, smoothstep(0.0, 0.8, h) * min(1.0, 0.25 + on * 0.75)) * on + float3(0.006, 0.02, 0.075), 1);
+    }
+    float kind = o.size.w, a = o.act.x, v = kind < 1.5 ? saturate(in.q.y / max(o.at.w, 0.001)) : in.l.y, h = 1 - abs(2 * v - 1);
     float3 c = mix(s.deep.rgb, s.hot.rgb, smoothstep(0.0, 0.8, h) * min(1.0, 0.25 + a * 0.75));
     if (kind > 0.5 && kind < 1.5) { float2 g = (in.n.y > 0.5 ? in.q.xz : float2(in.n.x > 0.5 ? in.q.z : in.q.x, in.q.y)) / 0.08, q = floor(g), f = abs(fract(g) - 0.5); c *= mix(0.5, 1.35, hash(q + floor(in.n.xy * 3))) * (1 - smoothstep(0.34, 0.48, max(f.x, f.y)) * 0.5); }
     return float4(c * a * s.deep.w, 1);

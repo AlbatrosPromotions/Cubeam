@@ -23,9 +23,9 @@ struct WelcomeView: View {
                     access
                 }
                 .padding(.top, 28)
-                HStack(spacing: 12) {
+                ButtonRow {
+                    Button(tr("Keyinroq")) { app.leaveWelcome() }.buttonStyle(CubeButtonStyle(isQuiet: true)).keyboardShortcut(.cancelAction)
                     Button(tr("Tekşiriş")) { app.leaveWelcome(looking: true) }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.defaultAction)
-                    Button(tr("Keyinroq")) { app.leaveWelcome() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction)
                 }
                 .padding(.top, 32)
                 Spacer(minLength: 16)

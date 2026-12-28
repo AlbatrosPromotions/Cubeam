@@ -31,13 +31,7 @@ struct CubeWork: View {
                 .frame(width: min(620, at.size.width - 150))
                 .position(x: at.middle, y: at.title)
             line(o).frame(width: 420).position(x: at.middle, y: at.line)
-            main(o).buttonStyle(CubeButtonStyle()).position(x: at.middle, y: at.button)
-            HStack(spacing: CubeButtonStyle.width + 24) {
-                HStack { left(o) }.frame(maxWidth: .infinity, alignment: .trailing)
-                HStack { right(o) }.frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(CubeSideStyle())
-            .position(x: at.middle, y: at.button)
+            CubeButtons(at: at) { left(o) } main: { main(o) } right: { right(o) }
         }
         .disabled(model.isReturning)
         .animation(.easeInOut(duration: 0.3), value: stage)
@@ -87,15 +81,13 @@ struct CubeWork: View {
         }
     }
     @ViewBuilder private func left(_ o: Outcome) -> some View {
-        if stage == .trash, !o.trashed.isEmpty, !o.isOld {
-            Button(tr("Qaytariş")) { app.putBack(model.section) }.keyboardShortcut("z")
-        }
-    }
-    @ViewBuilder private func right(_ o: Outcome) -> some View {
         switch stage {
-        case .trash: if !o.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(model.section) }.keyboardShortcut(.defaultAction) }
+        case .trash: if !o.trashed.isEmpty, !o.isOld { Button(tr("Qaytariş")) { app.putBack(model.section) }.keyboardShortcut("z") }
         case .asking: Button(tr("Bekor qiliş")) { app.inside.asks = false }.keyboardShortcut(.cancelAction)
         default: EmptyView()
         }
+    }
+    @ViewBuilder private func right(_ o: Outcome) -> some View {
+        if stage == .trash, !o.trashed.isEmpty { Button(tr("Tayyor")) { app.finish(model.section) }.keyboardShortcut(.defaultAction) }
     }
 }

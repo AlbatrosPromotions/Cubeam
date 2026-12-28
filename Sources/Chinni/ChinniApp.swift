@@ -39,9 +39,11 @@ enum Start {
 
 struct ChinniApp: App {
     @State private var model = AppModel()
-    @State private var updates = Updates()
     @State private var watch = Watch()
     @NSApplicationDelegateAdaptor private var leaving: Leaving
+    private var updates: Updates { model.updates }
+    /// A new version is on its way, and no other page may cover that.
+    private var isHeld: Bool { updates.isShown && updates.stage.isHolding }
 
     init() {
         TreeWalker.forbidCloudDownloads()
@@ -61,8 +63,7 @@ struct ChinniApp: App {
                 .frame(minWidth: 980, minHeight: 660)
                 .task {
                     leaving.model = model
-                    updates.isAppBusy = { model.working > 0 }
-                    updates.start()
+                    updates.start(isNew: model.isWelcome)
                     watch.open = { $0 == .filling ? model.showHistory() : model.showWorktrees() }
                     BarControl.show()
                     // A worktree that a lost battery has left half-way goes back to its place.
@@ -97,16 +98,16 @@ struct ChinniApp: App {
                     withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = .search }
                     model.search.focus += 1
                 }
-                .keyboardShortcut("f")
+                .keyboardShortcut("f").disabled(isHeld)
                 Button(model.say("Yordamçi")) {
                     withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = .assistant }
                     model.assistant.focus += 1
                 }
-                .keyboardShortcut("k")
+                .keyboardShortcut("k").disabled(isHeld)
             }
             // macOS would put a help book here that the app does not have.
             CommandGroup(replacing: .help) {
-                Button(model.say("Cubeam bilan tanişiş")) { model.showWelcome() }.disabled(model.working > 0 || model.isWelcome)
+                Button(model.say("Cubeam bilan tanişiş")) { model.showWelcome() }.disabled(model.working > 0 || model.isWelcome || isHeld)
                 if FeedbackModel.address != nil {
                     Button(model.say("Fikr bildiriş…")) { model.showFeedback() }.disabled(updates.isShown || model.feedback.isShown)
                 }
@@ -119,7 +120,7 @@ struct ChinniApp: App {
                 ForEach(Array(model.rows.filter { ![.search, .assistant].contains($0) }.enumerated()), id: \.element) { i, row in
                     let _ = model.language // the titles follow it
                     Button(row.rowTitle) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.open(row: row) } }
-                        .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+                        .keyboardShortcut(KeyEquivalent(Character("\(i + 1)"))).disabled(isHeld)
                 }
             }
             CommandGroup(before: .toolbar) {
@@ -129,7 +130,7 @@ struct ChinniApp: App {
                 Toggle(model.say("Tozalaş musiqasi"), isOn: Binding(get: { Music.shared.isOn }, set: { Music.shared.isOn = $0 }))
             }
             CommandGroup(after: .appInfo) {
-                Button(model.say("Yangi versiyani tekşiriş…")) { updates.check() }.disabled(!updates.canCheck || model.working > 0)
+                Button(model.say("Yangi versiyani tekşiriş…")) { updates.check() }.disabled(!updates.canCheck || model.working > 0 || isHeld)
             }
         }
         Settings {

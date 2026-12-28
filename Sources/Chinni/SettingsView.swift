@@ -230,7 +230,7 @@ private struct General: View {
                     openWindow(id: "main")
                     updates.check()
                 }
-                .disabled(!updates.canCheck || app.working > 0)
+                .disabled(!updates.canCheck || app.working > 0 || updates.stage.isHolding)
             }
         }
     }

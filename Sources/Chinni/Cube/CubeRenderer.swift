@@ -11,6 +11,8 @@ private struct Scene {
     var sky = (F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4())
     var lampAt = (F4(), F4(), F4(), F4()), lampX = (F4(), F4(), F4(), F4()), lampY = (F4(), F4(), F4(), F4()), lampInk = (F4(), F4(), F4(), F4())
     var stage = F4(), window = F4(), skyTop = F4(), skyLow = F4(), skyGlow = F4()
+    /// The light between the pieces: how strong, up to which height, where a bright line passes, and how much of it falls on them.
+    var seam = F4()
 }
 private struct Box {
     var place = matrix_identity_float4x4
@@ -23,8 +25,10 @@ private struct Box {
     var mark = SIMD4<Float>(-1, 0, 0, 0)
     /// How large the sign is and how far from the middle, which of the boxes stand near it, counted from where, and how many.
     var cut = SIMD4<Float>(0.4, 0.13, 0, 0)
-    /// 1 for a piece of the opened cube, which has a frame of its own.
+    /// 1 for a piece of the opened cube, which has a frame of its own; how high its sign stands.
     var frame = SIMD4<Float>()
+    /// Where it lies in the whole cube, and how much of the light between the pieces falls on it.
+    var seam = SIMD4<Float>()
 }
 /// A box as the contact shade sees it, in the frame of its cube.
 private struct Near { var at = SIMD4<Float>(), half = SIMD4<Float>() }
@@ -34,7 +38,7 @@ private struct Lamp {
 }
 /// What a box is made of, and what a strip of light looks like. The numbers are those in the shader.
 private enum Stuff { static let shell: Float = 0, disk: Float = 1, tile: Float = 2, ice: Float = 3, layer: Float = 4 }
-private enum Light { static let even: Float = 0, points: Float = 1, layer: Float = 2 }
+private enum Light { static let even: Float = 0, points: Float = 1, layer: Float = 2, seam: Float = 3 }
 
 /// From `0xrrggbb`: as written, and as light adds up.
 private func coded(_ hex: UInt32) -> SIMD3<Float> { SIMD3(Float(hex >> 16 & 255), Float(hex >> 8 & 255), Float(hex & 255)) / 255 }
@@ -321,6 +325,8 @@ struct CubeKit: @unchecked Sendable {
         scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, CubeCamera.right * body.aside / 2]
         scene.deep.w = 1 + 0.024 * body.breath
         scene.paint.w = body.full
+        // By night the pieces are dark, and the same light would drown their edges.
+        scene.seam = [body.tale.light * body.telling, body.tale.level, body.tale.scan, isDark ? 0.72 : 1]
         let things = row.map(row(_:)) ?? things()
         guard let b = queue.makeCommandBuffer(), let resolve, let color, let depth, let page, let first = glow.first else { return }
 
@@ -469,7 +475,11 @@ struct CubeKit: @unchecked Sendable {
         all += CubePart.mouths.map { SIMD4(body[$0].glow, body[$0].sign, 0, 0) }
         all.append(SIMD4(body.pose.vector))
         all.append([body.spring, body.wait, body.full, Float(lamps) + body.aside])
-        all.append([body.beside, body.gone, 0, 0])
+        all.append([body.beside, body.gone, body.telling, body.telling * body.tale.up])
+        if body.telling > 0 {
+            all.append([scene.seam.x, scene.seam.y, scene.seam.z, body.tale.agents.turn.y])
+            all.append([(body.room?.middle ?? 0) / 100, (body.room?.tall ?? 0) / 100, 0, 0])
+        }
         return all
     }
 
@@ -497,44 +507,75 @@ struct CubeKit: @unchecked Sendable {
     /// The cube of the Mac. While one piece opens, the others give way to it.
     private func pieces(_ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
         let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round), away = max(inside.away, body.gone), small = 1 - away
-        var middle = SIMD3<Float>()
+        var middle = SIMD3<Float>(), spin: simd_quatf?
         func at(_ p: SIMD3<Float>) -> float4x4 {
             var m = matrix_identity_float4x4
             if away > 0 { for i in 0..<3 { m[i] *= small } }
             m.columns.3 = SIMD4(away > 0 ? middle * (1 + 0.5 * away) + (p - middle) * small : p, 1)
+            if let spin {
+                m = float4x4(spin)
+                m.columns.3 = SIMD4(middle + spin.act(p - middle), 1)
+            }
             return root * m
         }
+        let told = body.telling
+        /// What the light between the pieces falls on. `shift`: from the middle of the piece to that of the box.
+        func seam(_ p: CubePart, _ shift: Float = 0) -> SIMD4<Float> { told > 0 ? SIMD4(p.seat - 0.5 + [0, shift, 0], told * (body.out(p)?.lit ?? 1)) : .zero }
         func stand(_ p: SIMD3<Float>, _ half: SIMD3<Float>) {
             near.append(Near(at: SIMD4(away > 0 ? middle * (1 + 0.5 * away) + (p - middle) * small : p, 0), half: SIMD4(half * small, 0)))
         }
         for p in CubePart.allCases where p != inside.shown?.from {
             let g = body[p]
             middle = g.at
+            spin = body.spin(p)
             switch p {
             case .junk, .agents, .large, .developer:
                 let half = SIMD3<Float>(h, h / 2, h), low = g.at - [0, h / 2, 0], top = g.at + [0, h / 2 + g.open, 0], glow = g.glow * (isDark ? 1 : 1.25)
-                boxes.append(Box(place: at(low), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: p.seat.y > 0), glow, -1, 0]))
-                boxes.append(Box(place: at(top), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: p.seat.y == 0, down: true), glow, 1, 0], mark: mark(p)))
-                stand(low, half)
-                stand(top, half)
+                // While it tells the news its halves are one: the groove between them fills up, and the sign slides from the upper half to the middle.
+                let joined = told * max(0, 1 - g.open * 40), sign = mark(p), cut: SIMD4<Float> = [0.4 + 0.04 * joined, 0.13 * (1 - joined), 0, 0], height = h / 2 * (1 - joined)
+                if joined < 0.995 {
+                    boxes.append(Box(place: at(low), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: p.seat.y > 0), glow, -1, 0],
+                                     mark: joined > 0 ? sign : [-1, 0, 0, 0], cut: cut, frame: [0, height + h / 2, 0, 0], seam: seam(p, -h / 2)))
+                    boxes.append(Box(place: at(top), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: p.seat.y == 0, down: true), glow, 1, 0],
+                                     mark: sign, cut: cut, frame: [0, height - h / 2, 0, 0], seam: seam(p, h / 2)))
+                    stand(low, half)
+                    stand(top, half)
+                } else { stand(g.at, [h, h, h]) }
+                if joined > 0.01 {
+                    boxes.append(Box(place: at(g.at), half: whole - (joined < 0.995 ? 0.002 + 0.03 * (1 - joined) : 0) * [1, 1, 1, 0], ink: SIMD4(shell, Stuff.shell),
+                                     more: [inner(p.seat, up: p.seat.y == 0, down: p.seat.y > 0), 0, 0, 0], mark: sign, cut: cut, frame: [0, height, 0, 0], seam: seam(p)))
+                }
                 if g.open > 0.003 { lamps += strips(p, g, at(g.at)) }
             case .ice:
-                clear.append(Box(place: at(g.at), half: whole, ink: SIMD4(ink(isDark ? 0x7fb4ea : 0xb8dcff), Stuff.ice), more: .zero, mark: mark(p)))
+                clear.append(Box(place: at(g.at), half: whole, ink: SIMD4(ink(isDark ? 0x7fb4ea : 0xb8dcff), Stuff.ice), more: .zero, mark: mark(p), seam: seam(p)))
                 stand(g.at, [h, h, h])
             case .disk:
-                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(ink(0x1c4fd6), Stuff.disk)))
+                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(ink(0x1c4fd6), Stuff.disk), seam: seam(p)))
                 stand(g.at, [h, h, h])
                 if body.wait > 0.004 {
                     lamps.append(Lamp(place: at(g.at - [0, h + body.wait, 0]), size: [CubeBody.wide, body.wait, CubeBody.wide, Light.even], at: [0, 0, 0, body.wait], act: [1, 0, 0, 0]))
                 }
             case .apps, .back:
-                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: false), 0, 0, 0]))
+                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: false), 0, 0, 0], seam: seam(p)))
                 stand(g.at, [h, h, h])
                 if p == .apps { boxes += tiles(shell) { at(g.at + $0) } }
             }
         }
         for i in boxes.indices { boxes[i].cut.w = Float(near.count) }
         for i in clear.indices { clear[i].cut.w = Float(near.count) }
+        guard told > 0.01 else { return }
+        // Three thin sheets of light between the halves of the cube.
+        let gap = body.tale.gap * told, wide = 1.955 + gap
+        for axis in 0..<3 {
+            let thick = gap + (axis == 1 ? body.tale.top * told : 0)
+            guard thick > 0.006 else { continue }
+            var size = SIMD3<Float>(repeating: wide)
+            size[axis] = thick
+            var m = matrix_identity_float4x4
+            m.columns.3 = [0, (axis == 1 ? body.tale.top * told : 0) / 2 - size.y / 2, 0, 1]
+            // A wide opening shows more light, so each point of it gives less.
+            lamps.append(Lamp(place: root * m, size: SIMD4(size, Light.seam), act: [1 / (1 + 3.2 * thick), Float(axis), 0, 0]))
+        }
     }
 
     /// The opened piece, cut into its own.

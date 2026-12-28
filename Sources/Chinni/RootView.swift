@@ -12,13 +12,11 @@ struct RootView: View {
     #endif
 
     var body: some View {
-        @Bindable var updates = updates
         @Bindable var feedback = model.feedback
         CubeRoom()
         .ignoresSafeArea()
         .onPreferenceChange(CleanCommand.Key.self) { command in MainActor.assumeIsolated { model.cleaning = command } }
         .font(.ui(.body))
-        .sheet(isPresented: $updates.isShown) { UpdateSheet().presentationBackground(.dialog) }
         .sheet(isPresented: $feedback.isShown) { FeedbackSheet().presentationBackground(.dialog) }
         .sheet(isPresented: Binding(get: { advice != nil }, set: { if !$0 { advice = nil } })) {
             if let advice { InstallNote(advice: advice) { self.advice = nil }.presentationBackground(.dialog) }

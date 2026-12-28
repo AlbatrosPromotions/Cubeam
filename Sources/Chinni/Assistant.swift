@@ -145,11 +145,11 @@ private struct ConnectView: View {
             .animation(.easeOut(duration: 0.2), value: focused)
             .padding(.top, 10)
             verdict.padding(.top, 10)
-            HStack(spacing: 10) {
+            ButtonRow {
+                Button(tr("Bekor qiliş")) { a.leaveConnecting() }.buttonStyle(CubeButtonStyle(isQuiet: true)).keyboardShortcut(.cancelAction)
                 Button(a.isChecking ? tr("Tekşirilmoqda") : tr("Ulaş")) { a.connect() }
                     .buttonStyle(CubeButtonStyle())
                     .disabled(a.pastedOwner == nil || a.isChecking)
-                Button(tr("Bekor qiliş")) { a.leaveConnecting() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction)
             }
             .padding(.top, 14)
         }
@@ -482,12 +482,10 @@ private struct ReviewView: View {
             .frame(width: at.size.width - list.left - list.right, height: bottom - top)
             .position(x: (at.size.width + list.left - list.right) / 2, y: (bottom + top) / 2)
             StandingYes().position(x: at.middle, y: at.button - 44)
-            Button(tr("Yuboriş")) { a.send() }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.defaultAction).position(x: at.middle, y: at.button)
-            HStack(spacing: CubeButtonStyle.width + 24) {
-                ModelLine(price: a.estimate).frame(maxWidth: .infinity, alignment: .trailing)
-                Button(tr("Bekor qiliş")) { a.stop() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .position(x: at.middle, y: at.button)
+            CubeButtons(at: at) { Button(tr("Bekor qiliş")) { a.stop() }.keyboardShortcut(.cancelAction) } main: { Button(tr("Yuboriş")) { a.send() }.keyboardShortcut(.defaultAction) } right: {}
+            // The model stands left of both, where the row can be no wider than the two at their widest.
+            ModelLine(price: a.estimate).frame(width: max(0, at.middle - CubeButtonStyle.width - 40), alignment: .trailing)
+                .position(x: (at.middle - CubeButtonStyle.width - 40) / 2 + 12, y: at.button)
         }
     }
 }

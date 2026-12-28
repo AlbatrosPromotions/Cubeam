@@ -156,8 +156,7 @@ struct ConfirmSheet: View {
             .background(.primary.opacity(0.04))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.vertical, 18)
-            HStack(spacing: 12) {
-                Spacer()
+            SheetButtons {
                 Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(isAll ? tr("Butunlay öçiriş") : direct == 0 && anew.isEmpty ? tr("Savatga köçiriş") : tr("Tozalaş")) { confirm(parts) }.buttonStyle(GlazeButtonStyle())
                     // What cannot be brought back needs a deliberate click.
