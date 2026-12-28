@@ -268,7 +268,7 @@ import Foundation
         if l.keeper != .nobody { return tr("\(open)dan beri oçiq, Mac bilan yonadi") }
         return l.isUsed ? tr("\(open)dan beri oçiq") : tr("\(open)dan beri oçiq, ulanişlar yöq")
     }
-    static func holding(_ until: Date) -> String { until == .distantFuture ? tr("Uyqu rejimi öçirilgan") : tr("Uyqu rejimi \(time(until)) gaça öçirilgan") }
+    static func holding(_ until: Date) -> String { until == .distantFuture ? tr("Mac va ekran öçmaydi") : tr("Mac va ekran \(time(until)) gaça öçmaydi") }
     static func time(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(Format.locale)) }
     // MARK: Questions before something is stopped
 

@@ -84,7 +84,7 @@ final class BarModel {
     /// Disks being let go right now, and those that may be pulled out.
     private(set) var leaving: Set<String> = []
     private(set) var ejected: [Gadget] = []
-    /// How long the Mac may not go to sleep by itself.
+    /// How long the Mac may not go to sleep by itself, nor its screen go dark.
     enum Awake: Double, CaseIterable { case no = 0, hour = 1, four = 4, always = -1 }
     private(set) var awake = Awake.no
     private(set) var awakeUntil: Date?
@@ -227,6 +227,8 @@ final class BarModel {
     // MARK: Looking
 
     func rest() {
+        // An update starts this anew, and the choice outlives it. The hour goes on from where it was.
+        if remembersAwake, let (how, until) = store.awake { keepAwake(how, until: until) }
         recorder.start()
         front.start()
         // Nobody can feel a freeze while the screen is dark.
@@ -254,6 +256,7 @@ final class BarModel {
     func leave() { recorder.networks?.saveNow() }
 
     private func lookBriefly() async {
+        endAwake()
         glance = await monitor.glance(withChip: beside == .heat)
         if !isOpen { freeze = recorder.freezes(last: Stretch.minutes.rawValue).first }
         if let free = glance.disk?.free, -notedAt.timeIntervalSinceNow > 1800 {
@@ -311,7 +314,7 @@ final class BarModel {
         }
         if stage == .idle { leftover = nil }
         cursor = nil; peek = nil; hint = nil; asked = nil
-        awakeUntil = stay.isHolding ? stay.until : nil
+        endAwake()
         // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
         if -closedAt.timeIntervalSinceNow > 60 {
             forgetAttempts()
@@ -502,7 +505,7 @@ final class BarModel {
             if case .force = question?.work { question = nil; cursor = nil }
             say(tr("\(BarText.name(p)) yopildi"), deeds: [reopen([p])], for: 14)
         }
-        if let until = awakeUntil, until < .now { awakeUntil = nil }
+        endAwake()
         if page == .network { lookOutside() }
         changed?()
     }
@@ -1336,12 +1339,26 @@ final class BarModel {
 
     /// After that the Mac goes to sleep by itself again.
     func stayAwake(_ how: Awake) {
-        awake = how
         switch how {
-        case .no: stay.release(); awakeUntil = nil
-        case .always: stay.hold(nil, reason: "Cubeam"); awakeUntil = stay.until
-        case .hour, .four: stay.hold(how.rawValue * 3600, reason: "Cubeam"); awakeUntil = stay.until
+        case .no: stay.release(); (awake, awakeUntil) = (.no, nil)
+        case .always: keepAwake(how, until: .distantFuture)
+        case .hour, .four: keepAwake(how, until: .now + how.rawValue * 3600)
         }
+        if remembersAwake { store.awake = awakeUntil.map { (how, $0) } }
+    }
+    private func keepAwake(_ how: Awake, until: Date) {
+        stay.hold(until: until, reason: "Cubeam")
+        (awake, awakeUntil) = (stay.until == nil ? .no : how, stay.until)
+    }
+    /// macOS counts the time by itself, but the end may have passed while the lid was closed.
+    private func endAwake() { if let until = awakeUntil, until <= .now { stayAwake(.no) } }
+    private var remembersAwake: Bool {
+        #if DEBUG
+        // A bare trial copy shares its settings with the app the person is using.
+        return !isPretending && Bundle.main.bundleURL.pathExtension == "app"
+        #else
+        return true
+        #endif
     }
     var awakeChoice: Awake { awakeUntil == nil ? .no : awake }
 
@@ -1537,6 +1554,14 @@ extension DiskSpace {
     var beside: BarModel.Beside {
         get { d.string(forKey: "bar.beside").flatMap(BarModel.Beside.init) ?? .space }
         nonmutating set { d.set(newValue.rawValue, forKey: "bar.beside") }
+    }
+    /// How long the Mac and its screen may not go off, and the moment that ends.
+    var awake: (how: BarModel.Awake, until: Date)? {
+        get {
+            guard let how = (d.object(forKey: "bar.awake") as? Double).flatMap(BarModel.Awake.init), how != .no, let until = d.object(forKey: "bar.awakeUntil") as? Date else { return nil }
+            return (how, until)
+        }
+        nonmutating set { d.set(newValue?.how.rawValue, forKey: "bar.awake"); d.set(newValue?.until, forKey: "bar.awakeUntil") }
     }
     var junk: JunkNote? {
         get { d.data(forKey: "bar.junk").flatMap { try? JSONDecoder().decode(JunkNote.self, from: $0) }.flatMap { $0.isStale ? nil : $0 } }

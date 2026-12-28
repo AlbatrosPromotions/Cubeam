@@ -4,6 +4,8 @@
 - Disk tarixi ishonchli boʻldi. Kunlik oʻqish uzilib qolsa, boshidan emas, kelgan joyidan davom etadi: band Macʼda kunlar endi tushib qolmaydi.
 - Loyiha nusxasi oʻchirilganda asl papka "oʻsdi" deb koʻrinmaydi, oldingi kunlardagi shunday sonlar ham tuzaladi. Haftalik oʻsish endi faqat oʻlchangan kunlardan olinadi va diskdagi haqiqiy oʻzgarishga teng: koʻpaygani undan katta boʻlsa, nima ketgani ham yoziladi.
 - Vaqtincha fayllar oʻz qatorida koʻrinadi, oldin "macOS va boshqalar" ichida edi.
+- Paneldagi uyqu rejimini oʻchirish ("1 soat", "4 soat", "Doim") ekranni ham yoniq ushlaydi. Oldin Mac uxlamas, lekin ekran macOS sozlamasidagi vaqtda oʻchib, qulflanardi.
+- Bu tanlov yangilanish va qayta ochilishdan keyin saqlanadi, "1 soat" va "4 soat" boshlangan vaqtidan davom etadi.
 
 ## 0.20.1 (2026-12-28)
 - Menyu qatoridagi panel Macʼning tepa qoshi va menyu qatori tagiga kirib ketmaydi: ikkala oyna ham ulardan 6 nuqta pastda ochiladi. Zaryad eslatmasi va tugagan loyihalar haqidagi savol ham shunday. Ekran paneldan past boʻlsa, panel biroz kichrayib toʻliq koʻrinadi.

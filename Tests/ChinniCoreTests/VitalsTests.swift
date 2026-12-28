@@ -1,4 +1,5 @@
 import Foundation
+import IOKit.pwr_mgt
 import Testing
 @testable import ChinniCore
 
@@ -201,6 +202,25 @@ import Testing
             claim(60, "caffeinate", "PreventUserIdleSystemSleep", behalf: 50), claim(60, "caffeinate", "PreventUserIdleDisplaySleep", behalf: 50),
         ], running: [app])
         #expect(found == [Waker(pid: 50, name: "Uygoq", since: then, keepsScreen: true)])
+    }
+
+    /// A dark, locked screen looks like a Mac that went off, so the screen is held as well, for every length.
+    @MainActor @Test(arguments: [Date.distantFuture, Date(timeIntervalSinceNow: 3600)])
+    func holdsTheScreenToo(_ end: Date) {
+        let stay = StayAwake(), reason = "ChinniTests \(UUID().uuidString)"
+        func held() -> Set<String> {
+            var raw: Unmanaged<CFDictionary>?
+            guard IOPMCopyAssertionsByProcess(&raw) == kIOReturnSuccess, let all = raw?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return [] }
+            return Set((all[NSNumber(value: getpid())] ?? []).filter { $0["AssertName"] as? String == reason }.compactMap { $0["AssertType"] as? String })
+        }
+        stay.hold(until: end, reason: reason)
+        #expect(held() == ["PreventUserIdleSystemSleep", "PreventUserIdleDisplaySleep"])
+        #expect(stay.until == end && stay.isHolding)
+        stay.release()
+        #expect(held().isEmpty && !stay.isHolding)
+        // Brought back after an update that came later than its end.
+        stay.hold(until: .now - 1, reason: reason)
+        #expect(held().isEmpty && stay.until == nil)
     }
 
     // MARK: The one sentence
