@@ -6,7 +6,7 @@
   // What people wrote (`schema.sql`). A database of its own, apart from the anonymous data.
   "d1_databases": [{ "binding": "DB", "database_name": "cubeam-fikr", "database_id": "b36bc919-90b2-4025-9b13-018c022dc380" }],
   // Once a day old addresses are erased.
-  "triggers": { "crons": ["50 15 * * *"] },
+  "triggers": { "crons": ["40 16 * * *"] },
   // Nothing anybody writes is kept in Cloudflare's logs.
   "observability": { "enabled": false },
   // The results of the anonymous data, for the author's /natija. That Worker has to be there before this one is sent up.
