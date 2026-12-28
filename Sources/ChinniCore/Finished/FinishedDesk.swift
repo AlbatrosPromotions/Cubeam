@@ -86,7 +86,7 @@ public struct FinishedDesk: Sendable {
             if works.isEmpty { continue }
             out.works += works
             out.pulls[repo] = works.compactMap(\.pull)
-            if !isAnswered { out.silent.append(repo) }
+            if !isAnswered, github != nil { out.silent.append(repo) }
         }
         return out
     }
@@ -183,5 +183,6 @@ public struct FinishedDesk: Sendable {
         shelf.forgetOld()
     }
 
-    public func repositories() async -> [URL] { (try? await WorktreeScanner(workspace, git: git).repositories { _ in }) ?? [] }
+    /// `quietly` looks only where macOS does not ask the person. What was known of the other places is not in the answer.
+    public func repositories(quietly: Bool = false) async -> [URL] { (try? await WorktreeScanner(workspace, git: git).repositories(quietly: quietly) { _ in }) ?? [] }
 }

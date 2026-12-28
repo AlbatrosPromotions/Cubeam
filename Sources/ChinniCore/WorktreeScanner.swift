@@ -67,17 +67,20 @@ public struct WorktreeScanner: Sendable {
     private static let skipped: Set<String> = ["node_modules", "vendor", "Pods", "Library", "DerivedData", "build", "dist", "target"]
 
     /// Every repository in the home folder, also those without worktrees yet.
-    public func repositories(progress: @escaping ProgressHandler) async throws -> [URL] {
-        try await findRepositories(ProgressMeter(progress))
+    /// `quietly` leaves out the folders macOS would ask the person about.
+    public func repositories(quietly: Bool = false, progress: @escaping ProgressHandler) async throws -> [URL] {
+        try await findRepositories(ProgressMeter(progress), except: quietly ? Self.guarded : [])
     }
+    /// macOS lets nobody look in here without a question or full access.
+    public static let guarded: Set<String> = ["Desktop", "Documents", "Downloads", "Pictures", "Movies", "Music"]
 
     private static func hasWorktrees(_ repository: URL) -> Bool {
         (try? FileManager.default.contentsOfDirectory(atPath: repository.path + "/.git/worktrees"))?.isEmpty == false
     }
 
-    private func findRepositories(_ meter: ProgressMeter) async throws -> [URL] {
+    private func findRepositories(_ meter: ProgressMeter, except: Set<String> = []) async throws -> [URL] {
         let top = (try? FileManager.default.contentsOfDirectory(at: workspace.home, includingPropertiesForKeys: nil)) ?? []
-        let starts = top.filter { !$0.lastPathComponent.hasPrefix(".") && !Self.skipped.contains($0.lastPathComponent) }
+        let starts = top.filter { !$0.lastPathComponent.hasPrefix(".") && !Self.skipped.contains($0.lastPathComponent) && !except.contains($0.lastPathComponent) }
         let found = try await concurrentMap(starts) { start -> [URL] in
             var repos: [URL] = []
             try TreeWalker.walk(start) { e in
@@ -234,11 +237,11 @@ public struct WorktreeScanner: Sendable {
         }
         var dates = [modified(url)]
         if let link = try? String(contentsOf: url.appending(path: ".git"), encoding: .utf8), link.hasPrefix("gitdir: ") {
-            let folder = URL(filePath: link.dropFirst(8).trimmingCharacters(in: .whitespacesAndNewlines))
+            // Git can be told to write the way there from the worktree itself.
+            let folder = URL(filePath: link.dropFirst(8).trimmingCharacters(in: .whitespacesAndNewlines), relativeTo: URL(filePath: url.path, directoryHint: .isDirectory))
             dates += ["HEAD", "index", "logs/HEAD"].map { modified(folder.appending(path: $0)) }
         }
-        let key = String(url.path.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" })
-        let sessions = workspace.home.appending(path: ".claude/projects/\(key)")
+        let sessions = workspace.home.appending(path: ".claude/projects/\(LastWord.key(url))")
         dates += ((try? FileManager.default.contentsOfDirectory(at: sessions, includingPropertiesForKeys: nil)) ?? []).map(modified)
         return dates.max() ?? .distantPast
     }
