@@ -23,9 +23,9 @@ Qidiruv
 Поиск
 Search
 
-Umumiy
-Обзор
-Overview
+Boş sahifa
+Главная
+Home
 
 Loyiha nusxalari
 Копии проектов
@@ -2547,10 +2547,6 @@ Ismingiz va fayl nomlari qöşilmaydi.
 Ваше имя и имена файлов не добавляются.
 Your name and file names are not added.
 
-Matn saqlanadi va Cubeamʼni yaxşilaş uçun örganiladi. Xavfsizlik uçun yuborilgan vaqt va IP manzil ham saqlanadi.
-Текст сохраняется и изучается, чтобы улучшать Cubeam. Для безопасности сохраняются и время отправки, и IP‑адрес.
-The text is kept and studied to improve Cubeam. For safety, the time and your IP address are kept too.
-
 Bu tarmoqdan xabar qabul qilinmaydi.
 Сообщения из этой сети не принимаются.
 Messages from this network are not accepted.
@@ -3379,9 +3375,17 @@ Butunlay öçiriş
 Удалить навсегда
 Delete for good
 
-Kub
-Куб
-Cube
+%@ ta bölim tekşirilmoqda
+{1:Проверяется|Проверяются|Проверяется} %1 {1:раздел|раздела|разделов}
+Checking %1 {1:section|sections}
+
+%@ ta bölimdan %@ tasi tekşirildi
+Проверено %2 из %1 {1:раздела|разделов|разделов}
+%2 of %1 {1:section|sections} checked
+
+%@ ölçandi
+Измерено %1
+%1 measured
 
 Fayllar qolmadi
 Файлов не осталось

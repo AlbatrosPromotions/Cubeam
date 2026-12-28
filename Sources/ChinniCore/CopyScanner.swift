@@ -83,12 +83,6 @@ public struct CopyScanner: Sendable {
 
     // MARK: Finding
 
-    /// A folder holding one of these is somebody's project: equal files in it belong there.
-    private static let projects: Set<String> = [
-        ".git", ".hg", ".svn", "package.json", "Package.swift", "composer.json", "pubspec.yaml", "Cargo.toml", "go.mod", "pyproject.toml", "requirements.txt",
-        "Gemfile", "pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "CMakeLists.txt", "Makefile", "ProjectSettings", "node_modules", "Podfile", "project.godot",
-    ]
-
     /// The Mac's own folders. A stray package.json in Downloads does not make all of Downloads a project.
     private static let ordinary: Set<String> = ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public"]
 
@@ -110,19 +104,21 @@ public struct CopyScanner: Sendable {
         while let folder = pending.popLast() {
             try Task.checkCancellation()
             meter.note(path: folder)
-            var folders: [String] = [], files: [String] = [], isProject = false
+            var folders: [String] = [], files: [String] = [], names: Set<String> = [], isProject = false
             let isOrdinary = folder == start.path && Self.ordinary.contains(name)
             if Self.managed.contains(String(folder.dropFirst(workspace.home.path.count + 1))) { continue }
             _ = BulkMeasure.list(folder, device, buffer, capacity) { e in
-                if e.name == ".git" || (!isOrdinary && (Self.projects.contains(e.name) || e.name.hasSuffix(".xcodeproj"))) { isProject = true }
+                // Equal files of a project belong there.
+                if e.name == ".git" || (!isOrdinary && (ToolParts.projects.contains(e.name) || e.name.hasSuffix(".xcodeproj"))) { isProject = true }
                 guard !e.name.hasPrefix(".") else { return }
+                names.insert(e.name)
                 if e.type == VDIR.rawValue {
                     if !Self.isClosed(e.name), e.name != "node_modules" { folders.append(folder + "/" + e.name) }
                 } else if e.type == VREG.rawValue, e.bytes + e.shared >= Self.minimumPicture {
                     files.append(folder + "/" + e.name)
                 }
             }
-            if isProject { continue }
+            if isProject || !isOrdinary && ToolParts.isTool(folder, holding: names.contains) { continue }
             pending += folders
             out += files.compactMap(Self.look)
         }

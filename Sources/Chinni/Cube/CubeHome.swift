@@ -298,6 +298,7 @@ private struct CubeFoot: View {
             if let p = m.meter?.progress {
                 CubeProgress(name: p.name, done: p.done)
             }
+        case .scanning: if let survey = app.survey { CubeSurvey(survey: survey) }
         // What earlier clean-ups left still takes up room.
         case .start, .found:
             if !app.waiting.isEmpty {

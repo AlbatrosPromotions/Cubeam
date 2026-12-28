@@ -13,7 +13,7 @@ Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida ta
 ## Hajm
 `BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Lekin faqat klon boʻlishi mumkin fayldan (`EF_MAY_SHARE_BLOCKS`) soʻraydi: hammadan soʻralsa, ishning uchdan ikkisi shunga ketadi. macOS siqqan fayllar esa "0" deb javob beradi, vaholanki oʻchirilsa joyi boʻshaydi. Papka oʻqiydigan iplar butun ilovada toʻrttadan oshmaydi (`Readers`): M1 Pro da 8 tasi 4 tasidan ikki barobar sekin. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.
 
-Bir narsa ikki roʻyxatda turishi mumkin (vaqtincha fayl va ilova qoldigʻi, loyiha nusxasi va ichidagi katta fayl). "Umumiy"dagi son, tasdiqlash oynasi va tozalashning oʻzi `CleanItem.once` dan oʻtadi: bir marta sanaladi, bir marta koʻchadi. Boʻlimlar hajmini oʻzicha qoʻshma. Boshqa nomi (hard link) bor katta fayl taklif qilinmaydi: oʻchirilsa ham joy boʻshamaydi.
+Bir narsa ikki roʻyxatda turishi mumkin (vaqtincha fayl va ilova qoldigʻi, loyiha nusxasi va ichidagi katta fayl). Bosh sahifadagi son, tasdiqlash oynasi va tozalashning oʻzi `CleanItem.once` dan oʻtadi: bir marta sanaladi, bir marta koʻchadi. Boʻlimlar hajmini oʻzicha qoʻshma. Boshqa nomi (hard link) bor katta fayl taklif qilinmaydi: oʻchirilsa ham joy boʻshamaydi.
 
 ## Yozuv
 Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichida shrift fayli yoʻq. Bezakli shriftlar (Noto Serif, keyin Red Hat) ikki marta "oʻqish qiyin" deb qaytarilgan.
@@ -239,6 +239,13 @@ Agent ochgan worktreeʼning ishi GitHubʼga yetib borgach, uni soʻrab yoki soʻ
 - Cubeamʼning oʻz fayllari roʻyxatga tushmaydi (`ownBundleID`).
 - Ichida `LocalHistory` bor papka (JetBrains, Android Studio) bu yerda chiqmaydi: u kod oʻzgarishlari tarixi, "Dasturchi axlati"da belgilanmagan holda turadi.
 
+## Katta fayllar (`LargeFileScanner`, `ToolParts`)
+- Dasturchi asbobining ichki fayli (SDK, til, kutubxona) odamniki emas: bittasi oʻchsa, joy deyarli boʻshamaydi, ish esa toʻxtaydi. `ToolParts` uni diskda qanday yotganidan biladi, mahsulot nomidan emas: ichida buyruq turgan `bin` papkasi (Flutter `bin/cache` da saqlaydi) yoki shunday `bin` yonidagi `lib`, `share`, `pkg`, oʻrnatuvchi qoldirgan belgi (`conda-meta`, `pyvenv.cfg`, `INSTALL_RECEIPT.json`, `source.properties`), paket ombori (`node_modules`, `Pods`, `site-packages`), bir butun papka (`.xcframework`, `.sdk`, `.jdk`), bare git ombori. Yangi asbob uchun roʻyxatga nom qoʻshma, belgisini qoʻsh.
+- Bitta qoida toʻrt joyda: katta fayllar, qidiruv, bir xil fayllar va `SafetyGuard` (eski roʻyxatdan ham oʻtmasin). Disk xaritasi ham bunday papkadan "Katta fayllar"ga yubormaydi (`MapModel.cleaner`).
+- Odamniki boʻlib qoladi: film, rasm, ovoz, hujjat, iş yozuvi (`laravel.log`) va arxiv qayerda yotsa ham; loyihaning oʻzi yigʻgani (`build/…/app-debug.apk`). Arxiv kengaytma boʻyicha: macOS `.jar`, `.aar`, `.bin` ni ham arxiv deydi.
+- Chegarasi: kutubxona odamning loyihasi ichida toʻgʻridan-toʻgʻri yotsa (`app/libs/x.aar`), u roʻyxatda chiqadi.
+- Sinovi `ToolPartsTests`.
+
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
 - Joylar `places(in:)` jadvalida. `SafetyGuard` faqat shu joyning oʻzini yoki bevosita ichidagisini oʻtkazadi, chuqurrogʻini va havolani yoʻq.
 - Belgilanadi (`.safe`): vosita oʻzi qayta yaratadigan yoki yuklaydigan kesh. Belgilanmaydi (`.review`): arxiv, emulyator, simulyator, sinov brauzeri, nimaligi nomaʼlum `.cache/*`. JetBrains va Android Studio papkalari (Local History ichida) va Poetry (loyiha kutubxonalari ichida) ham belgilanmaydi.
@@ -270,7 +277,7 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Faqat haqiqatan boʻshaydigan joy sanaladi. APFS kloni va ikkinchi nomi bor fayl (hard link) joy boʻshatmaydi: ular taklif qilinmaydi, lekin toʻplamda bittasi qoladigan nusxa boʻladi.
 - Qoladigani: oʻz papkasida turgan (Downloads va Desktop oxirida), nomida "(1)" yoki "copy" yoʻq, eng avval paydo boʻlgani. Foydalanuvchi boshqasini tanlashi mumkin. Hech narsa oldindan belgilanmaydi.
 - Oʻchirishdan oldin (`CopyScanner.confirm`): fayl tekshiruvdan keyin oʻzgarmagan, uni hech bir dastur ochib turmagan va boshqa joydagi nusxasi baytma-bayt bir xil. Oxirgi nusxa shuning uchun hech qachon koʻchmaydi, roʻyxatda xato boʻlsa ham.
-- `AppModel.parts` ga kirmaydi: "Umumiy" va qidiruv uni oʻqimaydi.
+- `AppModel.parts` ga kirmaydi: bosh sahifa va qidiruv uni oʻqimaydi.
 - Sinash (DEBUG): `CHINNI_WALK=copies:results|ticked|swap|clean`. `Chinni --copies` haqiqiy uy papkasida faqat sonini va vaqtini yozadi, nomlarini emas.
 
 ## Disk xaritasi (`DiskMap`, `MapModel`)
@@ -384,14 +391,16 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Oxiri toʻrt xil (`MusicEnding`): joy ochilsa yorugʻ yakun (`Outcome.hasMadeRoom`), Savatda kutib tursa yoʻl oxirigacha chalinib sokin tugaydi, joy ochilmasa jumla tugab sokin yakun, toʻxtatilsa keyingi zarbda sokin yakun. Savat keyin boʻshatilsa, musiqa yangrab turgan boʻlsa davom etadi, boʻlmasa koʻtarilishdan boshlanadi. "N GB kerak" da ikkala bosqich bitta ish.
 - Ovozni `MusicMixer` oʻzi yigʻadi (133 ms lik boʻlaklar), fayl xotiraga butun ochilmaydi. Jimlikda va ish tugagach karnay qoʻyib yuboriladi, Mac uxlay oladi.
 - Chalinadi (`Music`): yoqilgan, Cubeam oldinda va oynasi koʻrinib turibdi, boshqa dastur ovoz chiqarmayapti yoki mikrofonni ishlatmayapti (`Loudspeaker.others`, ruxsat kerak emas), Mac ovozi oʻchiq emas, VoiceOver yoqilmagan. Ish oʻrtasida qaytilsa, mayin qoʻshiladi.
-- Sozlamalar → Asosiy: yoqish, balandlik va "Musiqani eşitiş" (butun asar, oʻchiq boʻlsa ham). Oʻchirish yana "Umumiy" burchagidagi karnayda va "Koʻrinish" menyusida. Kalitlar `music.off`, `music.level`.
+- Sozlamalar → Asosiy: yoqish, balandlik va "Musiqani eşitiş" (butun asar, oʻchiq boʻlsa ham). Oʻchirish yana bosh sahifa burchagidagi karnayda va "Koʻrinish" menyusida. Kalitlar `music.off`, `music.level`.
 - Sinash (DEBUG): debug yigʻma musiqa chalmaydi. `CHINNI_MUSIC=mute` hammasini yuritadi, lekin ovoz chiqmaydi, oʻtishlarni stderr ga yozadi. `CHINNI_MUSIC=mute:200:free` (yoki `trash`, `nothing`, `stopped`) 200 soniyalik uydirma ishni yuritadi, hech narsaga tegmaydi. `CHINNI_MUSIC=mute:listen` "Musiqani eşitiş" ni bosadi. Ovoz bilan sinash faqat foydalanuvchining oʻzi soʻraganda (`CHINNI_FRONT=1`).
 
 ## Fikr bildirish (`Feedback`, `FeedbackSheet`, `bot/`)
 - Yoʻl: oyna → `bot/worker.js` (Cloudflare Worker) → bot → muallifning Telegrami. Odamga Telegram shart emas va ismi koʻrinmaydi. Javob olmoqchi boʻlsa, "Telegramda davom etish" botni `?start=` belgisi bilan ochadi, shundan keyin suhbat ikki tomonga yuradi.
 - Bot havolasida tayyor matn ochib boʻlmaydi (Telegram hujjatida faqat `start` bor, 64 belgigacha), shuning uchun matnni ilovaning oʻzi yuboradi.
+- "Fikr" belgisi har sahifaning yuqori oʻng burchagida (`CubeBar`, bosh sahifada `CubeHome.corners`), tanishtiruvdan tashqari. Xabarga qaysi boʻlimdan yozilgani qoʻshiladi.
+- Yuborilayotganda tugma yoniq qoladi, ichida aylanma belgi va "Yuborilmoqda": kulrang tugma hech narsa boʻlmagandek koʻrinadi va odam qayta-qayta bosadi. Ikkinchi bosishni `send` oʻtkazmaydi. Tugma eni ikkala soʻzga ham bir xil (`SendLabel`).
 - Oynadagi karta xabarning oʻzi: sarlavha, matn va Mac haqidagi qatorlar. Bulardan boshqa hech narsa qoʻshilmasin (`User-Agent` ham umumiy). Mac haqidagi qatorlarni belgidan chiqarsa boʻladi, unda versiyalar ham bormaydi va saqlanmaydi.
-- Nima saqlanishi "Yuboriş" yonidagi kichik kulrang yozuvda aytiladi: kichik va tinch, lekin havola yoki tugma ortiga yashirilmaydi (egasining qarori, 2026-12-28). Qaysi AI oʻqishi yozilmaydi, vosita oʻzgarishi mumkin; faqat odam oʻqiydi deb ham aytilmaydi. Yozuv koʻringanini serverga `Feedback.notice` raqami bildiradi. Saqlanadigan narsa oʻzgarsa, yozuv ham, raqam ham oʻzgaradi.
+- Nima saqlanishi saytdagi "Maxfiylik siyosati" sahifasida aytiladi, "Yuboriş" qatorida unga havola turadi (egasining qarori, 2026-12-28: oynalarga ogohlantirish tiqilmaydi). Qaysi AI oʻqishi yozilmaydi, vosita oʻzgarishi mumkin; faqat odam oʻqiydi deb ham aytilmaydi. Havola koʻringanini serverga `Feedback.notice` raqami bildiradi. Saqlanadigan narsa oʻzgarsa, avval sahifa, keyin raqam oʻzgaradi.
 - Bot kaliti faqat Cloudflareʼning maxfiy sozlamasida. Ilovada faqat Worker manzili: `Info.plist` dagi `ChinniFeedback`. U boʻsh boʻlsa, tugma ham, menyu ham koʻrinmaydi.
 - Xabarlar nusxasi yopiq bazada (Cloudflare D1, `cubeam-fikr`, `bot/schema.sql`) turadi, internetda unga manzil yoʻq. Oʻqish: `node bot/read.mjs [kun]`, shu Macʼdagi `wrangler` kirishi bilan; yuboruvchi haqida hech narsa koʻrsatmaydi. Anonim maʼlumotlar (`cubeam-hisob`) bilan hech qachon bogʻlanmaydi: alohida baza, umumiy belgi yoʻq.
 - Tahdid va haqoratga qarshi yuboruvchi ham saqlanadi: ilovadan IP manzil, Telegramdan ism, username va ID. Faqat bu haqda aytilgan odamniki: `notice` yubormaydigan eski versiyalardan IP yozilmaydi, botda esa yangi salomni koʻrmagan odamning birinchi xabari ismsiz yoziladi va unga shu zahoti aytiladi (`told`).
@@ -457,7 +466,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Roʻyxatlar tozalashdan oldingi nusxasidan tiklanadi (`Before`). Shu orada qayta tekshirilgan boʻlimga tegilmaydi.
 
 ## Savatda kutayotganlar (`Sources/ChinniCore/TrashLedger.swift`, `AppModel.waiting`)
-- Natija sahifasi yopilganda Savatda qolgan narsalar `Application Support/<id>/trash.json` ga yoziladi va boʻshatilguncha "Umumiy"da turadi. Sahifa ochiq paytda ilova yopilsa ham yoʻqolmaydi: roʻyxat har tozalashdan keyin darhol saqlanadi.
+- Natija sahifasi yopilganda Savatda qolgan narsalar `Application Support/<id>/trash.json` ga yoziladi va boʻshatilguncha bosh sahifada turadi. Sahifa ochiq paytda ilova yopilsa ham yoʻqolmaydi: roʻyxat har tozalashdan keyin darhol saqlanadi.
 - Har faylning belgisi bor (`FileMark`: inode va tugʻilgan vaqti). Savatda oʻsha nom bilan boshqa fayl turgan boʻlsa, u bizniki emas: koʻrsatilmaydi, oʻchirilmaydi, qaytarilmaydi. Qurilma raqami yozilmaydi, u qayta yoqilganda oʻzgaradi.
 - Faqat oʻz koʻzi bilan koʻrgani koʻrsatiladi (`isThere`): disk ruxsati boʻlmasa, Savat boʻshatilgan-boʻshatilmaganini bilib boʻlmaydi, shunda hech narsa deyilmaydi.
 - Muzlatgich loyihalari bu roʻyxatga kirmaydi: ularni oʻchirishdan oldin muzlatilgan nusxa oʻqib chiqiladi, bu muzlatgichning ishi.
@@ -471,7 +480,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 
 ## Roʻyxat tartibi va tasdiqlash (`Sources/ChinniCore/ListOrder.swift`, `Sources/Chinni/ResultsView.swift`)
 - `ListOrder`: hajm, sana, nom. Tartib belgilarga tegmaydi, vaqtincha fayl oʻz loyiha nusxasi ostida qoladi, sanasi nomaʼlum narsa "eskisi oldin"da oxirida turadi. Tanlov `order.<boʻlim>` kalitida. Katta fayllarning turi (`FileSort`) faqat nom oxiridan aniqlanadi, fayl ochilmaydi.
-- `ConfirmSheet.parts`: "Umumiy"da boʻlimlar, ilovalarda har ilova qoldiqlari bilan, qolganida roʻyxat guruhlari. Oynada belgi olinsa, roʻyxatdagi belgi ham olinadi; qator oynada qoladi, qaytarib belgilasa boʻladi. Ikki roʻyxatda belgilangan narsa bitta qator, belgisi ikkalasida birga oʻzgaradi (`twins`).
+- `ConfirmSheet.parts`: bosh sahifada boʻlimlar, ilovalarda har ilova qoldiqlari bilan, qolganida roʻyxat guruhlari. Oynada belgi olinsa, roʻyxatdagi belgi ham olinadi; qator oynada qoladi, qaytarib belgilasa boʻladi. Ikki roʻyxatda belgilangan narsa bitta qator, belgisi ikkalasida birga oʻzgaradi (`twins`).
 - `InstalledApp.opened`: macOS bilgan oxirgi ochilish sanasi (`kMDItemLastUsedDate`). Yoʻq boʻlsa hech narsa yozilmaydi: papka sanasi ochilganini bildirmaydi.
 
 ## Belgilar (`Sources/ChinniCore/Ticks.swift`)
@@ -494,8 +503,8 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 ## Yon panel
 - `Section` ekran, qator esa `Section.row`: katta va bir xil fayllar, xarita va tarix bitta qatorda (`pair`). Bir xil fayllar "Katta fayllar" kubining bitta boʻlagi, tarixga disk sahifasidan oʻtiladi. Boshqa joydan har doim ekranning oʻziga havola beriladi (`current = .history`). Qatorga bosilsa, oxirgi koʻrilgan ekrani ochiladi. Yordamchining oʻz qatori bor.
 - Xarita va tarixdan boʻlimga `AppModel.open(_:at:)` bilan oʻtiladi: roʻyxat ochiq turadi va oʻsha papkadagi narsalar tepada alohida guruh (`SectionModel.spot`), ilovalarda ilovaning oʻzi tepada. U yerda narsa topilmasa, sarlavha ostida shuni aytadi (`missed`). Boʻlimdan chiqilsa, odatdagi tartib qaytadi. Avval tartib, keyin `current` oʻzgaradi: sahifa chiqib kelayotganda tartibi oʻzgargan roʻyxat eskisini koʻrsatib qoladi.
-- "Dasturchilar uchun" qatorlari `DeveloperScanner.isUsed` bitta belgi topsa ham chiqadi: ortiqcha qator zarar qilmaydi, yetishmagani esa diskni toʻldirgan narsani yashiradi. Odam Koʻrinish menyusida yoki sozlamalarda oʻzgartirsa, `developer.shown` yoziladi va panel ham shunga qaraydi. Yashirilgan boʻlim "Umumiy" va qidiruvda ham oʻqilmaydi (`AppModel.parts`).
-- "Umumiy"dagi katta son `safeParts` da belgilangan hajmlar yigʻindisi, qatorlar ham shu hajmni koʻrsatadi. Topilgan jami hajm izohda.
+- "Dasturchilar uchun" qatorlari `DeveloperScanner.isUsed` bitta belgi topsa ham chiqadi: ortiqcha qator zarar qilmaydi, yetishmagani esa diskni toʻldirgan narsani yashiradi. Odam Koʻrinish menyusida yoki sozlamalarda oʻzgartirsa, `developer.shown` yoziladi va panel ham shunga qaraydi. Yashirilgan boʻlim bosh sahifa va qidiruvda ham oʻqilmaydi (`AppModel.parts`).
+- Bosh sahifadagi katta son `safeParts` da belgilangan hajmlar yigʻindisi, qatorlar ham shu hajmni koʻrsatadi. Topilgan jami hajm izohda.
 - Eng kichik oyna 980x660. Qatorlar joy yetmasa 34 dan 26 pt gacha zichlashadi. Yangi boʻlim yoki yozuv qoʻshilsa, shu oʻlchamda eng uzun yozuv bilan koʻr: `CHINNI_SIZE=980x660 CHINNI_LANG=ru … Chinni -access.asked YES`. Sigʻmagan panel ilgari tozalash tugmasini oynadan pastga surib yuborgan edi.
 
 ## Birinchi ochilish, sozlamalar, klaviatura, boʻsh sahifalar
@@ -508,7 +517,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Tozalangandan keyin asosiy tugma "Tayyor". Qaytarib boʻlmaydigan amal hech qachon asosiy tugma rangida turmaydi.
 
 ## Nurli kub (`Sources/Chinni/Cube`)
-"Umumiy" sahifasining oʻzi. Yon menyu bu yerda yoʻq, boʻlimlarga kub boʻlaklari olib kiradi. Tanishtiruv sahifasida ham shu kub: oʻng tomonga suriladi (`CubeFacts.greeting`, `CubeBody.aside`), nuri namuna, raqami yoʻq.
+Bosh sahifaning oʻzi ("Boş sahifa", 0.20.4 gacha "Umumiy"). Yon menyu bu yerda yoʻq, boʻlimlarga kub boʻlaklari olib kiradi. Tanishtiruv sahifasida ham shu kub: oʻng tomonga suriladi (`CubeFacts.greeting`, `CubeBody.aside`), nuri namuna, raqami yoʻq.
 - `CubeFigures`: `AppModel` dan `CubeFacts` yasaydi (qaysi boʻlakda qancha nur, disk qanchalik toʻla, Savatda qancha kutyapti) va `CubeStage` ni aytadi. Nomlar ostidagi raqamlar ham shu yerda.
 - `CubeBody`: harakat (ochilish, tushish, nafas, aylanish) va qaysi boʻlak bosilgani. Ekranga bogʻliq emas. `CubeCamera` nomlarning joyini ham beradi.
 - `CubeRenderer`, `CubeShader`: chizish. Hamma narsa bitta toʻrning nusxalari. Shader ilova ochilganda yigʻiladi. `CubeView` kadrni soʻraydi: qimirlaganda 60, tinch turganda 10, 25 soniyadan keyin va oyna koʻrinmaganda 0.
@@ -533,6 +542,12 @@ Boʻlak ochilganda u oldinga chiqib, sabablari boʻyicha yana kubga boʻlinadi. 
 - Muzlatgichda muz oldinda turadi, shuning uchun ikkala sabab ham joyida qoladi, biri boʻsh boʻlsa ham.
 - Sinash: `CHINNI_WALK=<boʻlim>:look|results|clean|done|erase|emptied`, `CHINNI_LIST=all|rest|ice|<sabab>` (Ilovalar va Katta fayllarda roʻyxat ustidagi soʻz), `CHINNI_WAY=kind|age|reason`, `CHINNI_QUERY`, `CHINNI_CONFIRM` (tasdiq oynasi), `CHINNI_TIMES=60` (hajmlarni kattalashtiradi).
 - Oʻlchov (M1 Pro, 1120×740, debug): tinch turganda 1,2–1,3 % va grafikadan 1,6–2,4 %, uxlaganda nol. 20 000 qatorli roʻyxat odatdagi aylantirishda kadr tashlamaydi.
+
+### Yoʻl, tekshirish va "Tayyor"
+- Har ichki sahifa tepasida yoʻl turadi (`CubePath`, qadamlari `AppModel.crumbs`): "Boş sahifa › Disk › Projects › dokon". Oxirgisi sahifaning oʻzi, qolgani bosiladi. Sigʻmasa, boshidagilari "…" menyusiga yigʻiladi. Uy papkasi qadam emas. ⌘[ va Esc bir qadam orqaga (`goBack`).
+- Bir necha boʻlim birga tekshirilganda butun boʻlimlar sanaladi (`AppModel.survey`), foiz yozilmaydi: boʻlim ichida qancha narsa borligini oldindan hech kim bilmaydi. Bitta boʻlimda chiziq faqat davom etayotganini bildiradi. Diskda "312 GB ölçandi" oʻlchangan sonning oʻzi.
+- "Tayyor" (`AppModel.close`): boʻlimda ketadigan narsa qolmagan boʻlsa, bosh sahifa ochiladi, qolgan boʻlsa boʻlim turadi. **Sahifa bilan uning oʻz holatini bir lahzada oʻzgartirma**: SwiftUI eski sahifani ekranda qoldirib, kubni yangisiga oʻtkazib yuboradi (sinovda 90 martadan 79 tasida). Avval `current`, holat 0,6 soniyadan keyin.
+- Sinash: `CHINNI_WALK=<boʻlim>:close|closeall` "Tayyor"ni bosadi va qaysi sahifa ochilganini yozadi, `CHINNI_LAG=2` har boʻlimni ikki soniyadan keyin tugatadi, `CHINNI_CRUMB=1` (`map:demo` bilan) yoʻlning har qadamini bosib koʻradi.
 
 ### Disk tarixi, qidiruv va yordamchi ham shu xonada
 - `CubePage` qaysi sahifa ochiqligini, `AppModel.stand` kub qayerda turishini aytadi: `middle` oʻrtada, `aside` savol yonida katta, `beside` roʻyxat yonida kichik. `CubeRoom` faqat atrofidagi soʻzlarni almashtiradi.

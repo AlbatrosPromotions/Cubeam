@@ -76,6 +76,7 @@ struct CubeRoom: View {
     }
 }
 
+
 private extension AnyTransition {
     /// The words of the next page come when the pieces have nearly found their places.
     static var words: AnyTransition {
@@ -102,16 +103,13 @@ extension AppModel {
         }
     }
     func goHome() { withAnimation(.easeInOut(duration: 0.35)) { current = .home } }
-    /// From a list to its cube, from a folder to the one above it, and from there to the cube of the Mac.
+    /// One step: from a list to its cube, from a folder to the one above it, from the history to the disk, and from there to the home page.
     func goBack() {
         withAnimation(.easeInOut(duration: 0.35)) {
-            if inside.list != nil, openPart?.opensAsList != true { inside.show(nil) } else if openPart == .disk, !map.isAtTop { map.climb() } else { current = .home }
+            if current == .history { current = .map }
+            else if openPart != nil, inside.list != nil, openPart?.opensAsList != true { inside.show(nil) }
+            else if openPart == .disk, !map.isAtTop { map.climb() } else { current = .home }
         }
-    }
-    var backTitle: String {
-        guard let p = openPart else { return "" }
-        if inside.list != nil, !p.opensAsList { return p == .disk && !map.isAtTop ? map.focus.map(MapText.name) ?? "" : p.section?.rowTitle ?? "" }
-        return p == .disk && !map.isAtTop ? map.above : tr("Kub")
     }
 }
 
@@ -181,13 +179,38 @@ struct CubeFigure: View {
 
 /// What is on its way now, above the button that stops it.
 struct CubeProgress: View {
+    /// Keeps the bar off the button under it in a small window, and the words above it off the lowest name: `Chinni --inside` measures that.
+    static let lift: CGFloat = 4
     let name: String, done: Double
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             // A name of any length must not move what is below it.
             Text(name.isEmpty ? " " : tr("Hozir: \(name)")).font(.ui(.note)).foregroundStyle(CubeInk.soft).lineLimit(1).truncationMode(.middle)
             ProgressLine(done: done).frame(width: 300)
         }
+        .padding(.bottom, Self.lift)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/// How many of the sections have been read, above the button that stops it.
+struct CubeSurvey: View {
+    let survey: AppModel.Survey
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(survey.line).font(.ui(.note, digits: true)).foregroundStyle(CubeInk.soft).lineLimit(1).minimumScaleFactor(0.8)
+                // Two sentences fading into each other could not be read.
+                .transaction { $0.animation = nil }
+            HStack(spacing: 4) {
+                ForEach(survey.all.indices, id: \.self) { i in
+                    Capsule().fill(i < survey.done.count ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.primary.opacity(0.10)))
+                }
+            }
+            .frame(width: 300, height: 5)
+        }
+        .padding(.bottom, CubeProgress.lift)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
     }

@@ -3,7 +3,12 @@
 ## Keyingi versiya
 - Anonim maʼlumot yuborish: rozi boʻlgan odamning Cubeamʼi kuniga bir marta ommaviy ilovalar nomi, versiyasi va papkalarini, Macʼning umumiy holatini, topilgan va boʻshagan joyni yuboradi. Ism, fayl va loyiha nomlari ketmaydi. Nima ketishini oldindan koʻrsa, istalgan vaqtda Sozlamalarda toʻxtatsa boʻladi; yuborilgani saqlanib qoladi. Shart oʻzgarsa, yuborish toʻxtaydi va ruxsat qayta soʻraladi. Batafsili saytdagi yangi "Maxfiylik siyosati" sahifasida, oynada va Sozlamalarda unga havola bor.
 - Muallif uchun natijalar sahifasi: atlasda yoʻq papkalar, ilovalar, boʻlimlar, oʻchmay qolganlarning sababi. Kirish Telegram botga `/natija` yozish bilan. Ilova va papka nomlari kamida uchta Macʼdan maʼlumot kelgach koʻrinadi.
-- Fikr bildirish oynasida nima saqlanishi yozib qoʻyilgan: matn, xavfsizlik uchun yuborilgan vaqt va IP manzil. Oldingi versiyalardan yuborilgan fikrning IP manzili saqlanmaydi.
+- "Katta fayllar" Flutter va Android SDK kabi dasturchi asboblarining ichki fayllarini taklif qilmaydi. Oldin `flutter.jar` kabi fayllar roʻyxatda chiqar, oʻchirilsa Flutter ishlamay qolardi. Qidiruv, bir xil fayllar va oʻchirishdan oldingi tekshiruv ham shu qoidaga qaraydi.
+- Tekshirish paytida nechta boʻlimdan nechtasi tugagani va oxirida qaysi biri qolgani yoziladi. Bitta boʻlimda va diskda harakatlanuvchi chiziq bor, diskda qancha oʻlchangani ham koʻrinadi.
+- Har ichki sahifada "Boş sahifa" tugmasi va toʻliq yoʻl bor, disk xaritasida har papkaga bir bosishda qaytiladi. Oldin kichik "‹ Kub" turardi. "Umumiy" endi "Boş sahifa" deb ataladi.
+- Tozalashdan keyin "Tayyor" bosilsa va boʻlimda hech narsa qolmagan boʻlsa, bosh sahifa ochiladi. Oldin boʻsh boʻlim ochiq qolardi.
+- "Fikr" belgisi hamma sahifada koʻrinadi. Xabar yuborilayotganda tugmada aylanma belgi va "Yuborilmoqda" turadi.
+- Fikr bildirish oynasida "Maxfiylik siyosati" havolasi bor: u yerda nima saqlanishi yozilgan (matn, xavfsizlik uchun yuborilgan vaqt va IP manzil). Oldingi versiyalardan yuborilgan fikrning IP manzili saqlanmaydi.
 - Bot fikrlar nusxasini yopiq bazaga yozadi. Tahdid yoki haqorat kelsa, muallif shu xabarning yuboruvchisini ochib, dalil sifatida saqlashi va bloklashi mumkin. IP manzillar 90 kunda oʻchadi.
 
 ## 0.20.4 (2026-12-28)

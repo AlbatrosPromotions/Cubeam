@@ -124,16 +124,10 @@ struct FeedbackSheet: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// What is kept besides the letters in the card. Small and out of the way, but always there to read before sending: `Feedback.notice` tells the bot that it was.
-    private var notice: some View {
-        Text(tr("Matn saqlanadi va Cubeamʼni yaxşilaş uçun örganiladi. Xavfsizlik uçun yuborilgan vaqt va IP manzil ham saqlanadi."))
-            .font(.ui(.small)).lineSpacing(1).foregroundStyle(.faint)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
     private func buttons(_ f: FeedbackModel) -> some View {
-        HStack(alignment: .bottom, spacing: 20) {
-            if !f.isSent { notice }
+        HStack(spacing: 20) {
+            // The page says what is kept besides the letters in the card. It is there to read before sending, and `Feedback.notice` tells the bot so.
+            if !f.isSent { PrivacyLink().font(.ui(.note)) }
             Spacer(minLength: 0)
             HStack(spacing: 12) {
                 if case .sent(let reply) = f.stage {
@@ -141,12 +135,29 @@ struct FeedbackSheet: View {
                     Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                 } else {
                     Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                    Button(f.stage == .sending ? tr("Yuborilmoqda") : tr("Yuboriş")) { f.send() }.buttonStyle(GlazeButtonStyle())
+                    // It stays lit while the message is on its way: a grey button would look as if nothing had happened, and somebody would press again. `send` lets only one go.
+                    Button { f.send() } label: { SendLabel(isSending: f.stage == .sending) }.buttonStyle(GlazeButtonStyle())
                         .keyboardShortcut(.return, modifiers: .command)
-                        .disabled(!f.draft.canGo || f.stage == .sending)
+                        .allowsHitTesting(f.stage != .sending)
+                        .disabled(!f.draft.canGo)
                 }
             }
             .fixedSize()
+        }
+    }
+}
+
+/// As wide as the longer of its two words, so that nothing beside it moves.
+private struct SendLabel: View {
+    let isSending: Bool
+    var body: some View {
+        ZStack {
+            Text(tr("Yuboriş")).opacity(isSending ? 0 : 1).accessibilityHidden(isSending)
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small).environment(\.colorScheme, .dark)
+                Text(tr("Yuborilmoqda"))
+            }
+            .opacity(isSending ? 1 : 0).accessibilityHidden(!isSending)
         }
     }
 }

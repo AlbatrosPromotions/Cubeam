@@ -14,7 +14,7 @@ import Testing
     @Test func theBotHearsThatTheNoticeWasThere() throws {
         let f = Feedback(kind: .bug, text: "Salom", facts: ["Cubeam 0.21.0, macOS 27.3"])
         let sent = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(f.packet)) as? [String: Any])
-        #expect(Set(sent.keys) == ["text", "notice"] && sent["text"] as? String == f.message && sent["notice"] as? Int == 1)
+        #expect(Set(sent.keys) == ["text", "notice"] && sent["text"] as? String == f.message && sent["notice"] as? Int == Feedback.notice && Feedback.notice >= 1)
         let window = try String(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/Chinni/FeedbackSheet.swift").standardizedFileURL, encoding: .utf8)
         #expect(window.contains("yuborilgan vaqt va IP manzil ham saqlanadi"))
     }
@@ -42,7 +42,7 @@ import Testing
     }
 
     @Test func factsNameNobody() {
-        let all = Feedback.facts(version: "0.7.1", section: "Umumiy", access: .given).joined(separator: "\n")
+        let all = Feedback.facts(version: "0.7.1", section: "Boş sahifa", access: .given).joined(separator: "\n")
         #expect(all.contains("0.7.1") && all.contains("macOS"))
         #expect(!all.contains(NSUserName()) && !all.contains(NSFullUserName()) && !all.contains(ProcessInfo.processInfo.hostName))
     }
