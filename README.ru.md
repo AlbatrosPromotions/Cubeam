@@ -1,4 +1,4 @@
-<a href="https://albatrospromotions.github.io/Cubeam/ru/">
+<a href="https://cubeam.app/ru/">
   <picture>
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/muqova-tun-telefon-tinch.webp">
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px)" srcset="docs/img/ru/muqova-telefon-tinch.webp">
@@ -13,14 +13,14 @@
 
 <p align="center">
   <a href="https://github.com/AlbatrosPromotions/Cubeam/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-yuklash-tun.webp"><img src="docs/img/ru/tugma-yuklash.webp" height="52" alt="Скачать"></picture></a>&nbsp;
-  <a href="https://albatrospromotions.github.io/Cubeam/ru/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-sayt-tun.webp"><img src="docs/img/ru/tugma-sayt.webp" height="52" alt="Открыть сайт"></picture></a>
+  <a href="https://cubeam.app/ru/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-sayt-tun.webp"><img src="docs/img/ru/tugma-sayt.webp" height="52" alt="Открыть сайт"></picture></a>
 </p>
 
 <p align="center"><a href="README.md">Özbekça</a> · <b>Русский</b> · <a href="README.en.md">English</a></p>
 
 <p align="center">Для Mac с чипом M (M1 и новее), macOS 15 и новее.<br>Бесплатно, прошло проверку Apple. На узбекском, русском и английском.</p>
 
-<a href="https://albatrospromotions.github.io/Cubeam/ru/#nima">
+<a href="https://cubeam.app/ru/#nima">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/oyna-telefon.webp">
@@ -29,7 +29,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/ru/#junk">
+<a href="https://cubeam.app/ru/#junk">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/fayllar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/fayllar-telefon.webp">
@@ -38,7 +38,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/ru/#apps">
+<a href="https://cubeam.app/ru/#apps">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/ilovalar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/ilovalar-telefon.webp">
@@ -47,7 +47,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/ru/#tarix">
+<a href="https://cubeam.app/ru/#tarix">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/tarix-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/tarix-telefon.webp">
@@ -56,7 +56,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/ru/#search">
+<a href="https://cubeam.app/ru/#search">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/qidiruv-telefon.webp">
@@ -65,7 +65,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/ru/#menyu">
+<a href="https://cubeam.app/ru/#menyu">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/menyu-telefon.webp">
@@ -78,7 +78,7 @@
 
 Эти разделы видны только на тех Mac, где они нужны.
 
-<a href="https://albatrospromotions.github.io/Cubeam/ru/#agents">
+<a href="https://cubeam.app/ru/#agents">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/agentlar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/agentlar-telefon.webp">
@@ -87,7 +87,7 @@
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/Cubeam/ru/#developer">
+<a href="https://cubeam.app/ru/#developer">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/muzlatgich-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/muzlatgich-telefon.webp">
@@ -102,7 +102,7 @@
 - **Всё сначала попадает в Корзину.** Очистку можно остановить на полпути, а кнопка «Вернуть» положит всё на место.
 - **Удаление навсегда подтверждается отдельно.** И даже тогда удаляется только то, что переместил Cubeam.
 - **Файлы остаются на Mac.** И то, что вы пишете в поиске, тоже. Если включить ИИ-помощника со своим ключом, он получит только названия папок и программ, размеры и даты, а список вы видите до отправки.
-- **Когда нужен интернет?** Чтобы проверить новую версию на GitHub. Если открыть раздел «Интернет» в панели меню, внешний IP запрашивается у ipify.org, а скорость измеряется, только когда вы нажмёте кнопку. Отзыв, если вы его напишете, придёт нам через Telegram. Если вы согласитесь, раз в день отправляются и анонимные данные. Подробнее: [Политика конфиденциальности](https://albatrospromotions.github.io/Cubeam/ru/privacy/).
+- **Когда нужен интернет?** Чтобы проверить новую версию на GitHub. Если открыть раздел «Интернет» в панели меню, внешний IP запрашивается у ipify.org, а скорость измеряется, только когда вы нажмёте кнопку. Отзыв, если вы его напишете, придёт нам через Telegram. Если вы согласитесь, раз в день отправляются и анонимные данные. Подробнее: [Политика конфиденциальности](https://cubeam.app/ru/privacy/).
 
 ### Установка
 

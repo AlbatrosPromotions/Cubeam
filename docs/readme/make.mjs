@@ -48,7 +48,7 @@ await page.route('http://readme.local/**', route => {
   const file = p.startsWith('/screens/') ? path.join(here, p) : path.join(here, 'art.html');
   route.fulfill({ path: file });
 });
-if (process.env.SITE) await page.route('https://albatrospromotions.github.io/Cubeam/**', route => route.fulfill({ path: path.join(process.env.SITE, new URL(route.request().url()).pathname.replace(/^\/Cubeam\//, '')), headers: { 'access-control-allow-origin': '*' } }));
+if (process.env.SITE) await page.route('https://cubeam.app/**', route => route.fulfill({ path: path.join(process.env.SITE, new URL(route.request().url()).pathname.slice(1)), headers: { 'access-control-allow-origin': '*' } }));
 let lang;
 
 for (const [name, job] of todo) {
