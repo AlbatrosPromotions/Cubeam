@@ -270,8 +270,10 @@ struct PileSheet: View {
         HStack(spacing: 12) {
             Spacer()
             if p.isBusy { ProgressView().controlSize(.small) }
-            Button(tr("Keyinroq")) { finished.leavePile() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-            Button(tr("Tozala · \(room)")) { finished.cleanPile() }.buttonStyle(GlazeButtonStyle()).disabled(p.going.isEmpty)
+            ButtonRow(least: 112) {
+                Button(tr("Keyinroq")) { finished.leavePile() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(tr("Tozala · \(room)")) { finished.cleanPile() }.buttonStyle(GlazeButtonStyle()).disabled(p.going.isEmpty)
+            }
         }
         .disabled(p.isBusy)
         .padding(.top, 20)

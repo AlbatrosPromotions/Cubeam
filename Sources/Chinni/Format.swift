@@ -110,6 +110,7 @@ extension ShapeStyle where Self == Ground {
 
 struct GlazeButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isInButtonRow) private var isInRow
     @State private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -117,6 +118,7 @@ struct GlazeButtonStyle: ButtonStyle {
             .font(.ui(.strong, .semibold))
             .foregroundStyle(isEnabled ? AnyShapeStyle(.white) : AnyShapeStyle(.off))
             .padding(.horizontal, 24)
+            .frame(maxWidth: isInRow ? .infinity : nil)
             .frame(height: 42)
             // Off is grey, not a paler blue: white on pale blue could not be read in the light look.
             .background {
@@ -134,13 +136,15 @@ struct QuietButtonStyle: ButtonStyle {
     @State private var hovering = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.isByTheCube) private var isByTheCube
+    @Environment(\.isInButtonRow) private var isInRow
     @Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.ui(.body, .medium))
+            .font(isInRow ? .ui(.strong, .semibold) : .ui(.body, .medium))
             .foregroundStyle(isEnabled ? AnyShapeStyle(.primary.opacity(hovering ? 1 : 0.75)) : AnyShapeStyle(.off))
-            .padding(.horizontal, 14)
-            .frame(height: 34)
+            .padding(.horizontal, isInRow ? 24 : 14)
+            .frame(maxWidth: isInRow ? .infinity : nil)
+            .frame(height: isInRow ? 42 : 34)
             .background(isByTheCube ? .white.opacity((scheme == .dark ? 0.10 : 0.38) + (!isEnabled ? -0.05 : configuration.isPressed ? 0.16 : hovering ? 0.10 : 0)) : .primary.opacity(!isEnabled ? 0.025 : configuration.isPressed ? 0.12 : hovering ? 0.08 : 0.05), in: Capsule())
             .animation(.easeOut(duration: 0.15), value: hovering)
             .onHover { hovering = $0 }

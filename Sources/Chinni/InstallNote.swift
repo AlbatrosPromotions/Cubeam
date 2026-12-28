@@ -26,12 +26,11 @@ struct InstallNote: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).display(.medium)
             Text(text).font(.ui(.body)).foregroundStyle(.soft).lineSpacing(2).padding(.top, 6).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) {
-                Spacer()
+            SheetButtons {
                 Button(tr("Keyinroq")) { close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(deed) { go() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
             }
-            .frame(minHeight: 34).padding(.top, 24)
+            .padding(.top, 24)
         }
         .padding(28)
         .frame(width: 480, alignment: .leading)

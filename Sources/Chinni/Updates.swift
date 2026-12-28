@@ -7,32 +7,83 @@ import SwiftUI
 @MainActor @Observable
 final class Updates: NSObject {
     enum Stage: Equatable {
-        case idle, checking, upToDate, available, downloading, verifying(Double), waiting, installing, failed(String)
+        case idle, checking, upToDate, available, downloading, verifying, waiting, installing, failed(Trouble)
+
+        /// What the cube does meanwhile.
+        var act: NewsShow.Stage {
+            switch self {
+            case .idle, .upToDate, .available: .news
+            case .checking: .looking
+            case .downloading: .loading
+            case .verifying: .checking
+            case .waiting: .waiting
+            case .installing: .installing
+            case .failed: .failed
+            }
+        }
+        /// Only its own button leads away from the page now.
+        var isHolding: Bool { [.downloading, .verifying, .installing].contains(self) }
+    }
+    struct Trouble: Equatable {
+        let title: String, why: String
+        var canRetry = true
     }
 
-    private(set) var stage = Stage.idle
+    private(set) var stage = Stage.idle {
+        didSet {
+            guard stage != oldValue else { return }
+            since = Self.now
+            news.enter(stage.act)
+        }
+    }
     private(set) var version = ""
-    private(set) var notes: [String] = []
-    var isShown = false
+    /// Bytes, as the list of versions promises.
+    private(set) var size: Int64 = 0
+    /// The page of the new version lies over all the others.
+    private(set) var isShown = false
+    /// The version this one has just taken the place of an older one with. Said once.
+    var arrived: String?
+    @ObservationIgnored let news = CubeNews()
     /// Restarting must never cut a clean-up short.
     @ObservationIgnored var isAppBusy: () -> Bool = { false }
+    /// The home page comes beneath this one, unseen, to be there when it closes.
+    @ObservationIgnored var settle: () -> Void = {}
+    @ObservationIgnored private var isSettling = false
 
     @ObservationIgnored private var updater: SPUUpdater?
     @ObservationIgnored private var answer: ((SPUUserUpdateChoice) -> Void)?
     @ObservationIgnored private var stop: (() -> Void)?
-    /// Changes thousands of times a second, so the window looks at it a few times a second instead of following it.
+    /// They have agreed already, and Sparkle has to look for the same version once more before it loads it again.
+    @ObservationIgnored private var hasAgreed = false
+    @ObservationIgnored private var since = now
+    /// Changes thousands of times a second, so the page looks at it a few times a second instead of following it.
     @ObservationIgnored private(set) var pace = DownloadPace(at: now)
-    /// Bytes, as the list of versions promises.
-    private(set) var size: Int64 = 0
+    private var notes: [Language: [String]] = [:]
     /// Goes on while the clock on the wall is being set.
     static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    /// The version whose news have been played, and the one that was open last.
+    private static let told = "update.told", last = "update.last"
+    /// The light goes through the cube once in this time. A stage that is over sooner would only flash.
+    private static let glance = 0.95
 
     static var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0" }
     var isWaiting: Bool { stage == .available }
+    var lines: [NewsLine] { NewsLine.list(notes[Language.current] ?? notes[.uz] ?? []) }
 
-    func start() {
+    override init() {
+        super.init()
+        news.done = { [weak self] in self?.pace.done ?? 0 }
+    }
+
+    /// `isNew`: whoever opens the app for the first time has nothing to be told about.
+    func start(isNew: Bool = false) {
         // A bare debug binary, or a build made without the public key, has nothing to update from.
         guard updater == nil, let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, !key.isEmpty else { return }
+        let d = UserDefaults.standard
+        if d.string(forKey: Self.last) != Self.current {
+            d.set(Self.current, forKey: Self.last)
+            if !isNew { arrived = Self.current }
+        }
         let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: self, delegate: nil)
         updater.userAgentString = "Chinni/\(Self.current)"
         do { try updater.start() } catch { return NSLog("Chinni updater: \(error)") }
@@ -42,80 +93,183 @@ final class Updates: NSObject {
 
     var canCheck: Bool { updater != nil }
 
+    /// Only one thing changes at once: together with another page beneath it, SwiftUI now and then keeps the old page on the screen.
+    func open() {
+        guard !isShown else { return }
+        tell()
+        withAnimation(.easeInOut(duration: 0.35)) { isShown = true }
+        Task {
+            try? await Task.sleep(for: .seconds(0.8))
+            guard isShown else { return }
+            isSettling = true
+            settle()
+            isSettling = false
+        }
+    }
+    /// The jokes play by themselves once for every version. After that a row plays its own when it is pointed at.
+    private func tell() {
+        guard stage == .available else { return }
+        news.begin(lines.map { $0.who?.act }, plays: isPretending || UserDefaults.standard.string(forKey: Self.told) != version)
+        if !isPretending { UserDefaults.standard.set(version, forKey: Self.told) }
+    }
+
     func check() {
-        isShown = true
-        if stage != .available { updater?.checkForUpdates() }
+        open()
+        if [.idle, .upToDate].contains(stage) { updater?.checkForUpdates() }
     }
     func install() {
         pace = DownloadPace(total: size, at: Self.now)
         stage = .downloading
-        reply(.install)
+        guard let answer else { return askAgain() }
+        self.answer = nil
+        answer(.install)
     }
-    func skip() {
-        close()
-        reply(.skip)
+    /// After a failure, for the same thing once more.
+    func retry() {
+        guard version.isEmpty else { return install() }
+        stage = .idle
+        check()
     }
-    /// Closes the window. A found update stays in the sidebar.
-    func close() {
-        isShown = false
+    /// The download stops, and the news are there again.
+    func cancel() {
+        guard stage == .downloading else { return close() }
+        hasAgreed = false
+        stage = .available
         stop?()
         stop = nil
-        if stage != .available { stage = .idle }
+    }
+    /// Closes the page. A found version stays in the corner of the home page.
+    func close() {
+        guard isShown, !stage.isHolding else { return }
+        withAnimation(.easeInOut(duration: 0.35)) { isShown = false }
+        let was = stage
+        guard ![.available, .waiting].contains(was) else { return }
+        stop?()
+        stop = nil
+        // The words fade out as they are.
+        Task {
+            try? await Task.sleep(for: .seconds(0.3))
+            if stage == was, !isShown { stage = version.isEmpty || was == .checking && answer == nil ? .idle : .available }
+        }
+    }
+    /// The person has gone to another page.
+    func leave() { if !isSettling { close() } }
+
+    /// Sparkle ends its session with a failure or a cancelled download, so a second try begins with a new one.
+    private func askAgain() {
+        #if DEBUG
+        if isPretending { return pretendLoading() }
+        #endif
+        hasAgreed = true
+        Task {
+            for _ in 0..<50 where updater?.sessionInProgress == true { try? await Task.sleep(for: .milliseconds(100)) }
+            guard hasAgreed, stage == .downloading else { return }
+            guard let updater, !updater.sessionInProgress else {
+                hasAgreed = false
+                return stage = .failed(Trouble(title: tr("Yangilaş bajarilmadi"), why: tr("Yangi versiya örnatilmadi. Keyinroq qayta urinib köring")))
+            }
+            updater.checkForUpdates()
+        }
+    }
+    /// What a look for a new version has come to. The look itself stays long enough to be seen.
+    private func find(_ next: Stage) {
+        let left = isShown && stage == .checking ? Self.glance - (Self.now - since) : 0
+        guard left > 0 else {
+            stage = next
+            if isShown { tell() }
+            return
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(left))
+            guard stage == .checking else { return }
+            stage = next
+            if isShown { tell() }
+        }
     }
 
-    private func reply(_ choice: SPUUserUpdateChoice) {
-        let answer = answer
-        self.answer = nil
-        if choice != .install { stage = .idle }
-        answer?(choice)
-    }
-
-    private static func explain(_ error: Error) -> String {
-        let e = error as NSError
-        guard e.domain == SUSparkleErrorDomain else { return tr("Yangi versiya örnatilmadi. Keyinroq qayta urinib köring") }
-        switch Int32(e.code) {
-        case 1003, 1005, 4001, 4012: return tr("Yangilaş uçun Cubeamʼni Applications papkasiga köçiriş kerak")
-        case 1000, 1002, 2001: return tr("Yangi versiyani yuklab bölmadi. Keyinroq qayta urinib köring")
-        case 3000, 3001, 3002: return tr("Yuklangan fayl imzosi tasdiqlanmadi. Yangi versiya örnatilmadi")
-        default: return tr("Yangi versiya örnatilmadi. Keyinroq qayta urinib köring")
+    private static func explain(_ error: Error, whileLooking: Bool) -> Trouble {
+        let e = error as NSError, title = tr("Yangilaş bajarilmadi")
+        if e.isLostConnection { return Trouble(title: whileLooking ? title : tr("Yangi versiya yuklanmadi"), why: tr("Internet aloqasi uzildi")) }
+        guard e.domain == SUSparkleErrorDomain else { return Trouble(title: title, why: tr("Yangi versiya örnatilmadi. Keyinroq qayta urinib köring")) }
+        // A file that is not signed rightly is told as a failure to install, with the reason deep inside.
+        var root = e
+        while let inner = root.userInfo[NSUnderlyingErrorKey] as? NSError, inner.domain == SUSparkleErrorDomain { root = inner }
+        switch Int32(root.code) {
+        case 1003, 1005, 4001, 4012: return Trouble(title: title, why: tr("Yangilaş uçun Cubeamʼni Applications papkasiga köçiriş kerak"), canRetry: false)
+        case 1000, 1002, 2001: return Trouble(title: title, why: tr("Yangi versiyani yuklab bölmadi. Keyinroq qayta urinib köring"))
+        case 3000, 3001, 3002: return Trouble(title: title, why: tr("Yuklangan fayl imzosi tasdiqlanmadi. Yangi versiya örnatilmadi"))
+        default: return Trouble(title: title, why: tr("Yangi versiya örnatilmadi. Keyinroq qayta urinib köring"))
         }
     }
 
     #if DEBUG
-    /// `CHINNI_UPDATE=available` shows a stage without a server.
+    @ObservationIgnored private var isPretending = false
+    /// What the next pretended download meets.
+    @ObservationIgnored private var losesInternet = false
+
+    /// `CHINNI_UPDATE=available` shows a stage without a server. `lost` loses the internet half-way, and the second try goes through.
     func pretend(_ name: String) {
         guard name != "install" else { return }
+        if name == "installed" { return arrived = "0.4.0" }
+        isPretending = true
         version = "0.4.0"
-        notes = ["Disk tölib borayotganini oldindan aytadi", "Katta fayllar röyxati ikki barobar tez oçiladi", "Kiçik xatolar tuzatildi"]
+        var said = ["Disk tölib borayotganini oldindan aytadi", "Katta fayllar röyxati ikki barobar tez oçiladi", "Kiçik xatolar tuzatildi"]
         // `CHINNI_NOTES=docs/releases/0.6.0` shows what the next version will really say.
         if let file = ProcessInfo.processInfo.environment["CHINNI_NOTES"], let text = try? String(contentsOfFile: file + (Language.current == .uz ? "" : ".\(Language.current.rawValue)") + ".txt", encoding: .utf8) {
             version = (file as NSString).lastPathComponent
-            notes = text.split(whereSeparator: \.isNewline).map(String.init)
+            said = Self.split(text)
         }
-        size = 18_947_000
-        pace = DownloadPace(total: size, at: Self.now)
+        notes = [Language.current: said]
+        size = 25_100_000
+        losesInternet = name == "lost"
+        guard !["downloading", "silent", "lost"].contains(name) else {
+            stage = .available
+            open()
+            Task { try? await Task.sleep(for: .seconds(1)); install() }
+            return
+        }
         stage = switch name {
-        case "downloading", "silent": .downloading
-        case "verifying": .verifying(0.7)
+        case "checking": .checking
+        case "verifying": .verifying
         case "waiting": .waiting
         case "installing": .installing
         case "uptodate": .upToDate
-        case "failed": .failed("Yangi versiyani yuklab bölmadi. Keyinroq qayta urinib köring")
+        case "failed": .failed(Trouble(title: tr("Yangi versiya yuklanmadi"), why: tr("Internet aloqasi uzildi")))
+        case "misplaced": Self.failed(1003)
         default: .available
         }
-        isShown = name != "note"
-        guard stage == .downloading else { return pace.add(size, at: Self.now) }
+        if name != "note" { open() }
+    }
+    private static func failed(_ code: Int) -> Stage { .failed(explain(NSError(domain: SUSparkleErrorDomain, code: code), whileLooking: false)) }
+    private func pretendLoading() {
+        let isSilent = ProcessInfo.processInfo.environment["CHINNI_UPDATE"] == "silent"
         Task {
-            while pace.received < size {
+            try? await Task.sleep(for: .seconds(0.5))
+            while pace.received < size, stage == .downloading {
                 try? await Task.sleep(for: .seconds(0.05))
-                if name == "silent", pace.received > size / 3 { return }
-                pace.add(min(size - pace.received, .random(in: 40_000...160_000)), at: Self.now)
+                if isSilent, pace.received > size / 3 { return }
+                pace.add(min(size - pace.received, .random(in: 160_000...360_000)), at: Self.now)
+                if losesInternet, pace.received > size * 62 / 100 {
+                    losesInternet = false
+                    return stage = .failed(Trouble(title: tr("Yangi versiya yuklanmadi"), why: tr("Internet aloqasi uzildi")))
+                }
             }
-            for i in 0...20 { stage = .verifying(Double(i) / 20); try? await Task.sleep(for: .seconds(0.1)) }
+            guard stage == .downloading else { return }
+            stage = .verifying
+            try? await Task.sleep(for: .seconds(1.9))
             stage = .installing
+            try? await Task.sleep(for: .seconds(Double(NewsShow.turned) + 0.4))
+            arrived = version
+            isShown = false
         }
     }
+    #else
+    private var isPretending: Bool { false }
     #endif
+
+    private static func split(_ text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-• ").union(.whitespaces)) }.filter { !$0.isEmpty }
+    }
 }
 
 extension Updates: SPUUserDriver {
@@ -124,23 +278,26 @@ extension Updates: SPUUserDriver {
         SUUpdatePermissionResponse(automaticUpdateChecks: true, sendSystemProfile: false)
     }
     func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
-        stage = .checking
         stop = cancellation
+        if !hasAgreed { stage = .checking }
     }
     func showUpdateFound(with item: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
         stop = nil
-        answer = reply
+        // Agreed was to the version whose news they have read, not to a newer one that has come out since.
+        let goesOn = hasAgreed && stage == .downloading && item.displayVersionString == version
+        hasAgreed = false
         version = item.displayVersionString
         size = Int64(clamping: item.contentLength)
         // Uzbek is the ordinary description, which versions before the languages also show.
-        let translated = item.propertiesDictionary["notes-\(Language.current.rawValue)"] as? String
-        notes = (translated ?? item.itemDescription ?? "").split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-• ").union(.whitespaces)) }.filter { !$0.isEmpty }
-        stage = .available
+        notes = [.uz: Self.split(item.itemDescription ?? "")]
+        for l in [Language.ru, .en] { if let said = item.propertiesDictionary["notes-\(l.rawValue)"] as? String { notes[l] = Self.split(said) } }
+        if goesOn { return reply(.install) }
+        answer = reply
+        find(.available)
         #if DEBUG
         // The update test has nobody to press the button.
         if ProcessInfo.processInfo.environment["CHINNI_UPDATE"] == "install" {
-            isShown = true
+            open()
             Task { try? await Task.sleep(for: .seconds(1.5)); install() }
         }
         #endif
@@ -148,56 +305,61 @@ extension Updates: SPUUserDriver {
     func showUpdateReleaseNotes(with downloadData: SPUDownloadData) {}
     func showUpdateReleaseNotesFailedToDownloadWithError(_ error: Error) {}
     func showUpdateNotFoundWithError(_ error: Error, acknowledgement: @escaping () -> Void) {
-        stop = nil
-        stage = .upToDate
+        (stop, hasAgreed) = (nil, false)
+        find(.upToDate)
         acknowledgement()
     }
     func showUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
-        stop = nil
+        (stop, hasAgreed) = (nil, false)
         NSLog("Chinni updater: \(error)")
-        stage = .failed(Self.explain(error))
-        isShown = true
+        find(.failed(Self.explain(error, whileLooking: stage == .checking)))
+        open()
         acknowledgement()
     }
     func showDownloadInitiated(cancellation: @escaping () -> Void) {
+        // Cancelled in the moment before Sparkle could be told so.
+        guard stage == .downloading else { return cancellation() }
         stop = cancellation
         pace = DownloadPace(total: size, at: Self.now)
-        stage = .downloading
     }
     func showDownloadDidReceiveExpectedContentLength(_ length: UInt64) { pace.expect(Int64(clamping: length)) }
     func showDownloadDidReceiveData(ofLength length: UInt64) { pace.add(Int64(clamping: length), at: Self.now) }
     func showDownloadDidStartExtractingUpdate() {
         stop = nil
-        stage = .verifying(0)
+        stage = .verifying
     }
-    func showExtractionReceivedProgress(_ progress: Double) { stage = .verifying(min(1, max(0, progress))) }
+    func showExtractionReceivedProgress(_ progress: Double) {}
     func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
         Task {
-            // Said aloud, or the window would look stuck.
+            try? await Task.sleep(for: .seconds(max(0, Self.glance - (Self.now - since))))
+            // Said aloud, or the page would look stuck.
             while isAppBusy() {
                 if stage != .waiting { stage = .waiting }
                 try? await Task.sleep(for: .seconds(0.5))
             }
             stage = .installing
-            try? await Task.sleep(for: .seconds(1.2))
+            open()
+            // The cube shuts and turns once.
+            try? await Task.sleep(for: .seconds(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 1.2 : Double(NewsShow.turned) + 0.2))
             // macOS refuses to quit an app while a sheet is open.
-            isShown = false
-            try? await Task.sleep(for: .seconds(0.5))
-            while isAppBusy() { try? await Task.sleep(for: .seconds(0.5)) }
+            while isAppBusy() || NSApp.windows.contains(where: { $0.attachedSheet != nil }) { try? await Task.sleep(for: .seconds(0.5)) }
             reply(.install)
         }
     }
     func showInstallingUpdate(withApplicationTerminated terminated: Bool, retryTerminatingApplication retry: @escaping () -> Void) {}
     func showUpdateInstalledAndRelaunched(_ relaunched: Bool, acknowledgement: @escaping () -> Void) { acknowledgement() }
-    func showUpdateInFocus() { isShown = true }
+    func showUpdateInFocus() { open() }
     func dismissUpdateInstallation() {
         answer = nil
         stop = nil
         switch stage {
-        case .upToDate, .failed: break // Still being read.
-        default:
-            stage = .idle
-            isShown = false
+        // Still being read, or already being asked for again.
+        case .idle, .upToDate, .failed, .available: break
+        case .downloading where hasAgreed: break
+        // A look that was called off closes the page by itself.
+        case .checking: if isShown { close() } else { stage = .idle }
+        // The question for the password was called off, say: the version is still there to be had.
+        case .downloading, .verifying, .waiting, .installing: stage = .available
         }
     }
 }
@@ -230,192 +392,6 @@ struct UpdateNote: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .padding(.bottom, 10)
-    }
-}
-
-struct UpdateSheet: View {
-    @Environment(Updates.self) private var updates
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title).display(.medium)
-            Text(detail).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
-                .fixedSize(horizontal: false, vertical: true)
-            switch updates.stage {
-            case .available where !updates.notes.isEmpty: notes.padding(.top, 18)
-            case .checking: ProgressLine(done: nil).padding(.top, 22)
-            case .downloading, .verifying, .waiting, .installing: UpdateProgress().padding(.top, 22)
-            default: EmptyView()
-            }
-            buttons.frame(minHeight: 34).padding(.top, 24)
-        }
-        .padding(28)
-        .frame(width: 480, alignment: .leading)
-        .interactiveDismissDisabled()
-        .animation(.easeOut(duration: 0.2), value: updates.stage)
-    }
-
-    private var title: String {
-        switch updates.stage {
-        case .idle, .checking: tr("Yangi versiya qidirilmoqda")
-        case .upToDate: tr("Eng yangi versiya örnatilgan")
-        case .available: tr("Cubeam \(updates.version)")
-        case .downloading: tr("Yuklanmoqda")
-        case .verifying: tr("Fayl tekşirilmoqda")
-        case .waiting: tr("Tozalaş tugaşi kutilmoqda")
-        case .installing: tr("Örnatilmoqda")
-        case .failed: tr("Yangilaş bajarilmadi")
-        }
-    }
-    private var detail: String {
-        switch updates.stage {
-        case .idle, .checking: " "
-        case .upToDate: tr("Cubeam \(Updates.current)")
-        case .available: tr("Hozirgi versiya \(Updates.current).") + (updates.size > 0 ? " " + tr("Yuklanadigan hajm: \(Format.size(updates.size)).") : "")
-        case .downloading: tr("Cubeam \(updates.version)")
-        case .verifying: " "
-        case .waiting: tr("Yangi versiya tozalaşdan keyin avtomatik örnatiladi")
-        case .installing: tr("Dastur avtomatik qayta işga tuşadi")
-        case .failed(let why): why
-        }
-    }
-
-    private var notes: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(updates.notes, id: \.self) { note in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Circle().fill(.soft).frame(width: 4, height: 4).offset(y: -3)
-                        Text(note).font(.ui(.body)).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(maxHeight: 290)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-
-    @ViewBuilder private var buttons: some View {
-        HStack(spacing: 12) {
-            switch updates.stage {
-            case .available:
-                Button(tr("Bu versiyani ötkazib yuboriş")) { updates.skip() }.buttonStyle(.words).font(.ui(.note))
-                Spacer()
-                Button(tr("Keyinroq")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(tr("Yangilaş")) { updates.install() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
-            case .idle, .checking, .downloading:
-                Spacer()
-                Button(tr("Bekor qiliş")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-            case .verifying, .waiting, .installing:
-                EmptyView()
-            case .upToDate, .failed:
-                Spacer()
-                Button(tr("Yopiş")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-            }
-        }
-    }
-}
-
-/// From the first byte to the restart: how much has come, how fast, how long still, and which step it is on.
-/// One layout for all the steps, so that nothing jumps when one follows another.
-private struct UpdateProgress: View {
-    @Environment(Updates.self) private var updates
-
-    var body: some View {
-        // Also moves on when nothing arrives: that is when the speed has to go away.
-        TimelineView(.periodic(from: .now, by: 0.2)) { _ in
-            let now = Updates.now, pace = updates.pace, line = line(pace)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    amount(pace)
-                    Spacer(minLength: 12)
-                    // The line then counts the checking, which has nothing to do with the megabytes beside it.
-                    if updates.stage == .downloading, let line { Text(line.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down).locale(Format.locale))).font(.ui(.body, .medium)).foregroundStyle(.soft) }
-                }
-                ProgressLine(done: line).padding(.top, 10)
-                HStack {
-                    Text(left(pace, now)).lineLimit(1)
-                    Spacer(minLength: 12)
-                    Text(right(pace, now)).lineLimit(1)
-                }
-                .font(.ui(.note)).foregroundStyle(.soft).frame(height: 16).padding(.top, 9)
-            }
-            .monospacedDigit()
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.updatesFrequently)
-        }
-        UpdateSteps(current: step).padding(.top, 20)
-    }
-
-    private var step: Int {
-        switch updates.stage {
-        case .downloading: 0
-        case .verifying: 1
-        default: 2
-        }
-    }
-    private func line(_ pace: DownloadPace) -> Double? {
-        switch updates.stage {
-        // An empty line looks broken while the server is still being reached.
-        case .downloading: pace.received == 0 ? nil : pace.done
-        case .verifying(let done): done
-        default: nil
-        }
-    }
-    private func amount(_ pace: DownloadPace) -> some View {
-        let p = Format.progress(pace.received, of: updates.stage == .downloading ? pace.total : nil)
-        return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(p.done).display(.large)
-            Text(p.rest).font(.ui(.strong, .medium)).foregroundStyle(.soft)
-        }
-    }
-    private func left(_ pace: DownloadPace, _ now: TimeInterval) -> String {
-        guard updates.stage == .downloading else { return tr("Yuklab olindi") }
-        if pace.isSilent(at: now) { return tr("Internetdan javob kutilmoqda") }
-        if pace.received == 0 { return tr("Ulanmoqda") }
-        guard let speed = pace.speed(at: now) else { return "" }
-        let rate = Format.rate(speed)
-        return "\(rate.number)\u{00A0}\(rate.unit)"
-    }
-    private func right(_ pace: DownloadPace, _ now: TimeInterval) -> String {
-        guard updates.stage == .downloading, let s = pace.secondsLeft(at: now) else { return "" }
-        return s < 60 ? tr("\(s) soniya qoldi") : tr("\(Int((Double(s) / 60).rounded(.up))) daqiqa qoldi")
-    }
-}
-
-private struct UpdateSteps: View {
-    let current: Int
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        HStack(spacing: 10) {
-            step(0, tr("Yuklaş"))
-            thread(before: 1)
-            step(1, tr("Faylni tekşiriş"))
-            thread(before: 2)
-            step(2, tr("Örnatiş"))
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func step(_ n: Int, _ name: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: n < current ? "checkmark.circle.fill" : n == current ? "circle.inset.filled" : "circle")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(n <= current ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.faint))
-                .contentTransition(.symbolEffect(.replace))
-            Text(name).font(.ui(.note, n == current ? .semibold : .regular)).foregroundStyle(n == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
-        }
-        .fixedSize()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(n == current ? .isSelected : [])
-    }
-    private func thread(before n: Int) -> some View {
-        Capsule().fill(n <= current ? AnyShapeStyle(Palette.mark(scheme).opacity(0.6)) : AnyShapeStyle(.quaternary)).frame(height: 1)
     }
 }
 

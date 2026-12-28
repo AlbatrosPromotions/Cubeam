@@ -500,8 +500,9 @@ final class AppModel {
             if oldValue != current { inside.enter(current, forFolder: self[current].spot != nil) }
             // The folder somebody came for is on top only until they leave.
             if oldValue != current { self[oldValue].look(at: nil); lookAtSnapshots() }
-            // A notification, an address or a menu leads somewhere: the greeting gives way.
+            // A notification, an address or a menu leads somewhere: the greeting gives way, and so does the page of a new version.
             if isWelcome { leaveWelcome() }
+            updates.leave()
         }
     }
     /// The page for a new person covers everything until it is answered.
@@ -519,9 +520,9 @@ final class AppModel {
     /// The big button of the list on screen.
     var cleaning: CleanCommand?
     /// "Umumiy" is the cube, except while a new person is greeted.
-    var isAtCube: Bool { current == .home && !isWelcome }
+    var isAtCube: Bool { current == .home && !isWelcome && !updates.isShown }
     /// One of its pieces is open.
-    var isInside: Bool { !isWelcome && current != .history && CubePart(current) != nil }
+    var isInside: Bool { !isWelcome && !updates.isShown && current != .history && CubePart(current) != nil }
     let inside = InsideModel()
     let search = SearchModel()
     let map = MapModel()
@@ -529,6 +530,7 @@ final class AppModel {
     let assistant = AssistantModel()
     let freezer = FreezerModel()
     let feedback = FeedbackModel()
+    let updates = Updates()
     /// Parts read at least once since the app opened.
     private(set) var read: Set<Section> = []
     /// Clean-ups, erasures and freezings under way. The app must not quit or restart for an update until this is zero.
@@ -585,6 +587,8 @@ final class AppModel {
             return (Set(Self.sharing.flatMap { self[$0].items.map(\.id) }), Self.sharing.reduce(into: []) { $0.formUnion(self[$1].selection) })
         }
         assistant.app = self
+        updates.isAppBusy = { [weak self] in (self?.working ?? 0) > 0 }
+        updates.settle = { [weak self] in if let self, !isWelcome, current != .home { current = .home } }
         ledger = TrashLedger.load(TrashLedger.file(in: workspace, id: BarControl.mainID))
         if workspace.trashOverride == nil { Task.detached { Asking.finishMoving() } }
         // macOS tells of every program that comes or goes this way, also of one without a window.
@@ -1185,7 +1189,7 @@ final class AppModel {
     }
 
     /// ⌘R.
-    var canRescan: Bool { !isWelcome && ![.search, .assistant].contains(current) && filling[current] == nil && [.intro, .results].contains(self[current].phase) }
+    var canRescan: Bool { !isWelcome && !updates.isShown && ![.search, .assistant].contains(current) && filling[current] == nil && [.intro, .results].contains(self[current].phase) }
     func rescan() {
         guard canRescan else { return }
         if current == .history, self[.history].phase == .results { refreshHistory(always: true) } else { scan(current) }

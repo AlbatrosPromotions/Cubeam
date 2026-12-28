@@ -394,7 +394,8 @@ extension [InsideBody.Stand] {
 }
 
 extension CubeCamera {
-    private static let sight = simd_normalize(SIMD3<Float>(1, 0.8, 1)), side = simd_normalize(SIMD3<Float>(1, 0, -1))
+    /// Towards the eye, and to the right of it.
+    static let sight = simd_normalize(SIMD3<Float>(1, 0.8, 1)), side = simd_normalize(SIMD3<Float>(1, 0, -1))
     /// The way up in the window.
     var up: SIMD3<Float> { simd_cross(Self.sight, Self.side) }
     /// One point of the window, at the distance of the cube.

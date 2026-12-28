@@ -14,6 +14,8 @@ struct CubeView: NSViewRepresentable {
     let inside: InsideFacts?
     /// Instead of the cube, the days of the disk.
     let days: DaysFacts?
+    /// The page of a new version: the cube acts out what is written there.
+    let news: CubeNews?
     let hover: CubeHit?
     let hand: CubeHand
     let press: @MainActor (CubeHit) -> Void
@@ -28,7 +30,7 @@ struct CubeView: NSViewRepresentable {
 
     func updateNSView(_ view: CubeCanvas, context: Context) {
         view.press = press
-        view.show(facts, inside: inside, days: days, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
+        view.show(facts, inside: inside, days: days, news: news, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
     }
 }
 
@@ -64,11 +66,15 @@ class CubeSurface: NSView {
     private static let calm: Float = 10
     static let patience = 25.0
     /// While pictures of a hidden window are taken.
-    static var drawsWhenCovered = false
+    #if DEBUG
+    static var drawsWhenCovered = ProcessInfo.processInfo.environment["CHINNI_WALK"] != nil
+    #else
+    static let drawsWhenCovered = false
+    #endif
 
     let metal = CAMetalLayer()
     private lazy var next = NextPicture(metal)
-    private var link: CADisplayLink?, last = 0.0, isQuick = true, isAsking = false
+    private var link: CADisplayLink?, last = 0.0, isQuick = true, isPaced = false, isAsking = false
     private(set) var touched = 0.0
     private var observer: (any NSObjectProtocol)?
 
@@ -104,6 +110,7 @@ class CubeSurface: NSView {
         observer = nil
         link?.invalidate()
         link = nil
+        isPaced = false
         guard let window else { return hasLeft() }
         hasCome()
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
@@ -147,13 +154,15 @@ class CubeSurface: NSView {
     final func sleep() { link?.isPaused = true }
 
     private func hurry(_ on: Bool) {
-        guard on != isQuick || link?.preferredFrameRateRange.preferred == 0 else { return }
+        guard on != isQuick || !isPaced else { return }
         isQuick = on
         link?.preferredFrameRateRange = on ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60) : CAFrameRateRange(minimum: Self.calm, maximum: Self.calm, preferred: Self.calm)
     }
 
     @objc private func tick(_ link: CADisplayLink) {
         guard renderer != nil else { return sleep() }
+        // macOS forgets a pace that is set before the first tick, and would go on at the full 120 of the screen.
+        if !isPaced { hurry(isQuick); isPaced = true }
         // The screen has not given the last one back yet.
         guard !isAsking else { return }
         isAsking = true
@@ -221,14 +230,20 @@ final class CubeCanvas: CubeSurface {
         if let pressed, point(at: place(event)) == pressed { press?(pressed) }
     }
 
-    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
+    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, news: CubeNews?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
         guard let r = renderer else { return }
         let body = r.body, inside = r.inside
         var part: CubePart?, spot: InsideFacts.Spot?
         switch hover { case .piece(let p): part = p; case .spot(let s): spot = s; case nil: break }
-        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || body.hover != part || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
+        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || body.news !== news || body.hover != part || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
         body.facts = facts
         self.days = days
+        if body.news !== news {
+            body.news = news
+            // It does not lean towards a pointer that is somewhere among the words.
+            body.pointer = .zero
+            news?.stir = { [weak self] in self?.wake() }
+        }
         // A layer that is pressed grows from where it lies, so it is asked before the pointer is forgotten.
         inside.facts = open
         body.hover = open == nil ? part : nil
@@ -278,6 +293,7 @@ final class CubeCanvas: CubeSurface {
         if days.isShown { return days.isResting ? .still : .moving }
         let isResting = body.isResting && inside.isResting
         body.isAsleep = isResting && CACurrentMediaTime() - touched > Self.patience
+        if isResting, body.news?.isLoading == true { return .breathing }
         return body.isStanding && inside.isResting ? .still : isResting ? .breathing : .moving
     }
 }

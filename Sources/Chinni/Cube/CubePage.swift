@@ -3,11 +3,12 @@ import SwiftUI
 
 /// Every page stands in the one room of the cube, and this is which one it is.
 enum CubePage: Hashable {
-    case welcome, home, part(CubePart), search, assistant, history
+    case update, welcome, home, part(CubePart), search, assistant, history
 }
 
 extension AppModel {
     var page: CubePage {
+        if updates.isShown { return .update }
         if isWelcome { return .welcome }
         switch current {
         case .home: return .home

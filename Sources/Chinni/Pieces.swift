@@ -81,8 +81,7 @@ struct FailureSheet: View {
             .frame(height: 260)
             .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.vertical, 18)
-            HStack(spacing: 12) {
-                Spacer()
+            SheetButtons {
                 Button(tr("Yopiş"), action: close).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 if let retry { Button(tr("Qayta uriniş"), action: retry).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction) }
             }
