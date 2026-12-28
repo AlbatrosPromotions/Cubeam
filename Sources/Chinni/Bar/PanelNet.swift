@@ -150,7 +150,7 @@ struct Hop: Identifiable {
         let steps = [(BarText.name(k), k == .cable ? "cable.connector" : isPhone ? "iphone" : "wifi", tr("Uzilgan")),
                      (isPhone ? tr("Modem rejimi") : tr("Router"), isPhone ? "personalhotspot" : "wifi.router", tr("Javob bermayapti")),
                      (isPhone ? tr("Mobil aloqa") : tr("Provayder"), "globe", tr("Javob bermayapti"))]
-        return steps.enumerated().map { i, s in Hop(name: s.0, sign: s.1, value: i < at && at < 3 ? tr("Işlayapti") : i == at ? s.2 : BarText.none, isDead: i == at, isUnknown: i > at || at == 3) }
+        return steps.enumerated().map { i, s in Hop(name: s.0, sign: s.1, value: at == 3 ? BarText.none : i < at ? tr("Işlayapti") : i == at ? s.2 : "", isDead: i == at, isUnknown: i > at || at == 3) }
     }
 }
 struct HopRow: View {
