@@ -1,5 +1,5 @@
 // Sahifani rus va ingliz tillariga oʻgiradi: node pages.mjs
-// Asosi index.html (oʻzbekcha) va words.txt. Natija: ru/index.html, en/index.html va page.js oʻqiydigan words.js. Ularni qoʻlda oʻzgartirma.
+// Asosi index.html, privacy/index.html (oʻzbekcha) va words.txt. Natija: ru/ va en/ dagi shu sahifalar va page.js oʻqiydigan words.js. Ularni qoʻlda oʻzgartirma.
 // words.txt: uch qator (oʻzbekcha, ruscha, inglizcha), oraligʻida boʻsh qator. Bir qator boʻlsa, hamma tilda shunday qoladi.
 // %1 birinchi qiymat, {1:файл|файла|файлов} unga mos shakl. Hajmlar (2,4 GB) oʻzi oʻgiriladi.
 import fs from 'fs';
@@ -23,24 +23,25 @@ const say = (text, lang) => {
   return text.replace(text.trim(), () => tidy(word));
 };
 
-const source = fs.readFileSync('index.html', 'utf8');
-for (const lang of ['ru', 'en']) {
+// Bosh sahifa va privacy/. `up` tildan asosga, `here` shu sahifaning papkasi.
+for (const [here, up] of [['', '../'], ['privacy/', '../../']]) for (const lang of ['ru', 'en']) {
+  const source = fs.readFileSync(`${here}index.html`, 'utf8');
   let html = source.replace('<html lang="uz">', `<html lang="${lang}">`)
     // Yozuv teglar orasida va shu xossalarda.
     .replace(/>([^<>]+)</g, (all, text) => /\p{L}|\d/u.test(text) && !text.includes('classList') ? `>${say(text, lang)}<` : all)
     .replace(/ (alt|aria-label|content)="([^"]*\p{L}[^"]*)"/gu, (all, name, text) => / |ʼ|^\p{Lu}/u.test(text) && !/^(width=|summary_)|^\(/.test(text) ? ` ${name}="${say(text, lang)}"` : all)
     .replace(/ data-parts="([^"]+)"/g, (_, text) => ` data-parts="${text.split('|').map(t => say(t, lang)).join('|')}"`)
-    .replace(/(rel="canonical" href|property="og:url" content)="[^"]+"/g, (_, name) => `${name}="${SITE}${lang}/"`)
+    .replace(/(rel="canonical" href|property="og:url" content)="[^"]+"/g, (_, name) => `${name}="${SITE}${lang}/${here}"`)
     .replace('img/og.jpg', `img/og-${lang}.jpg`)
     .replace('content="uz_UZ"', `content="${{ ru: 'ru_RU', en: 'en_GB' }[lang]}"`)
     .replaceAll('img/panel/', `img/panel/${lang}/`).replaceAll('img/window/', `img/window/${lang}/`)
     // Tillar: qaysi biri ochiq, qolganlari qayerda.
-    .replace(/<a ([^>]*)href="([^"]*)" data-lang="(\w+)"( aria-current="page")?/g, (_, rest, __, to) => `<a ${rest}href="${to === lang ? './' : to === 'uz' ? '../' : `../${to}/`}" data-lang="${to}"${to === lang ? ' aria-current="page"' : ''}`)
-    .replace(/(src|href|srcset)="(img\/|site\.css|page\.js)/g, (_, name, path) => `${name}="../${path}`);
+    .replace(/<a ([^>]*)href="([^"]*)" data-lang="(\w+)"( aria-current="page")?/g, (_, rest, __, to) => `<a ${rest}href="${to === lang ? './' : `${up}${to === 'uz' ? '' : `${to}/`}${here}`}" data-lang="${to}"${to === lang ? ' aria-current="page"' : ''}`)
+    .replace(/(src|href|srcset)="(?:\.\.\/)?(img\/|site\.css|page\.js)/g, (_, name, path) => `${name}="${up}${path}`);
   // Qidiruvda boshqa tildagi misol: ruscha sahifada oʻzbekchasi turadi.
   if (lang === 'ru') html = html.replace(/lang="ru">1 GB/, 'lang="uz">1 GB');
-  fs.mkdirSync(lang, { recursive: true });
-  fs.writeFileSync(`${lang}/index.html`, html);
+  fs.mkdirSync(`${lang}/${here}`, { recursive: true });
+  fs.writeFileSync(`${lang}/${here}index.html`, html);
 }
 
 // Skriptlardagi yozuvlar: tr('…') dagi har bir gap.

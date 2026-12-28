@@ -796,9 +796,9 @@ Fayllaringiz Macʼda qoladi
 Файлы остаются на Mac
 Your files stay on the Mac
 
-Internetga faqat şunda çiqadi: yangi versiyani tekşirganda, panelda Internet bölimini oçganingizda, yordamçini öz kalitingiz bilan işlatganingizda yoki bizga fikr yozganingizda.
-В интернет выходит только в этих случаях: проверяет новую версию, вы открыли раздел «Интернет» в панели, пользуетесь помощником со своим ключом или пишете нам отзыв.
-It goes online only to check for a new version, when you open the Internet page of the panel, use the assistant with your own key, or send us feedback.
+Internetga faqat şunda çiqadi: yangi versiyani tekşirganda, panelda Internet bölimini oçganingizda, yordamçini öz kalitingiz bilan işlatganingizda yoki bizga fikr yozganingizda. Rozi bölsangiz, kuniga bir marta anonim maʼlumot ham yuboradi.
+В интернет выходит только в этих случаях: проверяет новую версию, вы открыли раздел «Интернет» в панели, пользуетесь помощником со своим ключом или пишете нам отзыв. Если вы согласитесь, раз в день отправляет и анонимные данные.
+It goes online only to check for a new version, when you open the Internet page of the panel, use the assistant with your own key, or send us feedback. If you agree, it also sends anonymous data once a day.
 
 Macʼingizni tekşirib köring
 Проверьте свой Mac
@@ -881,3 +881,195 @@ Battery: 73%. Mouse 41%, AirPods Pro 64%. Music is keeping the Mac awake.
 Internet: tezlik, lokal va taşqi IP, Wi-Fi, VPN va tezlikni ölçaş tugmasi.
 Интернет: скорость, локальный и внешний IP, Wi-Fi, VPN и кнопка измерения скорости.
 Internet: speed, local and external IP, Wi-Fi, VPN and a button to measure the speed.
+
+Cubeam: maxfiylik siyosati
+Cubeam: политика конфиденциальности
+Cubeam: privacy policy
+
+Maxfiylik siyosati
+Политика конфиденциальности
+Privacy policy
+
+Fayllaringiz Macʼda qoladi. Internetga nima, qaçon va nima uçun yuborilişi şu yerda yozilgan.
+Ваши файлы остаются на Mac. Здесь написано, что, когда и зачем отправляется в интернет.
+Your files stay on your Mac. This page says what is sent to the internet, when and why.
+
+2026-yil 28-dekabr, birinçi tahrir. Cubeam 0.21.0 va undan yangi versiyalar uçun.
+28 декабря 2026 года, первая редакция. Для Cubeam 0.21.0 и более новых версий.
+28 December 2026, first edition. For Cubeam 0.21.0 and later.
+
+Savol bölsa
+Если есть вопросы
+Questions
+
+Cubeam boti Telegramda
+Бот Cubeam в Telegram
+The Cubeam bot in Telegram
+
+Anonim maʼlumot
+Анонимные данные
+Anonymous data
+
+Qaçon yuboriladi
+Когда отправляются
+When it is sent
+
+Faqat siz ruxsat bersangiz, kuniga köpi bilan bir marta. Ruxsat berilmasa, bu maʼlumot yiğilmaydi ham.
+Только с вашего разрешения, не чаще одного раза в день. Без разрешения эти данные даже не собираются.
+Only with your permission, once a day at most. Without it this data is not even gathered.
+
+Nima yuboriladi
+Что отправляется
+What is sent
+
+Mac modeli, çipi, xotirasi, macOS versiyasi, diskning hajmi va böş joyi.
+Модель Mac, чип, память, версия macOS, объём диска и свободное место.
+The Mac’s model, chip and memory, the macOS version, the size of the disk and its free space.
+
+Ommaviy ilovalar nomi, versiyasi, papkalarining nomi va hajmi. Boşqa ilova va papkalarning faqat soni.
+Названия и версии общедоступных приложений, названия и размер их папок. От остальных приложений и папок — только количество.
+The names and versions of publicly available apps, and the names and sizes of their folders. Of all other apps and folders, only how many there are.
+
+Cubeam versiyasi, u topgan va böşatgan joy. Öçmay qolgan narsalar soni, hajmi va sababi, ommaviy ilova bölsa, nomi ham.
+Версия Cubeam, сколько места найдено и освобождено. Количество, размер и причина того, что не удалось удалить, а для общедоступных приложений и название.
+The version of Cubeam, how much space it found and freed. The number and size of items that could not be erased and why, and the name if it is a publicly available app.
+
+Nima yuborilmaydi
+Что не отправляется
+What is not sent
+
+Ismingiz, fayl va loyiha nomlari, fayllar içi. Server IP manzilingizni ham, yuborilgan soatni ham yozib qöymaydi.
+Ваше имя, имена файлов и проектов, содержимое файлов. Сервер не записывает ни ваш IP-адрес, ни час отправки.
+Your name, the names of files and projects, and what is inside files. The server records neither your IP address nor the hour.
+
+Nima uçun kerak
+Зачем это нужно
+What it is for
+
+Cubeamʼni yaxşilaş, yanada samarali va foydali qiliş uçun. Maʼlumot sotilmaydi va reklama uçun berilmaydi.
+Чтобы улучшать Cubeam, делать его эффективнее и полезнее. Данные не продаются и не передаются для рекламы.
+To improve Cubeam and make it more effective and useful. The data is not sold and not given away for advertising.
+
+Qayerda va qança saqlanadi
+Где и сколько хранятся
+Where and how long it is kept
+
+Cloudflare serverida, muddatsiz. Uni Cubeam muallifi köradi.
+На сервере Cloudflare, бессрочно. Доступ к ним есть у автора Cubeam.
+On a Cloudflare server, without a time limit. The author of Cubeam can see it.
+
+Kelgan raqamlar oylik yiğindiga qöşiladi, kimdan kelgani yozilmaydi. Şuning uçun yuborilgan maʼlumotni topib öçirib bölmaydi.
+Полученные числа добавляются к сумме за месяц, а от кого они пришли, не записывается. Поэтому отправленное нельзя найти и удалить.
+The figures that arrive are added to the sums of the month, and who they came from is not recorded. So what has been sent cannot be found and deleted.
+
+Har yuborilgan töplamning bir martalik tasodifiy raqami va kelgan kuni 35 kun turadi: u ikki marta sanalmasligi uçun kerak.
+Одноразовый случайный номер каждой отправки и день её получения хранятся 35 дней, чтобы не посчитать её дважды.
+The random one-time number of each packet and the day it arrived are kept for 35 days, so that it is not counted twice.
+
+Qanday töxtatiladi
+Как остановить
+How to stop it
+
+Cubeam sozlamalarining “Asosiy” bölimida “Anonim maʼlumot yuboriş” öçiriladi. Avval yuborilgani saqlanib qoladi. Nima yuborilişini şu yerdagi “Körsatiş…” tugmasi töliq körsatadi.
+В настройках Cubeam, в разделе «Основные», выключите «Отправка анонимных данных». Отправленное раньше сохранится. Кнопка «Показать…» там же показывает всё, что отправляется.
+In the settings of Cubeam, under “General”, turn off “Send anonymous data”. What was sent before is kept. The “Show…” button there shows everything that is sent.
+
+Şart özgarsa
+Если условия изменятся
+If the terms change
+
+Yuboriş özi töxtaydi va ruxsat qayta söraladi. Javob berilmasa, heç narsa yuborilmaydi. Avval yuborilgan maʼlumot uçun eski şart kuçda qoladi.
+Отправка остановится сама, и разрешение будет запрошено снова. Без ответа ничего не отправляется. Для отправленного раньше действуют прежние условия.
+Sending stops by itself and permission is asked for again. Without an answer nothing is sent. The earlier terms stay in force for what was sent before.
+
+Fikr bildiriş
+Отзывы
+Feedback
+
+Ilovadan yozilganda
+Если написать из приложения
+Written in the app
+
+Yozgan matningiz va uning turi, masalan “Xato”, yuboriladi. Cubeam va macOS versiyasi, Mac modeli, oçiq bölim nomi va disk ruxsati holati ham qöşiladi, ularni yuborişdan oldin olib taşlaş mumkin.
+Отправляются ваш текст и его вид, например «Ошибка». Добавляются версии Cubeam и macOS, модель Mac, название открытого раздела и состояние доступа к диску, их можно убрать перед отправкой.
+Your text and its kind, such as “Bug”, are sent. The versions of Cubeam and macOS, the Mac’s model, the name of the open section and the state of disk access are added, and you can take them out before sending.
+
+Yuborilgan vaqt va IP manzil ham saqlanadi.
+Сохраняются также время отправки и IP-адрес.
+The time of sending and the IP address are kept too.
+
+Telegramda yozilganda
+Если написать в Telegram
+Written in Telegram
+
+Xabar, vaqti, Telegramdagi ismingiz, username va ID saqlanadi, ular javob beriş uçun ham kerak. Rasm va fayllar Telegramning özida qoladi.
+Сохраняются сообщение, его время, ваше имя в Telegram, username и ID, они нужны и для ответа. Снимки и файлы остаются в самом Telegram.
+The message, its time, your Telegram name, username and ID are kept, they are also needed to answer you. Pictures and files stay in Telegram itself.
+
+Faqat Cubeamʼni rivojlantiriş uçun. Xabarlar heç qaçon sotilmaydi va heç kimga berilmaydi.
+Только для развития Cubeam. Сообщения никогда не продаются и никому не передаются.
+Only to develop Cubeam. Messages are never sold and never given to anyone.
+
+Ularni Telegram yetkazadi, Cloudflare saqlaydi, örganişda AI vositalari ham işlatilişi mumkin.
+Для доставки и хранения используются Telegram и Cloudflare, для изучения могут использоваться инструменты ИИ.
+Telegram and Cloudflare are used to deliver and keep them, and AI tools may be used to study them.
+
+Tahdid yoki haqorat bölsa
+Если в сообщении угрозы или оскорбления
+In case of threats or insults
+
+Yuboruvçining IP manzili yoki Telegramdagi ismi va ID raqami himoya uçun işlatiladi, vakolatli organlarga ham berilişi mumkin.
+IP-адрес отправителя либо его имя и ID в Telegram используются для защиты и могут быть переданы компетентным органам.
+The sender’s IP address, or Telegram name and ID, is used for protection and may be handed to the authorities.
+
+Xabar Telegram orqali Cubeam muallifiga keladi, nusxasi Cloudflareʼdagi yopiq bazada turadi. U anonim maʼlumot bilan boğlanmaydi.
+Сообщение приходит автору Cubeam через Telegram, копия лежит в закрытой базе Cloudflare. С анонимными данными она не связывается.
+The message reaches the author of Cubeam through Telegram, and a copy lies in a closed database at Cloudflare. It is not linked with the anonymous data.
+
+IP manzil 90 kun içida öçiriladi, tahdid yoki haqorat dalili deb belgilangan xabardagisi qoladi. Qolgan maʼlumot muddatsiz saqlanadi.
+IP-адрес удаляется в течение 90 дней, кроме сообщений, отмеченных как доказательство угроз или оскорблений. Остальное хранится бессрочно.
+The IP address is erased within 90 days, except in messages marked as evidence of threats or insults. The rest is kept without a time limit.
+
+Internetga yana qaçon çiqadi
+Когда ещё нужен интернет
+When else it goes online
+
+Yangi versiya
+Новая версия
+A new version
+
+Cubeam oçilganda va oçiq turganda kuniga bir marta GitHubʼdan yangi versiya bor-yöqligi tekşiriladi.
+При открытии и раз в день, пока Cubeam открыт, на GitHub проверяется, есть ли новая версия.
+When it opens, and once a day while it stays open, Cubeam checks GitHub for a new version.
+
+Menyu panelidagi Internet bölimi
+Раздел «Интернет» в панели меню
+The Internet page of the menu bar panel
+
+Bölim oçilganda taşqi IP manzil ipify.org saytidan söraladi. Tezlik esa faqat tugma bosilganda, Apple xizmati orqali ölçanadi.
+При открытии раздела внешний IP-адрес запрашивается у ipify.org. Скорость измеряется только по нажатию кнопки, через службу Apple.
+When the page is opened, the public IP address is asked from ipify.org. Speed is measured only when the button is pressed, through a service of Apple.
+
+AI yordamçi
+ИИ-помощник
+The AI assistant
+
+Öz kalitingizni ulasangiz, savolingiz, papka va ilovalarning nomi, hajmi, sanasi va holati Anthropic, OpenAI yoki Googleʼga yuboriladi. Röyxat yuborişdan oldin körsatiladi, kalit faqat Macʼda saqlanadi.
+Если подключить свой ключ, ваш вопрос, названия папок и приложений, их размер, даты и состояние отправляются в Anthropic, OpenAI или Google. Список показывается до отправки, ключ хранится только на Mac.
+If you connect your own key, your question and the names, sizes, dates and state of folders and apps are sent to Anthropic, OpenAI or Google. The list is shown before it is sent, and the key is kept only on the Mac.
+
+Dasturçi loyihalari
+Проекты разработчика
+Developer projects
+
+Tugagan loyiha nusxalarini tozalaş yoqilsa, ularning GitHubʼdagi holati öz kirişingiz bilan tekşiriladi.
+Если включить очистку завершённых копий проектов, их состояние на GitHub проверяется через ваш собственный вход.
+If cleaning of finished project copies is turned on, their state on GitHub is checked with your own sign-in.
+
+Şu sayt
+Этот сайт
+This site
+
+Sayt GitHub Pagesʼda turadi, GitHub taşrifçining IP manzilini xavfsizlik uçun yozib boradi. Saytning özida cookie va hisoblagiç yöq.
+Сайт размещён на GitHub Pages, GitHub записывает IP-адреса посетителей в целях безопасности. На самом сайте нет cookie и счётчиков.
+The site is on GitHub Pages, and GitHub logs visitors’ IP addresses for security. The site itself has no cookies and no counters.
