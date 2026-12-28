@@ -517,10 +517,18 @@ final class BarModel {
         case "weak": v.battery = BatteryState(charge: 84, isPluggedIn: true, isCharging: false, minutes: 310, cycles: 312, watts: -8); v.battery?.adapterWatts = 20
         case "plug": v.battery = BatteryState(charge: 84, isPluggedIn: true, isCharging: true, minutes: 48, cycles: 312, watts: 38); v.battery?.adapterWatts = 96
         case "low": for i in slow?.gadgets.indices ?? 0..<0 where slow?.gadgets[i].kind == .mouse { slow?.gadgets[i].charge = 10 }
+        // As when Xcode takes 20 GB at once.
+        case "short":
+            v.memory.apps += 19_800_000_000; v.memory.compressed += 1_500_000_000; v.memory.cached = 300_000_000; v.memory.swap = 6_100_000_000; v.memory.pressure = .tight
+            isMemoryShort = true
+            if let i = v.programs.firstIndex(where: { $0.name == "Xcode" }) { v.programs[i].memory = 22_760_000_000; live.take(v.programs) }
+        case "awake": if let p = v.programs.first(where: { BarText.name($0) == Tool.claude.title }) { v.wakers = [Waker(pid: p.id.pid, name: p.name, since: .now, keepsScreen: false)] }
+        case "vpn": v.network.hasTunnel = true
         case "quit": asked = v.programs.first { $0.name == "Safari" }.map { "quit-\($0.id.pid)" }
         default: break
         }
         vitals = v
+        sort(again: true)
         speak(atOnce: true)
     }
     /// Does to the made-up Mac what would be done to a real one.
