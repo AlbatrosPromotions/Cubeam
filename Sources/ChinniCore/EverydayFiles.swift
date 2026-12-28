@@ -153,6 +153,7 @@ public struct EverydayFiles: Sendable {
     private func items(_ paths: [String], _ q: SmartQuery) -> [CleanItem] {
         let named = q.parts.contains { if case .text = $0.rule { true } else { false } }
         var out: [CleanItem] = [], projects: [String: Bool] = [:]
+        let tools = ToolParts(home: workspace.home)
         /// Inside a git repository a picture or a document belongs to the code.
         func isInProject(_ folder: String) -> Bool {
             if let known = projects[folder] { return known }
@@ -167,6 +168,7 @@ public struct EverydayFiles: Sendable {
             guard Self.isOrdinary(path, home: workspace.home) else { continue }
             let url = URL(filePath: path), folder = url.deletingLastPathComponent()
             if !named || Self.code.contains(url.pathExtension.lowercased()), isInProject(folder.path) { continue }
+            if tools.holds(url) { continue }
             guard lstat(path, &st) == 0, st.st_flags & UInt32(SF_DATALESS) == 0 else { continue }
             let kind = st.st_mode & S_IFMT
             guard kind == S_IFREG || (kind == S_IFDIR && LargeFileScanner.isBundle(url)) else { continue }

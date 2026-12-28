@@ -101,7 +101,7 @@ final class MapModel {
     /// The section that can clean this place safely. The map itself never removes anything.
     func cleaner(home: URL) -> Section? {
         guard let node = focus else { return nil }
-        return Self.cleaner(node.path, home: home.path, isOwn: node.children.first.map { $0.kind == .file && $0.size >= LargeFileScanner.minimum } == true)
+        return Self.cleaner(node.path, home: home.path, isOwn: node.children.first.map { $0.kind == .file && $0.size >= LargeFileScanner.minimum && !LargeFileScanner.isPart(URL(filePath: $0.path), home: home) } == true)
     }
 
     /// The same for any path. `isOwn` says that the person's own big files lie there.

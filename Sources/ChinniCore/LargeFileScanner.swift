@@ -20,6 +20,9 @@ public struct LargeFileScanner: Sendable {
     /// True for anything Finder shows as a single file, libraries included.
     static func isOneFile(_ url: URL) -> Bool { hiddenBundles.contains(url.pathExtension.lowercased()) || isBundle(url) }
 
+    /// A part of an SDK or of a library, which this list never offers.
+    public static func isPart(_ url: URL, home: URL) -> Bool { ToolParts.holds(url, home: home) }
+
     let workspace: Workspace
     public init(_ workspace: Workspace) { self.workspace = workspace }
 
@@ -31,8 +34,9 @@ public struct LargeFileScanner: Sendable {
         let found = try await concurrentMap(starts) { start -> [CleanItem] in
             var items: [CleanItem] = []
             var bundles: [URL] = []
+            let tools = ToolParts(home: workspace.home)
             func add(_ url: URL, size: Int64, used: Date) {
-                guard size >= Self.minimum else { return }
+                guard size >= Self.minimum, !tools.holds(url) else { return }
                 let idle = now.timeIntervalSince(used)
                 let group = spent.isSpent(url) ? Self.installers : idle > Self.recordingAfter && Recording.isOne(url, home: workspace.home) ? Self.recordings : idle > Self.oldAfter ? Self.old : Self.recent
                 meter.note(path: url.path, bytes: size, items: 1)
