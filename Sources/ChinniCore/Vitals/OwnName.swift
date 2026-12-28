@@ -54,7 +54,13 @@ public enum OwnName {
         defer { posix_spawn_file_actions_destroy(&actions); posix_spawnattr_destroy(&attributes) }
         posix_spawn_file_actions_adddup2(&actions, pipes[1], 1)
         posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
-        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT))
+        // A thread of Dispatch holds signals back, and the child would inherit that: a word to stop (SIGTERM) would never reach it.
+        var none = sigset_t(), plain = sigset_t()
+        sigemptyset(&none); sigemptyset(&plain)
+        for s in [SIGTERM, SIGINT, SIGHUP, SIGPIPE] { sigaddset(&plain, s) }
+        posix_spawnattr_setsigmask(&attributes, &none)
+        posix_spawnattr_setsigdefault(&attributes, &plain)
+        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF))
         // Not in any public header. Without it the program still runs, only with fewer rights.
         if let f = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim") {
             _ = unsafeBitCast(f, to: (@convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32).self)(&attributes, 1)
