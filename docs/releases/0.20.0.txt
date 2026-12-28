@@ -1,0 +1,4 @@
+Menyu qatoridagi panel butunlay yangilandi: hamma asosiy raqam bir sahifada, blok bosilsa batafsili oçiladi
+Diskni panelning özida tozalaş mumkin: fayllar avval Savatga köçiriladi
+Internet trafigi kunlar, oylar, tarmoqlar va dasturlar böyiça körinadi. Internet uzilsa, sababi aytiladi
+AirPods quvvati alohida körinadi, Bluetooth qurilmani paneldan ulaş va uziş mumkin

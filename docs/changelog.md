@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.20.0 (2026-12-28)
 - Menyu qatoridagi panel butunlay yangi: hamma asosiy raqam birinchi sahifada, blok bosilsa yonida oʻz sahifasi ochiladi. Kichik kub paneldan ketdi, belgilar Appleʼniki, dasturlar oʻz belgisi bilan. Asosiy oyna va menyudagi belgi oʻzgarmadi.
 - Diskni panelning oʻzida tozalasa boʻladi: birinchi bosish Savatga koʻchiradi, ikkinchisi alohida savol bilan joyni boʻshatadi. Faqat xavfsiz deb topilgani kiradi, qolgani asosiy oynada.
 - Internet sahifasida trafik kunlar va oylar boʻyicha, har tarmoqda alohida, qaysi dastur qancha ishlatgani bilan. Tezlik birinchi sahifadan oʻlchanadi, manzillar bitta bosishda nusxa olinadi.
