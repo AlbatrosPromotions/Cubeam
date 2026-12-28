@@ -54,7 +54,7 @@ enum BarDebug {
             let tour = (env["CHINNI_BAR"] ?? "").split(separator: " ").map { $0.split(separator: "/").map(String.init) }
             for (i, stop) in tour.enumerated() {
                 if i > 0 { try? await Task.sleep(for: .seconds(env["CHINNI_BAR_STEP"].flatMap(Double.init) ?? 4)) }
-                if stop.count > 1 { NSApp.appearance = NSAppearance(named: stop[1] == "dark" ? .darkAqua : .aqua) }
+                if stop.count > 1 { NSApp.appearance = NSAppearance(named: stop[1] == "dark" ? .darkAqua : .aqua); panel.appearance = NSApp.appearance }
                 model.go(BarModel.Page(rawValue: stop[0]))
                 if stop.count > 2 {
                     switch stop[2] {
@@ -253,7 +253,7 @@ enum BarDebug {
         say("diagnosis \(v.diagnosis)")
         let t = ContinuousClock.now
         let s = await m.slow()
-        say("slow in \(ContinuousClock.now - t): \(s.health as Any) \(s.drive as Any) \(s.firewall as Any) gadgets \(s.gadgets.map { "\($0.kind) \($0.charge as Any) \($0.caseCharge as Any)" })")
+        say("slow in \(ContinuousClock.now - t): \(s.health as Any) \(s.drive as Any) \(s.firewall as Any) gadgets \((await m.gear() ?? []).map { "\($0.kind) \($0.charge as Any) \($0.caseCharge as Any) \($0.fed)" })")
     }
 }
 

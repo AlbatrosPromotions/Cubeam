@@ -396,14 +396,14 @@ struct DevicesPage: View {
         SideHead(tr("Qurilmalar")).padding(.bottom, 4)
         if let b = model.vitals?.battery {
             card {
-                head(DeviceSigns.mac(isPluggedIn: b.isPluggedIn), "Mac", BarText.lasting(b), charge: b.charge, isLow: b.isUnderfed || (b.charge <= 20 && !b.isPluggedIn)) { EmptyView() }
+                head(DeviceSigns.mac, "Mac", BarText.lasting(b), charge: b.charge, isLow: b.isUnderfed || (b.charge <= 20 && !b.isPluggedIn), isFed: b.isPluggedIn) { EmptyView() }
                 ForEach(model.vitals?.wakers.prefix(2) ?? []) { WakerRow(waker: $0) }
             }
         }
         ForEach(model.gear) { g in
             card {
                 let parts = parts(g)
-                head(DeviceSigns.of(g), g.kind == .headphones || g.kind == .phone || g.kind == .other ? g.name : BarText.short(g), g.isConnected ? g.isCharging ? tr("Zaryadlanmoqda") : "" : tr("Ulanmagan"), charge: g.isConnected && parts.isEmpty ? g.charge : nil, isLow: g.isLow) {
+                head(DeviceSigns.of(g), g.kind == .headphones || g.kind == .phone || g.kind == .other ? g.name : BarText.short(g), BarText.state(g), charge: g.isConnected && parts.isEmpty ? g.charge : nil, isLow: g.isLow, isFed: g.isFed) {
                     if g.canJoin {
                         PanelSwitch(isOn: g.isConnected, isBusy: model.joining.contains(g.id), title: g.isConnected ? tr("\(g.name)ʼni uziş") : tr("\(g.name)ʼni ulaş"), id: "join-\(g.id)") { model.join(g) }
                     }
@@ -412,10 +412,17 @@ struct DevicesPage: View {
                     HStack(spacing: 18) {
                         ForEach(parts, id: \.name) { p in
                             VStack(alignment: .leading, spacing: 4) {
-                                HStack(spacing: 7) { Sign(name: p.sign, box: 22, size: 16).paint(.soft); Text("\(p.charge)%").font(.panelBold).paint(p.charge <= 20 ? .lowText : .text) }.frame(height: 26)
-                                Gauge(share: Double(p.charge) / 100, isLow: p.charge <= 20)
+                                HStack(spacing: 7) {
+                                    HStack(spacing: 0) {
+                                        Sign(name: p.sign, box: 22, size: 16).paint(.soft)
+                                        if p.isFed { Bolt(box: 22).paint(.powerText).padding(.trailing, -3) }
+                                    }
+                                    Text("\(p.charge)%").font(.panelBold).paint(p.isLow ? .lowText : .text).fixedSize()
+                                }
+                                .frame(height: 26)
+                                Gauge(share: Double(p.charge) / 100, isLow: p.isLow, isFed: p.isFed)
                             }
-                            .hint("\(p.name) \(p.charge)%")
+                            .hint("\(p.name) \(p.charge)%" + (p.isFed ? ", " + tr("tokda") : ""))
                         }
                     }
                     .padding(.top, 6).padding(.bottom, 8)
@@ -439,21 +446,22 @@ struct DevicesPage: View {
             }
         }
     }
-    private func parts(_ g: Gadget) -> [(name: String, sign: String, charge: Int)] {
-        guard g.isConnected, g.kind == .headphones, g.left != nil || g.right != nil else { return [] }
+    private struct Part { var name: String, sign: String, charge: Int, isFed: Bool; var isLow: Bool { charge <= 20 && !isFed } }
+    private func parts(_ g: Gadget) -> [Part] {
+        guard g.kind == .headphones, g.left != nil || g.right != nil || !g.isConnected && g.caseCharge != nil else { return [] }
         let s = DeviceSigns.airpods(g)
-        return [(tr("Çap quloqçin"), s.left, g.left), (tr("Öng quloqçin"), s.right, g.right), (tr("Quti"), s.box, g.caseCharge)].compactMap { n, sign, c in c.map { (n, sign, $0) } }
+        return [(tr("Çap quloqçin"), s.left, g.left, Gadget.Part.left), (tr("Öng quloqçin"), s.right, g.right, .right), (tr("Quti"), s.box, g.caseCharge, .box)].compactMap { n, sign, c, part in c.map { Part(name: n, sign: sign, charge: $0, isFed: g.fed.contains(part)) } }
     }
     private func card(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) { content() }.padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
             .background(Ink.cell, in: RoundedRectangle(cornerRadius: PanelSize.block, style: .continuous)).padding(.top, 8)
     }
-    private func head(_ signs: [String], _ name: String, _ sub: String, charge: Int?, isLow: Bool, @ViewBuilder _ end: () -> some View) -> some View {
+    private func head(_ sign: String, _ name: String, _ sub: String, charge: Int?, isLow: Bool, isFed: Bool, @ViewBuilder _ end: () -> some View) -> some View {
         HStack(spacing: 12) {
-            DeviceSign(names: signs, box: 22).paint(.soft).offset(x: signs.count > 1 ? -5 : 0).frame(width: 22, alignment: .leading)
+            DeviceSign(name: sign, box: 22, bolt: !isFed ? nil : isLow ? .lowText : .powerText).paint(.soft).offset(x: isFed ? -5 : 0).frame(width: 22, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(.panelStrong).paint(.text).line()
-                if !sub.isEmpty { Text(sub).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line() }
+                if !sub.isEmpty { Text(sub).font(.panelText).paint(isFed && !isLow ? .powerText : .soft).minimumScaleFactor(0.8).line() }
             }
             Spacer(minLength: 0)
             if let charge { Text("\(charge)%").font(.panelBold).paint(isLow ? .lowText : .text) }

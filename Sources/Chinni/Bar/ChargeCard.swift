@@ -10,7 +10,7 @@ struct ChargeWatch {
     /// The one to speak of now, if any. Two at once: the emptier one first, the other at the next look.
     mutating func next(_ all: [Gadget]) -> Gadget? {
         // One that is away says nothing about its charge.
-        for g in all where told.contains(g.id) && g.isConnected && (g.isCharging || (g.charge ?? 0) > 30) { told.remove(g.id) }
+        for g in all where told.contains(g.id) && g.isConnected && (g.isFed || (g.charge ?? 0) > 30) { told.remove(g.id) }
         guard let g = all.filter({ $0.isGoingOut && !told.contains($0.id) }).min(by: { ($0.charge ?? 0, $0.id) < ($1.charge ?? 0, $1.id) }) else { return nil }
         told.insert(g.id)
         return g
@@ -57,7 +57,7 @@ struct ChargeCard: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 14) {
-                DeviceSign(names: DeviceSigns.of(gadget), box: 24).foregroundStyle(Ink.lowText)
+                DeviceSign(name: DeviceSigns.of(gadget), box: 24).foregroundStyle(Ink.lowText)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(tr("\(BarText.short(gadget)) zaryadi tugayapti")).font(.panelStrong).paint(.text).line()
                     Text(tr("\(gadget.charge ?? 0)% qoldi")).font(.panelText).paint(.soft).line()

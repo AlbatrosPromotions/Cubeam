@@ -41,7 +41,10 @@ extension PanelProject {
 }
 
 /// The Mac or a device of the first page. Without a charge it has just been cut off.
-struct PanelCharge: Identifiable, Equatable { var id: String, name: String, signs: [String], charge: Int?, isLow: Bool, isUnderfed = false }
+struct PanelCharge: Identifiable, Equatable {
+    var id: String, name: String, sign: String, charge: Int?, isLow: Bool, isFed = false, isUnderfed = false
+    var words: String { [name, charge.map { "\($0)%" } ?? tr("Uzilgan"), isFed ? tr("tokda") : nil].compactMap(\.self).joined(separator: ", ") }
+}
 
 extension BarModel {
     // MARK: The sentence
@@ -168,9 +171,12 @@ extension BarModel {
     /// The Mac first, then what is joined to it. Three stand side by side.
     var charges: [PanelCharge] {
         var out: [PanelCharge] = []
-        if let b = vitals?.battery { out.append(PanelCharge(id: "mac", name: "Mac", signs: DeviceSigns.mac(isPluggedIn: b.isPluggedIn), charge: b.charge, isLow: b.charge <= 20 && !b.isPluggedIn, isUnderfed: b.isUnderfed)) }
+        if let b = vitals?.battery { out.append(PanelCharge(id: "mac", name: "Mac", sign: DeviceSigns.mac, charge: b.charge, isLow: b.charge <= 20 && !b.isPluggedIn, isFed: b.isPluggedIn, isUnderfed: b.isUnderfed)) }
         let all = gadgets.filter { $0.kind != .disk && ($0.isConnected ? $0.charge != nil : cutNow.contains($0.id)) }
-        out += all.sorted { Self.rank($0) < Self.rank($1) }.prefix(3 - out.count).map { g in PanelCharge(id: g.id, name: g.name, signs: DeviceSigns.of(g), charge: g.isConnected ? g.charge : nil, isLow: g.isConnected && g.isLow) }
+        out += all.sorted { Self.rank($0) < Self.rank($1) }.prefix(3 - out.count).map { g in
+            // Earphones that were just put into their case are filled there, and that says more than "gone".
+            let charge = g.isConnected ? g.charge : g.isFed ? [g.left, g.right].compactMap(\.self).min() : nil
+            return PanelCharge(id: g.id, name: g.name, sign: DeviceSigns.of(g), charge: charge, isLow: g.isConnected && g.isLow, isFed: charge != nil && g.isFed) }
         return out
     }
     static func rank(_ g: Gadget) -> Int { [.headphones: 0, .mouse: 1, .trackpad: 2, .keyboard: 3, .phone: 4][g.kind] ?? 5 }
@@ -247,10 +253,8 @@ extension LinkKind {
         known[name] = new
         return new
     }
-    static func mac(isPluggedIn: Bool) -> [String] { isPluggedIn ? ["macbook", "bolt.fill"] : ["macbook"] }
-
-    static func of(_ g: Gadget) -> [String] { [whole(g)] }
-    private static func whole(_ g: Gadget) -> String {
+    static let mac = "macbook"
+    static func of(_ g: Gadget) -> String {
         switch g.kind {
         case .headphones: g.isApples || g.name.localizedCaseInsensitiveContains("airpods") ? airpods(g).whole : "headphones"
         case .mouse: g.isApples || g.name.localizedCaseInsensitiveContains("magic mouse") ? "magicmouse" : "computermouse"
@@ -383,6 +387,11 @@ extension BarText {
     }
     static func filling(_ f: DiskHistory.Forecast) -> String? { if case .fills(let days, _) = f { (14..<100).contains(days) ? tr("\(days) kunda töladi") : inDays(days) } else { nil } }
     static func since(cut d: Date) -> String { -d.timeIntervalSinceNow < 60 ? tr("Hozirgina uzildi") : tr("\(long(-d.timeIntervalSinceNow)) oldin uzildi") }
+    /// Whether it is joined, and whether power comes in.
+    static func state(_ g: Gadget) -> String {
+        let power = !g.isFed ? nil : (g.charge ?? [g.left, g.right].compactMap(\.self).min() ?? 0) >= 100 ? tr("Töla, tokda") : g.isCharging ? tr("Zaryadlanmoqda") : tr("Tokka ulangan")
+        return g.isConnected ? power ?? "" : [tr("Ulanmagan"), power.map { $0.prefix(1).lowercased() + $0.dropFirst() }].compactMap(\.self).joined(separator: ", ")
+    }
     /// How long the battery will do, or how it is filled.
     static func lasting(_ b: BatteryState) -> String {
         if b.isUnderfed, let out = b.watts { return b.adapterWatts.map { tr("\(watts(Double($0))) kelyapti, \(watts(Double($0) - out)) ketyapti") } ?? tr("Zaryadlagiç kuçsiz") }
