@@ -121,12 +121,12 @@ struct InsideView: View {
     // MARK: Corners
 
     private func corners(_ stage: CubeStage, _ list: InsideModel.List?) -> some View {
-        CubeBar(title: app.backTitle) { app.goBack() } words: {
+        CubeBar(page: .part(part), list: list, drop: list == nil ? 0 : 14) {
             if list == nil {
                 if part == .agents { WatchBell().buttonStyle(CubeLinkStyle()).padding(.horizontal, 10) }
                 if part == .disk, stage != .scanning { CubeWord(title: tr("Tarix")) { withAnimation(.easeInOut(duration: 0.35)) { app.showHistory() } } }
                 if stage == .found, hasList { CubeWord(title: tr("Hammasi")) { withAnimation(.easeInOut(duration: 0.35)) { app.inside.show(.all) } } }
-            } else { FindField(text: Bindable(app.inside).query).padding(.top, 14) }
+            } else { FindField(text: Bindable(app.inside).query) }
         }
     }
     private var hasList: Bool {
@@ -292,10 +292,10 @@ private struct InsideTitle: View {
 
     private func title(_ m: SectionModel) -> String {
         let o = m.outcome, f = app.freezer
-        if let list { return part.opensAsList ? part.section?.rowTitle ?? "" : name(list) }
+        if let list { return part.opensAsList ? part.section?.rowTitle ?? "" : app.name(of: list, in: part) }
         switch stage {
         case .start: return tr("Tekşiruv ötkazilmagan")
-        case .scanning: return m.progress.bytesFound > 0 && part != .disk ? tr("\(Format.size(m.progress.bytesFound)) topildi") : tr("Tekşirilmoqda")
+        case .scanning: return m.progress.bytesFound == 0 ? tr("Tekşirilmoqda") : part == .disk ? tr("\(Format.size(m.progress.bytesFound)) ölçandi") : tr("\(Format.size(m.progress.bytesFound)) topildi")
         case .found: return found()
         case .cleaning: return part == .ice ? f.current?.name ?? (f.share < 1 ? tr("Yakunlanmoqda") : tr("Muzladi")) : CubeWords.amount(m.meter, isErasing: false)
         case .erasing: return part == .ice ? tr("Muz tekşirilmoqda") : CubeWords.amount(m.meter, isErasing: true)
@@ -321,10 +321,6 @@ private struct InsideTitle: View {
         }
         if on > 0 { return tr("\(Format.size(on)) tanlandi") }
         return all > 0 ? tr("\(Format.size(all)) keraksiz fayl") : tr("Keraksiz fayllar aniqlanmadi")
-    }
-
-    private func name(_ list: InsideModel.List) -> String {
-        switch list { case .all: tr("Hammasi"); case .reason(let r): r.title.text; case .rest: app.restName(part); case .ice: tr("Muzda") }
     }
 
     @ViewBuilder private func under(_ m: SectionModel) -> some View {
@@ -448,9 +444,9 @@ private struct InsideFoot: View {
                 if part == .ice { Button(tr("Töxtatiş")) { app.freezer.stop() }.keyboardShortcut(.cancelAction).disabled(stage == .erasing || app.freezer.isStopping || app.freezer.current == nil) }
                 else { Button(tr("Töxtatiş")) { m.meter?.stop() }.keyboardShortcut(.cancelAction).disabled(m.meter.map { $0.wasStopped || $0.progress.isOver } ?? true) }
             // Without a key: what cannot be brought back is not to be pressed in passing.
-            case .trash: if app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.finish(m.section) }.keyboardShortcut(.defaultAction) } else { Button(tr("Joyni böşatiş")) { app.inside.asks = true } }
+            case .trash: if app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction) } else { Button(tr("Joyni böşatiş")) { app.inside.asks = true } }
             case .asking: Button(tr("Butunlay öçiriş")) { app.inside.asks = false; if part == .ice { app.eraseOriginals() } else { app.eraseTrashed(m.section) } }
-            case .free: Button(tr("Tayyor")) { app.finish(m.section) }.keyboardShortcut(.defaultAction)
+            case .free: Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction)
             }
         }
         .buttonStyle(CubeButtonStyle())
@@ -489,7 +485,7 @@ private struct InsideFoot: View {
     }
     @ViewBuilder private func right(_ m: SectionModel) -> some View {
         switch stage {
-        case .trash: if !app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.finish(m.section) }.keyboardShortcut(.defaultAction) }
+        case .trash: if !app.trashed(part).isEmpty { Button(tr("Tayyor")) { app.close(part) }.keyboardShortcut(.defaultAction) }
         case .asking: Button(tr("Bekor qiliş")) { app.inside.asks = false }.keyboardShortcut(.cancelAction)
         default: EmptyView()
         }
@@ -500,6 +496,8 @@ private struct InsideFoot: View {
         case .cleaning, .erasing:
             if part == .ice { if stage == .cleaning { CubeProgress(name: app.freezer.count > 1 ? tr("\(app.freezer.count) tadan \(app.freezer.place)-loyiha") : "", done: app.freezer.share) } }
             else if let p = m.meter?.progress { CubeProgress(name: p.name, done: p.done) }
+        // How much there will be nobody knows beforehand, so the line only says that it goes on.
+        case .scanning: ProgressLine(done: nil).frame(width: 300)
         case .found: Group { hint(m) }.font(.ui(.body)).foregroundStyle(CubeInk.soft)
         case .trash, .free:
             if m.outcome.failures.isEmpty, m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() }

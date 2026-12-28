@@ -141,12 +141,29 @@ struct FeedbackSheet: View {
                     Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                 } else {
                     Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                    Button(f.stage == .sending ? tr("Yuborilmoqda") : tr("Yuboriş")) { f.send() }.buttonStyle(GlazeButtonStyle())
+                    // It stays lit while the message is on its way: a grey button would look as if nothing had happened, and somebody would press again. `send` lets only one go.
+                    Button { f.send() } label: { SendLabel(isSending: f.stage == .sending) }.buttonStyle(GlazeButtonStyle())
                         .keyboardShortcut(.return, modifiers: .command)
-                        .disabled(!f.draft.canGo || f.stage == .sending)
+                        .allowsHitTesting(f.stage != .sending)
+                        .disabled(!f.draft.canGo)
                 }
             }
             .fixedSize()
+        }
+    }
+}
+
+/// As wide as the longer of its two words, so that nothing beside it moves.
+private struct SendLabel: View {
+    let isSending: Bool
+    var body: some View {
+        ZStack {
+            Text(tr("Yuboriş")).opacity(isSending ? 0 : 1).accessibilityHidden(isSending)
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small).environment(\.colorScheme, .dark)
+                Text(tr("Yuborilmoqda"))
+            }
+            .opacity(isSending ? 1 : 0).accessibilityHidden(!isSending)
         }
     }
 }

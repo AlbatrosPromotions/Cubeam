@@ -56,7 +56,7 @@ import SwiftUI
             }
             for n in labels {
                 let half: CGFloat = facts.layers.isEmpty ? 20 : 12, top = n.side == .above ? n.at.y - 2 * half : n.side == .below ? n.at.y : n.at.y - half, low = n.side == .above ? n.at.y : n.side == .below ? n.at.y + 2 * half : n.at.y + half
-                check(top > at.title + 40 && low < at.line - 8, "a name from \(top) to \(low) meets the words above or below")
+                check(top > at.title + 40 && low < at.line - 12, "a name from \(top) to \(low) meets the words above or below")
                 // The longest name in three languages, with its tick.
                 check(n.side == .left ? n.at.x > 210 : n.side == .right ? size.width - n.at.x > 210 : true, "no room for a long name beside the cube")
             }
@@ -402,11 +402,20 @@ import SwiftUI
             if step == "swap", let set = m.groups.flatMap(\.sets).first(where: \.canSwap) { m.keep(set.extras[0], in: set) }
         }
         openList(model, env)
-        guard ["clean", "done", "erase", "halt", "emptied"].contains(step), env["CHINNI_SANDBOX"] != nil else { return }
+        guard ["clean", "done", "erase", "halt", "emptied", "close", "closeall"].contains(step), env["CHINNI_SANDBOX"] != nil else { return }
+        if step == "closeall" { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         // Nothing is ticked by itself in these two.
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)
+        // `:close` presses "Tayyor" and tells which page is there then. `:closeall` ticks everything first.
+        if step.hasPrefix("close"), let part = CubePart(section) {
+            while model[section].phase != .done { try? await Task.sleep(for: .milliseconds(50)) }
+            try? await Task.sleep(for: .seconds(1))
+            model.close(part)
+            print("after \(section.rawValue):", model.current.rawValue, "left:", model[section].items.count); fflush(stdout)
+            return
+        }
         // `:erase` presses "Savatdan ham öçiriş" twice, `:halt` stops it, `:emptied` empties the pretend Trash behind its back.
         guard ["erase", "halt", "emptied"].contains(step) else { return }
         let m = model[section]
@@ -518,6 +527,16 @@ import SwiftUI
         }
         openList(model, env)
         await pretendSnapshots(model, env)
+        // `CHINNI_CRUMB=1` goes back to every step of the path in turn, from here each time, and tells where it led. Then the same from the history, and one step at a time.
+        guard env["CHINNI_CRUMB"] != nil else { return }
+        let list = model.inside.list, path = model.map.path
+        func place() -> String { "\(model.current.rawValue)/\(model.map.path.map(\.name).joined(separator: "/")) list: \(model.inside.list.map { "\($0)" } ?? "-")" }
+        func again() { model.current = .map; if let end = path.last { model.map.go(to: path[0]); model.map.open(end) }; model.inside.show(list) }
+        for (i, step) in model.crumbs(.part(.disk), list).enumerated() { again(); model.crumbs(.part(.disk), list)[i].go?(); print(step.title, "->", place()) }
+        for (i, step) in model.crumbs(.history, nil).enumerated() { again(); model.current = .history; model.crumbs(.history, nil)[i].go?(); print("history:", step.title, "->", place()) }
+        again(); model.current = .history
+        for _ in 0..<7 where model.current != .home { model.goBack(); print("back ->", place()) }
+        fflush(stdout)
     }
 
     /// `CHINNI_SNAPSHOTS=3` gives the pretend disk three of macOS's own, `foreign` one of another program. `CHINNI_HELD=8` lets them keep 8 GB of what was erased, `CHINNI_FINDER=18` lets Finder count 18 GB more.

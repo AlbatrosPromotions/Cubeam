@@ -23,7 +23,7 @@ struct AssistantView: View {
                 }
             }
             .transition(.opacity)
-            CubeBar(title: tr("Kub")) { app.goHome() } words: {
+            CubeBar(page: .assistant) {
                 if work == nil {
                     if a.stage == .review {
                         if !a.scope.load { CubeWord(title: tr("Mac holatini qöşiş")) { a.widen(load: true) } }
@@ -408,7 +408,7 @@ private struct AnswerComing: View {
             // By arithmetic alone it is known at once what this will take.
             if let aim = a.aim { RoomLine(goal: aim, free: app.disk?.free ?? 0).frame(maxWidth: 440).padding(.bottom, 24) }
             if a.stage == .gather {
-                status(model.phase == .scanning ? a.aim == nil ? tr("Mac tekşirilmoqda") : tr("Keraksiz fayllar izlanmoqda") : tr("Ölçanmoqda"))
+                status(model.phase == .scanning ? app.survey?.line ?? (a.aim == nil ? tr("Mac tekşirilmoqda") : tr("Keraksiz fayllar izlanmoqda")) : tr("Ölçanmoqda"))
                 if model.phase == .scanning {
                     CubeFigure(Format.size(model.progress.bytesFound)).padding(.top, 8)
                 }

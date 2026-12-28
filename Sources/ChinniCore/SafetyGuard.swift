@@ -84,6 +84,8 @@ public struct SafetyGuard: Sendable {
             else { throw SafetyError.protectedPlace }
             // A single file, or a bundle that Finder shows as one file. Never a plain folder.
             if (st.st_mode & S_IFMT) == S_IFDIR, !LargeFileScanner.isBundle(url) { throw SafetyError.protectedPlace }
+            // Nor a part of an SDK, also when it was found in another way or before it was known for one.
+            if ToolParts.holds(url, home: home) { throw SafetyError.protectedPlace }
         case .copy(let twin):
             guard EverydayFiles.isOrdinary(url.path, home: home) else { throw SafetyError.outsideAllowedArea }
             // A second name of one file is not a second copy.

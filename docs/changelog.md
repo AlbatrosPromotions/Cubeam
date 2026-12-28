@@ -1,6 +1,11 @@
 # Tarix
 
 ## Keyingi versiya
+- "Katta fayllar" Flutter va Android SDK kabi dasturchi asboblarining ichki fayllarini taklif qilmaydi. Oldin `flutter.jar` kabi fayllar roʻyxatda chiqar, oʻchirilsa Flutter ishlamay qolardi. Qidiruv, bir xil fayllar va oʻchirishdan oldingi tekshiruv ham shu qoidaga qaraydi.
+- Tekshirish paytida nechta boʻlimdan nechtasi tugagani va oxirida qaysi biri qolgani yoziladi. Bitta boʻlimda va diskda harakatlanuvchi chiziq bor, diskda qancha oʻlchangani ham koʻrinadi.
+- Har ichki sahifada "Boş sahifa" tugmasi va toʻliq yoʻl bor, disk xaritasida har papkaga bir bosishda qaytiladi. Oldin kichik "‹ Kub" turardi. "Umumiy" endi "Boş sahifa" deb ataladi.
+- Tozalashdan keyin "Tayyor" bosilsa va boʻlimda hech narsa qolmagan boʻlsa, bosh sahifa ochiladi. Oldin boʻsh boʻlim ochiq qolardi.
+- "Fikr" belgisi hamma sahifada koʻrinadi. Xabar yuborilayotganda tugmada aylanma belgi va "Yuborilmoqda" turadi.
 - Fikr bildirish oynasida nima saqlanishi yozib qoʻyilgan: matn, xavfsizlik uchun yuborilgan vaqt va IP manzil. Oldingi versiyalardan yuborilgan fikrning IP manzili saqlanmaydi.
 - Bot fikrlar nusxasini yopiq bazaga yozadi. Tahdid yoki haqorat kelsa, muallif shu xabarning yuboruvchisini ochib, dalil sifatida saqlashi va bloklashi mumkin. IP manzillar 90 kunda oʻchadi.
 

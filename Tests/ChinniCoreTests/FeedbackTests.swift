@@ -42,7 +42,7 @@ import Testing
     }
 
     @Test func factsNameNobody() {
-        let all = Feedback.facts(version: "0.7.1", section: "Umumiy", access: .given).joined(separator: "\n")
+        let all = Feedback.facts(version: "0.7.1", section: "Boş sahifa", access: .given).joined(separator: "\n")
         #expect(all.contains("0.7.1") && all.contains("macOS"))
         #expect(!all.contains(NSUserName()) && !all.contains(NSFullUserName()) && !all.contains(ProcessInfo.processInfo.hostName))
     }

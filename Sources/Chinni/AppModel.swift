@@ -35,7 +35,7 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: tr("Qidiruv")
         case .assistant: tr("Yordamçi")
-        case .home: tr("Umumiy")
+        case .home: tr("Boş sahifa")
         case .agents: tr("AI agentlar")
         case .developer: tr("Dasturçi axlati")
         case .junk: tr("Keraksiz fayllar")
@@ -875,10 +875,7 @@ final class AppModel {
             let began = ContinuousClock.now
             do {
                 if section == .home {
-                    try await withThrowingTaskGroup(of: Void.self) { group in
-                        for part in parts { group.addTask { try await self.fill(part, reportingTo: model) } }
-                        try await group.waitForAll()
-                    }
+                    try await fill(parts, reportingTo: model)
                 } else {
                     try await fill(section, reportingTo: model)
                 }
@@ -893,6 +890,36 @@ final class AppModel {
             }
         }
     }
+
+    /// How far a look at several sections has come. Counted in whole sections: nobody knows how much there is in one before it has been read.
+    struct Survey: Equatable {
+        let all: [Section]
+        fileprivate(set) var done: Set<Section> = []
+        var left: [Section] { all.filter { !done.contains($0) } }
+        /// The last ones are named: they take the longest, and somebody is waiting for them.
+        @MainActor var line: String {
+            let count = done.isEmpty ? tr("\(all.count) ta bölim tekşirilmoqda") : tr("\(all.count) ta bölimdan \(done.count) tasi tekşirildi")
+            return (1...2).contains(left.count) ? count + ". " + tr("Hozir: \(left.map(\.title).joined(separator: ", "))") : count
+        }
+    }
+    private var counted: Survey?
+    /// nil while no more than one section is being read.
+    var survey: Survey? { [Section.home, .search, .assistant].contains { self[$0].phase == .scanning } ? counted : nil }
+
+    /// Several at once, told of as they end.
+    private func fill(_ parts: [Section], reportingTo model: SectionModel) async throws {
+        counted = Survey(all: parts)
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for part in parts {
+                group.addTask {
+                    try await self.fill(part, reportingTo: model)
+                    await self.count(part)
+                }
+            }
+            try await group.waitForAll()
+        }
+    }
+    private func count(_ part: Section) { withAnimation(.easeOut(duration: 0.3)) { _ = counted?.done.insert(part) } }
 
     private func fill(_ section: Section, reportingTo model: SectionModel) async throws {
         let target = self[section], workspace = workspace, running = Self.runningApps()
@@ -920,6 +947,10 @@ final class AppModel {
         let mine = Filling(by: model.section)
         filling[section] = mine
         defer { if filling[section] == mine { filling[section] = nil } }
+        #if DEBUG
+        // A pretend Mac is read in no time. `CHINNI_LAG=2` lets every section end two seconds after the one before it.
+        if let lag = ProcessInfo.processInfo.environment["CHINNI_LAG"].flatMap(Double.init) { try await Task.sleep(for: .seconds(lag * Double((parts.firstIndex(of: section) ?? 0) + 1))) }
+        #endif
         switch section {
         case .home, .search, .assistant: return
         case .map, .history:
@@ -1108,10 +1139,7 @@ final class AppModel {
         model.notice = nil
         model.progress = ScanProgress()
         do {
-            try await withThrowingTaskGroup(of: Void.self) { group in
-                for part in parts { group.addTask { try await self.fill(part, reportingTo: model) } }
-                try await group.waitForAll()
-            }
+            try await fill(parts, reportingTo: model)
         } catch is CancellationError {
         } catch { model.notice = .plain(error.localizedDescription) }
         if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
@@ -1475,5 +1503,16 @@ final class AppModel {
             return
         }
         model.phase = hasLooked(section) ? .results : .intro
+    }
+    /// "Tayyor" on the page of one piece. Where nothing is left to clean the home page comes up: an empty page leads nowhere.
+    func close(_ p: CubePart) {
+        let section = main(p).section
+        guard p.opensAsList ? lists(p).allSatisfy({ self[$0].items.isEmpty }) : shelves(p).allSatisfy({ $0.size == 0 }) else { return finish(section) }
+        goHome()
+        // Its own words change only when the page is out of sight. Both in one moment, and SwiftUI often left the old page standing beside the cube of the new one.
+        Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            if self[section].phase == .done, !self[section].isErasing, !self[section].isReturning { finish(section) }
+        }
     }
 }
