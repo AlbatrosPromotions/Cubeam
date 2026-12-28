@@ -99,7 +99,9 @@ enum FinishedWords {
                 #endif
                 // Whoever asked for the steps gets the number of each on a line of its own, and the answer on the last line.
                 let tells = words.last == Self.steps
-                say(await desk.erase(order) { n in if tells { put(Data("\(n)".utf8)) } })
+                let out = await desk.erase(order) { n in if tells { put(Data("\(n)".utf8)) } }
+                Sharing.note(out, in: workspace())
+                say(out)
             case .back: say(desk.bringBack(ask([UUID].self)))
             case .tidy: desk.tidy(); say(true)
             // Without full access the walk could raise a question of macOS out of nowhere. Then it leaves those folders out, and what was known in them stays.

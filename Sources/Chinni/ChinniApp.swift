@@ -67,6 +67,11 @@ struct ChinniApp: App {
                     BarControl.show()
                     // A worktree that a lost battery has left half-way goes back to its place.
                     await Task.detached(priority: .utility) { FinishedWords.desk()?.tidy() }.value
+                    // Once a day, also while the window stays open for days, and not in the first minutes, when somebody is waiting for the lists.
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(180))
+                        if model.working == 0 { await Sharing.sendIfDue(in: model.workspace) }
+                    }
                 }
                 .onOpenURL { model.follow($0) }
                 #if DEBUG

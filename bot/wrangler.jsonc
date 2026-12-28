@@ -5,6 +5,8 @@
   "workers_dev": true,
   // Nothing anybody writes is kept in Cloudflare's logs.
   "observability": { "enabled": false },
+  // The results of the anonymous data, for the author's /natija. That Worker has to be there before this one is sent up.
+  "services": [{ "binding": "RESULTS", "service": "cubeam-hisob", "entrypoint": "Door" }],
   "ratelimits": [
     { "name": "PER_PERSON", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
     { "name": "ALTOGETHER", "namespace_id": "4102", "simple": { "limit": 30, "period": 60 } }

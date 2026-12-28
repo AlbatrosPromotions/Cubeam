@@ -92,6 +92,15 @@ async function pass(m, env) {
 async function answer(m, env) {
   const tell = (text) => call(env, "sendMessage", { chat_id: env.OWNER, text, reply_parameters: { message_id: m.message_id, allow_sending_without_reply: true } });
   if (m.text?.startsWith("/start")) { await tell("Hammasi tayyor. Fikrlar şu yerga keladi. Javob beriş uçun odamning xabariga javob yozing."); return true; }
+  // Only this chat gets a way in to the results: `share/worker.js` makes it, good for ten minutes and one visit.
+  if (/^\/natija(?:@\w+)?$/.test(m.text?.trim() ?? "")) {
+    const link = await env.RESULTS?.link().catch(() => null);
+    await call(env, "sendMessage", {
+      chat_id: env.OWNER, text: link ? "Havola 10 daqiqa va bir marta işlaydi." : "Natijalar hozir oçilmadi. Keyinroq qayta urinib köring.",
+      ...(link && { reply_markup: { inline_keyboard: [[{ text: "Natijalarni oçiş", url: link }]] } }),
+    });
+    return true;
+  }
   const to = m.reply_to_message;
   if (!to) { await tell("Kimga javob berişni bilişim uçun uning xabariga javob qilib yozing."); return true; }
   const person = to.from?.is_bot && PERSON.exec((to.text ?? to.caption ?? "").split("\n")[0])?.[1];

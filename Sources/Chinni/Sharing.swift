@@ -1,0 +1,306 @@
+import AppKit
+import ChinniCore
+import SwiftUI
+
+/// Anonymous data about the Mac for whoever makes Cubeam better. Nothing is gathered or sent before a yes.
+enum Sharing {
+    /// The person's own yes. Without it nothing happens at all.
+    static let on = "share.on"
+    /// Which text has been answered. A new kind of data needs a new text, and that one is asked about again.
+    static let answered = "share.answered", text = 1
+
+    /// The server's address in Info.plist. Empty until there is one, and then nothing about this is shown.
+    static let address: URL? = {
+        #if DEBUG
+        if let test = ProcessInfo.processInfo.environment["CHINNI_SHARE_URL"] { return Feedback.address(test) }
+        #endif
+        return Feedback.address(Bundle.main.object(forInfoDictionaryKey: "ChinniShare") as? String)
+    }()
+
+    static var isOn: Bool { address != nil && UserDefaults.standard.bool(forKey: on) && UserDefaults.standard.integer(forKey: answered) == text }
+    static var isDue: Bool { address != nil && UserDefaults.standard.integer(forKey: answered) < text }
+
+    static func keeper(in w: Workspace) -> ShareKeeper { ShareKeeper(ShareKeeper.file(in: w, id: BarControl.mainID)) }
+
+    static func answer(_ yes: Bool, in w: Workspace) {
+        UserDefaults.standard.set(yes, forKey: on)
+        UserDefaults.standard.set(text, forKey: answered)
+        let keeper = keeper(in: w)
+        Task.detached(priority: .utility) { if yes { await sendIfDue(in: w) } else { keeper.forget() } }
+    }
+
+    // MARK: What happened
+
+    static func note(freed: [CleanItem] = [], failed: [RemovalFailure] = [], in w: Workspace) {
+        guard isOn, !freed.isEmpty || !failed.isEmpty else { return }
+        let keeper = keeper(in: w)
+        Task.detached(priority: .utility) { keeper.note(freed: freed, failed: failed) }
+    }
+    /// For a program that quits right after.
+    static func noteNow(freed: [CleanItem] = [], failed: [RemovalFailure] = [], in w: Workspace) {
+        if isOn { keeper(in: w).note(freed: freed, failed: failed) }
+    }
+    static func note(_ out: FinishedOutcome, in w: Workspace) {
+        guard isOn else { return }
+        var new: [ShareFact] = []
+        if out.erased > 0 { new.append(ShareFact(.freed, "agents", sum: out.erased)) }
+        if !out.failed.isEmpty { new.append(ShareFact(.failed, "agents", "other", count: out.failed.count)) }
+        keeper(in: w).note(new)
+    }
+
+    // MARK: Sending
+
+    static func gather(in w: Workspace, isWaitedFor: Bool, isTold: @escaping @Sendable (String) -> Bool = { _ in false }) async -> [ShareFact] {
+        let access = w.trashOverride != nil || AppModel.hasFullAccess()
+        let memory = access ? try? await OriginKeeper.shared.facts(in: w, file: OriginKeeper.file(in: w, id: BarControl.mainID), isWaitedFor: isWaitedFor) : nil
+        let gather = ShareGather(w, version: await Updates.current, looks: LastLook.folder(in: w, id: BarControl.mainID), fullAccess: access)
+        return await Task.detached(priority: isWaitedFor ? .userInitiated : .utility) { gather.facts(memory: memory, isTold: isTold) }.value
+    }
+    /// Once a day at most, from wherever Cubeam happens to be at work.
+    @discardableResult static func sendIfDue(in w: Workspace) async -> ShareKeeper.End {
+        guard isOn, let address else { return .nothing }
+        return await keeper(in: w).send(to: address, mayGo: { isOn }) { isTold in await gather(in: w, isWaitedFor: false, isTold: isTold) }
+    }
+}
+
+/// The question, and what lies behind its first link. One window, so that nobody loses the question while looking.
+struct ShareSheet: View {
+    enum Page { case question, data }
+    @State var page = Page.question
+    /// Opened for the question. Then the data leads back to it.
+    private let asks: Bool
+    private let close: () -> Void
+    @Environment(AppModel.self) private var app
+    init(_ page: Page, close: @escaping () -> Void) { _page = State(initialValue: page); asks = page == .question; self.close = close }
+
+    var body: some View {
+        switch page {
+        case .question: ShareQuestion(look: { page = .data }) { yes in Sharing.answer(yes, in: app.workspace); close() }
+        case .data: ShareData { if asks { page = .question } else { close() } }
+        }
+    }
+}
+
+struct ShareQuestion: View {
+    let look: () -> Void, answer: (Bool) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tr("Anonim maʼlumot yuboriş")).display(.medium).accessibilityAddTraits(.isHeader)
+            Text(tr("Maʼlumot Cubeamni yaxşilaş, yanada samarali va foydali qiliş uçun kerak. U kuniga bir marta yuboriladi, kimligingiz körsatilmaydi."))
+                .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            VStack(alignment: .leading, spacing: 0) {
+                row("square.grid.2x2", tr("Ilovalar"), tr("Ommaviy ilovalar nomi, versiyasi va papkalari, qolganining soni"))
+                line
+                row("laptopcomputer", tr("Mac holati"), tr("Modeli, xotirasi, macOS versiyasi, diskdagi böş joy"))
+                line
+                row("cube", tr("Cubeam işi"), tr("Versiyasi, topilgan va böşagan joy, xatolar"))
+                line
+                row("hand.raised", tr("Yuborilmaydi"), tr("Ismingiz, fayl va loyiha nomlari, fayllar içi"), isOn: false)
+                line
+                row("nosign", tr("Boşqa maqsadda işlatilmaydi"), tr("Sotilmaydi, reklama uçun berilmaydi"), isOn: false)
+            }
+            .padding(.vertical, 4)
+            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(.top, 18)
+            Text(tr("Yuborilgan maʼlumot Cubeam muallifida doim saqlanadi, uni öçirib bölmaydi. Yuborişni istalgan vaqtda Sozlamalarda töxtatişingiz mumkin."))
+                .font(.ui(.note)).lineSpacing(2).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            // No key answers this: a yes given by mistake cannot be taken back.
+            HStack(spacing: 12) {
+                Button(tr("Nima yuborilişini köriş"), action: look).font(.ui(.body)).buttonStyle(.words)
+                Spacer()
+                Button(tr("Rad etiş")) { answer(false) }.buttonStyle(QuietButtonStyle())
+                Button(tr("Ruxsat beriş")) { answer(true) }.buttonStyle(GlazeButtonStyle())
+            }
+            .padding(.top, 22)
+        }
+        .padding(28)
+        .frame(width: 520, alignment: .leading)
+        .interactiveDismissDisabled()
+    }
+    private var line: some View { Divider().opacity(0.6).padding(.leading, 56) }
+    private func row(_ symbol: String, _ title: String, _ text: String, isOn: Bool = true) -> some View {
+        HStack(spacing: 12) {
+            SettingTile(symbol: symbol, isOn: isOn)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.ui(.body, .medium))
+                Text(text).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 56)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The facts sorted for reading. Nothing is said here that is not in them.
+struct ShareTable: Equatable {
+    struct App: Equatable, Identifiable {
+        let id: String
+        var version = "", folders: [ShareFact] = []
+        var name: String { PublicApps.known.app(id)?.name ?? id }
+        var size: Int64 { folders.reduce(0) { $0 + $1.sum } }
+    }
+    var mac: [ShareFact] = [], apps: [App] = [], others: [ShareFact] = [], found: [ShareFact] = [], happened: [ShareFact] = []
+    init(_ facts: [ShareFact], happened: [ShareFact] = []) {
+        var apps: [String: App] = [:]
+        for f in facts {
+            switch f.kind {
+            case .app: apps[f.a, default: App(id: f.a)].version += ""
+            case .version: apps[f.a, default: App(id: f.a)].version = f.b
+            case .folder: apps[f.a, default: App(id: f.a)].folders.append(f)
+            case .others: others.append(f)
+            case .found: found.append(f)
+            case .freed, .failed, .stuck: self.happened.append(f)
+            default: mac.append(f)
+            }
+        }
+        self.happened += happened
+        found.sort { $0.sum > $1.sum }
+        self.apps = apps.values.map { var a = $0; a.folders.sort { ($1.sum, $0.b) < ($0.sum, $1.b) }; return a }.sorted { ($1.size, $0.id) < ($0.size, $1.id) }
+    }
+}
+
+/// Exactly what goes, gathered at this moment.
+struct ShareData: View {
+    let close: () -> Void
+    @Environment(AppModel.self) private var app
+    @State private var table: ShareTable?
+    var body: some View {
+        ShareList(table: table, close: close).task {
+            let w = app.workspace, facts = await Sharing.gather(in: w, isWaitedFor: true)
+            table = ShareTable(facts, happened: Sharing.keeper(in: w).waiting)
+        }
+    }
+}
+
+struct ShareList: View {
+    let table: ShareTable?, close: () -> Void
+    /// The apps whose folders are shown, and whether all apps are.
+    @State var opened: Set<String> = []
+    @State var showsAll = false
+    /// All of it at once, for a picture.
+    @Environment(\.colorScheme) private var scheme
+    private static let few = 6
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tr("Yuboriladigan maʼlumot")).display(.medium).accessibilityAddTraits(.isHeader)
+            Text(tr("Şu Macʼdan. Bundan boşqa heç narsa yuborilmaydi.")).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
+            Group {
+                if let table {
+                    ScrollView { all(table) }.scrollBounceBehavior(.basedOnSize)
+                } else {
+                    HStack(spacing: 10) { ProgressView().controlSize(.small); Text(tr("Hisoblanmoqda")).font(.ui(.body)).foregroundStyle(.soft) }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .frame(height: 460)
+            .padding(.top, 18)
+            HStack { Spacer(); Button(tr("Yopiş"), action: close).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction) }.padding(.top, 20)
+        }
+        .padding(28)
+        .frame(width: 600, alignment: .leading)
+    }
+
+    private func all(_ t: ShareTable) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            card {
+                heading(tr("Mac holati"))
+                ForEach(t.mac, id: \.self) { f in if let (name, value) = Self.words(f) { pair(name, value) } }
+            }
+            card {
+                heading(tr("Ilovalar"), "\(t.apps.count)")
+                ForEach(showsAll ? t.apps : Array(t.apps.prefix(Self.few))) { row($0) }
+                if !showsAll, t.apps.count > Self.few {
+                    Button(tr("Yana \(t.apps.count - Self.few) ta ilova")) { showsAll = true }.font(.ui(.body)).buttonStyle(.words).padding(.leading, 54).frame(height: 38)
+                }
+            }
+            card {
+                heading(tr("Faqat soni yuboriladi"))
+                ForEach(t.others, id: \.self) { f in pair(f.a == "apps" ? tr("Ommaviy röyxatda yöq ilovalar") : tr("Egasi yoki nomi noaniq papkalar"), tr("\(Int(f.sum)) ta")) }
+            }
+            if !t.found.isEmpty {
+                card {
+                    heading(tr("Cubeam topgan joy"))
+                    ForEach(t.found, id: \.self) { pair(Section(rawValue: $0.a)?.title ?? $0.a, Format.size($0.sum)) }
+                }
+            }
+            card {
+                heading(tr("Tozalaşdan keyin"))
+                let freed = t.happened.filter { $0.kind == .freed }, failed = t.happened.filter { $0.kind == .failed }
+                pair(tr("Böşagan joy"), freed.isEmpty ? "—" : Format.size(freed.reduce(0) { $0 + $1.sum }))
+                pair(tr("Öçmay qolgani va sababi"), failed.isEmpty ? "—" : tr("\(failed.reduce(0) { $0 + $1.count }) ta"))
+            }
+        }
+    }
+    static func words(_ f: ShareFact) -> (String, String)? {
+        switch f.kind {
+        case .model: (tr("Model"), f.a)
+        case .chip: (tr("Çip"), f.a)
+        case .memory: (tr("Xotira"), "\(f.a) GB")
+        case .macos: ("macOS", f.a)
+        case .disk: (tr("Diskda böş"), tr("\(Format.size(f.sum)), jami \(Format.size((Int64(f.a) ?? 0) * 1_000_000_000))"))
+        case .cubeam: ("Cubeam", f.a)
+        // The tenth it is full to is in the line above already, and the Mac itself is only counted.
+        default: nil
+        }
+    }
+
+    private func card(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0, content: content)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+    private func heading(_ s: String, _ count: String = "") -> some View {
+        HStack(spacing: 7) {
+            Text(s).font(.ui(.note, .semibold)).foregroundStyle(Palette.mark(scheme)).accessibilityAddTraits(.isHeader)
+            Text(count).font(.ui(.note, digits: true)).foregroundStyle(.soft)
+        }
+        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
+    }
+    private func pair(_ name: String, _ value: String) -> some View {
+        HStack { Text(name); Spacer(minLength: 12); Text(value).font(.ui(.body, digits: true)).foregroundStyle(.soft) }
+            .font(.ui(.body)).lineLimit(1).padding(.horizontal, 16).frame(height: 27)
+            .accessibilityElement(children: .combine)
+    }
+    private func row(_ a: ShareTable.App) -> some View {
+        let isOpen = opened.contains(a.id)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(.easeOut(duration: 0.2)) { if isOpen { opened.remove(a.id) } else { opened.insert(a.id) } } } label: {
+                HStack(spacing: 10) {
+                    AppIcon(id: a.id)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 6) { Text(a.name).font(.ui(.body, .medium)); Text(a.version).font(.ui(.note)).foregroundStyle(.soft) }
+                        Text(tr("\(a.folders.count) ta papka")).font(.ui(.note)).foregroundStyle(.soft)
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(a.folders.isEmpty ? "" : Format.size(a.size)).font(.ui(.body, digits: true)).foregroundStyle(.soft)
+                    Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.faint).frame(width: 12).opacity(a.folders.isEmpty ? 0 : 1)
+                }
+                .frame(height: 46).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(a.folders.isEmpty)
+            if isOpen {
+                VStack(spacing: 0) {
+                    ForEach(a.folders, id: \.b) { f in
+                        HStack { Text(f.b).truncationMode(.middle); Spacer(minLength: 12); Text(Format.size(f.sum)).monospacedDigit() }
+                            .font(.ui(.small)).foregroundStyle(.soft).lineLimit(1).frame(height: 22)
+                    }
+                }
+                .padding(.leading, 38).padding(.trailing, 22).padding(.bottom, 8)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+    private struct AppIcon: View {
+        let id: String
+        @State private var icon: NSImage?
+        var body: some View {
+            Group { if let icon { Image(nsImage: icon).resizable() } else { Image(systemName: "app.dashed").font(.system(size: 20)).foregroundStyle(.faint) } }
+                .frame(width: 28, height: 28).accessibilityHidden(true)
+                .onAppear { icon = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map { NSWorkspace.shared.icon(forFile: $0.path) } }
+        }
+    }
+}

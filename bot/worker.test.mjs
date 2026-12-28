@@ -149,3 +149,26 @@ test("the bot's looks fit what Telegram takes, and only the picture goes as a fi
   assert.equal(sent.at(-1)[1].get("picture").size, 3);
   assert.ok(sent.slice(0, -1).every(([, b]) => !(b instanceof FormData)));
 });
+
+test("the results open only for the author", async () => {
+  const link = "https://hisob.dev/kirish#kalit", results = { ...env, RESULTS: { link: async () => link } };
+  const ask = (message, e) => post("/telegram", { message }, { "x-telegram-bot-api-secret-token": env.HOOK_SECRET }, e);
+  await ask(owner({ text: "/natija" }), results);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].chat_id, "77");
+  assert.deepEqual(calls[0].reply_markup.inline_keyboard, [[{ text: "Natijalarni oçiş", url: link }]]);
+  // The key is nowhere in the text, where a preview could pick it up.
+  assert.ok(!calls[0].text.includes("kalit"));
+
+  calls = [];
+  await ask(friend({ text: "/natija" }), results);
+  assert.ok(calls.length > 0 && !JSON.stringify(calls).includes("kalit"));
+
+  // Without the other Worker, or when it is down, the author still hears something.
+  for (const e of [env, { ...env, RESULTS: { link: async () => { throw new Error(); } } }]) {
+    calls = [];
+    assert.equal((await ask(owner({ text: "/natija" }), e)).status, 200);
+    assert.match(calls[0].text, /hozir oçilmadi/);
+    assert.equal(calls[0].reply_markup, undefined);
+  }
+});

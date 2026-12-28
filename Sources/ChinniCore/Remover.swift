@@ -45,6 +45,8 @@ public struct RemovalFailure: Sendable, Equatable {
     public let reason: String
     /// Trying once more can help: an app gets closed, a permission given. What has changed needs another look first.
     public let canRetry: Bool
+    /// The reason in one word that is the same in every language.
+    public var code = "other"
     public init(item: CleanItem, reason: String, canRetry: Bool = false) { self.item = item; self.reason = reason; self.canRetry = canRetry }
     public init(item: CleanItem, _ error: any Error) {
         let canRetry = switch error as? SafetyError {
@@ -54,6 +56,7 @@ public struct RemovalFailure: Sendable, Equatable {
         // macOS words its own errors in its own language and speaks of file names; what it comes to is that it did not let the app.
         let isForeign = [NSCocoaErrorDomain, NSPOSIXErrorDomain, NSOSStatusErrorDomain].contains((error as NSError).domain)
         self.init(item: item, reason: (isForeign ? SafetyError.noPermission : error).localizedDescription, canRetry: canRetry)
+        code = (isForeign ? SafetyError.noPermission : error as? SafetyError)?.code ?? "other"
     }
 }
 

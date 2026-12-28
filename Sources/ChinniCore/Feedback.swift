@@ -94,7 +94,7 @@ public struct Feedback: Sendable, Equatable {
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }()
 
-    private static var productName: String? {
+    static var productName: String? {
         let entry = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/product")
         guard entry != 0 else { return nil }
         defer { IOObjectRelease(entry) }
@@ -102,7 +102,7 @@ public struct Feedback: Sendable, Equatable {
         return data.flatMap { String(data: $0.prefix { $0 != 0 }, encoding: .utf8) }.flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    private static func text(_ name: String) -> String? {
+    static func text(_ name: String) -> String? {
         var size = 0
         guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 1 else { return nil }
         var bytes = [UInt8](repeating: 0, count: size)

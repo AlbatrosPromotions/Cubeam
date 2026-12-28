@@ -1,4 +1,4 @@
-// Made by scripts/make-atlas.py on 2026-12-27. Do not edit by hand.
+// Made by scripts/make-atlas.py on 2026-12-28. Do not edit by hand.
 // From homebrew-cask, https://github.com/Homebrew/homebrew-cask, under the BSD 2-Clause License (docs/licenses/homebrew-cask.txt).
 enum AtlasText {
     /// Inner names, names of the app, folders from the home folder on.
@@ -1814,7 +1814,7 @@ com.pablopunk.swift-shift	Swift Shift
 com.packetsender.desktop	PacketSender	Library/Application Support/PacketSender
 com.pagico.mac	Pagico	Library/Application Support/Pagico|Library/PagicoHelpers
 com.pallotron.yubiswitch	yubiswitch	
-com.pally.companion-kit	PallyCompanion	Library/Application Support/pallykit|Library/Application Support/PallyKit|Library/Caches/PallyKit|Library/Logs/pallykit
+com.pally.companion-kit	PallyCompanion	Library/Application Support/PallyKit|Library/Application Support/pallykit|Library/Caches/PallyKit|Library/Logs/pallykit
 com.panayotis.jubler	Jubler	Library/Application Support/Jubler|Library/Caches/Jubler|Library/Logs/Jubler.log
 com.pancake.therm	Therm	Library/Application Support/Therm
 com.pandora.desktop	Pandora	Library/Application Support/Pandora|Library/Logs/Pandora

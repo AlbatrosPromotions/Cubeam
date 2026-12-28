@@ -1,0 +1,23 @@
+[
+  ["com.openai.codex", "~/.codex", "~/.codex"],
+  ["com.openai.codex", "~/.cache/codex-runtimes", "~/.cache/codex-runtimes"],
+  ["com.google.android.studio", "~/Library/Application Support/Google/AndroidStudio2026.1", "~/Library/Application Support/Google/AndroidStudio*"],
+  ["com.docker.docker", "~/Library/Containers/com.docker.docker", "~/Library/Containers/com.docker.docker"],
+  ["com.docker.docker", "~/Library/Preferences/com.docker.docker.plist", "~/Library/Preferences/com.docker.docker.plist"],
+  ["com.docker.docker", "~/Library/Caches/com.docker.docker.helper", "~/Library/Caches/com.docker.docker.helper"],
+  ["com.microsoft.vscode", "~/Library/Application Support/Code", "~/Library/Application Support/Code"],
+  ["com.microsoft.vscode", "~/Library/Group Containers/UBF8T346G9.com.microsoft.VSCode", "~/Library/Group Containers/*.com.microsoft.VSCode"],
+  ["com.google.chrome", "/private/var/folders/3x/k1y9_f/C/com.google.Chrome.helper", "/private/var/folders/*/C/com.google.Chrome.helper"],
+  ["com.google.chrome", "/private/var/folders/3x/k1y9_f/T/com.google.Chrome.helper", null],
+  ["com.google.chrome", "~/Library/Caches/com.google.Chrome.aziz", null],
+  ["com.google.chrome", "~/Library/Caches/com.google.Chrome.a1B2c3", null],
+  ["com.google.chrome", "~/Library/Application Support/CrashReporter/Google Chrome_4C4C4544-0035-5910.plist", null],
+  ["com.docker.docker", "~/Library/Application Support/Docker Aziz loyihasi", null],
+  ["com.docker.docker", "~/Library/Application Support/Dockeraziz", null],
+  ["com.docker.docker", "~/Documents/docker", null],
+  ["com.docker.docker", "~/docker", null],
+  ["com.docker.docker", "~/Library/Logs/DiagnosticReports/Docker-2026-12-01-Aziz-MacBook.ips", null],
+  ["com.docker.docker", "/Users/boshqa/Library/Caches/com.docker.docker", null],
+  ["com.docker.docker", "~/Library/Application Support/desktop", null],
+  ["uz.company.secret", "~/Library/Caches/uz.company.secret", null]
+]

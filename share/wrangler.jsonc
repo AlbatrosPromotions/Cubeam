@@ -1,0 +1,14 @@
+{
+  "name": "cubeam-hisob",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Nothing about who sends is kept in Cloudflare's logs.
+  "observability": { "enabled": false },
+  "vars": { "ADDRESS": "https://cubeam-hisob.albatrosflyhigh.workers.dev" },
+  "d1_databases": [{ "binding": "DB", "database_name": "cubeam-hisob", "database_id": "164be105-1652-47b6-9a60-fb34d21a5720" }],
+  "ratelimits": [
+    { "name": "PER_PERSON", "namespace_id": "4201", "simple": { "limit": 10, "period": 60 } },
+    { "name": "ALTOGETHER", "namespace_id": "4202", "simple": { "limit": 60, "period": 60 } }
+  ]
+}

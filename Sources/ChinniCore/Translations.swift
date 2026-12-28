@@ -2559,6 +2559,126 @@ Xabar yuborilmadi. Bir daqiqadan keyin qayta urinib köring.
 Сообщение не отправлено. Повторите попытку через минуту.
 The message was not sent. Try again in a minute.
 
+Anonim maʼlumot yuboriş
+Отправка анонимных данных
+Send anonymous data
+
+Maʼlumot Cubeamni yaxşilaş, yanada samarali va foydali qiliş uçun kerak. U kuniga bir marta yuboriladi, kimligingiz körsatilmaydi.
+Данные нужны, чтобы улучшать Cubeam и делать его эффективнее и полезнее. Они отправляются раз в день и не показывают, кто вы.
+The data is needed to improve Cubeam and make it more effective and useful. It is sent once a day and does not show who you are.
+
+Ommaviy ilovalar nomi, versiyasi va papkalari, qolganining soni
+Названия, версии и папки общедоступных приложений, остальные только числом
+Names, versions, folders of public apps, a count of the rest
+
+Mac holati
+Состояние Mac
+State of the Mac
+
+Modeli, xotirasi, macOS versiyasi, diskdagi böş joy
+Модель, память, версия macOS, свободное место на диске
+Model, memory, macOS version, free disk space
+
+Cubeam işi
+Работа Cubeam
+Cubeam activity
+
+Versiyasi, topilgan va böşagan joy, xatolar
+Версия, найденное и освобождённое место, ошибки
+Version, space found and freed, errors
+
+Yuborilmaydi
+Не отправляются
+Not sent
+
+Ismingiz, fayl va loyiha nomlari, fayllar içi
+Ваше имя, имена файлов и проектов, содержимое файлов
+Your name, names of files and projects, contents of files
+
+Boşqa maqsadda işlatilmaydi
+Не используются для других целей
+Not used for anything else
+
+Sotilmaydi, reklama uçun berilmaydi
+Не продаются и не передаются для рекламы
+Not sold, not given away for advertising
+
+Yuborilgan maʼlumot Cubeam muallifida doim saqlanadi, uni öçirib bölmaydi. Yuborişni istalgan vaqtda Sozlamalarda töxtatişingiz mumkin.
+Отправленные данные хранятся у автора Cubeam постоянно, удалить их нельзя. Отправку можно остановить в любое время в Настройках.
+Data that has been sent is kept by the author of Cubeam for good and cannot be deleted. You can stop sending at any time in Settings.
+
+Nima yuborilişini köriş
+Что отправляется
+See what is sent
+
+Rad etiş
+Отказать
+Decline
+
+Yuboriladigan maʼlumot
+Отправляемые данные
+Data to be sent
+
+Şu Macʼdan. Bundan boşqa heç narsa yuborilmaydi.
+С этого Mac. Больше ничего не отправляется.
+From this Mac. Nothing else is sent.
+
+Hisoblanmoqda
+Идёт подсчёт
+Calculating
+
+Yana %@ ta ilova
+Ещё %1 {1:приложение|приложения|приложений}
+%1 more {1:app|apps}
+
+%@ ta papka
+%1 {1:папка|папки|папок}
+%1 {1:folder|folders}
+
+Faqat soni yuboriladi
+Отправляется только число
+Only the count is sent
+
+Ommaviy röyxatda yöq ilovalar
+Приложения не из общего списка
+Apps not on the public list
+
+Egasi yoki nomi noaniq papkalar
+Папки без ясного владельца или имени
+Folders with an unclear owner or name
+
+Cubeam topgan joy
+Место, найденное Cubeam
+Space found by Cubeam
+
+Tozalaşdan keyin
+После очистки
+After a clean-up
+
+Böşagan joy
+Освобождено
+Space freed
+
+Öçmay qolgani va sababi
+Не удалено, с причиной
+Not erased, with the reason
+
+Model
+Модель
+Model
+
+Çip
+Чип
+Chip
+
+Diskda böş
+Свободно на диске
+Free on the disk
+
+Öçirilsa, yangi maʼlumot yuborilmaydi. Avval yuborilgani saqlanib qoladi
+Если выключить, новые данные не отправляются. Отправленные ранее сохраняются
+When off, no new data is sent. What was sent before is kept
+
 Telegramda davom etiş
 Продолжить в Telegram
 Continue in Telegram
@@ -2584,8 +2704,8 @@ Fayllar heç qayerga yuborilmaydi
 Files are never sent anywhere
 
 Ruxsat beriş
-Дать доступ
-Allow access
+Разрешить
+Allow
 
 Savatdagi %@ hali öçirilmagan
 %1 в Корзине ещё не удалено

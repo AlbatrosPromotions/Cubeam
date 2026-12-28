@@ -4,7 +4,7 @@ import Testing
 @testable import ChinniCore
 
 /// Answers on this Mac in place of a provider, one answer for each request, and remembers what it was sent.
-private final class PretendServer: @unchecked Sendable {
+final class PretendServer: @unchecked Sendable {
     struct Seen: Sendable { var head: String, body: String }
     private let listener: NWListener, queue = DispatchQueue(label: "pretend")
     private var answers: [String], all: [Seen] = []

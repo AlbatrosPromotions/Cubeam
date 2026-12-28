@@ -109,6 +109,7 @@ final class FinishedChoice {
         Task {
             defer { app?.stopFinished = nil; app?.endWork() }
             let out = await work.value
+            if let out { Sharing.note(out, in: FinishedWords.workspace()) }
             read()
             BarControl.tellChanged()
             pile?.isBusy = false

@@ -82,7 +82,11 @@ enum DiaryWork {
         #if DEBUG
         if let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] { workspace = .sandbox(URL(filePath: path)) }
         #endif
-        Task.detached(priority: .background) { [workspace] in exit(await keepIfDue(in: workspace) ? 0 : 1) }
+        Task.detached(priority: .background) { [workspace] in
+            let isKept = await keepIfDue(in: workspace)
+            await Sharing.sendIfDue(in: workspace)
+            exit(isKept ? 0 : 1)
+        }
         withExtendedLifetime(word) { dispatchMain() }
     }
 }
