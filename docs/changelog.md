@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.20.3 (2026-12-28)
 - Quvvat olayotgan har bir qurilma yashil chaqmoq va yashil chiziq bilan ajralib turadi: Mac, har bir quloqchin, quloqchin qutisi, sichqoncha, klaviatura. Birinchi sahifada ham, Qurilmalar sahifasida ham bir xil. Qutisida yotgan, Macʼdan uzilgan AirPods ham koʻrinadi.
 - Panel ochiq turganda qurilma ulangani, uzilgani, foizi va quvvat olayotgani 2 soniyada oʻzi yangilanadi (oldin 20 soniyada). AirPods quloqqa taqilganda tugma bosish shart emas.
 - Qurilma allaqachon ulangan boʻlsa, uning tugmasi Bluetooth ruxsatini soʻramaydi.

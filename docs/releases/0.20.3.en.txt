@@ -1,0 +1,4 @@
+Every device that is charging has a green bolt: the Mac, earbuds, their case, mouse and keyboard
+While the panel is open, device status and battery levels update within 2 seconds
+The battery of AirPods lying in their case is shown too
+If a device is already connected, Bluetooth access is not requested
