@@ -1,0 +1,7 @@
+"Katta fayllar" Flutter va Android SDK kabi dasturçi asboblarining içki fayllarini taklif qilmaydi
+Tekşiriş paytida neçta bölim tugagani va qaysi biri qolgani körinadi
+Har içki sahifada "Boş sahifa" tugmasi va töliq yöl bor, disk xaritasida istalgan papkaga bir bosişda qaytiladi
+Tozalaşdan keyin bölimda heç narsa qolmagan bölsa, "Tayyor" boş sahifani oçadi
+"Fikr" belgisi hamma sahifada körinadi, xabar ketayotganda "Yuborilmoqda" yozuvi turadi
+Anonim maʼlumot yuboriş qöşildi, u faqat ruxsat berilsa işlaydi. Ism, fayl va loyiha nomlari yuborilmaydi, Sozlamalarda öçiriladi
+"Maxfiylik siyosati" sahifasi oçildi. Fikr matni bilan birga yuborilgan vaqt va IP manzil saqlanadi

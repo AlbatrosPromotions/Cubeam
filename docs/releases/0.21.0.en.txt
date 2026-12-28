@@ -1,0 +1,7 @@
+Large files no longer lists the inner files of developer tools such as Flutter and the Android SDK
+While scanning, the app shows how many sections are done and which one is left
+Every inner page has a Home button and the full path, and the disk map returns to any folder in one click
+If nothing is left in a section after a clean-up, Done opens the home page
+The Feedback sign is on every page, and "Sending" is shown while a message is on its way
+Sending anonymous data has been added and works only with your permission. Your name, file names and project names are not sent, and it can be turned off in Settings
+The Privacy policy page is available. The time of sending and the IP address are stored with the text of a feedback message
