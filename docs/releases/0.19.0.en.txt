@@ -1,0 +1,4 @@
+Apps and Large files now open straight as a full list, with filters, sorting and search
+New clean-up music: the peak no longer breaks off halfway
+Deleting finished worktrees is safer: unsaved work and open folders are checked more closely
+The other sections have new, shorter wording too
