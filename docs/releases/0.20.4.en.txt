@@ -1,0 +1,12 @@
+Files moved to the Trash from the panel can be put back without Full Disk Access
+If the Trash has been emptied in Finder, the panel no longer offers to free up that space
+Turning off a notice, such as "Tell me when space runs low", also closes its open question
+When the language changes, the menu bar switches to it at once
+Turning developer sections on or off takes effect in the menu bar at once
+The "Open at login" switch shows the state set in System Settings
+Access status in the settings window updates on return from System Settings
+An app that keeps the Mac awake is shown with its own icon and in a single row
+Quitting the app and shutting down the Mac work while a feedback, update or confirmation window is open
+Selecting projects in the Freezer no longer lowers the number of projects found
+On the home page, pointing at a section shows when it was last checked
+On first launch, disk access that has been granted stays in the list, marked "Granted"

@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.20.4 (2026-12-28)
 - Paneldan tozalangan narsani toʻliq disk ruxsatisiz ham qaytarsa boʻladi. Oldin ruxsat boʻlmasa, "Qaytariş" umuman koʻrinmasdi.
 - Savat Finderda boʻshatilgan boʻlsa, panel keyingi ochilishida buni biladi va "Joyni böşatiş" deb turavermaydi.
 - "Joy kam qolganda ayt" yoki "söra" oʻchirilsa, shu kalit tufayli kutib turgan savol ham yopiladi.

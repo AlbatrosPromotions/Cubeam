@@ -1,0 +1,12 @@
+Paneldan Savatga köçirilgan fayllar töliq disk ruxsatisiz ham qaytariladi
+Savat Finderda böşatilgan bölsa, panelda "Joyni böşatiş" qolib ketmaydi
+"Joy kam qolganda ayt" kabi kalit öçirilsa, uning oçiq turgan savoli ham yopiladi
+Til özgarsa, menyu qatori darhol yangi tilga ötadi
+Dasturçi bölimlari yoqilsa yoki öçirilsa, menyu qatorida ham darhol özgaradi
+"Mac yonganda işga tuşiriş" kaliti tizim sozlamalaridagi holatni körsatadi
+Sozlamalar oynasida ruxsatlar holati tizim sozlamalaridan qaytilganda yangilanadi
+Uyqu rejimini bloklayotgan dastur öz belgisi bilan va bitta qatorda körinadi
+Fikr bildiriş, yangilaniş yoki tasdiq oynasi oçiq turganda ham ilovadan çiqiş va Macʼni öçiriş işlaydi
+Muzlatgiçda loyiha belgilanganda aniqlangan loyihalar soni kamaymaydi
+Boş sahifada bölim ustida oxirgi tekşiruv vaqti yoziladi
+Birinçi oçilişda berilgan disk ruxsati "Berilgan" deb körinib turadi
