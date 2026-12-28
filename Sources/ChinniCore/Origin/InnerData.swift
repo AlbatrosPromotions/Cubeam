@@ -112,6 +112,8 @@ enum InnerData {
 
     /// Somebody builds something here, or it came whole from elsewhere: what the files in it are called says nothing about the program.
     static func isProject(_ names: Set<String>) -> Bool { !names.isDisjoint(with: projects) || names.contains { $0.hasSuffix(".xcodeproj") || $0.hasSuffix(".sln") || $0.hasSuffix(".csproj") || $0.hasSuffix(".uproject") } }
+    /// The paper a tool builds from.
+    static func hasManifest(_ names: Set<String>) -> Bool { !names.isDisjoint(with: ["package.json", "Cargo.toml", "go.mod", "pyproject.toml", "requirements.txt", "composer.json", "Gemfile", "Podfile", "Package.swift", "pubspec.yaml"]) }
     private static let projects: Set<String> = ["package.json", "Cargo.toml", "go.mod", "pyproject.toml", "requirements.txt", "setup.py", "Makefile", "CMakeLists.txt", "build.gradle", "build.gradle.kts", "Package.swift", "pom.xml", "composer.json", "Gemfile", "Podfile", "pubspec.yaml", "Dockerfile", "docker-compose.yml",
         "src", "SKILL.md", "AndroidManifest.xml", "index.html", ".gitignore", ".idea", ".vscode", ".editorconfig", "README.md", "README.txt", "Assets", "ProjectSettings"]
     /// An editor puts every version of a file aside that was saved in it. They are the person's own files, whatever they are called there.

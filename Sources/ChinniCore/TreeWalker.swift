@@ -59,6 +59,8 @@ public enum TreeWalker {
     public struct Measure: Sendable {
         public var size: Int64 = 0
         public var newest: Date = .distantPast
+        /// Bytes that clones somewhere have as well.
+        public var shared: Int64 = 0
         /// Folders below the root that hold their own `.git`.
         public var nestedRepositories: [String] = []
     }
@@ -78,6 +80,42 @@ public enum TreeWalker {
             return Measure(size: reclaimable(root.path, allocated: Int64(st.st_blocks) * 512), newest: Date(timeIntervalSince1970: Double(st.st_mtimespec.tv_sec)))
         }
         return try BulkMeasure(root: root.path, device: st.st_dev).run()
+    }
+}
+
+extension TreeWalker {
+    /// What comes back when all of these go together, for each of them. Blocks that only they share with one another come back once: they are counted with the last one that has them.
+    /// Chrome makes a clone of itself at every start and leaves it behind, so on its own each of them weighs nothing.
+    static func measure(together roots: [URL]) throws -> [Int64] {
+        struct Family { var files = 0, bytes: Int64 = 0, last = 0, path = "" }
+        var out = [Int64](repeating: 0, count: roots.count), families: [UInt64: Family] = [:], seen: Set<UInt64> = []
+        let capacity = 128 * 1024, buffer = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)
+        defer { buffer.deallocate() }
+        for (n, root) in roots.enumerated() {
+            var st = stat()
+            guard lstat(root.path, &st) == 0 else { continue }
+            guard st.st_mode & S_IFMT == S_IFDIR else {
+                guard seen.insert(st.st_ino).inserted else { continue }
+                let all = Int64(st.st_blocks) * 512, own = Clones.look(root.path), mine = own.map { $0.mayShare ? min(all, $0.bytes) : all } ?? all
+                out[n] += mine
+                if let own, all > mine { families[own.clone, default: Family()].files += 1; families[own.clone]!.bytes = all - mine; families[own.clone]!.last = n; families[own.clone]!.path = root.path }
+                continue
+            }
+            var queue = [root.path]
+            while let folder = queue.popLast() {
+                try Task.checkCancellation()
+                _ = BulkMeasure.list(folder, st.st_dev, buffer, capacity) { e in
+                    if e.type == VDIR.rawValue { return queue.append(folder + "/" + e.name) }
+                    guard seen.insert(e.inode).inserted else { return }
+                    out[n] += e.bytes
+                    guard e.shared > 0 else { return }
+                    var f = families[e.clone] ?? Family(); f.files += 1; f.bytes = max(f.bytes, e.shared); f.last = n; f.path = folder + "/" + e.name; families[e.clone] = f
+                }
+            }
+        }
+        // One more somewhere else keeps the blocks, and then nothing comes back.
+        for f in families.values { if let all = Clones.references(f.path), all <= f.files { out[f.last] += f.bytes } }
+        return out
     }
 }
 

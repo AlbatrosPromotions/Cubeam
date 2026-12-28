@@ -47,6 +47,26 @@ public struct Trace: Sendable, Equatable, Codable {
     func with(_ parts: [Part], _ sort: Sort? = nil) -> Trace { Trace(bundleID: bundleID, sort: sort ?? self.sort, isGone: isGone, team: team, ids: ids, packages: packages, talks: talks, strangers: strangers, guests: guests, parts: parts, engines: engines, was: was, place: place) }
 }
 
+/// What stays when an app goes. It is never offered, but it is told: otherwise somebody finds out by chance that ten gigabytes were left.
+public struct Staying: Sendable, Equatable, Codable {
+    public enum Why: String, Sendable, Codable, CaseIterable {
+        /// Projects, documents and keys of the person; somebody else may need the place; nothing proves that it comes back.
+        case work, shared, unknown
+        public var title: Phrase {
+            switch self {
+            case .work: "Loyiha, hujjat va kalitlar"
+            case .shared: "Boşqa ilovaga ham kerak bölişi mumkin"
+            case .unknown: "Vazifasi aniqlanmagan fayllar"
+            }
+        }
+    }
+    public let why: Why, size: Int64
+    /// The largest of these, to show in Finder.
+    public let path: String
+    /// Below this nobody misses the room, and every app would have such a line.
+    static let least: Int64 = 10_000_000
+}
+
 /// What happens to everything a program left when it goes: a part goes along, the rest stays and is counted.
 public struct OriginLeaving: Sendable {
     public let id: String, name: String, isGone: Bool
@@ -54,6 +74,8 @@ public struct OriginLeaving: Sendable {
     public private(set) var goes: [OriginContents.Piece] = []
     /// The person's own work, and what nobody can prove anything about.
     public private(set) var stays: [OriginContents.Piece] = []
+    /// Of those, where somebody else may need the whole place.
+    private var shared: Set<String> = []
     private let trace: Trace
 
     /// What has to be looked into for one program. The judge names all of it at once, and then many can look at the same time.
@@ -122,6 +144,7 @@ public struct OriginLeaving: Sendable {
             let isFree = x.isIts && x.seen.map { (judge.objection(to: x.path, going: l.id, seen: $0, ofPerson: false)?.bits ?? 0) < OriginObjection.doubts } == true
             for p in x.pieces {
                 if isFree, p.kind == .renewable || p.kind == .inner { l.goes.append(p) } else {
+                    if p.kind != .work, x.isIts && !isFree || p.reason == .guest { l.shared.insert(p.path) }
                     l.stays.append(OriginContents.Piece(path: p.path, kind: p.kind == .work ? .work : .unknown, reason: p.kind == .work ? p.reason : .none, bytes: p.bytes, files: p.files))
                 }
             }
@@ -136,6 +159,17 @@ public struct OriginLeaving: Sendable {
             let names = judge.namesToLookFor(), atWork = OriginWitness.AtWork.now(), owner = e.trace.owner()
             return weigh(e, e.places.map { look($0, owner, names, atWork, judge.facts.home) }, judge)
         }
+    }
+
+    /// What stays, a line for each reason, the largest first.
+    public func staying() -> [Staying] {
+        Dictionary(grouping: stays) { p -> Staying.Why in p.kind == .work ? .work : shared.contains(p.path) ? .shared : .unknown }.compactMap { why, all in
+            guard all.reduce(0, { $0 + $1.bytes }) >= Staying.least, let first = all.max(by: { $0.bytes < $1.bytes }) else { return nil }
+            // Clones of one file are each as large as it, and hold its room only once.
+            let size = (try? TreeWalker.measure(together: all.map { URL(filePath: $0.path) }))?.reduce(0, +) ?? 0
+            guard size >= Staying.least else { return nil }
+            return Staying(why: why, size: size, path: first.path)
+        }.sorted { ($1.size, $0.why.rawValue) < ($0.size, $1.why.rawValue) }
     }
 
     /// What the person's own hand can move, as few rows: one for each purpose.
@@ -175,6 +209,8 @@ extension CleanItem {
         if parts.count < t.count { t.place = places.joined(separator: ":") }
         return with(parts, of: t)
     }
+    /// A browser's clones of itself are among it. By their own size each would weigh as much as the browser.
+    var holdsClones: Bool { places.contains { OriginPlaces.isOwnClone(($0 as NSString).lastPathComponent) || $0.contains(".code_sign_clone/") } }
     /// The folder goes with it as a whole.
     func takes(_ path: String) -> Bool { places.contains { path.isAt($0) } }
 }

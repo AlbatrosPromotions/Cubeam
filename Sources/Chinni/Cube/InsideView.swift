@@ -491,7 +491,7 @@ private struct InsideFoot: View {
         case .scanning: ProgressLine(done: nil).frame(width: 300)
         case .found: Group { hint(m) }.font(.ui(.body)).foregroundStyle(CubeInk.soft)
         case .trash, .free:
-            if m.outcome.failures.isEmpty, m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() }
+            if m.outcome.failures.isEmpty, m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() } else { StayedLine(stayed: m.outcome.stayed) }
         default: EmptyView()
         }
     }

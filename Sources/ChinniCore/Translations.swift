@@ -3343,6 +3343,22 @@ clean
 остаётся %1
 %1 stays
 
+%@ qoldi
+Осталось %1
+%1 was kept
+
+Loyiha, hujjat va kalitlar
+Проекты, документы и ключи
+Projects, documents and keys
+
+Boşqa ilovaga ham kerak bölişi mumkin
+Может быть нужно другой программе
+Another app may need it
+
+Vazifasi aniqlanmagan fayllar
+Файлы неизвестного назначения
+Files of unknown purpose
+
 %@ ta loyiha
 %1 {1:проект|проекта|проектов}
 %1 {1:project|projects}
