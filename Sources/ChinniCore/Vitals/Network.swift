@@ -184,9 +184,16 @@ public struct Gadget: Sendable, Equatable, Identifiable {
     /// Lowest charge among its parts, 0 to 100. The case of a pair of earphones counts apart. nil when the device does not say.
     public var charge: Int?
     public var caseCharge: Int?
+    /// Each earphone apart, when it says.
+    public var left: Int?, right: Int?
     public var isCharging = false
+    /// Known to this Mac but not joined now. Its last charge is old, so it is not kept.
+    public var isConnected = true
     /// Maker and model as Bluetooth numbers them.
     var model: String?
+    public var isApples: Bool { model?.hasPrefix("76:") == true }
+    /// Apple's own number of the model: 8228 is AirPods Pro 2.
+    public var product: Int? { model.flatMap { $0.split(separator: ":").last }.flatMap { Int($0) } }
     /// Only for disks.
     public var space: DiskSpace?
     public var volume: URL?
@@ -196,10 +203,16 @@ public struct Gadget: Sendable, Equatable, Identifiable {
 
     /// Time to charge it. macOS warns about a mouse at the same level.
     public var isLow: Bool { charge.map { $0 <= 20 && !isCharging } ?? false }
+    /// Worth a word outside the panel. A mouse goes on for days from 20, headphones for an hour.
+    public var isGoingOut: Bool { isConnected && !isCharging && (charge.map { $0 <= (kind == .headphones ? 20 : 10) } ?? false) }
 
+    /// Those joined over Bluetooth, with their charge.
+    public static func wireless() -> [Gadget] {
+        let all = Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"], limit: 10).map { parse(Data($0.utf8)) } ?? []
+        return all.contains { $0.charge == nil && $0.isConnected } ? fill(all, from: GadgetCharge.read()) : all
+    }
     static func read() -> [Gadget] {
-        var wireless = Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"], limit: 10).map { parse(Data($0.utf8)) } ?? []
-        if wireless.contains(where: { $0.charge == nil }) { wireless = fill(wireless, from: GadgetCharge.read()) }
+        let wireless = wireless()
         let keys: [URLResourceKey] = [.volumeIsInternalKey, .volumeLocalizedNameKey, .volumeIsBrowsableKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeIsLocalKey]
         let disks = (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: .skipHiddenVolumes) ?? []).compactMap { u -> Gadget? in
             guard let v = try? u.resourceValues(forKeys: Set(keys)), v.volumeIsInternal != true, v.volumeIsBrowsable == true, v.volumeIsLocal == true,
@@ -212,7 +225,7 @@ public struct Gadget: Sendable, Equatable, Identifiable {
 
     static func parse(_ json: Data) -> [Gadget] {
         guard let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any], let parts = root["SPBluetoothDataType"] as? [[String: Any]] else { return [] }
-        return parts.flatMap { $0["device_connected"] as? [[String: Any]] ?? [] }.flatMap { $0 }.compactMap { name, value in
+        return ["device_connected", "device_not_connected"].flatMap { key in parts.flatMap { $0[key] as? [[String: Any]] ?? [] }.flatMap { $0 }.compactMap { name, value in
             guard let d = value as? [String: Any] else { return nil }
             func charge(_ key: String) -> Int? { (d["device_batteryLevel\(key)"] as? String).flatMap { Int($0.filter(\.isNumber)) } }
             let kind: Kind = switch d["device_minorType"] as? String {
@@ -227,9 +240,16 @@ public struct Gadget: Sendable, Equatable, Identifiable {
                            charge: charge("Main") ?? [charge("Left"), charge("Right")].compactMap(\.self).min(), caseCharge: charge("Case"))
             func number(_ key: String) -> Int? { (d[key] as? String).flatMap { Int($0.replacing("0x", with: ""), radix: 16) } }
             if let maker = number("device_vendorID"), let model = number("device_productID") { g.model = "\(maker):\(model)" }
+            g.left = charge("Left"); g.right = charge("Right")
+            if key == "device_not_connected" {
+                // Only what can be joined from here, and by a name one can read.
+                guard [.headphones, .mouse, .keyboard, .trackpad].contains(kind), g.id != name else { return nil }
+                g.isConnected = false
+                g.charge = nil; g.caseCharge = nil; g.left = nil; g.right = nil
+            }
             return g
         }
-        .sorted { $0.name < $1.name }
+        .sorted { $0.name < $1.name } }
     }
 
     /// A level goes to a device only when there is no doubt whose it is. Two mice of one name and model stay without one.
@@ -239,7 +259,7 @@ public struct Gadget: Sendable, Equatable, Identifiable {
                 let found = levels.filter(its)
                 return found.count == 1 && all.filter(mine).count == 1 ? found[0] : nil
             }
-            guard g.charge == nil else { return g }
+            guard g.charge == nil, g.isConnected else { return g }
             // A device renamed on this Mac may keep its maker's name in the other list.
             let level = only({ $0.name == g.name }, { $0.name == g.name }) ?? g.model.flatMap { m in only({ $0.model == m }, { $0.model == m }) }
             guard let level else { return g }

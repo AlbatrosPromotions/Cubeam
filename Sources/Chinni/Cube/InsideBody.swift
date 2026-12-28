@@ -3,8 +3,7 @@ import simd
 
 /// What an opened piece has to show. It is a cube again, cut by the reasons why something could go, or on the disk by its folders.
 struct InsideFacts: Equatable {
-    /// `tank` is only in the panel of the menu bar: the blue pillar in front, filled so far.
-    enum Spot: Hashable { case part(Int), rest, ice, layer(Int), tank }
+    enum Spot: Hashable { case part(Int), rest, ice, layer(Int) }
     struct Part: Equatable {
         var sign: CubeSign
         /// Nothing is left of it when this is 0. The piece keeps its place all the same.
@@ -52,7 +51,7 @@ struct InsideFacts: Equatable {
     }
 }
 
-/// A cube of its own kind at one moment: an opened piece in the window, or the cube in the panel of the menu bar.
+/// A cube of its own kind at one moment: an opened piece in the window.
 struct CubeOpening {
     let stands: [InsideBody.Stand], place: InsideBody.Frame, out: Float
     var isLocked = false
@@ -364,7 +363,7 @@ extension [InsideBody.Stand] {
             let r = body.reach(s, in: camera)
             switch spot {
             case .rest: out.append(Label(spot: spot, at: CGPoint(x: middle, y: r.minY - 8), side: .above))
-            case .ice, .tank: out.append(Label(spot: spot, at: CGPoint(x: middle, y: r.midY + 34), side: .upon))
+            case .ice: out.append(Label(spot: spot, at: CGPoint(x: middle, y: r.midY + 34), side: .upon))
             default:
                 if s.isWhole || s.seat.x == s.seat.z { out.append(Label(spot: spot, at: CGPoint(x: middle, y: r.maxY + 14), side: .below)) } else {
                     let isLeft = s.seat.x < s.seat.z

@@ -1,57 +1,76 @@
 import ChinniCore
 import SwiftUI
 
-/// What stands beside the icon, whether it comes up with the Mac, and which part stands where on the cube.
+/// What stands beside the icon, how long the Mac stays awake, and whether the panel comes up with the Mac.
 struct BarSettings: View {
     @Environment(BarModel.self) private var model
-    @State private var held: BarModel.Page?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            caption(tr("Belgi yonidagi son"))
-            BesidePicker(chosen: model.beside, free: model.disk?.free, isInPanel: true) { model.beside = $0; BarControl.tellChanged() }
-            caption(tr("Kub bölaklari")).padding(.top, 6)
-            // Laid out as on the cube: left and right, above and below.
-            VStack(spacing: 6) {
-                HStack(spacing: 6) { side(0); side(2) }
-                HStack(spacing: 6) { side(1); side(3) }
+        SideHead(tr("Sozlamalar"))
+        Text(tr("Belgi yonidagi son")).font(.panelStrong).paint(.text).line().padding(.top, 14).padding(.bottom, 10).accessibilityAddTraits(.isHeader)
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
+            ForEach(BarModel.Beside.allCases, id: \.self) { b in
+                BesideBox(beside: b, isOn: model.beside == b) { model.beside = b; BarControl.tellChanged() }
             }
-            Text(held == nil ? tr("Örnini almaştiriş uçun ikkita bölakni tanlang") : tr("Ikkinçi bölakni tanlang")).font(.ui(.note)).foregroundStyle(CubeInk.soft)
-            Toggle(isOn: Binding(get: { model.startsAtLogin }, set: { model.setLogin($0) })) { Text(tr("Mac yonganda işga tuşiriş")).frame(maxWidth: .infinity, alignment: .leading) }
-                .toggleStyle(.switch).controlSize(.small).tint(Color(hex: 0x1c4fd6))
-                .padding(.horizontal, 12).frame(height: 45)
-                .background(BarInk.cell, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .place("login", corner: 14) { model.setLogin(!model.startsAtLogin) }
-                .padding(.top, 6)
-            VStack(alignment: .leading, spacing: 2) {
-                Button(tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }.buttonStyle(CubeLinkStyle()).place("remove", gap: 5) { BarControl.remove() }
-                Text(tr("Cubeam sozlamalarida qayta yoqiladi")).font(.ui(.small)).foregroundStyle(CubeInk.soft)
-            }
-            .padding(.horizontal, 4)
         }
-        .padding(.horizontal, 14)
-        .animation(.snappy(duration: 0.3), value: model.sides)
+        Rule().padding(.top, 8).padding(.bottom, 16)
+        // The person decided how long, and the Mac goes to sleep by itself again after that.
+        HStack(spacing: 6) {
+            Text(tr("Uyqu rejimini öçiriş")).font(.panelStrong).paint(.text).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+            if let until = model.awakeUntil, until != .distantFuture { Text(tr("\(BarText.time(until)) gaça")).font(.panelText).paint(.soft).fixedSize() }
+        }
+        .line()
+        PanelChoice(all: BarModel.Awake.allCases, on: model.awakeChoice, id: "awake", isWide: true, title: BarText.title) { model.stayAwake($0) }.padding(.top, 8)
+        Rule().padding(.top, 12).padding(.bottom, 16)
+        HStack(spacing: 6) {
+            Text(tr("Mac yonganda işga tuşiriş")).font(.panelStrong).paint(.text).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+            PanelSwitch(isOn: model.startsAtLogin, isBusy: false, title: tr("Mac yonganda işga tuşiriş"), id: "login", off: Ink.parts[3]) { model.setLogin(!model.startsAtLogin) }
+        }
+        .frame(height: 18)
+        if let a = model.attempts["login"] {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(a.title).font(.panelStrong).paint(.lowText).line()
+                Balanced(isLeading: true) { Text(a.line).font(.panelText).paint(.soft).lineSpacing(2) }
+            }
+            .padding(.top, 16).accessibilityElement(children: .combine)
+        }
+        Rule().padding(.vertical, 16)
+        VStack(alignment: .leading, spacing: 2) {
+            WordButton(title: tr("Menyu qatoridan olib taşlaş"), id: "remove") { BarControl.remove() }.frame(height: 18)
+            Text(tr("Cubeam sozlamalarida qayta yoqiladi")).font(.panelText).paint(.soft).minimumScaleFactor(0.8).line()
+        }
     }
-    private func caption(_ t: String) -> some View { Text(t).font(.ui(.note, .semibold)).padding(.horizontal, 4).accessibilityAddTraits(.isHeader) }
-
-    private func side(_ i: Int) -> some View {
-        let p = model.sides[i], isHeld = held == p
-        func press() {
-            if let h = held { held = nil; if h != p { model.swap(h, p) } } else { held = p }
-        }
-        return Button(action: press) {
-            HStack(spacing: 8) {
-                Image(systemName: BarText.symbol(p)).font(.system(size: 14)).foregroundStyle(CubeInk.mark).frame(width: 20)
-                Text(BarText.title(p)).font(.ui(.body, isHeld ? .semibold : .regular)).lineLimit(1)
-                Spacer(minLength: 0)
+}
+/// As in the menu bar, with the figure of this moment.
+private struct BesideBox: View {
+    let beside: BarModel.Beside, isOn: Bool
+    let run: @MainActor () -> Void
+    @Environment(BarModel.self) private var model
+    @State private var hovering = false
+    var body: some View {
+        Button(action: run) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(BarText.short(beside)).font(.panelSmall).paint(.soft).minimumScaleFactor(0.8).line(15)
+                HStack(spacing: 7) {
+                    Image(nsImage: BarGlyph.image()).resizable().frame(width: 16, height: 16)
+                    value.font(.panelStrong)
+                }
+                .paint(.text).frame(height: 18)
             }
-            .padding(.horizontal, 12).frame(height: 38)
-            .background(isHeld ? BarInk.lit : BarInk.cell, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay { if isHeld { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(CubeInk.mark, lineWidth: 2) } }
-            .contentShape(Rectangle())
+            .padding(EdgeInsets(top: 7, leading: 10, bottom: 7, trailing: 6)).frame(maxWidth: .infinity, alignment: .leading).frame(height: 48)
+            .background(isOn ? Ink.chosen : hovering ? .over : .cell, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .place("side-\(i)", corner: 14, run: press)
-        .accessibilityAddTraits(isHeld ? .isSelected : [])
+        .buttonStyle(.plain).pointed($hovering).place("beside-\(beside.rawValue)", corner: 11, gap: 1, run: run)
+        .accessibilityElement(children: .ignore).accessibilityLabel(BarText.title(beside)).accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+    @ViewBuilder private var value: some View {
+        switch beside {
+        case .space: if let free = model.disk?.free { Text(Format.size(free)) }
+        case .load: Figure("\(max(1, Int(model.live.load.rounded())))%", model.live.load)
+        case .heat: if let t = model.vitals?.sensors.chip { Figure(BarText.degrees(t), t) }
+        case .none: EmptyView()
+        }
     }
 }

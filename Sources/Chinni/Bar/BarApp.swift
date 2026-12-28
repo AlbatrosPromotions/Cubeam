@@ -13,6 +13,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
     /// Finished worktrees and space that runs short; see `FinishedGuard`.
     let finished = FinishedGuard()
     private var small: FinishedPanel?
+    private var charge: ChargePanel?
 
     static func run() -> Never {
         let app = NSApplication.shared
@@ -64,6 +65,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         finished.isPointed = { [weak self] in self?.small.map { $0.frame.contains(NSEvent.mouseLocation) } ?? false }
         finished.isCovered = { [weak self] in self?.panel != nil }
         model.looked = { [weak self] in self?.finished.tick(free: $0) }
+        model.runsOut = { [weak self] in self?.showCharge($0) ?? false }
         BarControl.hasFailed = { [weak self] why in self?.model.say(tr("Cubeam oçilmadi"), why, .trouble) }
         draw()
         model.rest()
@@ -110,20 +112,43 @@ final class BarApp: NSObject, NSApplicationDelegate {
 
     private func showSmall() {
         guard small == nil, let at = corner(width: FinishedPanel.width) else { return }
+        hideCharge()
         let small = FinishedPanel(finished)
         self.small = small
         small.appear(under: at)
     }
+    /// The screen is dark or locked, and nobody would see it.
+    private static var isAway: Bool {
+        CGDisplayIsAsleep(CGMainDisplayID()) != 0 || (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true
+    }
+    /// Not over anything of ours that is open already: the panel says the same by itself.
+    private func showCharge(_ g: Gadget) -> Bool {
+        guard panel == nil, small == nil, charge == nil, !Self.isAway, let at = corner(width: ChargePanel.size.width) else { return false }
+        let card = ChargePanel(g) { [weak self] in self?.hideCharge(); self?.open(); self?.model.go(.battery) }
+        charge = card
+        card.appear(under: at)
+        Task { [weak self, weak card] in
+            try? await Task.sleep(for: .seconds(ChargePanel.life))
+            // Whoever points at it is still reading.
+            while let card, card.frame.contains(NSEvent.mouseLocation), self?.charge === card { try? await Task.sleep(for: .seconds(1)) }
+            if let card, self?.charge === card { self?.hideCharge() }
+        }
+        return true
+    }
+    private func hideCharge() { charge?.vanish(); charge = nil }
     private func hideSmall() {
         small?.vanish()
         small = nil
     }
 
     private func open() {
-        guard let button = item?.button, let at = corner(width: BarFrame.size.width) else { return }
-        let panel = BarPanel(model: model)
+        guard let button = item?.button, let at = corner(width: PanelSize.main.width) else { return }
+        hideCharge()
+        // The page of a block opens to the left, where the icons of the menu bar leave room, or to the right when there is none.
+        let beside = PanelSize.window.width - PanelSize.main.width, isLeft = at.x - beside >= (button.window?.screen ?? NSScreen.main)?.visibleFrame.minX ?? 0
+        let panel = BarPanel(model: model, isSideLeft: isLeft)
         panel.onClose = { [weak self] in self?.close() }
-        panel.setFrameOrigin(NSPoint(x: at.x, y: at.y - BarFrame.size.height))
+        panel.setFrameOrigin(NSPoint(x: isLeft ? at.x - beside : at.x, y: at.y - PanelSize.window.height))
         self.panel = panel
         model.open()
         button.highlight(true)
@@ -149,9 +174,9 @@ final class BarPanel: NSPanel {
     var onClose: (() -> Void)?
     private let model: BarModel
 
-    init(model: BarModel) {
+    init(model: BarModel, isSideLeft: Bool = true) {
         self.model = model
-        super.init(contentRect: NSRect(origin: .zero, size: BarFrame.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        super.init(contentRect: NSRect(origin: .zero, size: PanelSize.window), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         level = .popUpMenu
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
         isOpaque = false
@@ -160,9 +185,19 @@ final class BarPanel: NSPanel {
         isReleasedWhenClosed = false
         animationBehavior = .none
         wear()
-        let view = BarView(rootView: AnyView(BarRoot().environment(model)))
+        let view = BarView(rootView: AnyView(PanelRoot(isSideLeft: isSideLeft).environment(model)))
         view.sizingOptions = []
         contentView = view
+        model.reshaped = { [weak self] in self?.castShadow() }
+    }
+    /// macOS draws the shadow after the shape of what is there, and has to be told that it has changed.
+    private func castShadow() {
+        for wait in [0, 60, 240] {
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(wait))
+                self?.invalidateShadow()
+            }
+        }
     }
     override var canBecomeKey: Bool { true }
 

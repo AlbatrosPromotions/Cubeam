@@ -24,6 +24,11 @@ struct RootView: View {
         }
         .task { advice = InstallNote.due() }
         .onChange(of: model.cubeStage) { model.leaveNote() }
+        // The panel does not make this app step back, so it has to know of a tick at once.
+        .task(id: model.pendingSize) {
+            try? await Task.sleep(for: .milliseconds(250))
+            if !Task.isCancelled { model.leaveNote() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.leaveNote() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refresh()

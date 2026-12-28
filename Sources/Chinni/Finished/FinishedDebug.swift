@@ -166,7 +166,7 @@ enum FinishedDebug {
             }
             for (name, scene, isList) in scenes {
                 let g = FinishedGuard()
-                g.pretend(scene, isList: isList)
+                g.pretend(scene, isList: isList, step: (2, 6))
                 shoot(name, FinishedView().environment(g).padding(20).background(ground), FinishedPanel.width + 40)
             }
             let app = AppModel()

@@ -32,7 +32,7 @@ extension AppPicture where Other == EmptyView {
     init(path: String, size: CGFloat) { self.init(source: PictureSource(bundles: [path], symbol: ""), size: size, needsOwn: false, other: { EmptyView() }) }
 }
 
-@MainActor private enum AppPictures {
+@MainActor enum AppPictures {
     /// `look` and `day`: icons change with the theme of the Mac and with an update of their app, and the menu bar runs for weeks.
     struct Key: Hashable, Sendable { let source: PictureSource, side: Int, needsOwn: Bool, look: Int, day: Int }
     enum Found: @unchecked Sendable { case image(CGImage), nothing }
@@ -44,6 +44,13 @@ extension AppPicture where Other == EmptyView {
         private init() {
             DistributedNotificationCenter.default().addObserver(forName: .init("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main) { _ in MainActor.assumeIsolated { Look.shared.count += 1 } }
         }
+    }
+
+    /// The picture itself, for what is not drawn by SwiftUI.
+    static func image(_ s: PictureSource, points: Int) async -> CGImage? {
+        let k = Key(source: s, side: points * 2, needsOwn: true, look: Look.shared.count, day: DiskHistory.day())
+        _ = await find(k)
+        return if case .image(let i) = known[k] { i } else { nil }
     }
 
     /// True when it was not there before.
