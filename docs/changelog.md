@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- Fikr bildirish oynasida nima saqlanishi yozib qoʻyilgan: matn, xavfsizlik uchun yuborilgan vaqt va IP manzil. Oldingi versiyalardan yuborilgan fikrning IP manzili saqlanmaydi.
+- Bot fikrlar nusxasini yopiq bazaga yozadi. Tahdid yoki haqorat kelsa, muallif shu xabarning yuboruvchisini ochib, dalil sifatida saqlashi va bloklashi mumkin. IP manzillar 90 kunda oʻchadi.
+
 ## 0.20.4 (2026-12-28)
 - Paneldan tozalangan narsani toʻliq disk ruxsatisiz ham qaytarsa boʻladi. Oldin ruxsat boʻlmasa, "Qaytariş" umuman koʻrinmasdi.
 - Savat Finderda boʻshatilgan boʻlsa, panel keyingi ochilishida buni biladi va "Joyni böşatiş" deb turavermaydi.

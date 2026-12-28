@@ -114,27 +114,39 @@ struct FeedbackSheet: View {
             switch f.trouble {
             case .offline: tr("Internetga ulanib bölmadi. Keyinroq qayta urinib köring.")
             case .refused: tr("Xabar yuborilmadi. Bir daqiqadan keyin qayta urinib köring.")
+            case .blocked: tr("Bu tarmoqdan xabar qabul qilinmaydi.")
             case nil: nil
             }
         }
-        return Text(trouble ?? tr("Xabar şu körinişda yuboriladi. Ismingiz va fayl nomlari qöşilmaydi."))
+        return Text(trouble ?? tr("Ismingiz va fayl nomlari qöşilmaydi."))
             .font(.ui(.note, trouble == nil ? .regular : .medium, digits: true))
             .foregroundStyle(trouble == nil ? AnyShapeStyle(.soft) : AnyShapeStyle(Warn()))
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// What is kept besides the letters in the card. Small and out of the way, but always there to read before sending: `Feedback.notice` tells the bot that it was.
+    private var notice: some View {
+        Text(tr("Matn saqlanadi va Cubeamʼni yaxşilaş uçun örganiladi. Xavfsizlik uçun yuborilgan vaqt va IP manzil ham saqlanadi."))
+            .font(.ui(.small)).lineSpacing(1).foregroundStyle(.faint)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func buttons(_ f: FeedbackModel) -> some View {
-        HStack(spacing: 12) {
-            Spacer()
-            if case .sent(let reply) = f.stage {
-                if let reply { Button(tr("Telegramda davom etiş")) { NSWorkspace.shared.open(reply); f.close() }.buttonStyle(QuietButtonStyle()) }
-                Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
-            } else {
-                Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(f.stage == .sending ? tr("Yuborilmoqda") : tr("Yuboriş")) { f.send() }.buttonStyle(GlazeButtonStyle())
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(!f.draft.canGo || f.stage == .sending)
+        HStack(alignment: .bottom, spacing: 20) {
+            if !f.isSent { notice }
+            Spacer(minLength: 0)
+            HStack(spacing: 12) {
+                if case .sent(let reply) = f.stage {
+                    if let reply { Button(tr("Telegramda davom etiş")) { NSWorkspace.shared.open(reply); f.close() }.buttonStyle(QuietButtonStyle()) }
+                    Button(tr("Tayyor")) { f.close() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                } else {
+                    Button(tr("Yopiş")) { f.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                    Button(f.stage == .sending ? tr("Yuborilmoqda") : tr("Yuboriş")) { f.send() }.buttonStyle(GlazeButtonStyle())
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .disabled(!f.draft.canGo || f.stage == .sending)
+                }
             }
+            .fixedSize()
         }
     }
 }
