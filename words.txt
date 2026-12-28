@@ -268,6 +268,14 @@ bor, u endi yangilanmaydi.
 без новых обновлений.
 without further updates.
 
+Dastur boriça beriladi, kafolat berilmaydi.
+Программа предоставляется как есть, без гарантий.
+The app is provided as is, without warranty.
+
+Litsenziya
+Лицензия
+Licence
+
 Kodi GitHubʼda oçiq
 Код открыт на GitHub
 See the code on GitHub
