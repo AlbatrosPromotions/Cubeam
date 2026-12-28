@@ -1,3 +1,5 @@
+> **Cubeam has moved:** [github.com/Cubeam/Cubeam](https://github.com/Cubeam/Cubeam). The code and new versions are there.
+
 <a href="https://cubeam.app/en/">
   <picture>
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/muqova-tun-telefon-tinch.webp">

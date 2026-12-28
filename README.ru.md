@@ -1,3 +1,5 @@
+> **Cubeam переехал:** [github.com/Cubeam/Cubeam](https://github.com/Cubeam/Cubeam). Код и новые версии там.
+
 <a href="https://cubeam.app/ru/">
   <picture>
     <source media="(prefers-reduced-motion: reduce) and (max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/muqova-tun-telefon-tinch.webp">
