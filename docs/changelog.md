@@ -1,7 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
-- Anonim maʼlumot yuborish: rozi boʻlgan odamning Cubeamʼi kuniga bir marta ommaviy ilovalar nomi, versiyasi va papkalarini, Macʼning umumiy holatini, topilgan va boʻshagan joyni yuboradi. Ism, fayl va loyiha nomlari ketmaydi. Nima ketishini oldindan koʻrsa, istalgan vaqtda Sozlamalarda toʻxtatsa boʻladi; yuborilgani saqlanib qoladi. Maʼlumot sotilmaydi va reklama uchun berilmaydi; shart oʻzgarsa, yuborish toʻxtaydi va ruxsat qayta soʻraladi. README va saytdagi "Internetga qaçon çiqadi" roʻyxatiga ham qoʻshildi.
+- Anonim maʼlumot yuborish: rozi boʻlgan odamning Cubeamʼi kuniga bir marta ommaviy ilovalar nomi, versiyasi va papkalarini, Macʼning umumiy holatini, topilgan va boʻshagan joyni yuboradi. Ism, fayl va loyiha nomlari ketmaydi. Nima ketishini oldindan koʻrsa, istalgan vaqtda Sozlamalarda toʻxtatsa boʻladi; yuborilgani saqlanib qoladi. Shart oʻzgarsa, yuborish toʻxtaydi va ruxsat qayta soʻraladi. Batafsili saytdagi yangi "Maxfiylik siyosati" sahifasida, oynada va Sozlamalarda unga havola bor.
 - Muallif uchun natijalar sahifasi: atlasda yoʻq papkalar, ilovalar, boʻlimlar, oʻchmay qolganlarning sababi. Kirish Telegram botga `/natija` yozish bilan. Ilova va papka nomlari kamida uchta Macʼdan maʼlumot kelgach koʻrinadi.
 - Fikr bildirish oynasida nima saqlanishi yozib qoʻyilgan: matn, xavfsizlik uchun yuborilgan vaqt va IP manzil. Oldingi versiyalardan yuborilgan fikrning IP manzili saqlanmaydi.
 - Bot fikrlar nusxasini yopiq bazaga yozadi. Tahdid yoki haqorat kelsa, muallif shu xabarning yuboruvchisini ochib, dalil sifatida saqlashi va bloklashi mumkin. IP manzillar 90 kunda oʻchadi.

@@ -8,7 +8,7 @@ enum Sharing {
     static let on = "share.on"
     /// Which terms have been answered.
     static let answered = "share.answered"
-    /// The number of the terms as `ShareQuestion` states them. One more whenever anything in them changes: a new kind of data, another purpose, somebody else who gets it.
+    /// The number of the terms as `ShareQuestion` and `PrivacyPage` state them. One more whenever anything in them changes: a new kind of data, another purpose, somebody else who gets it.
     /// Then nothing is sent until the new ones are agreed to. The server has to know the number first (`TERMS` in share/rules.js).
     static let terms: Int = {
         #if DEBUG
@@ -72,72 +72,45 @@ enum Sharing {
     }
 }
 
-/// The question, and what lies behind its first link. One window, so that nobody loses the question while looking.
+/// The question, or the data itself for whoever wants to see it in Settings.
 struct ShareSheet: View {
     enum Page { case question, data }
-    @State var page = Page.question
-    /// Opened for the question. Then the data leads back to it.
-    private let asks: Bool
-    private let close: () -> Void
+    let page: Page, close: () -> Void
     @Environment(AppModel.self) private var app
-    init(_ page: Page, close: @escaping () -> Void) { _page = State(initialValue: page); asks = page == .question; self.close = close }
+    init(_ page: Page, close: @escaping () -> Void) { self.page = page; self.close = close }
 
     var body: some View {
         switch page {
-        case .question: ShareQuestion(look: { page = .data }) { yes in Sharing.answer(yes, in: app.workspace); close() }
-        case .data: ShareData { if asks { page = .question } else { close() } }
+        case .question: ShareQuestion { yes in Sharing.answer(yes, in: app.workspace); close() }
+        case .data: ShareData(close: close)
         }
     }
 }
 
+/// What a yes needs to know, and no more: what goes, what does not, and that it cannot be taken back. All the rest stands on the page.
 struct ShareQuestion: View {
-    let look: () -> Void, answer: (Bool) -> Void
+    let answer: (Bool) -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(tr("Anonim maʼlumot yuboriş")).display(.medium).accessibilityAddTraits(.isHeader)
-            Text(tr("Maʼlumot Cubeamni yaxşilaş, yanada samarali va foydali qiliş uçun kerak. U kuniga bir marta yuboriladi, kimligingiz körsatilmaydi."))
-                .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
-            VStack(alignment: .leading, spacing: 0) {
-                row("square.grid.2x2", tr("Ilovalar"), tr("Ommaviy ilovalar nomi, versiyasi, papkalari va hajmi, qolganining soni"))
-                line
-                row("laptopcomputer", tr("Mac holati"), tr("Modeli, çipi, xotirasi, macOS versiyasi, diskning hajmi va böş joyi"))
-                line
-                row("cube", tr("Cubeam işi"), tr("Versiyasi, topilgan va böşagan joy, öçmay qolgani va sababi"))
-                line
-                row("hand.raised", tr("Yuborilmaydi"), tr("Ismingiz, fayl va loyiha nomlari, fayllar içi"), isOn: false)
-                line
-                row("nosign", tr("Boşqa maqsadda işlatilmaydi"), tr("Sotilmaydi, reklama uçun berilmaydi. Şart özgarsa, ruxsat qayta söraladi"), isOn: false)
+            Text(tr("Cubeamʼni yaxşilaş uçun kuniga bir marta ommaviy ilovalar va ularning papkalari, Mac holati va tozalaş natijasi haqida maʼlumot yuboriladi. Ismingiz, fayl va loyiha nomlari yuborilmaydi."))
+                .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            HStack(spacing: 6) {
+                Text(tr("Yuborilgani öçirilmaydi.")).foregroundStyle(.soft)
+                PrivacyLink()
             }
-            .padding(.vertical, 4)
-            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .padding(.top, 18)
-            Text(tr("Yuborilgan maʼlumot Cubeam muallifida doim saqlanadi, uni öçirib bölmaydi. Yuborişni istalgan vaqtda Sozlamalarda töxtatişingiz mumkin."))
-                .font(.ui(.note)).lineSpacing(2).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            .font(.ui(.body)).padding(.top, 12)
             // No key answers this: a yes given by mistake cannot be taken back.
             HStack(spacing: 12) {
-                Button(tr("Nima yuborilişini köriş"), action: look).font(.ui(.body)).buttonStyle(.words)
                 Spacer()
                 Button(tr("Rad etiş")) { answer(false) }.buttonStyle(QuietButtonStyle())
                 Button(tr("Ruxsat beriş")) { answer(true) }.buttonStyle(GlazeButtonStyle())
             }
-            .padding(.top, 22)
+            .padding(.top, 26)
         }
         .padding(28)
-        .frame(width: 520, alignment: .leading)
+        .frame(width: 480, alignment: .leading)
         .interactiveDismissDisabled()
-    }
-    private var line: some View { Divider().opacity(0.6).padding(.leading, 56) }
-    private func row(_ symbol: String, _ title: String, _ text: String, isOn: Bool = true) -> some View {
-        HStack(spacing: 12) {
-            SettingTile(symbol: symbol, isOn: isOn)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.ui(.body, .medium))
-                Text(text).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 56)
-        .accessibilityElement(children: .combine)
     }
 }
 

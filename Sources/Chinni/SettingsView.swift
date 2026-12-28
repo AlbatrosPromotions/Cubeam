@@ -213,10 +213,13 @@ private struct General: View {
                 }
             }
             if Sharing.address != nil {
-                Row(symbol: "chart.bar", title: tr("Anonim maʼlumot yuboriş"), isOn: shares, help: tr("Öçirilsa, yangi maʼlumot yuborilmaydi. Avval yuborilgani saqlanib qoladi")) {
-                    Button(tr("Körsatiş…")) { sharing = .data }
-                    // Whoever turns it on reads first what it means.
-                    Toggle(tr("Anonim maʼlumot yuboriş"), isOn: Binding(get: { shares }, set: { on in if on { sharing = .question } else { Sharing.answer(false, in: app.workspace) } })).labelsHidden()
+                VStack(spacing: 0) {
+                    Row(symbol: "chart.bar", title: tr("Anonim maʼlumot yuboriş"), isOn: shares, help: tr("Öçirilsa, yangi maʼlumot yuborilmaydi. Avval yuborilgani saqlanib qoladi")) {
+                        Button(tr("Körsatiş…")) { sharing = .data }
+                        // Whoever turns it on reads first what it means.
+                        Toggle(tr("Anonim maʼlumot yuboriş"), isOn: Binding(get: { shares }, set: { on in if on { sharing = .question } else { Sharing.answer(false, in: app.workspace) } })).labelsHidden()
+                    }
+                    PrivacyLink().font(.ui(.note)).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 56).padding(.bottom, 14)
                 }
                 .sheet(isPresented: Binding(get: { sharing != nil }, set: { if !$0 { sharing = nil } })) {
                     if let page = sharing { ShareSheet(page) { sharing = nil }.font(.ui(.body)).presentationBackground(.dialog) }

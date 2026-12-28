@@ -2567,57 +2567,25 @@ Xabar yuborilmadi. Bir daqiqadan keyin qayta urinib köring.
 Сообщение не отправлено. Повторите попытку через минуту.
 The message was not sent. Try again in a minute.
 
+Cubeamʼni yaxşilaş uçun kuniga bir marta ommaviy ilovalar va ularning papkalari, Mac holati va tozalaş natijasi haqida maʼlumot yuboriladi. Ismingiz, fayl va loyiha nomlari yuborilmaydi.
+Чтобы улучшать Cubeam, раз в день отправляются сведения об общедоступных приложениях и их папках, состоянии Mac и результате очистки. Ваше имя, имена файлов и проектов не отправляются.
+To improve Cubeam, data about publicly available apps and their folders, the state of the Mac and the result of cleaning is sent once a day. Your name and the names of files and projects are not sent.
+
+Yuborilgani öçirilmaydi.
+Отправленное не удаляется.
+What is sent is not deleted.
+
+Maxfiylik siyosati
+Политика конфиденциальности
+Privacy policy
+
 Anonim maʼlumot yuboriş
 Отправка анонимных данных
 Send anonymous data
 
-Maʼlumot Cubeamni yaxşilaş, yanada samarali va foydali qiliş uçun kerak. U kuniga bir marta yuboriladi, kimligingiz körsatilmaydi.
-Данные нужны, чтобы улучшать Cubeam и делать его эффективнее и полезнее. Они отправляются раз в день и не показывают, кто вы.
-The data is needed to improve Cubeam and make it more effective and useful. It is sent once a day and does not show who you are.
-
-Ommaviy ilovalar nomi, versiyasi, papkalari va hajmi, qolganining soni
-Названия, версии, папки и размер общедоступных приложений, остальные только числом
-Names, versions, folders and sizes of public apps, a count of the rest
-
 Mac holati
 Состояние Mac
 State of the Mac
-
-Modeli, çipi, xotirasi, macOS versiyasi, diskning hajmi va böş joyi
-Модель, чип, память, версия macOS, размер диска и свободное место
-Model, chip, memory, macOS version, disk size and free space
-
-Cubeam işi
-Работа Cubeam
-Cubeam activity
-
-Versiyasi, topilgan va böşagan joy, öçmay qolgani va sababi
-Версия, найденное и освобождённое место, что не удалено и почему
-Version, space found and freed, what was not erased and why
-
-Yuborilmaydi
-Не отправляются
-Not sent
-
-Ismingiz, fayl va loyiha nomlari, fayllar içi
-Ваше имя, имена файлов и проектов, содержимое файлов
-Your name, names of files and projects, contents of files
-
-Boşqa maqsadda işlatilmaydi
-Не используются для других целей
-Not used for anything else
-
-Sotilmaydi, reklama uçun berilmaydi. Şart özgarsa, ruxsat qayta söraladi
-Не продаются и не передаются для рекламы. Если условия изменятся, разрешение запрашивается снова
-Not sold, not given away for advertising. If the terms change, permission is asked for again
-
-Yuborilgan maʼlumot Cubeam muallifida doim saqlanadi, uni öçirib bölmaydi. Yuborişni istalgan vaqtda Sozlamalarda töxtatişingiz mumkin.
-Отправленные данные хранятся у автора Cubeam постоянно, удалить их нельзя. Отправку можно остановить в любое время в Настройках.
-Data that has been sent is kept by the author of Cubeam for good and cannot be deleted. You can stop sending at any time in Settings.
-
-Nima yuborilişini köriş
-Что отправляется
-See what is sent
 
 Rad etiş
 Отказать
