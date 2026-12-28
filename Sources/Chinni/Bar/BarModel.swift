@@ -68,7 +68,7 @@ final class BarModel {
         #endif
         return store.pile
     }
-    /// Who added most to the disk in the last week.
+    /// Who added most to the disk in the last week, and what went if that is needed to understand it.
     private(set) var growers: [DiskSum] = []
     private(set) var trash: Int64?
     /// How much of it Chinni itself moved there. Only that can be erased from here.
@@ -284,13 +284,15 @@ final class BarModel {
 
     @ObservationIgnored private var isKeeping = false
     @ObservationIgnored private var keptAt = Date.distantPast
+    /// Goes in a row that left something to read.
+    @ObservationIgnored private var goes = 0
     /// Once a day the main app is asked to write down who took the space. It reads quietly, so nobody notices.
-    /// On a busy Mac a reading can run out of its quarter of an hour: the next one waits, or it would work all day long.
+    /// What one go does not finish the next one takes up, after a rest. A disk that needs more goes than that gets long rests, or it would be read all day long.
     private func keepDiary() {
-        guard !isKeeping, -keptAt.timeIntervalSinceNow > 6 * 3600, store.isDiaryDue else { return }
+        guard !isKeeping, -keptAt.timeIntervalSinceNow > DiaryRule.rest(after: goes), store.isDiaryDue else { return }
         (isKeeping, keptAt) = (true, .now)
         Task {
-            await BarControl.keepDiary()
+            goes = await BarControl.keepDiary() ? goes + 1 : 0
             isKeeping = false
         }
     }
@@ -357,7 +359,7 @@ final class BarModel {
             slowAt = .now
             lookAtDisk()
             Task { [weak self] in
-                let found = await Task.detached(priority: .utility) { let d = DiaryWork.keeper(in: .live).load(); return (FillWatch.growers(d), d.owners) }.value
+                let found = await Task.detached(priority: .utility) { let d = DiaryWork.keeper(in: .live).load(); return (FillWatch.week(d), d.owners) }.value
                 self?.growers = found.0
                 self?.count(found.1)
             }

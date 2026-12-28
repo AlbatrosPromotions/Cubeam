@@ -25,7 +25,15 @@ public enum FillWatch {
 
     /// Whoever brought most in these days, for the notice and the menu bar. The system itself cannot be asked to stop.
     public static func growers(_ diary: DiskDiary, last days: Int = 7, today: Int = DiskHistory.day()) -> [DiskSum] {
-        DiskDiary.sums(diary.pages(last: days, today: today)).filter { !$0.owner.isVague && $0.net >= 200_000_000 }.sorted { ($0.net, $1.owner.word) > ($1.net, $0.owner.word) }
+        DiskDiary.sums(diary.measured(last: days, today: today)).filter { !$0.owner.isVague && $0.net >= least }.sorted { ($0.net, $1.owner.word) > ($1.net, $0.owner.word) }
+    }
+    static let least: Int64 = 200_000_000
+
+    /// The same in a few lines. When they grew by more than the disk lost, the last line says what went in the meantime: its net is below zero.
+    public static func week(_ diary: DiskDiary, lines: Int = 3, today: Int = DiskHistory.day()) -> [DiskSum] {
+        let up = Array(growers(diary, today: today).prefix(lines)), all = DiskDiary.sums(diary.measured(last: 7, today: today))
+        guard !up.isEmpty, up.reduce(0, { $0 + $1.net }) > all.reduce(0, { $0 + $1.net }) + least, let down = all.min(by: { ($0.net, $0.owner.word) < ($1.net, $1.owner.word) }), down.net <= -least else { return up }
+        return up.prefix(lines - 1) + [down]
     }
 }
 
@@ -38,4 +46,6 @@ public enum DiaryRule {
         let since = abs(now.timeIntervalSince(last))
         return since >= (onBattery ? 72 : 20) * 3600
     }
+    /// Seconds from the beginning of one go to the next one, after so many in a row that left something to read.
+    public static func rest(after goes: Int) -> Double { (1...8).contains(goes) ? 25 * 60 : 6 * 3600 }
 }

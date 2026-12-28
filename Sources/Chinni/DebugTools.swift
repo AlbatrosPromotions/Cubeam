@@ -11,7 +11,7 @@ import SwiftUI
         if args.contains("--copies") { countCopies() }
         if args.contains("--agents") { countAgents() }
         if let i = args.firstIndex(where: { $0 == "--muzlat" || $0 == "--erit" }), args.count > i + 1 { freeze(args[i + 1], back: args[i] == "--erit") }
-        if args.contains("--history") { readHistory() }
+        if let i = args.firstIndex(of: "--history") { args.count > i + 1 ? carryOn(URL(filePath: args[i + 1]), seconds: args.count > i + 2 ? Double(args[i + 2]) ?? 60 : 60) : readHistory() }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--inside") { measureInside() }
         if let i = args.firstIndex(of: "--ask"), args.count > i + 2 { ask(Array(args[(i + 2)...]), into: URL(filePath: args[i + 1])) }
@@ -85,6 +85,40 @@ import SwiftUI
                 print(diary.answer())
                 for s in DiskDiary.sums(diary.pages(last: 30)).prefix(20) { print("  \(HistoryText.name(s.owner)): \(HistoryText.added(s.added)), \(s.place ?? "")") }
                 for p in diary.pages(last: 30) { print("  \(HistoryText.name(p.day)): \(Format.size(p.added))  " + p.changes.prefix(3).map { "\(HistoryText.name($0.owner)) \(Format.size($0.bytes))" }.joined(separator: ", ")) }
+            } catch { print(error) }
+            exit(0)
+        }
+        dispatchMain()
+    }
+
+    /// `--history file seconds`: one go at the real disk for a copy of the diary. What is left waits beside the copy for the next go; once all is read the copy gets its page and the last week is printed.
+    private static func carryOn(_ file: URL, seconds: Double) -> Never {
+        TreeWalker.forbidCloudDownloads()
+        Task.detached(priority: .utility) {
+            let w = Workspace.live, keeper = DiaryKeeper(file), began = Date.now
+            guard file.path != DiskDiary.file(in: w, id: "uz.chinni.app").path, let disk = DiskSpace.current(at: w.home) else { print("give it a copy"); exit(1) }
+            func spent() -> String {
+                var use = rusage()
+                getrusage(RUSAGE_SELF, &use)
+                return "\(Int(Date.now.timeIntervalSince(began))) s, \(use.ru_utime.tv_sec + use.ru_stime.tv_sec) s of processor, at most \(use.ru_maxrss / 1_000_000) MB of memory"
+            }
+            do {
+                switch try DiskMapScanner(w, fullAccess: AppModel.hasFullAccess()).readOn(keeper.part, for: keeper.load(), disk: disk, seconds: seconds) {
+                case .part(let folders, let waiting):
+                    print("\(folders) folders read, at least \(waiting) left, \(spent()), kept in \((try? Data(contentsOf: keeper.part).count) ?? 0) bytes")
+                case .whole(let reading, let arrivals):
+                    var levels = BarStore().history
+                    levels.note(reading.free, on: DiskHistory.day(reading.at))
+                    let diary = try await keeper.keep(reading, arrivals: arrivals, levels: levels)
+                    print("whole, \(spent()), \(reading.roots.count) roots, closed: \(reading.closed.sorted().prefix(12))")
+                    print(HistoryText.headline(diary.answer(), isTraced: false))
+                    for p in diary.pages(last: 7) {
+                        print("\(HistoryText.name(p.day))\(p.isTraced ? ", traced" : ""): \(Format.size(p.added)) came, \(Format.size(p.removed)) went")
+                        for c in p.changes where abs(c.bytes) >= 500_000_000 { print("    \(HistoryText.name(c.owner)) \(c.bytes < 0 ? HistoryText.removed(-c.bytes) : HistoryText.added(c.bytes))  \(c.place ?? "")") }
+                    }
+                    print("panel: " + FillWatch.week(diary).map { "\(HistoryText.name($0.owner)) \($0.net < 0 ? HistoryText.removed(-$0.net) : HistoryText.added($0.net))" }.joined(separator: ", "))
+                    print("holders: " + diary.owners.prefix(12).map { "\(HistoryText.name($0.owner)) \(Format.size($0.size))" }.joined(separator: ", "))
+                }
             } catch { print(error) }
             exit(0)
         }

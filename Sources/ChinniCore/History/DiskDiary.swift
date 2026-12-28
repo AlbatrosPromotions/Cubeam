@@ -49,9 +49,10 @@ public struct DiskDiary: Codable, Sendable, Equatable {
         var out: [Int: Page] = [:]
         for page in settled + open {
             guard let have = out[page.day] else { out[page.day] = page; continue }
-            out[page.day] = Page(day: page.day, changes: Self.merged(have.changes + page.changes), isTraced: have.isTraced && page.isTraced)
+            // Partly traced says no more than traced: files that came may stand where older ones stood.
+            out[page.day] = Page(day: page.day, changes: Self.merged(have.changes + page.changes), isTraced: have.isTraced || page.isTraced)
         }
-        return out.values.sorted { $0.day < $1.day }
+        return out.values.map { Page(day: $0.day, changes: Self.sameHands($0.changes), isTraced: $0.isTraced) }.sorted { $0.day < $1.day }
     }
 
     /// The reading a new one is measured against: the last one of an earlier day.
@@ -86,9 +87,9 @@ public struct DiskDiary: Codable, Sendable, Equatable {
         let old = a.sizes(comparedWith: b), new = b.sizes(comparedWith: a)
         var pages: [Int: [Change]] = [:]
         var undated: [Change] = []
-        for owner in Set(old.keys).union(new.keys) {
-            let grown = (new[owner] ?? 0) - (old[owner] ?? 0)
-            guard grown > 0 else { if grown < 0 { undated.append(Change(owner, grown)) }; continue }
+        for c in sameHands(Set(old.keys).union(new.keys).map { Change($0, (new[$0] ?? 0) - (old[$0] ?? 0)) }) {
+            let owner = c.owner, grown = c.bytes
+            guard grown > 0 else { if grown < 0 { undated.append(c) }; continue }
             let came = arrivals.filter { $0.owner == owner && (first...last).contains($0.day) }, all = came.reduce(0) { $0 + $1.bytes }
             // Some of what came replaced something older. Only the growth counts.
             let share = min(1, Double(grown) / Double(max(1, all)))
@@ -119,6 +120,21 @@ public struct DiskDiary: Codable, Sendable, Equatable {
             pages[day, default: []].append(c)
         }
         return pages.map { Page(day: $0, changes: merged($1)) }
+    }
+
+    /// When a copy of a folder goes, what the two shared is all the other's again, and when one is made it is shared again. Nothing came to the disk or left it.
+    /// Readings since 0.21 know whose the shared blocks are. The older ones know only the sum of them, so what it lost or won is taken off those who moved the other way.
+    static func sameHands(_ changes: [Change]) -> [Change] {
+        guard let pool = changes.firstIndex(where: { $0.owner == .shared && $0.bytes != 0 }) else { return changes }
+        var out = changes
+        let way = out[pool].bytes.signum()
+        for i in out.indices.filter({ out[$0].bytes.signum() == -way && ![.system, .small, .swap].contains(out[$0].owner) }).sorted(by: { (abs(out[$0].bytes), out[$1].owner.word) > (abs(out[$1].bytes), out[$0].owner.word) }) {
+            let same = min(abs(out[pool].bytes), abs(out[i].bytes)) * way
+            out[i].bytes += same
+            out[pool].bytes -= same
+            if out[pool].bytes == 0 { break }
+        }
+        return merged(out.filter { $0.bytes != 0 })
     }
 
     /// One line for each owner, the tiny ones together.
@@ -186,6 +202,12 @@ extension DiskDiary {
     }
 
     public func pages(last days: Int, today: Int = DiskHistory.day()) -> [Page] { pages.filter { $0.day > today - days && $0.day <= today } }
+    /// The days that say who grew: all changes of a measured day together are what the disk lost or won. A traced day only knows what came and is still here,
+    /// not what it took the place of, so it speaks alone or not at all.
+    public func measured(last days: Int, today: Int = DiskHistory.day()) -> [Page] {
+        let all = pages(last: days, today: today), known = all.filter { !$0.isTraced && $0.day > started ?? 0 }
+        return known.isEmpty ? all : known
+    }
 
     /// The last week first. Only when it was quiet, the whole month.
     public func answer(today: Int = DiskHistory.day()) -> DiskAnswer {
@@ -195,7 +217,7 @@ extension DiskDiary {
             // Of two that weigh about the same, the one with a name helps more.
             func weight(_ c: Change) -> Int64 { [.system, .shared, .swap].contains(c.owner) ? c.bytes / 2 : c.bytes }
             let top = jumps.max { (weight($0.change), $0.day) < (weight($1.change), $1.day) }
-            let slow = Self.sums(pages).filter { $0.net >= Self.notable && $0.owner != .small }.max { weight(Change($0.owner, $0.net)) < weight(Change($1.owner, $1.net)) }
+            let slow = Self.sums(measured(last: days, today: today)).filter { $0.net >= Self.notable && $0.owner != .small }.max { weight(Change($0.owner, $0.net)) < weight(Change($1.owner, $1.net)) }
             if let top, slow.map({ $0.owner == top.change.owner ? $0.net < top.change.bytes * 2 : $0.net < top.change.bytes * 3 }) ?? true { return .day(top.day, top.change.owner, top.change.bytes) }
             if let slow { return .slowly(slow.owner, slow.net, days: days) }
         }
