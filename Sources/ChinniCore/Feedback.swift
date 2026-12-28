@@ -1,7 +1,7 @@
 import Foundation
 import IOKit
 
-/// What a person says about the app, exactly as it will be sent: `bot/worker.js` passes these letters on to the author's Telegram.
+/// What a person says about the app, exactly as it will be sent: `bot/worker.js` passes these letters on to the author's Telegram and keeps them, with the time and the address they came from.
 /// No name goes with it. Whoever wants an answer opens the bot afterwards, and only then is seen.
 public struct Feedback: Sendable, Equatable {
     public enum Kind: String, CaseIterable, Sendable {
@@ -38,7 +38,14 @@ public struct Feedback: Sendable, Equatable {
     public var heading: String { "#chinni \(kind.title.text)" }
     public var message: String { ([heading, words] + (facts.isEmpty ? [] : [facts.joined(separator: "\n")])).joined(separator: "\n\n") }
 
-    public enum Trouble: Error, Equatable, Sendable { case offline, refused }
+    /// `blocked`: the author wants nothing more from this network, because of threats or insults.
+    public enum Trouble: Error, Equatable, Sendable { case offline, refused, blocked }
+
+    /// Which wording about keeping the message stood beside the button. The bot keeps the time and the address only from 1 on; versions before 0.21 said nothing about them and send no number.
+    /// Whoever changes what is kept writes a new wording in `FeedbackSheet` and raises this.
+    public static let notice = 1
+    struct Packet: Codable, Equatable { let text: String, notice: Int }
+    var packet: Packet { Packet(text: message, notice: Self.notice) }
 
     /// Hands the message over. What comes back is the link that lets the author answer in Telegram.
     public func send(to address: URL) async throws(Trouble) -> URL? {
@@ -48,11 +55,15 @@ public struct Feedback: Sendable, Equatable {
         // Otherwise macOS adds its own version here, which the person has not seen.
         request.setValue("Chinni", forHTTPHeaderField: "User-Agent")
         request.setValue("*", forHTTPHeaderField: "Accept-Language")
-        request.httpBody = try? JSONEncoder().encode(["text": message])
+        request.httpBody = try? JSONEncoder().encode(packet)
         let session = AIClient.session()
         defer { session.finishTasksAndInvalidate() }
         guard let (body, response) = try? await session.data(for: request) else { throw .offline }
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw .refused }
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200: break
+        case 403: throw .blocked
+        default: throw .refused
+        }
         return Self.replyLink(body)
     }
 
