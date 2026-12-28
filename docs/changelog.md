@@ -1,5 +1,15 @@
 # Tarix
 
+## Keyingi versiya
+- Paneldan tozalangan narsani toʻliq disk ruxsatisiz ham qaytarsa boʻladi. Oldin ruxsat boʻlmasa, "Qaytariş" umuman koʻrinmasdi.
+- Savat Finderda boʻshatilgan boʻlsa, panel keyingi ochilishida buni biladi va "Joyni böşatiş" deb turavermaydi.
+- "Joy kam qolganda ayt" yoki "söra" oʻchirilsa, shu kalit tufayli kutib turgan savol ham yopiladi.
+- Til yoki dasturchi boʻlimlari sozlamada oʻzgarsa, menyu qatori buni darhol biladi. Oldin panel ochilguncha eski tilda qolardi.
+- "Mac yonganda işga tuşiriş" kaliti tizim sozlamalarida oʻchirilgan yoki yoqilganini koʻrsatadi. Sozlamalar oynasi tizim sozlamalaridan qaytilganda ruxsatlarni ham yangidan oʻqiydi.
+- Uyqu rejimini bloklayotgan dastur oʻz belgisi bilan koʻrinadi. Oldin bir necha Claude Code suhbati ochiq boʻlsa, oʻrniga oy belgisi chiqardi.
+- Kichik oyna (fikr bildirish, yangilanish, tasdiq) ochiq turganda ham ilovadan chiqsa boʻladi. Oldin ⌘Q ishlamas, Macʼni oʻchirish ham shu sabab toʻxtab qolardi.
+- Muzlatgichda bir nechta loyiha belgilansa, "aniqlandi" soni kamayib qolmaydi. Bosh sahifada boʻlim ustiga borilganda "Tekşiruv ötkazilmagan" emas, qachon tekshirilgani yoziladi.
+
 ## 0.20.3 (2026-12-28)
 - Quvvat olayotgan har bir qurilma yashil chaqmoq va yashil chiziq bilan ajralib turadi: Mac, har bir quloqchin, quloqchin qutisi, sichqoncha, klaviatura. Birinchi sahifada ham, Qurilmalar sahifasida ham bir xil. Qutisida yotgan, Macʼdan uzilgan AirPods ham koʻrinadi.
 - Panel ochiq turganda qurilma ulangani, uzilgani, foizi va quvvat olayotgani 2 soniyada oʻzi yangilanadi (oldin 20 soniyada). AirPods quloqqa taqilganda tugma bosish shart emas.
