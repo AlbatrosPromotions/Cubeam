@@ -400,11 +400,9 @@ import Testing
 
     /// One that does not listen when asked goes only when forced, and only if it is the very one that was meant.
     @Test func forcesOnlyWhatDidNotListen() async throws {
-        let p = Foundation.Process(), out = Pipe()
-        p.executableURL = URL(filePath: "/usr/bin/perl")
-        p.arguments = ["-e", "$SIG{TERM} = 'IGNORE'; $| = 1; print 'ready'; sleep 60"]
+        let sitter = Sitter(tool: "/usr/bin/perl", ["-e", "$SIG{TERM} = 'IGNORE'; $| = 1; print 'ready'; <STDIN>"]), p = sitter.process, out = Pipe()
         p.standardOutput = out
-        try p.run()
+        try sitter.sit()
         defer { if p.isRunning { kill(p.processIdentifier, SIGKILL) } }
         _ = out.fileHandleForReading.availableData
         let it = try #require(ProcessTable().read(withOthers: false).first { $0.pid == p.processIdentifier })
@@ -420,12 +418,14 @@ import Testing
     }
 
     /// Stopping the speed test ends the tool as well, whether it has begun or not.
-    @Test func aToolNobodyWaitsForEnds() async {
+    @Test func aToolNobodyWaitsForEnds() {
+        // Left alone the tool goes on for ten minutes, so an early end is the leash's doing, however slow the Mac is.
         let leash = Leash(), began = Date.now
-        Task.detached { try? await Task.sleep(for: .milliseconds(200)); leash.pull() }
-        #expect(await Task.detached { Shell.run("/bin/sleep", ["30"], limit: 60, leash: leash) }.value == nil)
-        #expect(await Task.detached { Shell.run("/bin/sleep", ["30"], limit: 60, leash: leash) }.value == nil)
-        #expect(-began.timeIntervalSinceNow < 10)
+        // A thread of its own: the few that tasks share may all be waiting for other tests' programs.
+        Thread.detachNewThread { usleep(200_000); leash.pull() }
+        #expect(Shell.run("/bin/sleep", ["600"], limit: 900, leash: leash) == nil)
+        #expect(Shell.run("/bin/sleep", ["600"], limit: 900, leash: leash) == nil)
+        #expect(-began.timeIntervalSinceNow < 300)
     }
 
     @Test func memoryIsCalledShortOnlyWhenItIsFelt() {
@@ -438,11 +438,8 @@ import Testing
     }
 
     @Test func stopsOnlyTheVeryProcessThatWasMeant() throws {
-        let p = Foundation.Process()
-        p.executableURL = URL(filePath: "/bin/sleep")
-        p.arguments = ["60"]
-        try p.run()
-        defer { if p.isRunning { p.terminate() } }
+        let sitter = Sitter(), p = sitter.process
+        try sitter.sit(); defer { sitter.leave() }
         let it = try #require(ProcessTable().read(withOthers: false).first { $0.pid == p.processIdentifier })
         #expect(Stopper.ask(.init(pid: it.pid, start: it.id.start - 1)) == .gone)
         #expect(Stopper.ask(.init(pid: 1, start: 0)) != .asked && p.isRunning)
