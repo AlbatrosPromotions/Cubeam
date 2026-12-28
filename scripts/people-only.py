@@ -20,6 +20,10 @@ BY = re.compile(r"\b((?:co-?authored|pair-programmed|signed-off|reviewed|helped|
 MADE = re.compile(r"\b(?:" + VERB + r") (?:with|by|using) \W{0,3}" + AI, re.I)
 LINK = re.compile(r"https?://(?:claude\.ai/(?:code|chat|share)|chatgpt\.com|chat\.openai\.com|gemini\.google\.com)[^\s)\"'\\]*", re.I)
 
+# Matn yozadigan buyruqlar. Oʻqiydigani (git log, gh api GET) tekshirilmaydi.
+WRITES = re.compile(r"\bgit\s+(?:-\S+\s+\S+\s+)*(?:commit|merge)\b|\bgh pr (?:create|edit|merge|comment|review)\b"
+                    r"|\bgh api\b[^|;&]*\s(?:-X|--method|-f|-F|--field|--raw-field|--input)\b")
+
 
 def credit(text):
     """Matndagi AI imzolari."""
@@ -85,7 +89,7 @@ def main():
         call = json.loads(sys.stdin.buffer.read())
         given = call.get("tool_input", {})
         text = given.get("command") or "\n".join(v for v in given.values() if isinstance(v, str))
-        if "command" not in given or re.search(r"\bgit\b[^\n]*\b(?:commit|merge)\b|\bgh (?:pr|api)\b", text):
+        if "command" not in given or WRITES.search(text):
             found = credit(text)
     else:
         sys.exit(__doc__)
