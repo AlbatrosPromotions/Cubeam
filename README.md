@@ -115,7 +115,7 @@ Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun [0.8.2 ver
 <details>
 <summary>Kodidan yiğiş</summary>
 
-macOS 15 yoki undan yangisi kerak. Xcode 27.3 da yiğilgan va sinalgan.
+Kodni tekşiriş uçun. macOS 15 yoki undan yangisi kerak. Xcode 27.3 da yiğilgan va sinalgan.
 
 ```bash
 scripts/build-app.sh
@@ -126,3 +126,5 @@ Tayyor ilova `dist/Cubeam.app` da paydo böladi. Testlar: `swift test`. Koddagi 
 Şu sahifadagi rasmlar `docs/readme/make.mjs` bilan yiğiladi. Sahifaning rusçasi `README.ru.md`, inglizçasi `README.en.md` da.
 
 </details>
+
+<p align="center">© 2026 AlbatrosPromotions. Kod faqat köriş va xavfsizligini tekşiriş uçun oçiq: <a href="LICENSE">litsenziya</a>.</p>
