@@ -39,38 +39,29 @@ extension AppModel {
 
 /// The upper edge of a page: the way back at the left, beside the three buttons of the window, and its own words at the right.
 struct CubeBar<Words: View>: View {
-    let title: String
-    let back: () -> Void
+    let page: CubePage
+    var list: InsideModel.List? = nil
+    /// How much lower the right side stands. A field to write in would touch the edge of the window.
+    var drop: CGFloat = 0
     @ViewBuilder let words: Words
+    @Environment(AppModel.self) private var app
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                BackButton(title: title, action: back)
-                Spacer()
-                words
+                CubePath(steps: app.crumbs(page, list)).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) {
+                    words
+                    if FeedbackModel.address != nil { FeedbackButton() }
+                }
+                .fixedSize()
+                .padding(.top, drop)
             }
             .padding(.leading, 78)
             .padding(.trailing, 14)
             .frame(height: 30)
             Spacer(minLength: 0)
         }
-    }
-}
-
-private struct BackButton: View {
-    let title: String
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold))
-                Text(title).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220, alignment: .leading).fixedSize()
-            }
-            .frame(height: 28)
-        }
-        .buttonStyle(CubeLinkStyle())
-        .keyboardShortcut("[", modifiers: .command)
-        .accessibilityLabel(tr("Orqaga") + ", " + title)
+        .background { Button("") { app.goBack() }.keyboardShortcut("[", modifiers: .command).opacity(0).accessibilityHidden(true) }
     }
 }
 

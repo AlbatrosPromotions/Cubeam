@@ -170,7 +170,7 @@ struct SearchView: View {
         let work = app.work(of: model)
         ZStack {
             if let work { CubeWork(model: model, stage: work, at: at).transition(.opacity) } else { page.transition(.opacity) }
-            CubeBar(title: tr("Kub")) { app.goHome() } words: { EmptyView() }
+            CubeBar(page: .search) {}
         }
         .foregroundStyle(CubeInk.strong)
         .environment(\.isByTheCube, true)
@@ -405,7 +405,7 @@ private struct SearchStatus: View {
             if app.isReading {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small).scaleEffect(0.7)
-                    Text(tr("Mac tekşirilmoqda")).font(.ui(.body)).foregroundStyle(.soft)
+                    Text(app.survey?.line ?? tr("Mac tekşirilmoqda")).font(.ui(.body, digits: true)).foregroundStyle(.soft).lineLimit(1).transaction { $0.animation = nil }
                 }
                 if model.phase == .scanning {
                     Button(tr("Töxtatiş")) { app.cancel(.search) }.buttonStyle(.words).font(.ui(.body))
