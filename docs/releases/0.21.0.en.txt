@@ -1,8 +1,14 @@
-Thanks to Bobur for finding the faults fixed in this version
-Large files no longer lists the inner files of developer tools such as Flutter and the Android SDK
-While scanning, the app shows how many sections are done and which one is left
-Every inner page has a Home button and the full path, and the disk map returns to any folder in one click
-If nothing is left in a section after a clean-up, Done opens the home page
-The Feedback sign is on every page, and "Sending" is shown while a message is on its way
+Large files no longer touches Flutter and similar tools
+🛟 Bobur to the rescue, with a second to spare
+You can see how far the scan has got
+⏳ Bobur waited so long that the tea ran out
+The button shows that feedback is being sent
+👆 Bobur pressed it once more. And again. And again
+Every page has a way back to Home, and the disk map shows the full path
+🧭 Bobur got us a signpost right where it is easy to get lost
+If a section has nothing left to clean, the home page opens
+🏠 "Right, let's go home," said Bobur
+The Feedback sign is on every page
+📣 Bobur is only getting started
 Sending anonymous data has been added and works only with your permission. Your name, file names and project names are not sent, and it can be turned off in Settings
 The Privacy policy page is available. The time of sending and the IP address are stored with the text of a feedback message
