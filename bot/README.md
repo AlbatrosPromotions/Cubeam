@@ -14,6 +14,8 @@ Kalit oʻgʻirlangan boʻlsa: BotFatherʼda `/revoke`, keyin yana `node bot/setu
 ## Ishlatish
 Odamning xabariga Telegramda oddiy javob yozilsa, bot uni oʻsha odamga yetkazadi. Hamma fikrlarni topish: `#chinni` deb qidirish.
 
+Ilovadan qoʻshilgan rasm xabarga javob boʻlib, uning tagida keladi (koʻpi bilan 3 ta). Server uni saqlamaydi, bazaga faqat sonini yozadi.
+
 Xabar tagidagi "Yuboruvçi" tugmasi kim yozganini ochadi (vaqti, IP manzil yoki Telegram ismi va ID). Shu yerda xabarni dalil sifatida saqlash va yuboruvchini bloklash mumkin.
 
 ## Saqlangan fikrlar
