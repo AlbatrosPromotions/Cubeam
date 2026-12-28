@@ -8,28 +8,20 @@ public enum OwnName {
     public static func run(_ program: String, _ words: [String], limit: Double = 30) -> String? {
         guard let (child, out) = start(program, words) else { return nil }
         defer { close(out) }
-        let late = DispatchWorkItem { kill(child, SIGTERM) }
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: late)
-        let data = (try? FileHandle(fileDescriptor: out, closeOnDealloc: false).readToEnd()) ?? Data()
-        let isFine = end(of: child)
-        late.cancel()
-        return isFine ? String(decoding: data, as: UTF8.self) : nil
+        var data = Data()
+        hear(out, of: child, limit: limit) { data.append(contentsOf: $0) }
+        return end(of: child) ? String(decoding: data, as: UTF8.self) : nil
     }
 
     /// The same for long work: every line is handed on as soon as it is printed, the last one even without an end of line.
     /// `began` gets the number that a word to stop is sent to. After `limit` seconds that word is sent in any case. False when it failed.
     public static func follow(_ program: String, _ words: [String], limit: Double? = nil, began: (pid_t) -> Void = { _ in }, line: (String) -> Void) -> Bool {
         guard let (child, out) = start(program, words) else { return false }
-        let late = DispatchWorkItem { kill(child, SIGTERM) }
-        defer { late.cancel(); close(out) }
-        if let limit { DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: late) }
+        defer { close(out) }
         began(child)
-        var rest = Data(), some = [UInt8](repeating: 0, count: 4096)
-        while true {
-            let n = read(out, &some, some.count)
-            if n < 0, errno == EINTR { continue }
-            guard n > 0 else { break }
-            rest.append(contentsOf: some[..<n])
+        var rest = Data()
+        hear(out, of: child, limit: limit) { some in
+            rest.append(contentsOf: some)
             while let i = rest.firstIndex(of: 10) {
                 line(String(decoding: rest[rest.startIndex..<i], as: UTF8.self))
                 rest = Data(rest[(i + 1)...])
@@ -37,6 +29,23 @@ public enum OwnName {
         }
         if !rest.isEmpty { line(String(decoding: rest, as: UTF8.self)) }
         return end(of: child)
+    }
+
+    /// Everything it prints until it is done. The time is kept right here: a timer on a queue would come late when all the threads are busy.
+    private static func hear(_ out: Int32, of child: pid_t, limit: Double?, _ take: (ArraySlice<UInt8>) -> Void) {
+        var some = [UInt8](repeating: 0, count: 4096), late = limit.map { Date.now.addingTimeInterval($0) }
+        while true {
+            if let end = late {
+                var p = pollfd(fd: out, events: Int16(POLLIN), revents: 0)
+                let n = poll(&p, 1, Int32(max(0, min(end.timeIntervalSinceNow, 86_400)) * 1000) + 1)
+                if n < 0, errno == EINTR { continue }
+                if n == 0 || end < .now { kill(child, SIGTERM); late = nil; continue }
+            }
+            let n = read(out, &some, some.count)
+            if n < 0, errno == EINTR { continue }
+            guard n > 0 else { return }
+            take(some[..<n])
+        }
     }
 
     private static func end(of child: pid_t) -> Bool {
