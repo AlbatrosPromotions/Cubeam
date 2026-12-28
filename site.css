@@ -231,6 +231,7 @@ html:not(.live) .does { display: block; } html:not(.live) .steps { margin: 0 aut
 .last ol li { counter-increment: n; padding: 14px 0 14px 32px; border-top: 1px solid var(--line); position: relative; }
 .last ol li::before { content: counter(n); position: absolute; left: 0; color: var(--soft); font-variant-numeric: tabular-nums; }
 .last .small { font-size: 15px; line-height: 1.5; color: var(--soft); border-top: 1px solid var(--line); padding-top: 16px; }
+.last .small + .small { border-top: 0; padding-top: 8px; }
 
 /* Maxfiylik siyosati: oʻqiladigan sahifa, chapda boʻlim nomi, oʻngda savol va javobi. */
 .policy { padding: clamp(120px, 13vw, 184px) var(--gutter) clamp(56px, 7vw, 96px); }
