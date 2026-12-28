@@ -241,7 +241,7 @@ struct FactBox: View {
     var isLow = false
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(.panelSmall).paint(.soft).line(17)
+            Text(name).font(.panelSmall).paint(.soft).minimumScaleFactor(0.8).line(17)
             Text(value).font(.panelStrong).paint(isLow ? .lowText : .text).minimumScaleFactor(0.75).line(19)
         }
         .padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading).frame(height: 48)
@@ -307,9 +307,10 @@ struct PanelFact<End: View>: View {
     var body: some View {
         HStack(spacing: 0) {
             Text(name).font(.panelText).paint(.text).frame(width: 142, alignment: .leading).padding(.trailing, 6)
-            Figure(value, number).font(.panelStrong).paint(isLow ? .lowText : .text)
+            // What does not change is a plain text, which can also give way a little to what stands at the end.
+            Group { if number == 0 { Text(value).minimumScaleFactor(0.8) } else { Figure(value, number) } }.font(.panelStrong).paint(isLow ? .lowText : .text)
             Spacer(minLength: 4)
-            end()
+            end().fixedSize()
         }
         .line(height)
     }

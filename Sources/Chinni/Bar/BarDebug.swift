@@ -28,8 +28,9 @@ struct PointedByHand: ViewModifier {
 enum BarDebug {
     // MARK: Pictures
 
-    /// `--bar CHINNI_BAR=mac|disk|disk+|…` shows only the panel, behind other windows and without a menu bar item.
-    /// `CHINNI_BAR_DEMO=calm|idle|many|login|busy|full|filling|frozen|low` fills it with a made-up Mac instead of this one.
+    /// `--bar CHINNI_BAR="home/dark network/light/days disk/dark/bin"` shows only the panel, behind other windows and without a menu bar item: page, look
+    /// and one more word (`hour`, `days`, `months`, `rest` or a state of `BarModel.act`).
+    /// `CHINNI_BAR_DEMO=namuna|calm|idle|many|login|busy|full|filling|frozen|low` fills it with a made-up Mac instead of this one; `namuna` is the one of the design.
     static var isPosing: Bool { ProcessInfo.processInfo.environment["CHINNI_BAR"] != nil }
 
     @MainActor private static var stage: NSWindow?
@@ -60,6 +61,8 @@ enum BarDebug {
                     case "hour": model.stretch = .hour
                     case "days": model.calendar.show(.days)
                     case "months": model.calendar.show(.months)
+                    // As it is nearly all day: closed, and only the recorder and the short looks go on.
+                    case "rest": model.close(); panel.orderOut(nil)
                     default: model.act(stop[2])
                     }
                 }
@@ -149,7 +152,7 @@ enum BarDebug {
                     send(.leftMouseUp)
                 case "key":
                     let keys: [String: BarModel.Key] = ["up": .up, "down": .down, "left": .left, "right": .right, "enter": .enter, "space": .enter]
-                    if let k = keys[w[1]] { model.key(k) }
+                    if let k = keys[w[1]] { model.key(k) } else if w[1] == "esc" { panel.cancelOperation(nil) }
                 case "hide": arrow.isHidden = true
                 // Whoever takes the pictures reads this and has a second for it.
                 case "pic":

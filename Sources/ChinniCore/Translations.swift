@@ -1497,7 +1497,7 @@ Uptime
 
 band
 занято
-busy
+in use
 
 %@ ayl/daq
 %1 об/мин
