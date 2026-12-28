@@ -145,5 +145,4 @@ extension MapModel {
     }
     /// One folder up. From a folder in the home folder that is the disk.
     func climb() { if path.count == 3, path[1].kind == .home { go(to: path[0]) } else { goUp() } }
-    var above: String { isAtTop ? "" : path.count == 3 && path[1].kind == .home ? MapText.disk : MapText.name(path[path.count - 2]) }
 }

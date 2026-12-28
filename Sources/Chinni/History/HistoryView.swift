@@ -20,7 +20,7 @@ struct HistoryView: View {
             } else {
                 HistoryStart(model: m, at: at).transition(.opacity)
             }
-            CubeBar(title: Section.map.rowTitle) { withAnimation(.easeInOut(duration: 0.35)) { app.current = .map } } words: {
+            CubeBar(page: .history) {
                 if m.phase == .results {
                     HistoryBell().padding(.horizontal, 10)
                     if h.isRefreshing {
@@ -64,13 +64,13 @@ private struct HistoryStart: View {
 
     var body: some View {
         let isLooking = model.phase == .scanning
-        CubeHeading(text: isLooking ? tr("Tekşirilmoqda") : tr("Disk tarixi")) {
+        CubeHeading(text: !isLooking ? tr("Disk tarixi") : model.progress.bytesFound > 0 ? tr("\(Format.size(model.progress.bytesFound)) ölçandi") : tr("Tekşirilmoqda")) {
             if isLooking { Text(model.progress.path.isEmpty ? tr("Boşlanmoqda") : model.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle) }
             else { Text(model.notice?.text ?? tr("Ilovalar kunlar davomida egallagan joy")) }
         }
         .frame(width: min(620, at.size.width - 150))
         .position(x: at.middle, y: at.title)
-        if !isLooking {
+        if isLooking { ProgressLine(done: nil).frame(width: 300).position(x: at.middle, y: at.line) } else {
             Text(tr("Oxirgi 30 kun fayllar sanasi böyiça tiklanadi. Keyin disk hajmi kuniga bir marta ölçanadi"))
                 .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center).frame(width: 520, height: 60, alignment: .bottom).position(x: at.middle, y: at.button - 71)
         }

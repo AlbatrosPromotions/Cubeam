@@ -23,9 +23,9 @@ Qidiruv
 Поиск
 Search
 
-Umumiy
-Обзор
-Overview
+Boş sahifa
+Главная
+Home
 
 Loyiha nusxalari
 Копии проектов
@@ -3267,9 +3267,17 @@ Butunlay öçiriş
 Удалить навсегда
 Delete for good
 
-Kub
-Куб
-Cube
+%@ ta bölim tekşirilmoqda
+{1:Проверяется|Проверяются|Проверяется} %1 {1:раздел|раздела|разделов}
+Checking %1 {1:section|sections}
+
+%@ ta bölimdan %@ tasi tekşirildi
+Проверено %2 из %1 {1:раздела|разделов|разделов}
+%2 of %1 {1:section|sections} checked
+
+%@ ölçandi
+Измерено %1
+%1 measured
 
 Fayllar qolmadi
 Файлов не осталось
