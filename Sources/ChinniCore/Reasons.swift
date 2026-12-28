@@ -59,7 +59,7 @@ public enum Reason: String, CaseIterable, Sendable, Codable {
         switch item.kind {
         case .junk: return item.verdict != .safe ? nil : item.group == JunkScanner.logs ? .logs : .caches
         case .largeFile:
-            return switch item.group { case LargeFileScanner.installers: .installers; case LargeFileScanner.recordings: .recordings; case LargeFileScanner.old: .untouched; default: nil }
+            return switch item.group { case LargeFileScanner.installers: .installers; case LargeFileScanner.recordings: .recordings; case LargeFileScanner.builds: .builds; case LargeFileScanner.old: .untouched; default: nil }
         case .copy: return .copies
         case .worktree: return item.verdict == .safe ? .finished : nil
         // Made anew from the worktree, which itself stays.

@@ -86,6 +86,33 @@ import Testing
         for u in [film, apk] { #expect(throws: Never.self) { try g.check(item(u)) } }
     }
 
+    /// What a tool builds is one row, and what a project or a built program cannot do without is none.
+    @Test func whatAProjectBuildsIsOneRowAndItsPiecesAreNone() async throws {
+        let s = try Sandbox(), home = s.workspace.home, big = Int(LargeFileScanner.minimum) + 1
+        for p in ["app/pubspec.yaml", "app/android/build.gradle", "tool/Cargo.toml", "engine/CMakeLists.txt", "engine/build/CMakeCache.txt", "desk/package.json", "game/ProjectSettings/ProjectVersion.txt",
+                  "game/Assets/Sahna/yoruglik.exr.meta", "world/World.uproject", "Zal/Zal ekrani.exe"] { try s.file("Projects/" + p) }
+        let folders = ["app/build", "app/android/build", "tool/target", "engine/build", "game/Library"].map { "Projects/" + $0 }
+        for f in folders { try s.file(f + "/ichki/a.so", bytes: big); try s.file(f + "/ichki/b.so", bytes: big) }
+        let pieces = try ["game/Assets/Sahna/yoruglik.exr", "world/Content/Odam.uasset", "Zal/Zal ekrani_Data/resources.assets.resS"].map { try s.file("Projects/" + $0, bytes: big) }
+        // Somebody's own: beside a project, in a `build` that may hold more than a build, and with nothing that says what it is.
+        let own = try ["game/suratga-oliş.mov", "game/Builds/oyin.apk", "game/Assets/yangi.mov", "desk/build/fon.psd", "Content/film.mov", "build/arxiv.zip"].map { try s.file("Projects/" + $0, bytes: big) }
+        try s.file("Projects/desk/node_modules/x/a.node", bytes: big)
+
+        let found = try await LargeFileScanner(s.workspace).scan { _ in }, built = found.filter { Reason.of($0) == .builds }
+        #expect(Set(found.map(\.url.path)) == Set(own.map(\.path) + folders.map { home.appending(path: $0).path }))
+        #expect(Set(built.map(\.name)) == ["app/build", "android/build", "tool/target", "engine/build", "game/Library"])
+        #expect(built.allSatisfy { $0.size >= 2 * Int64(big) && $0.verdict == .review && !$0.preselected })
+
+        let g = SafetyGuard(s.workspace)
+        for i in found { #expect(throws: Never.self, "\(i.url.path)") { try g.check(i) } }
+        func item(_ u: URL) -> CleanItem { CleanItem(url: u, kind: .largeFile, name: "", group: "", size: 1, verdict: .review) }
+        let folderOfTheirs = ["Projects/app", "Projects/desk/build", "Projects/build", "Projects/game/Assets", "Projects/game/Builds"].map { home.appending(path: $0) }
+        for u in pieces + folderOfTheirs + [home.appending(path: "Projects/game/Library/ichki/a.so")] { #expect(throws: SafetyError.protectedPlace, "\(u.path)") { try g.check(item(u)) } }
+
+        let one = try #require(built.first { $0.name == "app/build" }), removed = try await s.remover().moveToTrash(one)
+        #expect(!s.exists(one.url) && s.exists(removed.trashed) && s.exists(home.appending(path: "Projects/app/pubspec.yaml")))
+    }
+
     /// Two versions of one tool hold many equal files, and each needs its own.
     @Test func equalPartsOfToolsAreNoCopies() async throws {
         let s = try Sandbox()

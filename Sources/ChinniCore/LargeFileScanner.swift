@@ -6,6 +6,7 @@ public struct LargeFileScanner: Sendable {
 
     static let old: Phrase = "Bir yildan beri oçilmagan", recent: Phrase = "Bir yil içida oçilgan"
     static let recordings: Phrase = "Ekran va Zoom yozuvlari", installers: Phrase = "Örnatuvçi fayllar"
+    static let builds: Phrase = "Yiğiş natijalari"
 
     /// Libraries whose contents only their own app may manage.
     private static let hiddenBundles: Set<String> = ["photoslibrary", "photolibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle"]
@@ -38,10 +39,11 @@ public struct LargeFileScanner: Sendable {
             func add(_ url: URL, size: Int64, used: Date) {
                 guard size >= Self.minimum, !tools.holds(url) else { return }
                 let idle = now.timeIntervalSince(used)
-                let group = spent.isSpent(url) ? Self.installers : idle > Self.recordingAfter && Recording.isOne(url, home: workspace.home) ? Self.recordings : idle > Self.oldAfter ? Self.old : Self.recent
+                let isBuilt = ToolParts.isBuildFolder(url)
+                let group = isBuilt ? Self.builds : spent.isSpent(url) ? Self.installers : idle > Self.recordingAfter && Recording.isOne(url, home: workspace.home) ? Self.recordings : idle > Self.oldAfter ? Self.old : Self.recent
                 meter.note(path: url.path, bytes: size, items: 1)
                 items.append(CleanItem(
-                    url: url, kind: .largeFile, name: url.lastPathComponent,
+                    url: url, kind: .largeFile, name: isBuilt ? url.pathComponents.suffix(2).joined(separator: "/") : url.lastPathComponent,
                     group: group,
                     note: .plain(url.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~")),
                     size: size, lastUsed: used, verdict: .review))
@@ -53,7 +55,7 @@ public struct LargeFileScanner: Sendable {
                     let ext = (e.name as NSString).pathExtension.lowercased()
                     if Self.hiddenBundles.contains(ext) || e.name == "node_modules" { return .skipChildren }
                     let url = URL(filePath: e.path)
-                    if Self.isBundle(url) { bundles.append(url); return .skipChildren }
+                    if Self.isBundle(url) || ToolParts.isBuildFolder(url) { bundles.append(url); return .skipChildren }
                 } else if e.isRegularFile, e.allocated >= Self.minimum {
                     // With a second name somewhere else, nothing comes back when this one goes.
                     add(URL(filePath: e.path), size: e.links > 1 ? 0 : TreeWalker.reclaimable(e.path, allocated: e.allocated), used: LastUse.date(e.path, modified: e.modified, accessed: e.accessed))

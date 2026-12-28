@@ -13,13 +13,54 @@ final class ToolParts {
 
     /// A film, a table, a log or an archive is somebody's own wherever it lies.
     static func holds(_ url: URL, home: URL) -> Bool { ToolParts(home: home).holds(url) }
-    func holds(_ url: URL) -> Bool { !Self.isPersonal(url) && isInTool((url.path as NSString).deletingLastPathComponent, directly: url.path) }
+    func holds(_ url: URL) -> Bool { isPiece(url.path) || !Self.isPersonal(url) && isInTool((url.path as NSString).deletingLastPathComponent, directly: url.path) }
 
     static func isPersonal(_ url: URL) -> Bool {
         // By name, for macOS takes a library of Java and any `.bin` for an archive too.
         return archives.contains(url.pathExtension.lowercased()) || [.video, .picture, .sound, .document].contains(FileSort.of(url))
     }
     private static let archives: Set<String> = ["zip", "rar", "7z", "tar", "tgz", "gz", "bz2", "xz", "zst"]
+
+    // MARK: Pieces of a game
+
+    /// Without this file a project or a program that was built from it does not open any more. Here a picture or a sound is a piece too.
+    private func isPiece(_ file: String) -> Bool {
+        var at = (file as NSString).deletingLastPathComponent
+        while at.hasPrefix(home + "/") {
+            let name = (at as NSString).lastPathComponent, over = (at as NSString).deletingLastPathComponent
+            switch name {
+            // Unity writes a paper beside everything it has taken in.
+            case "Assets", "Packages": if Self.has(over, "ProjectSettings/ProjectVersion.txt"), access(file + ".meta", F_OK) == 0 { return true }
+            case "Library", "Temp", "Obj": if Self.has(over, "ProjectSettings/ProjectVersion.txt") { return true }
+            case "Content": if isUnreal(over) { return true }
+            default:
+                // What Unity builds is a program and its data beside it, under one name.
+                if name.hasSuffix("_Data") { let program = over + "/" + name.dropLast(5); if [".exe", ".x86_64"].contains(where: { access(program + $0, F_OK) == 0 }) { return true } }
+            }
+            at = over
+        }
+        return false
+    }
+    private var unreal: [String: Bool] = [:]
+    private func isUnreal(_ folder: String) -> Bool {
+        if let answer = unreal[folder] { return answer }
+        let answer = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).contains { $0.hasSuffix(".uproject") }
+        unreal[folder] = answer
+        return answer
+    }
+
+    /// A folder a tool has made from somebody's project and makes anew by itself: the list shows it as one row, for a file of it means nothing to anybody.
+    /// Only where the tool itself would empty it. `build` beside a `package.json` can hold pictures somebody drew for the installer, so that is not enough.
+    static func isBuildFolder(_ folder: URL) -> Bool {
+        let path = folder.path, over = (path as NSString).deletingLastPathComponent
+        func beside(_ names: String...) -> Bool { names.contains { has(over, $0) } }
+        switch folder.lastPathComponent {
+        case "build": return beside("pubspec.yaml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts") || beside("CMakeLists.txt") && has(path, "CMakeCache.txt")
+        case "target": return beside("Cargo.toml", "pom.xml")
+        case "Library", "Temp", "Obj": return beside("ProjectSettings/ProjectVersion.txt")
+        case let name: return name.hasPrefix("cmake-build-") && has(path, "CMakeCache.txt")
+        }
+    }
 
     // MARK: Folders
 
