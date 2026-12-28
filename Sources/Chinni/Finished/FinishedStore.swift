@@ -66,9 +66,20 @@ enum FinishedWords {
         let data = Data((words.dropFirst().first ?? "").utf8)
         // Erasing is waited for; everything else gives way to whatever the person is doing.
         let priority: TaskPriority = [.erase, .back].contains(word) ? .userInitiated : .utility
+        // The menu bar may be gone before the work is over, and the work goes on without it.
+        signal(SIGPIPE, SIG_IGN)
         Task.detached(priority: priority) {
+            func put(_ line: Data) {
+                var rest = line + [10]
+                while !rest.isEmpty {
+                    let n = rest.withUnsafeBytes { write(1, $0.baseAddress, $0.count) }
+                    if n < 0, errno == EINTR { continue }
+                    guard n > 0 else { return }
+                    rest.removeFirst(n)
+                }
+            }
             func say(_ v: some Encodable) -> Never {
-                FileHandle.standardOutput.write((try? JSONEncoder().encode(v)) ?? Data())
+                put((try? JSONEncoder().encode(v)) ?? Data())
                 exit(0)
             }
             func ask<T: Decodable>(_ t: T.Type) -> T { if let v = try? JSONDecoder().decode(t, from: data) { v } else { exit(1) } }
@@ -86,7 +97,9 @@ enum FinishedWords {
                 // Only looks and tells, for a trial on a Mac somebody works on.
                 if ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] == nil { exit(1) }
                 #endif
-                say(await desk.erase(order))
+                // Whoever asked for the steps gets the number of each on a line of its own, and the answer on the last line.
+                let tells = words.last == Self.steps
+                say(await desk.erase(order) { n in if tells { put(Data("\(n)".utf8)) } })
             case .back: say(desk.bringBack(ask([UUID].self)))
             case .tidy: desk.tidy(); say(true)
             // Without full access the walk could raise a question of macOS out of nowhere. Then it leaves those folders out, and what was known in them stays.
@@ -98,6 +111,25 @@ enum FinishedWords {
             }
         }
         dispatchMain()
+    }
+
+    private static let steps = "steps"
+    /// Erases and tells which one is under way.
+    static func erase(_ order: FinishedOrder, began: @escaping @MainActor (Int) -> Void) async -> FinishedOutcome? {
+        guard let data = try? JSONEncoder().encode(order) else { return nil }
+        let words = [argument, Word.erase.rawValue, String(decoding: data, as: UTF8.self), steps]
+        return await withCheckedContinuation { c in
+            DispatchQueue.global(qos: .userInitiated).async {
+                var last = ""
+                _ = BarControl.follow(words, limit: 3600) { line in
+                    #if DEBUG
+                    if FinishedDebug.play != nil { FinishedDebug.say("erase: \(line.prefix(300))") }
+                    #endif
+                    if let n = Int(line) { Task { @MainActor in began(n) } } else { last = line }
+                }
+                c.resume(returning: try? JSONDecoder().decode(FinishedOutcome.self, from: Data(last.utf8)))
+            }
+        }
     }
 
     /// From the menu bar. nil when the main program did not answer.

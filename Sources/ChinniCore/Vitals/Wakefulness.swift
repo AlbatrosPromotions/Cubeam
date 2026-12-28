@@ -124,7 +124,8 @@ public struct Program: Sendable, Equatable, Identifiable {
             // Workers of one system service come and go under one name.
             // Every Claude Code session answers for itself, but to the person they are one program.
             let role = roles[head.pid]
-            let key = role?.tool == .claude ? "claude" : !bundle.isEmpty ? bundle : system ? "system:" + head.name : "\(head.pid)"
+            // So are the two halves of Docker's machine under Colima.
+            let key = role?.tool == .claude ? "claude" : !bundle.isEmpty ? bundle : system ? "system:" + head.name : head.name == "limactl" ? head.name : "\(head.pid)"
             var g = out[key] ?? Program(id: head.id, name: name(head), bundle: bundle, processes: 0, isSystem: system,
                                         tool: role?.tool, project: role?.tool == .claude ? nil : role?.project)
             g.isOfXcode = isOfXcode(head)

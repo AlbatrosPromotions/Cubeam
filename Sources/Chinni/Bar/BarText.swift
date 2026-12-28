@@ -5,6 +5,11 @@ import Foundation
 @MainActor enum BarText {
     nonisolated static let none = "–"
     static var no: String { tr("Yöq") }
+    /// The same word is said of apps too, and English has another one for those.
+    static var erase: String { Language.current == .en ? "Erase" : tr("Öçiriş") }
+    /// How much of it is over, in the unit of the whole and never rounded up.
+    static func part(_ done: Int64, of total: Int64) -> String { "\(done / (total >= 1_000_000_000 ? 1_000_000_000 : total >= 1_000_000 ? 1_000_000 : 1_000))" }
+    static func capital(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
     // MARK: Figures
 
@@ -34,7 +39,7 @@ import Foundation
     static func clock(_ minutes: Int) -> String {
         minutes < 60 ? tr("\(minutes) daqiqa") : minutes % 60 == 0 ? tr("\(minutes / 60) soat") : tr("\(minutes / 60) soat \(minutes % 60) daqiqa")
     }
-    private static func inDays(_ d: Int) -> String {
+    static func inDays(_ d: Int) -> String {
         d < 1 ? tr("bugun töladi") : d < 14 ? tr("\(d) kunda töladi") : d < 60 ? tr("\(d / 7) haftada töladi") : tr("\(d / 30) oyda töladi")
     }
 
@@ -80,7 +85,7 @@ import Foundation
         case .memory: tr("Xotira")
         case .network: tr("Internet")
         case .disk: tr("Disk")
-        case .battery: tr("Batareya")
+        case .battery: tr("Qurilmalar")
         case .projects: tr("Loyihalar")
         case .settings: tr("Sozlamalar")
         }
@@ -104,9 +109,6 @@ import Foundation
         guard let c = g.charge else { return tr("Ulangan") }
         if let box = g.caseCharge { return "\(c)%\n" + tr("ğilofi \(box)%") }
         return g.isCharging ? "\(c)%\n" + tr("tokda") : "\(c)%"
-    }
-    static func sign(_ k: Gadget.Kind) -> CubeSign? {
-        switch k { case .headphones: .headphones; case .mouse, .trackpad: .mouse; case .keyboard: .keyboard; case .phone: .phone; case .disk, .other: nil }
     }
     static func symbol(_ o: DiskOwner) -> String {
         switch o {
@@ -132,11 +134,9 @@ import Foundation
         case .settings: "slider.horizontal.3"
         }
     }
-    static func title(_ s: BarModel.Stretch) -> String { switch s { case .minutes: tr("5 daqiqa"); case .hour: tr("1 soat"); case .week: tr("1 hafta") } }
-    static func fans(_ all: [Double]) -> String {
-        guard let top = all.max(), top > 0 else { return tr("Jim") }
-        return tr("\(Int(top.rounded()).formatted(.number.locale(Format.locale))) ayl/daq")
-    }
+    static func title(_ s: BarModel.Stretch) -> String { switch s { case .minutes: tr("5 daqiqa"); case .hour: tr("1 soat") } }
+    /// "2 410", turns a minute.
+    static func turns(_ n: Double) -> String { Int(n).formatted(.number.grouping(.automatic).locale(Format.locale)) }
 
     static func short(_ b: BarModel.Beside) -> String {
         switch b {
@@ -144,6 +144,14 @@ import Foundation
         case .load: tr("Protsessor")
         case .heat: tr("Harorat")
         case .none: tr("Faqat belgi")
+        }
+    }
+    static func title(_ a: BarModel.Awake) -> String {
+        switch a {
+        case .no: tr("Yöq")
+        case .hour: tr("1 soat")
+        case .four: tr("4 soat")
+        case .always: tr("Doim")
         }
     }
     static func title(_ b: BarModel.Beside) -> String {
@@ -261,7 +269,7 @@ import Foundation
         return l.isUsed ? tr("\(open)dan beri oçiq") : tr("\(open)dan beri oçiq, ulanişlar yöq")
     }
     static func holding(_ until: Date) -> String { until == .distantFuture ? tr("Uyqu rejimi öçirilgan") : tr("Uyqu rejimi \(time(until)) gaça öçirilgan") }
-    private static func time(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(Format.locale)) }
+    static func time(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(Format.locale)) }
     // MARK: Questions before something is stopped
 
     static func ask(_ p: Program) -> String { tr("\(name(p)) yopilsinmi? Saqlanmagan özgarişlar bölsa, ilova ogohlantiradi.") }

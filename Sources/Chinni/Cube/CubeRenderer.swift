@@ -50,7 +50,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 /// so whoever must not wait for that has it made elsewhere.
 struct CubeKit: @unchecked Sendable {
     let device: MTLDevice, queue: MTLCommandQueue
-    let solid, shadow, light, room, around, bright, small, large, last, loose, ice: MTLRenderPipelineState
+    let solid, shadow, light, room, around, bright, small, large, last, ice: MTLRenderPipelineState
     let near, look: MTLDepthStencilState
     let corners, index: MTLBuffer, indexCount: Int
     let signs: MTLTexture
@@ -91,7 +91,6 @@ struct CubeKit: @unchecked Sendable {
             small = try pipe("pageVertex", "smallFragment", Self.hdr)
             large = try pipe("pageVertex", "largeFragment", Self.hdr, over: .blendColor)
             last = try pipe("pageVertex", "lastFragment", Self.screen)
-            loose = try pipe("pageVertex", "looseFragment", Self.screen)
         } catch {
             NSLog("Cube: \(error)")
             return nil
@@ -152,11 +151,8 @@ struct CubeKit: @unchecked Sendable {
     let inside = InsideBody()
     /// The days of the disk, once the cube has given way to them.
     let days = DaysBody()
-    /// Set in the panel of the menu bar, and then nothing else is drawn.
-    let panel: BarBody?
     /// What stands open now.
-    private var opening: CubeOpening? { panel.map(\.opening) ?? inside.opening }
-    private var isMini: Bool { panel != nil }
+    private var opening: CubeOpening? { inside.opening }
     var isDark = false { didSet { if isDark != oldValue { wear() } } }
 
     private let kit: CubeKit
@@ -172,9 +168,8 @@ struct CubeKit: @unchecked Sendable {
     private var stood: [SIMD4<Float>] = []
     private var scene = Scene(), sunView = matrix_identity_float4x4, sunSide = (x: SIMD3<Float>(), y: SIMD3<Float>())
 
-    init?(kit: CubeKit?, panel: BarBody? = nil) {
+    init?(kit: CubeKit?) {
         guard let kit else { return nil }
-        self.panel = panel
         let device = kit.device, m = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth16Unorm, width: 1024, height: 1024, mipmapped: false)
         m.usage = [.renderTarget, .shaderRead]
         m.storageMode = .private
@@ -269,7 +264,6 @@ struct CubeKit: @unchecked Sendable {
 
     /// The part of the window that holds the cube, in pixels.
     private func stage(_ w: Int, _ h: Int) -> (x: Int, y: Int, w: Int, h: Int) {
-        guard !isMini else { return (0, 0, w, h) }
         let sw = min(w, Int(Double(h) * 0.757)) & ~1, sh = min(h, Int(Double(h) * 0.92)) & ~1
         return ((w - sw) / 2, (h - sh) / 2, sw, sh)
     }
@@ -293,21 +287,21 @@ struct CubeKit: @unchecked Sendable {
         }
         if page?.width != max(1, w / 2) || page?.height != max(1, h / 2) {
             page = texture(.rgb10a2Unorm, w / 2, h / 2)
-            glow = (1...(isMini ? 5 : 7)).compactMap { texture(CubeKit.hdr, w >> $0, h >> $0) }
+            glow = (1...7).compactMap { texture(CubeKit.hdr, w >> $0, h >> $0) }
             stood = []
         }
     }
 
     /// `drawable` is shown as soon as the picture is ready; `isResizing` ties it to the edge of the window that is being pulled.
     func draw(to target: MTLTexture, size: CGSize, drawable: CAMetalDrawable? = nil, isResizing: Bool = false, waits: Bool = false) {
-        let w = target.width, h = target.height, camera = isMini ? CubeCamera(size: size, isMini: true) : body.camera(size), scale = Double(w) / max(1, size.width)
+        let w = target.width, h = target.height, camera = body.camera(size), scale = Double(w) / max(1, size.width)
         let row = days.shown.map { DaysFrame($0, size: size) }
         var stage = stage(w, h)
         if let row {
             // Room above for whatever is lifted, and below for what hangs.
             let top = Int((row.room.lowerBound - 40) * scale) & ~1
             stage = (0, top, w, min(h - top, Int((row.room.upperBound - row.room.lowerBound + 72) * scale)) & ~1)
-        } else if !isMini { follow(&stage, camera, scale) }
+        } else { follow(&stage, camera, scale) }
         fit(w, h, stage)
         scene.view = row == nil ? camera.view : DaysBody.view(size)
         scene.eye = SIMD4(row == nil ? camera.eye : DaysBody.eye, 1)
@@ -324,9 +318,9 @@ struct CubeKit: @unchecked Sendable {
             scene.sunView = sunView * m
         }
         scene.stage = [Float(stage.x), Float(stage.y), Float(stage.w), Float(stage.h)]
-        scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, isMini ? 0 : CubeCamera.right * body.aside / 2]
-        scene.deep.w = 1 + 0.024 * (panel?.breath ?? body.breath)
-        scene.paint.w = panel?.level ?? body.full
+        scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, CubeCamera.right * body.aside / 2]
+        scene.deep.w = 1 + 0.024 * body.breath
+        scene.paint.w = body.full
         let things = row.map(row(_:)) ?? things()
         guard let b = queue.makeCommandBuffer(), let resolve, let color, let depth, let page, let first = glow.first else { return }
 
@@ -436,17 +430,17 @@ struct CubeKit: @unchecked Sendable {
                     fill(e)
                 }
             }
-            if !isMini { step(kit.room, resolve, page) }
+            step(kit.room, resolve, page)
         }
         pass(target) { e in
             e.setFragmentTexture(resolve, index: 0)
             e.setFragmentTexture(first, index: 1)
             e.setFragmentTexture(page, index: 2)
-            if !isMini { e.setRenderPipelineState(kit.around); fill(e) }
+            e.setRenderPipelineState(kit.around); fill(e)
             let left = max(0, stage.x), top = max(0, stage.y), right = min(w, stage.x + stage.w), bottom = min(h, stage.y + stage.h)
             guard right > left, bottom > top else { return }
             e.setScissorRect(MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top))
-            e.setRenderPipelineState(isMini ? kit.loose : kit.last)
+            e.setRenderPipelineState(kit.last)
             fill(e)
         }
         if let drawable, !isResizing { b.present(drawable) }
@@ -463,7 +457,7 @@ struct CubeKit: @unchecked Sendable {
         }
         if let o = opening {
             let f = o.place
-            var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), panel?.level ?? 0]]
+            var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), 0]]
             for s in o.stands {
                 all.append(SIMD4(s.top.at, s.scale))
                 all.append(SIMD4(s.top.half, s.act + s.heat))
@@ -484,7 +478,7 @@ struct CubeKit: @unchecked Sendable {
     private func things() -> (boxes: [Box], clear: [Box], lamps: [Lamp], near: [Near]) {
         var boxes: [Box] = [], clear: [Box] = [], lamps: [Lamp] = [], near: [Near] = []
         boxes.reserveCapacity(40)
-        let away = panel == nil ? max(inside.away, body.gone) : 1
+        let away = max(inside.away, body.gone)
         if away < 0.999 { pieces(&boxes, &clear, &lamps, &near) }
         if let opening {
             let own = (boxes.count, clear.count, near.count)
@@ -567,8 +561,6 @@ struct CubeKit: @unchecked Sendable {
                 add(low, shell, Stuff.shell, [side(true, isUpper), glow, -1, 0])
                 add(s.top, shell, Stuff.shell, [side(!s.isTall && !isUpper, true), glow, 1, 0], [s.sign.map { Float($0.rawValue) } ?? -1, color.x, color.y, color.z],
                     s.isWhole ? [0.52, 0, 0, 0] : [0.4, s.seat.x == s.seat.z ? 0 : 0.13, 0, 0])
-            } else if s.spot == .tank {
-                add(s.top, ink(0x1c4fd6), Stuff.disk, .zero)
             } else if s.spot == .ice {
                 add(s.top, ink(isDark ? 0x7fb4ea : 0xb8dcff), Stuff.ice, .zero)
             } else {
@@ -695,8 +687,6 @@ struct CubeKit: @unchecked Sendable {
 enum CubeSign: Int, CaseIterable {
     case crossed, spark, large, code, flake
     case again, lines, check, talk, stack, glass, build, pack, dead, clock, record, copies, tray, month, lock
-    /// Those of the panel in the menu bar.
-    case processor, memory, wifi, battery, down, up, bin, headphones, mouse, keyboard, phone
 }
 
 /// Thin signs, all of one hand, to be cut into the pieces. Drawn on a field of 24 by 24, as signs of this kind usually are.
@@ -772,30 +762,6 @@ enum CubeSigns {
         case .lock:
             box(4.5, 10.5, 15, 11, 2.4)
             p.move(to: CGPoint(x: 7.8, y: 10.5)); p.addLine(to: CGPoint(x: 7.8, y: 7)); p.addArc(center: CGPoint(x: 12, y: 7), radius: 4.2, startAngle: .pi, endAngle: 0, clockwise: false); p.addLine(to: CGPoint(x: 16.2, y: 10.5))
-        case .processor:
-            box(5.5, 5.5, 13, 13, 2.6); box(9.8, 9.8, 4.4, 4.4, 1)
-            for x: CGFloat in [9.3, 14.7] { line((x, 2.5), (x, 5.5)); line((x, 18.5), (x, 21.5)); line((2.5, x), (5.5, x)); line((18.5, x), (21.5, x)) }
-        case .memory:
-            box(2.5, 6.5, 19, 10, 2.2)
-            for x: CGFloat in [7.3, 12, 16.7] { line((x, 10.2), (x, 12.8)) }
-            for x: CGFloat in [5.8, 10, 14, 18.2] { line((x, 16.5), (x, 19.8)) }
-        case .wifi:
-            for r: CGFloat in [2.6, 7.2, 11.8] {
-                p.move(to: CGPoint(x: 12 + r * cos(-.pi * 0.77), y: 18.2 + r * sin(-.pi * 0.77)))
-                p.addArc(center: CGPoint(x: 12, y: 18.2), radius: r, startAngle: -.pi * 0.77, endAngle: -.pi * 0.23, clockwise: false)
-            }
-        case .battery: box(2.5, 7, 16.5, 10, 2.6); line((21.6, 10.4), (21.6, 13.6)); line((6.3, 10.2), (6.3, 13.8)); line((9.8, 10.2), (9.8, 13.8))
-        case .down: line((12, 3.5), (12, 20)); line((5, 13), (12, 20), (19, 13))
-        case .up: line((12, 20.5), (12, 4)); line((5, 11), (12, 4), (19, 11))
-        case .bin: line((4.2, 6.5), (19.8, 6.5)); line((9.2, 6.5), (9.2, 3.5), (14.8, 3.5), (14.8, 6.5)); line((6.4, 6.5), (7.3, 20.5), (16.7, 20.5), (17.6, 6.5))
-        case .headphones:
-            p.move(to: CGPoint(x: 3.8, y: 14)); p.addLine(to: CGPoint(x: 3.8, y: 12)); p.addArc(center: CGPoint(x: 12, y: 12), radius: 8.2, startAngle: .pi, endAngle: 0, clockwise: false); p.addLine(to: CGPoint(x: 20.2, y: 14))
-            box(2.8, 13.5, 4.6, 7.2, 2); box(16.6, 13.5, 4.6, 7.2, 2)
-        case .mouse: box(6.5, 2.8, 11, 18.4, 5.5); line((12, 7.2), (12, 10.6))
-        case .keyboard:
-            box(2, 6, 20, 12, 2.4); line((7.5, 14.4), (16.5, 14.4))
-            for x: CGFloat in [6, 10, 14, 18] { line((x, 10), (x + 0.01, 10)) }
-        case .phone: box(6, 2, 12, 20, 2.8); line((10.4, 18.6), (13.6, 18.6))
         // A flake of snow.
         case .flake:
             for k in 0..<6 {

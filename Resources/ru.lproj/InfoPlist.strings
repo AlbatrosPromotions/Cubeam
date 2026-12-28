@@ -5,3 +5,5 @@ NSDesktopFolderUsageDescription = "Чтобы найти большие файл
 NSDocumentsFolderUsageDescription = "Чтобы найти большие файлы. Без вашего согласия ничего не удаляется.";
 NSDownloadsFolderUsageDescription = "Чтобы найти большие файлы. Без вашего согласия ничего не удаляется.";
 NSRemovableVolumesUsageDescription = "Чтобы найти большие файлы. Без вашего согласия ничего не удаляется.";
+/* The app in the menu bar. */
+NSBluetoothAlwaysUsageDescription = "Чтобы подключать и отключать наушники, мышь и клавиатуру прямо из панели.";

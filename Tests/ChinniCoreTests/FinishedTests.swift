@@ -496,7 +496,9 @@ extension Sandbox {
         let offer = await desk.room(look.works, goal: 1_000_000)
         #expect(Set(offer.works.map(\.name)) == ["a", "b"] && offer.chosen.count == 1 && offer.caches.isEmpty)
         // The one with unsaved work stays, and does not hold back the others.
-        let out = await desk.erase(FinishedOrder(look.works, .listed))
+        var steps: [Int] = []
+        let out = await desk.erase(FinishedOrder(look.works, .listed)) { steps.append($0) }
+        #expect(steps == Array(1...look.works.count))
         #expect(Set(out.gone.map(\.name)) == ["a", "b"] && out.failed.keys.sorted() == ["c"] && out.erased >= 10_000_000)
         #expect(!s.exists(a) && !s.exists(b) && s.exists(c))
         #expect(desk.bringBack(out.gone.map(\.id)).failed.isEmpty)

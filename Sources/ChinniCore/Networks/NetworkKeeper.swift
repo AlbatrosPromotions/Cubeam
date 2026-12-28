@@ -48,6 +48,12 @@ public final class NetworkKeeper: @unchecked Sendable {
         }
     }
 
+    /// Who sent and received since the last time.
+    func note(_ users: [(user: NetworkBook.User, bytes: Int64)]) {
+        guard lock >= 0, !users.isEmpty else { return }
+        tally.withLock { $0?.book.add(users, on: DiskHistory.day()) }
+    }
+
     /// Two menu bars side by side, as in the moment of an update, would count everything twice. Whoever has the lock counts, the other one asks again later.
     private func begin(_ awake: Double) -> Bool {
         if lock >= 0 { return true }

@@ -52,21 +52,36 @@ public struct NetworkBook: Codable, Sendable, Equatable {
         var name: String?
         var isPhone: Bool { marks.isApple || isHotspot }
     }
+    /// Somebody who sent or received something.
+    public struct User: Codable, Sendable, Hashable {
+        /// The app's bundle, for its picture; empty when it is not an app.
+        public var name: String, bundle: String
+        public var tool: String?
+        /// Belongs to macOS. All of those count as one.
+        public var isSystem: Bool
+        public init(name: String, bundle: String = "", tool: String? = nil, isSystem: Bool = false) { self.name = name; self.bundle = bundle; self.tool = tool; self.isSystem = isSystem }
+        public static let macOS = User(name: "macOS", isSystem: true)
+    }
     struct Day: Codable, Sendable, Equatable {
         var day: Int
         var uses: [Int: Use]
+        /// Bytes by trace and by the number of the user. Counted since the version after 0.18.
+        var users: [Int: [Int: Int64]]?
     }
     /// From joining a network until leaving it.
     struct Stay: Codable, Sendable, Equatable {
         var trace: Int
         var began: Date
         var use = Use()
+        var users: [Int: Int64]?
     }
 
     private(set) var salt = UUID().uuidString
     private(set) var traces: [Trace] = []
     /// Oldest first.
     private(set) var days: [Day] = []
+    /// Everybody who was ever seen, by number.
+    private var users: [User]?
     var stay: Stay?
     /// The Mac is on that network at this moment.
     var isOn = false
@@ -148,6 +163,19 @@ extension NetworkBook {
             return has ? (d.day, sum) : nil
         }
     }
+    /// Who used one network most in these days, or all of them, the largest first.
+    public func users(of id: KnownNetwork.ID? = nil, in range: ClosedRange<Int>) -> [(user: User, bytes: Int64)] {
+        let mine = members(id)
+        var sums: [Int: Int64] = [:]
+        for d in days where range.contains(d.day) { for (trace, all) in d.users ?? [:] where mine?.contains(trace) ?? true { sums.merge(all, uniquingKeysWith: +) } }
+        return named(sums)
+    }
+    /// The same since the Mac joined the network it is on.
+    public var usersNow: [(user: User, bytes: Int64)] { isOn ? named(stay?.users ?? [:]) : [] }
+    private func named(_ sums: [Int: Int64]) -> [(user: User, bytes: Int64)] {
+        guard let users else { return [] }
+        return sums.compactMap { i, n in users.indices.contains(i) ? (users[i], n) : nil }.sorted { ($0.bytes, $1.user.name) > ($1.bytes, $0.user.name) }
+    }
     /// Who had how much in these days, the largest first.
     public func shares(in range: ClosedRange<Int>) -> [(network: KnownNetwork, use: Use)] {
         var sums: [Int: Use] = [:]
@@ -199,5 +227,17 @@ extension NetworkBook {
         let i = days.lastIndex { $0.day <= day }
         if let i, days[i].day == day { days[i].uses[trace, default: Use()] += use; return }
         days.insert(Day(day: day, uses: [trace: use]), at: i.map { $0 + 1 } ?? 0)
+    }
+
+    /// Who it was, on the network the Mac is on.
+    mutating func add(_ all: [(user: User, bytes: Int64)], on day: Int) {
+        guard isOn, let trace = stay?.trace, let d = days.lastIndex(where: { $0.day == day }) else { return }
+        for (user, bytes) in all where bytes > 0 {
+            let i = users?.firstIndex(of: user) ?? { users = (users ?? []) + [user]; return users!.count - 1 }()
+            days[d].users = days[d].users ?? [:]
+            days[d].users![trace, default: [:]][i, default: 0] += bytes
+            stay!.users = stay!.users ?? [:]
+            stay!.users![i, default: 0] += bytes
+        }
     }
 }

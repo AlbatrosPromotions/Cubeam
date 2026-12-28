@@ -343,13 +343,13 @@ struct CubeCamera {
     static let small: Float = 62
 
     /// `aside` moves the picture to the right half and `beside` to its place at the left of a list, as it is, without turning anything.
-    init(size: CGSize, isMini: Bool = false, aside: Float = 0, beside: Float = 0) {
+    init(size: CGSize, aside: Float = 0, beside: Float = 0) {
         self.size = size
         let w = Float(max(1, size.width)), h = Float(max(1, size.height))
         // Moved up a little, because the button below weighs more than the title above.
-        let up: Float = isMini ? 0 : 2 * (h < 700 ? 12 : 14) / h
+        let up: Float = 2 * (h < 700 ? 12 : 14) / h
         // In a wide or a narrow window the cube is as large as its shorter side allows.
-        let far = (isMini ? 4.7 : 6.9) / 2 / tan(Self.lens) * max(1, 1.24 / (w / h))
+        let far = 6.9 / 2 / tan(Self.lens) * max(1, 1.24 / (w / h))
         let e = simd_normalize(SIMD3<Float>(1, 0.8, 1)), at = e * far
         let x = simd_normalize(simd_cross([0, 1, 0], e)), y = simd_cross(e, x), near = max(1, far - 5), end = far + 5, k = 1 / tan(Self.lens)
         let look = float4x4(rows: [SIMD4(x, -simd_dot(x, at)), SIMD4(y, -simd_dot(y, at)), SIMD4(e, -simd_dot(e, at)), [0, 0, 0, 1]])

@@ -51,7 +51,13 @@ enum Measure {
         default: text(weight(p))
         }
     }
-    static let cores = Double(max(1, ProcessInfo.processInfo.activeProcessorCount)), room = Double(ProcessInfo.processInfo.physicalMemory)
+    static let cores = Double(max(1, ProcessInfo.processInfo.activeProcessorCount)), room: Double = {
+        #if DEBUG
+        // The Mac of the drawing has twice the memory.
+        if ProcessInfo.processInfo.environment["CHINNI_BAR_DEMO"] == "namuna" { return 32 * 1_073_741_824 }
+        #endif
+        return Double(ProcessInfo.processInfo.physicalMemory)
+    }()
 
     /// Height on the line. Disk and network range from nothing to thousands of megabytes, so their small values are lifted.
     func height(_ v: Double) -> Double { self == .disk || self == .network ? v.squareRoot() : v }

@@ -1,5 +1,19 @@
 # Tarix
 
+## Keyingi versiya
+- Menyu qatoridagi panel butunlay yangi: hamma asosiy raqam birinchi sahifada, blok bosilsa yonida oʻz sahifasi ochiladi. Kichik kub paneldan ketdi, belgilar Appleʼniki, dasturlar oʻz belgisi bilan. Asosiy oyna va menyudagi belgi oʻzgarmadi.
+- Diskni panelning oʻzida tozalasa boʻladi: birinchi bosish Savatga koʻchiradi, ikkinchisi alohida savol bilan joyni boʻshatadi. Faqat xavfsiz deb topilgani kiradi, qolgani asosiy oynada.
+- Internet sahifasida trafik kunlar va oylar boʻyicha, har tarmoqda alohida, qaysi dastur qancha ishlatgani bilan. Tezlik birinchi sahifadan oʻlchanadi, manzillar bitta bosishda nusxa olinadi.
+- Internet uzilsa, sababi aytiladi: ulanish, router yoki provayder. VPN yoqilgan boʻlsa aybdor aytilmaydi.
+- AirPodsʼning chap, oʻng va gʻilof quvvati alohida, qurilmani paneldan ulash va uzish mumkin (ruxsat birinchi bosilganda soʻraladi). Quvvati tugayotgan qurilma haqida bir marta eslatiladi. Zaryadlagich kuchsiz boʻlsa, necha vatt kelib, necha vatt ketayotgani koʻrinadi.
+- Raqamlar titramaydi: mayda oʻzgarish koʻrsatilmaydi, kattasi darhol chiqadi. Ventilyator aylansa, tezligi yoziladi.
+- Mac qotsa, qizisa yoki diskda joy qolmasa, tepada bitta gap aytadi va bosilsa oʻsha paytni yoki oʻsha blokni ochadi. Bajarilmagan ish (yopilmagan ilova, toʻxtamagan server, band disk, ulanmagan Wi‑Fi) oʻz qatorida aytiladi, majburlash alohida savol bilan.
+- Tozalashda bir qismi qolsa, nechta fayl va nima uchun qolgani yoziladi. Ikki ventilyatorli Macʼda ikkalasining tezligi koʻrinadi.
+- Panel sozlamalari qayta chizildi: belgi yonidagi sonni jonli koʻrinishidan tanlasa boʻladi, uyqu rejimi 1 soat, 4 soat yoki doimga oʻchiriladi.
+- Tugagan loyihalar haqidagi savol panel koʻrinishiga oʻtdi, tozalash paytida nechanchisi ketayotgani koʻrinadi.
+- "Loyihalar" sahifasida bir necha server ishlayotgan loyihada endi har biri alohida toʻxtatiladi, porti koʻrinadi va bosilsa brauzerda oʻsha manzil ochiladi. "Disk" sahifasiga disk xaritasiga havola qaytdi.
+- Panel yopiq turganda sarfi ikki baravar kamaydi, ochiq turganda ham eskisidan kam.
+
 ## 0.19.0 (2026-12-28)
 - Tozalash musiqasi yangilandi: tozalashning oʻzi uchun yozilgan qismlardan tuziladi. Avj endi yarmida uzilmaydi: koʻtarilish boshlansa, choʻqqisiga yetadi va kamida toʻrt takt yangraydi, yorugʻ yakun joy rostdan ochilgach keladi. Oldin musiqa ish qachon tugashini taxmin qilar, xato boʻlsa avj oʻrniga jimlik yoki boshqa qism eshitilardi.
 - "Musiqani eşitiş" oʻzgarmadi, eski tugal asarni chaladi.

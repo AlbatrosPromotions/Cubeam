@@ -26,8 +26,10 @@ plutil -lint -s "$app/Contents/Library/LaunchAgents/$id.watch.plist"
 
 # The menu bar app: the same program in a small bundle of its own, so that it can stay when the main app is closed.
 menu="$app/Contents/Library/LoginItems/ChinniMenu.app"
-mkdir -p "$menu/Contents/MacOS"
+mkdir -p "$menu/Contents/MacOS" "$menu/Contents/Resources"
 cp "$products/Chinni" "$menu/Contents/MacOS/ChinniMenu"
+# What macOS says when the panel first connects a Bluetooth device.
+cp -R Resources/{uz,ru,en}.lproj "$menu/Contents/Resources/"
 sed -e "s/@ID@/$id/" -e "s/@VERSION@/$VERSION/" Resources/menu.plist > "$menu/Contents/Info.plist"
 if [[ "${CONFIG:-release}" == debug && -z "${CHINNI_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$menu/Contents/Info.plist"; fi
 plutil -lint -s "$menu/Contents/Info.plist"

@@ -24,6 +24,7 @@ extension Program {
 }
 
 extension Tool {
+    public var picture: PictureSource { PictureSource(bundles: [], ids: apps, symbol: symbol) }
     /// Apps of the same maker under the same name, whose picture people know the tool by.
     var apps: [String] {
         switch self {
@@ -44,6 +45,14 @@ extension Tool {
         case .shell, .other: "terminal.fill"
         case .node, .vite, .next, .nuxt, .expo, .php, .python, .ruby, .java, .gradle, .go, .cargo: "chevron.left.forwardslash.chevron.right"
         }
+    }
+}
+
+extension NetworkBook.User {
+    public var picture: PictureSource {
+        let own = bundle.isEmpty ? [] : [bundle]
+        if let tool = tool.flatMap(Tool.init), tool != .other { return PictureSource(bundles: own, ids: tool.apps, symbol: tool.symbol) }
+        return PictureSource(bundles: own, symbol: isSystem ? "gearshape.fill" : bundle.isEmpty ? "terminal.fill" : "macwindow")
     }
 }
 

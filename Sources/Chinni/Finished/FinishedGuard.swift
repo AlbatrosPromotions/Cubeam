@@ -22,6 +22,8 @@ final class FinishedGuard {
     }
 
     private(set) var scene: Scene?
+    /// Which one is being erased, and how many there are.
+    private(set) var step: (now: Int, all: Int)?
     /// The window is there. A question nobody answered goes on without it, and the icon stays apart.
     private(set) var isShown = false
     var isApart: Bool { scene?.isQuestion == true }
@@ -395,8 +397,11 @@ final class FinishedGuard {
         guard !order.works.isEmpty || !order.caches.isEmpty else { return later() }
         leaving?.cancel()
         scene = .busy(isBack: false)
+        let all = order.works.count + order.caches.count
+        step = (0, all)
         Task {
-            let out: FinishedOutcome? = await FinishedWords.ask(.erase, order, limit: 3600)
+            let out = await FinishedWords.erase(order) { n in if self.step != nil { self.step = (n, all) } }
+            step = nil
             guard let out else { return open(.trouble(isBack: false, tr("macOS ruxsat bermadi")), isShown: true) }
             for g in out.gone { works[g.path] = nil }
             BarControl.tellChanged()
@@ -410,6 +415,6 @@ final class FinishedGuard {
 
     #if DEBUG
     /// For pictures: a scene without anything behind it.
-    func pretend(_ s: Scene, isList: Bool = false) { open(s, isShown: true); leaving?.cancel(); self.isList = isList }
+    func pretend(_ s: Scene, isList: Bool = false, step: (now: Int, all: Int)? = nil) { open(s, isShown: true); leaving?.cancel(); self.isList = isList; self.step = step }
     #endif
 }

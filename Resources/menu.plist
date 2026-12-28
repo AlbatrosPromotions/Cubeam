@@ -12,5 +12,6 @@
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSBluetoothAlwaysUsageDescription</key><string>Quloqçin, siçqonça va klaviaturani paneldan ulaş va uziş uçun.</string>
 </dict>
 </plist>
