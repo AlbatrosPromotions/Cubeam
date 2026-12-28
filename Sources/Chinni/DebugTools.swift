@@ -178,6 +178,7 @@ import SwiftUI
                         case .app(let id):
                             known.apps += (try? await AppScanner(w, runningApps: running, ownBundleID: BarControl.mainID, memory: memory, fullAccess: AppModel.hasFullAccess()).scan(only: id, facts: facts) { _ in }) ?? []
                             known.asked.insert(id); say("app \(id)")
+                        case .bin: known.bin = Bin.look(in: w)
                         case .lists(let all): known.read.formUnion(all); say("would read \(all.map(\.rawValue).sorted())")
                         }
                     }

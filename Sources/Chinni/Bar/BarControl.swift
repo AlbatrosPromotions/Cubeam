@@ -137,14 +137,11 @@ import ServiceManagement
     nonisolated static func answerIfAsked() {
         let a = CommandLine.arguments
         if a.contains("--trash-size") {
-            let bin = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".Trash")
-            // Unreadable without Full Disk Access; an unknown size is not zero.
-            guard (try? FileManager.default.contentsOfDirectory(at: bin, includingPropertiesForKeys: nil)) != nil,
-                  let size = try? TreeWalker.measure(bin).size else { exit(1) }
+            guard let bin = Bin.look(in: .live) else { exit(1) }
             // And how much of it this app moved there itself.
             let quick = QuickClean.waiting(in: .live, id: mainID).reduce(0) { $0 + $1.item.size }
             let ours = TrashLedger.load(TrashLedger.file(in: .live, id: mainID)).reduce(0) { $0 + $1.item.size } + quick
-            print(size, ours, quick)
+            print(bin.size, ours, quick, bin.isEmpty ? 0 : 1)
             exit(0)
         }
         if a.contains(DiaryWork.argument) { DiaryWork.keepAndQuit() }
@@ -214,9 +211,9 @@ import ServiceManagement
     nonisolated static func lookAtLogin() async { _ = await ask(["--bar-login", "look"]) }
     /// Full Disk Access belongs to the main app, so it does the counting. nil without that access.
     /// `quick`: what a clean-up in the panel has left there.
-    nonisolated static func trashSize() async -> (all: Int64, ours: Int64, quick: Int64)? {
+    nonisolated static func trashSize() async -> (all: Bin, ours: Int64, quick: Int64)? {
         let sizes = await ask(["--trash-size"])?.split(whereSeparator: \.isWhitespace).compactMap { Int64($0) } ?? []
-        return sizes.count == 3 ? (sizes[0], sizes[1], sizes[2]) : nil
+        return sizes.count == 4 ? (Bin(size: sizes[0], isEmpty: sizes[3] == 0), sizes[1], sizes[2]) : nil
     }
 
     /// Today's page of the disk's diary, or one go at it. Quiet work of some minutes. True when a part of it is left for another go.
